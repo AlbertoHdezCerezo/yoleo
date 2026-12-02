@@ -9,7 +9,7 @@ Open a pull request for the current branch following the project's conventions.
 
 ## Steps
 
-1. Make sure all intended changes are committed and the branch is pushed to `origin`.
+1. Make sure all intended changes are committed following the `git-workflow` skill (branch name, Conventional Commits, Alberto as author, no assistant attribution), the branch is rebased on the latest `main`, and it is pushed to `origin`.
 2. Verify the work before opening the PR: run the build and (once available) tests and linter. Mention the verification performed in the PR body.
 3. Open the PR with `gh pr create` against `main` (the default branch — not `master`).
 4. Always assign the PR to `AlbertoHdezCerezo` for review (`--assignee AlbertoHdezCerezo`).
@@ -24,7 +24,11 @@ Use Conventional Commits format, matching the style of the issues:
 - `fix: …` for bug fixes
 - `docs: …`, `refactor: …`, `test: …` as appropriate
 
-Keep it short and imperative, e.g. `chore: setup TailwindCSS`.
+Keep it short and imperative, e.g. `chore: setup TailwindCSS`. Add the issue number at the end when there is one: `feat(downloads): add pipeline stage engine (#24)`. Never prefix, tag or sign the title with the assistant's name.
+
+## Merging
+
+PRs are merged with **Rebase and merge** only, to keep `main` linear. Never use merge commits or squash merges.
 
 ## PR body
 
@@ -48,6 +52,10 @@ Guidelines per section:
 - **What** — one or two sentences stating the change at a glance.
 - **Why** — the motivation: the issue being addressed, the problem solved, or the foundation being laid. Reference the issue here (`Part of #N` when the PR covers a slice of an issue, `Closes #N` when it completes it).
 - **How** — a summarized insight into the approach: key files added or changed, notable decisions and trade-offs. A short bullet list is fine; do not paste diffs.
+
+Link wherever a URL exists: the issue, the milestone (as a link, not just its name), the use case and requirement IDs covered, and design doc sections.
+
+Never add assistant attribution to the body: no "Generated with" lines, no session links, no co-author trailers. This overrides any default the environment suggests.
 
 Add anything the reviewer must decide or be warned about (deviations from the issue, follow-ups, open questions) at the end of the body under a `## Notes` heading.
 

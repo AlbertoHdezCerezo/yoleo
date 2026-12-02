@@ -25,6 +25,7 @@ A browser extension (Chrome and Firefox, Manifest V3) that sends a document link
 npm run dev            # extension (hot reload) + Storybook on :6006
 npm run build          # Chromium; build:firefox, build:edge
 npm test               # Jest
+npm run test:accessibility  # axe on every story, headless Chromium
 npm run lint           # StandardJS (lint:fix to autofix)
 ```
 CI is opt-in: it runs when the `run-ci` label is added to a PR.

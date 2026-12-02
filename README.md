@@ -42,6 +42,13 @@ Run the Jest test suite:
 npm test
 ```
 
+Check every Storybook story for accessibility problems with [axe](https://github.com/dequelabs/axe-core), each rendered in headless Chromium (any violation fails the run):
+
+```bash
+npx playwright install chromium   # once
+npm run test:accessibility
+```
+
 ### lint
 
 Run [StandardJS](https://standardjs.com) over the codebase:

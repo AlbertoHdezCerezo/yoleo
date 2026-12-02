@@ -51,8 +51,23 @@ jobs:
       # issues we can't fix ourselves.
       - run: npm audit --omit=dev --audit-level=high
 
+  # Every Storybook story rendered in headless Chromium and checked
+  # with axe; any violation fails the run.
+  a11y:
+    if: github.event.label.name == 'run-ci'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:accessibility
+
   clear-run-ci-label:
-    needs: [test, lint, security]
+    needs: [test, lint, security, a11y]
     if: always() && github.event.label.name == 'run-ci'
     runs-on: ubuntu-latest
     permissions:

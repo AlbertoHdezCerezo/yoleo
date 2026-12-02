@@ -4,5 +4,9 @@ export default {
   stories: [
     '../stories/**/*.stories.js',
     '../components/**/*.stories.js'
+  ],
+  addons: [
+    '@storybook/addon-a11y',
+    '@storybook/addon-vitest'
   ]
 }

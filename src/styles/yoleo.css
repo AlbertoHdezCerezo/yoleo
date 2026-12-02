@@ -1,0 +1,20 @@
+/* ============================================================
+   YoLeo's stylesheet: the single entry every page and Storybook
+   imports.
+   ------------------------------------------------------------
+   theme.css says which utilities exist; each file in ./themes/
+   gives the tokens their values. Graphite Galley is the default
+   on :root; [data-theme] picks a theme on any element.
+
+   The appearance is only an attribute: data-appearance="light" or
+   "dark" on any element restyles it at once, and any other value
+   (or none) follows the browser's setting (LF-1, LF-2).
+   ============================================================ */
+
+@import "tailwindcss" prefix(tw);
+@import "./theme.css";
+@import "./themes/graphite-galley.css";
+
+:root { color-scheme: light dark; }
+[data-appearance="light"] { color-scheme: light; }
+[data-appearance="dark"] { color-scheme: dark; }

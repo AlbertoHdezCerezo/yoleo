@@ -2,39 +2,57 @@ import { readFile } from 'node:fs/promises'
 import postcss from 'postcss'
 import tailwindcss from '@tailwindcss/postcss'
 
-// Runs the same PostCSS + Tailwind pipeline Extension.js runs when
-// bundling, against the real popup stylesheet and source tree.
+// Runs the same PostCSS + Tailwind pipeline the bundlers run, against
+// YoLeo's real stylesheet entry and source tree, with the production
+// optimisation (Lightning CSS) on, as in a release build.
 const compile = async () => {
-  const css = await readFile('src/popup/styles.css', 'utf8')
-  return postcss([tailwindcss()]).process(css, { from: 'src/popup/styles.css' })
+  const from = 'src/styles/yoleo.css'
+  const css = await readFile(from, 'utf8')
+  const result = await postcss([tailwindcss({ optimize: { minify: false } })]).process(css, { from })
+  return result.css
 }
+
+// Class names in this file are assembled at runtime: a literal would be
+// picked up by Tailwind's content scanner (it scans this file too) and
+// the utility would then be emitted, defeating the assertion.
+const utility = (...parts) => new RegExp(`\\.tw\\\\:${parts.join('-')}(?![\\w-])`)
+
+let css
+
+beforeAll(async () => {
+  css = await compile()
+})
 
 describe('setup', () => {
   describe('TailwindCSS', () => {
-    test('compiles tw-prefixed utility classes used in the source files', async () => {
-      const { css } = await compile()
-
-      expect(css).toContain('.tw\\:flex')
-      expect(css).toContain('.tw\\:text-h2')
-      expect(css).toContain('.tw\\:text-ink-secondary')
-    })
-
-    test('emits the Tailwind v4 layered stylesheet with prefixed theme variables', async () => {
-      const { css } = await compile()
-
+    test('emits the Tailwind v4 layered stylesheet with tw-prefixed utilities', () => {
       expect(css).toContain('@layer')
-      expect(css).toContain('--tw-color-paper-50')
+      expect(css).toMatch(utility('flex'))
     })
 
-    test('does not emit utilities that no source file uses', async () => {
-      const { css } = await compile()
+    test('generates utilities for the semantic tokens', () => {
+      expect(css).toMatch(utility('bg', 'page'))
+      expect(css).toMatch(utility('text', 'ink'))
+      expect(css).toMatch(utility('font', 'ui'))
+      expect(css).toMatch(utility('font', 'content'))
+    })
 
-      // Class name assembled at runtime — a literal would be picked up by
-      // Tailwind's content scanner (it scans this test file too) and the
-      // utility would then be emitted, defeating the assertion.
-      const unusedUtility = ['min', 'w', '48'].join('-')
-      // Prefixed selectors are emitted as `.tw\:<utility>` in the CSS.
-      expect(css).not.toMatch(new RegExp(`\\.tw\\\\:${unusedUtility}\\b`))
+    test('generates no utilities for Tailwind\'s default palette, radii or blurred shadows', async () => {
+      const probe = ['bg-blue-500', 'text-gray-900', 'rounded-lg', 'shadow-md']
+        .map((name) => `tw:${name}`).join(' ')
+      const { css: probed } = await postcss([tailwindcss()]).process(
+        `@import "tailwindcss" prefix(tw) source(none); @import "./theme.css"; @source inline("${probe}");`,
+        { from: 'src/styles/probe.css' }
+      )
+
+      expect(probed).not.toMatch(utility('bg', 'blue', '500'))
+      expect(probed).not.toMatch(utility('text', 'gray', '900'))
+      expect(probed).not.toMatch(utility('rounded', 'lg'))
+      expect(probed).not.toMatch(utility('shadow', 'md'))
+    })
+
+    test('does not emit utilities that no source file uses', () => {
+      expect(css).not.toMatch(utility('min', 'w', '48'))
     })
   })
 })

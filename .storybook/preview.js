@@ -1,8 +1,9 @@
-// Global styles for every story: the same bundled fonts and Tailwind
-// entry point the extension popup uses (Vite runs the stylesheet
-// through postcss.config.js).
+// Global styles for every story: the same bundled fonts and stylesheet
+// entry the extension pages use (Vite runs the stylesheet through
+// postcss.config.js).
+import { withThemeByDataAttribute } from '@storybook/addon-themes'
 import '../src/styles/fonts.js'
-import '../src/popup/styles.css'
+import '../src/styles/yoleo.css'
 
 /** @type {import('@storybook/html-vite').Preview} */
 export default {
@@ -17,5 +18,14 @@ export default {
         date: /Date$/i
       }
     }
-  }
+  },
+  decorators: [
+    // Toolbar "Appearance" switch. "browser" matches no rule in the
+    // stylesheet, so it follows the computer's setting (LF-2).
+    withThemeByDataAttribute({
+      themes: { Browser: 'browser', Light: 'light', Dark: 'dark' },
+      defaultTheme: 'Browser',
+      attributeName: 'data-appearance'
+    })
+  ]
 }

@@ -2,25 +2,69 @@ import { readFile } from 'node:fs/promises'
 import postcss from 'postcss'
 import tailwindcss from '@tailwindcss/postcss'
 
-// Compiles the real popup stylesheet (Tailwind + theme.css) through the
-// same PostCSS pipeline the bundler uses.
+// Compiles YoLeo's real stylesheet entry the way a release build does
+// (Lightning CSS optimisation on, minification off for readability).
 const compile = async () => {
-  const css = await readFile('src/popup/styles.css', 'utf8')
-  return postcss([tailwindcss()]).process(css, { from: 'src/popup/styles.css' })
+  const from = 'src/styles/yoleo.css'
+  const css = await readFile(from, 'utf8')
+  const result = await postcss([tailwindcss({ optimize: { minify: false } })]).process(css, { from })
+  return result.css
 }
 
+// The declarations of the first rule whose selector is exactly `selector`.
+const block = (css, selector) => {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return css.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+}
+
+let css
+
+beforeAll(async () => {
+  css = await compile()
+})
+
 describe('setup', () => {
-  describe('TailwindCSS theme (Graphite design document)', () => {
-    test('loads the light and dark themes', async () => {
-      const { css } = await compile()
+  describe('Graphite Galley theme', () => {
+    const theme = () => block(css, ':root, [data-theme="graphite-galley"]')
 
-      // Light — semantic variables on :root (paper surfaces, ink text)
-      expect(css).toContain('--yl-page: #fafaf8')
-      expect(css).toContain('--yl-ink: #191a1c')
+    test('is the default theme and can be picked by attribute on any element', () => {
+      expect(theme()).toContain('--yo-gray-50: #faf9f7')
+    })
 
-      // Dark — .dark re-points them to the dark mapping
-      expect(css).toMatch(/\.dark\s*\{[^}]*--yl-page: #191a1c/)
-      expect(css).toMatch(/\.dark\s*\{[^}]*--yl-ink: #f4f4f2/)
+    test('defines each semantic token once, for light and dark, with light-dark()', () => {
+      expect(theme()).toMatch(/--yo-page: light-dark\(var\(--yo-gray-50\), var\(--yo-gray-900\)\)/)
+      expect(theme()).toMatch(/--yo-ink: light-dark\(var\(--yo-gray-900\), var\(--yo-gray-50\)\)/)
+      expect(theme()).toMatch(/--yo-danger: light-dark\(var\(--yo-red-700\), var\(--yo-red-300\)\)/)
+      expect(theme()).toMatch(/--yo-focus: light-dark\(var\(--yo-gray-900\), var\(--yo-gray-50\)\)/)
+    })
+
+    test('keeps light-dark() through the release build instead of polyfilling it', () => {
+      // A polyfill would resolve the token once, where it is declared,
+      // and a nested [data-appearance] could no longer flip it.
+      expect(css).not.toContain('--lightningcss-light')
+    })
+
+    test('uses Literata for content and Instrument Sans for the interface', () => {
+      expect(theme()).toContain('"Literata Variable"')
+      expect(theme()).toContain('"Instrument Sans Variable"')
+    })
+  })
+
+  describe('appearance', () => {
+    test('follows the browser unless data-appearance says otherwise', () => {
+      expect(block(css, ':root')).toContain('color-scheme: light dark')
+      expect(block(css, '[data-appearance="light"]')).toContain('color-scheme: light')
+      expect(css).toMatch(/\[data-appearance="dark"\]\s*\{\s*color-scheme: dark/)
+    })
+
+    test('swaps the checkbox images, which light-dark() cannot pick, in dark', () => {
+      expect(css).toMatch(/\[data-appearance="dark"\]\s*\{[^}]*--yo-check-image/)
+      expect(css).toMatch(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-appearance="light"\]\)\s*\{[^}]*--yo-check-image/)
+    })
+
+    test('has no dark: variant: dark is only another value of the same tokens', async () => {
+      const source = await readFile('src/styles/theme.css', 'utf8')
+      expect(source).not.toContain('@custom-variant')
     })
   })
 })

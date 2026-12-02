@@ -1,0 +1,119 @@
+/* ============================================================
+   Graphite Galley: YoLeo's default theme
+   ------------------------------------------------------------
+   Warm paper and charcoal, ink edges, hard offset shadows,
+   Literata for content and Instrument Sans for the interface.
+
+   The raw palette (gray, green, amber, red) is private to this
+   theme: components use the semantic tokens only. Each semantic
+   token is defined once, for light and dark, with light-dark();
+   the side that applies follows `color-scheme`, which yoleo.css
+   sets from [data-appearance] (or the browser when it is unset).
+
+   Only presentation is themed: colours, fonts, shadows and the
+   focus ring.
+   ============================================================ */
+
+:root,
+[data-theme="graphite-galley"] {
+  /* ---- Palette ----------------------------------------------- */
+  --yo-gray-50: #FAF9F7;
+  --yo-gray-100: #F3F2EF;
+  --yo-gray-200: #E6E4DF;
+  --yo-gray-300: #D3D0CA;
+  --yo-gray-400: #A8A49D;
+  --yo-gray-500: #74706A;
+  --yo-gray-600: #5E5A54;
+  --yo-gray-700: #46433E;
+  --yo-gray-800: #2E2C29;
+  --yo-gray-900: #1C1B19;
+  --yo-gray-950: #121110;
+
+  --yo-green-50: #EFFAF0;
+  --yo-green-100: #DDF4E1;
+  --yo-green-200: #C0E7C6;
+  --yo-green-300: #94CF9F;
+  --yo-green-400: #69B27A;
+  --yo-green-500: #439458;
+  --yo-green-600: #2D7B44;
+  --yo-green-700: #236436;
+  --yo-green-800: #1A4B28;
+  --yo-green-900: #11331B;
+
+  --yo-amber-50: #FFF7EA;
+  --yo-amber-100: #FEEED6;
+  --yo-amber-200: #FADDB1;
+  --yo-amber-300: #F1C683;
+  --yo-amber-400: #E1AD58;
+  --yo-amber-500: #C48D25;
+  --yo-amber-600: #AA7400;
+  --yo-amber-700: #926000;
+  --yo-amber-800: #6E4700;
+  --yo-amber-900: #4B2F00;
+
+  --yo-red-50: #FFF0ED;
+  --yo-red-100: #FFE0DA;
+  --yo-red-200: #FFC3B9;
+  --yo-red-300: #FF978B;
+  --yo-red-400: #F86B60;
+  --yo-red-500: #DB423C;
+  --yo-red-600: #BE2323;
+  --yo-red-700: #A20611;
+  --yo-red-800: #7D0008;
+  --yo-red-900: #570306;
+
+  /* ---- Surfaces ---------------------------------------------- */
+  --yo-page: light-dark(var(--yo-gray-50), var(--yo-gray-900));
+  --yo-surface: light-dark(#FFFFFF, var(--yo-gray-800));
+  --yo-sunk: light-dark(var(--yo-gray-100), var(--yo-gray-950));
+  --yo-track: light-dark(var(--yo-gray-200), var(--yo-gray-700));
+
+  /* ---- Text -------------------------------------------------- */
+  --yo-ink: light-dark(var(--yo-gray-900), var(--yo-gray-50));
+  --yo-ink-muted: light-dark(var(--yo-gray-600), var(--yo-gray-300));
+  --yo-hint: light-dark(var(--yo-gray-500), var(--yo-gray-400));
+  --yo-on-ink: light-dark(var(--yo-gray-50), var(--yo-gray-900));
+
+  /* ---- Borders and shadow ------------------------------------ */
+  --yo-line: light-dark(var(--yo-gray-300), var(--yo-gray-700));
+  --yo-edge: light-dark(var(--yo-gray-900), var(--yo-gray-100));
+  --yo-shadow: light-dark(var(--yo-gray-300), var(--yo-gray-600));
+
+  /* ---- States: step 700 / 50 in light, 300 / 900 in dark ------ */
+  --yo-success: light-dark(var(--yo-green-700), var(--yo-green-300));
+  --yo-success-tint: light-dark(var(--yo-green-50), var(--yo-green-900));
+  --yo-success-on: light-dark(var(--yo-green-50), var(--yo-green-900));
+  --yo-attention: light-dark(var(--yo-amber-700), var(--yo-amber-300));
+  --yo-attention-tint: light-dark(var(--yo-amber-50), var(--yo-amber-900));
+  --yo-attention-on: light-dark(var(--yo-amber-50), var(--yo-amber-900));
+  --yo-danger: light-dark(var(--yo-red-700), var(--yo-red-300));
+  --yo-danger-tint: light-dark(var(--yo-red-50), var(--yo-red-900));
+  --yo-danger-on: light-dark(var(--yo-red-50), var(--yo-red-900));
+
+  /* ---- Focus ring -------------------------------------------- */
+  --yo-focus: light-dark(var(--yo-gray-900), var(--yo-gray-50));
+
+  /* ---- Fonts ------------------------------------------------- */
+  /* titles, names, metadata values */
+  --yo-font-content: "Literata Variable", Georgia, serif;
+  /* buttons, labels, inputs, menus */
+  --yo-font-ui: "Instrument Sans Variable", system-ui, sans-serif;
+
+  /* ---- Checkbox marks ---------------------------------------- */
+  /* Images, not colours, so light-dark() cannot pick them: the
+     dark marks are set by the appearance rules below. */
+  --yo-check-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3 3 7-7' fill='none' stroke='%23FAF9F7' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
+  --yo-dash-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.5 9h9' fill='none' stroke='%23FAF9F7' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+[data-appearance="dark"] {
+  --yo-check-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3 3 7-7' fill='none' stroke='%231C1B19' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
+  --yo-dash-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.5 9h9' fill='none' stroke='%231C1B19' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) {
+    --yo-check-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3 3 7-7' fill='none' stroke='%231C1B19' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
+    --yo-dash-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.5 9h9' fill='none' stroke='%231C1B19' stroke-width='2'/%3E%3C/svg%3E");
+  }
+}

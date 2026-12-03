@@ -70,7 +70,7 @@ When many states share one mechanism (every story reads the same theme tokens), 
 
 **Start Storybook.** If `curl -sf localhost:6006/index.json` answers, open `http://localhost:6006` with `preview_start` and a `url`. Otherwise run `preview_start` with `name: "storybook"` (from `.claude/launch.json`); it opens the Storybook manager in a tab you then navigate. Stop the server with `preview_stop` at the end only if you started it.
 
-**Open each state.** Story ids are in `curl -s localhost:6006/index.json` (`entries`, `type: "story"`). Open one story at a time at `http://localhost:6006/iframe.html?id=<story-id>&viewMode=story`. Pick the appearance with `&globals=theme:<key>`, where the key is the one in `.storybook/preview.js` (`Light`, `Dark`, `Browser`, capitalised; a lowercase value silently falls back to the system). For Browser, set the system with `resize_window`'s `colorScheme`. Confirm what you got with `javascript_tool`: `document.documentElement.dataset.appearance`.
+**Open each state.** Story ids are in `curl -s localhost:6006/index.json` (`entries`, `type: "story"`). Open one story at a time at `http://localhost:6006/iframe.html?id=<story-id>&viewMode=story`. Pick the appearance with `&globals=appearance:<value>`, where the value is one of the toolbar items in `.storybook/preview.js` (`light`, `dark`, `browser`, lower case; any other global name or value is silently ignored and the story follows the system). For Browser, set the system with `resize_window`'s `colorScheme`. Confirm what you got with `javascript_tool`: `document.documentElement.dataset.appearance`.
 
 **Check each state:**
 - at the popup's size, 360×600 (Chrome caps popups at 800×600), and at 1024×768, with `resize_window`; reset to `desktop` when done;

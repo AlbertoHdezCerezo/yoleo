@@ -60,7 +60,7 @@ export class AccessLostError extends CloudError {
   /**
    * @param {string} message what failed
    * @param {{ reason?: string, cause?: unknown }} [options] `reason` says how
-   *   the access was lost (e.g. `'webLoginExpired'`), in each API's own words
+   *   the access was lost, in each API's own words (WebApi's `'signed-out'`)
    */
   constructor (message, { reason, cause } = {}) {
     super(message, { cause })

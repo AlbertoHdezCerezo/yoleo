@@ -76,7 +76,7 @@ describe.each([
 describe('AccessLostError', () => {
   describe('#reason', () => {
     test('is how the access was lost', () => {
-      expect(new AccessLostError('session ended', { reason: 'webLoginExpired' }).reason).toBe('webLoginExpired')
+      expect(new AccessLostError('session ended', { reason: 'signed-out' }).reason).toBe('signed-out')
     })
   })
 })

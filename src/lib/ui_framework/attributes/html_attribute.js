@@ -4,8 +4,9 @@ import * as Definitions from './definitions/index.js'
 /**
  * A plain HTML attribute (`type`, `href`, `role`, `disabled`, …). The name is
  * written in lower case; its definition (see definitions/html_definitions.js) checks it
- * and writes the value: boolean attributes present or absent, every other
- * attribute as text. `null` or `undefined` leaves the attribute out.
+ * and writes the value: boolean attributes present or absent, URL attributes
+ * (`href`, `src`, `action`, `formaction`) only with a safe scheme, every other
+ * attribute as text; `srcdoc` is refused. `null` or `undefined` leaves the attribute out.
  *
  * @example
  * new HtmlAttribute('type', 'button').domAttributeValue  // 'button'

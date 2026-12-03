@@ -16,9 +16,13 @@ A browser extension (Chrome and Firefox, Manifest V3) that sends a document link
 - Ask before adding any dependency.
 - To the user it is always a "download", never an "upload".
 - Small, single-topic PRs, one at a time unless told otherwise.
+- Every PR is reviewed by the `code-reviewer` agent before it opens, and again before a substantial update; blocking findings are fixed first (see `git-workflow`).
 
 ## Skills
-`git-workflow` (branches, commits, PRs, merging), `plan-milestone` (milestones), `write-ticket` (issues).
+`git-workflow` (branches, commits, PRs, merging), `plan-milestone` (milestones), `write-ticket` (issues), `code-quality` (the checklist code is written and reviewed against).
+
+## Agents
+`code-reviewer` (`.claude/agents/code-reviewer.md`): reviews a branch or PR against its ticket and `code-quality`, and returns labelled findings with a verdict.
 
 ## Commands
 ```bash

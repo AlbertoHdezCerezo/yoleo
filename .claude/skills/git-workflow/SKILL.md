@@ -50,8 +50,12 @@ Refs: #<issue>, UC5, DL-2
 
 ### Before opening
 
-1. All intended changes are committed following the rules above, the branch is rebased on the latest `main`, and it is pushed to `origin`.
+1. All intended changes are committed following the rules above, and the branch is rebased on the latest `main`.
 2. The work is verified: run the build, tests and linter. Say in the PR body what was verified.
+3. The branch is reviewed: run the `code-reviewer` agent (`.claude/agents/code-reviewer.md`) on it, naming the issue it works on. Fix every **blocking** finding, consider the suggestions and questions, and run the agent again until no blocking finding is left. The review is for you, not for the PR: don't paste it into the PR body or a comment. This is not optional and needs no permission; skip it only when Alberto says so for that PR.
+4. The branch is pushed to `origin`.
+
+Before pushing a substantial update to an open PR (new behaviour, not a typo or a rename), run step 3 again.
 
 ### Opening
 

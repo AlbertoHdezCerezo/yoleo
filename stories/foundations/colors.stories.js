@@ -1,4 +1,4 @@
-import { element, page, paletteScales, section, semanticColors, showComputedValues, toHex } from './tokens.js'
+import { element, imageTokens, page, paletteScales, section, semanticColors, showComputedValues, toHex } from './tokens.js'
 
 export default {
   title: 'Foundations/Colors',
@@ -33,6 +33,15 @@ const swatch = (token) => `
   </div>
 `
 
+// A mark drawn the way the checkbox draws it: the image on an ink
+// square. It is an image, so there is no colour value to print.
+const mark = (token) => `
+  <div class="tw:flex tw:items-center tw:gap-3">
+    <span class="tw:block tw:size-10 tw:shrink-0 tw:bg-ink tw:bg-center tw:bg-no-repeat tw:bg-contain" style="background-image: var(${token})"></span>
+    <code class="tw:text-sm">${token.replace('--yo-', '')}</code>
+  </div>
+`
+
 const scaleRow = ([scale, steps]) => `
   <div class="tw:flex tw:flex-col tw:gap-2">
     <h3 class="tw:text-sm tw:font-semibold tw:capitalize">${scale}</h3>
@@ -57,6 +66,10 @@ const appearancePanel = (appearance) => `
         ${tokens.map(swatch).join('')}
       </div>
     `).join('')}
+    <div class="tw:flex tw:flex-col tw:gap-3">
+      <h4 class="tw:text-xs tw:uppercase tw:tracking-widest tw:text-hint">Checkbox marks</h4>
+      ${imageTokens().map(mark).join('')}
+    </div>
   </div>
 `
 

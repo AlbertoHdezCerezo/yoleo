@@ -53,6 +53,10 @@ export const semanticColors = () =>
 
 export const fontTokens = () => customProperties('--yo-font-')
 
+// The theme's image tokens (the checkbox tick and dash): images, not
+// colours, so they get a row of their own on the Colors page.
+export const imageTokens = () => customProperties('--yo-').filter((name) => name.endsWith('-image'))
+
 const hex = (channel) => Math.round(Number(channel)).toString(16).padStart(2, '0')
 
 // rgb(250, 249, 247) → #FAF9F7; anything else (with transparency, or a

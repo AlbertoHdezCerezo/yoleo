@@ -1,0 +1,45 @@
+import { AttributeError } from '../../../../src/lib/ui_framework/errors.js'
+import { HtmlAttribute } from '../../../../src/lib/ui_framework/attributes/html_attribute.js'
+
+const build = (name, value) => () => new HtmlAttribute(name, value)
+
+describe('HtmlAttribute', () => {
+  describe('constructor', () => {
+    test('raises the definition error for an invalid or reserved name', () => {
+      expect(build('bad name', 'x')).toThrow(AttributeError)
+      expect(build('bad name', 'x')).toThrow('"bad name" is not a valid HTML attribute name')
+      expect(build('aria-busy', 'true')).toThrow('"aria-busy" cannot be set as an HTML attribute; use an AriaAttribute')
+    })
+
+    test('checks the name in lower case', () => {
+      expect(build('STYLE', 'color: red')).toThrow('"style" cannot be set as an HTML attribute; use classes')
+      expect(build('onClick', 'alert(1)')).toThrow('"onclick" is an event handler attribute')
+    })
+  })
+
+  describe('#domAttributeName', () => {
+    test('is the name in lower case', () => {
+      expect(new HtmlAttribute('tabIndex', 0).domAttributeName).toBe('tabindex')
+    })
+  })
+
+  describe('#domAttributeValue', () => {
+    test('is the value as the definition writes it', () => {
+      expect(new HtmlAttribute('type', 'button').domAttributeValue).toBe('button')
+      expect(new HtmlAttribute('tabindex', -1).domAttributeValue).toBe('-1')
+      expect(new HtmlAttribute('hidden', true).domAttributeValue).toBe('')
+      expect(new HtmlAttribute('disabled', false).domAttributeValue).toBeNull()
+    })
+
+    test('is null for null and undefined', () => {
+      expect(new HtmlAttribute('href', null).domAttributeValue).toBeNull()
+      expect(new HtmlAttribute('title', undefined).domAttributeValue).toBeNull()
+    })
+  })
+
+  describe('#acceptsMultipleValuesInSameAttribute', () => {
+    test('is false', () => {
+      expect(new HtmlAttribute('rel', 'noopener').acceptsMultipleValuesInSameAttribute).toBe(false)
+    })
+  })
+})

@@ -98,17 +98,15 @@
   --yo-font-content: "Literata Variable", Georgia, serif;
   /* buttons, labels, inputs, menus */
   --yo-font-ui: "Instrument Sans Variable", system-ui, sans-serif;
-
-  /* ---- Checkbox marks ---------------------------------------- */
-  /* Images, not colours, so light-dark() cannot pick them: each
-     appearance rule below sets its own marks. */
-  --yo-check-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3 3 7-7' fill='none' stroke='%23FAF9F7' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
-  --yo-dash-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.5 9h9' fill='none' stroke='%23FAF9F7' stroke-width='2'/%3E%3C/svg%3E");
 }
 
-/* Each pinned appearance sets its own marks. Without the light rule
-   a light element inside a dark one (a dark page, a dark panel)
-   would inherit the dark marks. */
+/* ---- Checkbox marks ------------------------------------------ */
+/* Images, not colours, so light-dark() cannot pick them: each
+   appearance sets its own marks. They are not set on [data-theme],
+   so a themed element keeps the marks of the appearance around it;
+   and the light rule stops a light element inside a dark one (a
+   dark page, a dark panel) inheriting the dark marks. */
+:root,
 [data-appearance="light"] {
   --yo-check-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3 3 7-7' fill='none' stroke='%23FAF9F7' stroke-width='2' stroke-linecap='square'/%3E%3C/svg%3E");
   --yo-dash-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.5 9h9' fill='none' stroke='%23FAF9F7' stroke-width='2'/%3E%3C/svg%3E");

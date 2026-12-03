@@ -62,6 +62,11 @@ describe('setup', () => {
       expect(css).toMatch(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-appearance="light"\]\)\s*\{[^}]*--yo-check-image/)
     })
 
+    test('leaves the checkbox images out of the theme rule, so a themed element keeps the appearance around it', () => {
+      expect(block(css, ':root, [data-theme="graphite-galley"]')).not.toContain('--yo-check-image')
+      expect(block(css, ':root, [data-theme="graphite-galley"]')).not.toContain('--yo-dash-image')
+    })
+
     test('sets the light checkbox images back on a light element inside a dark one', () => {
       // Light marks are drawn in gray-50 (%23FAF9F7), dark ones in gray-900.
       const light = css.match(/\[data-appearance="light"\]\s*\{([^}]*--yo-check-image[^}]*)\}/)?.[1] ?? ''

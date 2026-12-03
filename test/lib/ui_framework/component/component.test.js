@@ -1,48 +1,14 @@
 /**
  * @jest-environment jsdom
  */
-import { Application } from '@hotwired/stimulus'
-import { render } from 'lit-html'
+import { html, nothing } from 'lit-html'
 import { Component } from '../../../../src/lib/ui_framework/component/component.js'
 import { ArgumentError, DeclarationError } from '../../../../src/lib/ui_framework/errors.js'
+import { HtmlTag } from '../../../../src/lib/ui_framework/html/html_tag.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
-
-const renderInto = (template, container = document.createElement('div')) => {
-  render(template, container)
-  return container.lastElementChild
-}
-
-// Stimulus connects controllers from a MutationObserver callback.
-const nextTick = () => new Promise(resolve => setTimeout(resolve, 0))
+import { nextTick, renderInto, useStimulus } from '../../../support/ui_framework.js'
 
 const start = { identifier: 'yo-downloads--new-download', method: 'start' }
-
-// Starts Stimulus on a container in the document for the tests of a
-// describe block, with the given components registered.
-const useStimulus = (...components) => {
-  const stimulus = {}
-
-  beforeEach(() => {
-    stimulus.container = document.createElement('div')
-    document.body.append(stimulus.container)
-    stimulus.application = Application.start(stimulus.container)
-    components.forEach(component => stimulus.application.register(component.identifier, component))
-  })
-
-  afterEach(() => {
-    stimulus.application.stop()
-    stimulus.container.remove()
-  })
-
-  stimulus.mount = async (template, container = stimulus.container) => {
-    const element = renderInto(template, container)
-    await nextTick()
-    const component = components.find(candidate => element.dataset.controller === candidate.identifier)
-    return { element, controller: stimulus.application.getControllerForElementAndIdentifier(element, component.identifier) }
-  }
-
-  return stimulus
-}
 
 const calls = []
 
@@ -248,12 +214,12 @@ describe('Component', () => {
         }
       }
 
-      test('hands props over as the element\'s yoProps, never as attributes', () => {
+      test('hands the caller\'s arguments over as the element\'s yoRenderArguments, never as attributes', () => {
         const download = { title: 'A paper', state: 'running' }
-        const element = renderInto(Row.render({ props: { download } }))
+        const passed = { props: { download } }
+        const element = renderInto(Row.render(passed))
 
-        expect(element.yoProps).toEqual({ download })
-        expect(element.yoProps.download).toBe(download)
+        expect(element.yoRenderArguments).toBe(passed)
         expect(element.getAttributeNames()).not.toContain('download')
       })
 
@@ -347,8 +313,11 @@ describe('Component', () => {
     })
 
     describe('with .rendersOne', () => {
-      test('hands the slots over as the element\'s yoSlots', () => {
-        expect(renderInto(Button.render(label)).yoSlots).toEqual({ default: 'Download' })
+      test('hands the slots over with the caller\'s arguments, never as attributes', () => {
+        const element = renderInto(Button.render(label))
+
+        expect(element.yoRenderArguments.slots).toEqual({ default: 'Download' })
+        expect(element.textContent).toBe('')
       })
 
       test('requires a required slot', () => {
@@ -366,7 +335,7 @@ describe('Component', () => {
       }
 
       test('hands the parts over as an array', () => {
-        expect(renderInto(List.render({ slots: { items: ['One', 'Two'] } })).yoSlots).toEqual({ items: ['One', 'Two'] })
+        expect(renderInto(List.render({ slots: { items: ['One', 'Two'] } })).yoRenderArguments.slots).toEqual({ items: ['One', 'Two'] })
       })
 
       test('requires at least one part in a required slot', () => {
@@ -409,30 +378,231 @@ describe('Component', () => {
             this.defaultTag('button')
             this.variants('busy', { false: '', true: 'tw:opacity-60' }, { default: false })
             this.value('count', StimulusValueTypes.Number)
+            this.target('label')
             this.actions({ press: 'click' })
+          }
+
+          template () {
+            return this.htmlTag('span', { stimulus: [this.stimulus.target('label')] }).render(`${this.countValue} files`)
           }
 
           press () { calls.push('send#press') }
         }
 
-        const stimulus = useStimulus(Form, Send)
+        class NewDownload extends Component {
+          static { this.identifier = 'yo-downloads--new-download' }
+
+          template () {
+            return Send.render({ busy: true, values: { count: 2 }, actions: { press: this.boundMethodToChildComponent('start') } })
+          }
+
+          start () { calls.push('new-download#start') }
+        }
+
+        const stimulus = useStimulus(NewDownload, Send)
 
         beforeEach(() => { calls.length = 0 })
 
-        test('a child reads its values, and runs its own method and then the parent\'s on the action\'s event', async () => {
-          const { element: formElement, controller: form } = await stimulus.mount(Form.render())
-          const { element: sendElement, controller: send } = await stimulus.mount(
-            Send.render({ busy: true, values: { count: 2 }, actions: { press: form.boundMethodToChildComponent('start') } }),
-            formElement
-          )
+        test('a parent renders a child, which reads its values and targets, and runs its own method and then the parent\'s on the action\'s event', async () => {
+          const { element } = await stimulus.mount(NewDownload.render())
+          const sendElement = element.querySelector('button')
+          const send = stimulus.controllerOf(sendElement)
 
           expect(send.busyValue).toBe(true)
           expect(send.countValue).toBe(2)
+          expect(send.labelTarget.textContent).toBe('2 files')
 
           sendElement.click()
 
-          expect(calls).toEqual(['send#press', 'form#start'])
+          expect(calls).toEqual(['send#press', 'new-download#start'])
         })
+      })
+    })
+  })
+
+  describe('at runtime', () => {
+    const log = []
+
+    class Disclosure extends Component {
+      static {
+        this.identifier = 'yo-common--disclosure'
+        this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
+        this.prop('download')
+        this.target('details')
+        this.rendersOne('summary')
+        this.rendersMany('items')
+        this.classes('tw:block tw:border')
+        this.aria({ expanded: ({ open }) => open })
+        this.attribute({ title: ({ download }) => download?.title ?? null })
+      }
+
+      template () {
+        return html`<span>${this.slots.summary}</span>${this.openValue ? html`<p>Details</p>` : nothing}`
+      }
+
+      openValueChanged (open) {
+        log.push({ open, expanded: this.element.getAttribute('aria-expanded'), details: this.element.querySelector('p') !== null })
+      }
+
+      propsChanged (props, previous) {
+        log.push({ props, previous, title: this.element.title })
+      }
+    }
+
+    const stimulus = useStimulus(Disclosure, Form)
+    const paper = { title: 'A paper' }
+    const book = { title: 'A book' }
+
+    beforeEach(() => { log.length = 0 })
+
+    describe('#template', () => {
+      test('is rendered inside the element when the component connects', async () => {
+        const { element } = await stimulus.mount(Disclosure.render({ slots: { summary: 'Paper' } }))
+
+        expect(element.querySelector('span').textContent).toBe('Paper')
+      })
+
+      test('renders nothing by default', async () => {
+        const { element } = await stimulus.mount(Form.render())
+
+        expect(element.children).toHaveLength(0)
+      })
+
+      test('is rendered again when a value changes', async () => {
+        const { element, controller } = await stimulus.mount(Disclosure.render())
+
+        controller.openValue = true
+        await nextTick()
+
+        expect(element.querySelector('p').textContent).toBe('Details')
+      })
+
+      test('is rendered again when the parent passes new slots', async () => {
+        const { element } = await stimulus.mount(Disclosure.render({ slots: { summary: 'Paper' } }))
+
+        await stimulus.rerender(Disclosure.render({ slots: { summary: 'Book' } }))
+
+        expect(element.querySelector('span').textContent).toBe('Book')
+      })
+    })
+
+    describe('#<name>ValueChanged', () => {
+      test('runs once on connect, after the first render', async () => {
+        await stimulus.mount(Disclosure.render())
+
+        expect(log).toEqual([{ open: false, expanded: 'false', details: false }])
+      })
+
+      test('runs after the framework has rebuilt the element and rendered the template', async () => {
+        const { controller } = await stimulus.mount(Disclosure.render())
+
+        controller.openValue = true
+        await nextTick()
+
+        expect(log.at(-1)).toEqual({ open: true, expanded: 'true', details: true })
+      })
+
+      test('the element is rebuilt from the new value, the caller\'s arguments last', async () => {
+        const { element, controller } = await stimulus.mount(Disclosure.render({
+          classes: { 'tw:w-full': true, 'tw:border': false },
+          aria: { label: 'Details' }
+        }))
+
+        controller.openValue = true
+        await nextTick()
+
+        expect(element.className).toBe('tw:block tw:ring tw:w-full')
+        expect(element.dataset.open).toBe('true')
+        expect(element.getAttribute('aria-expanded')).toBe('true')
+        expect(element.getAttribute('aria-label')).toBe('Details')
+      })
+
+      test('follows a value the parent changes', async () => {
+        const { element } = await stimulus.mount(Disclosure.render())
+
+        await stimulus.rerender(Disclosure.render({ open: true }))
+
+        expect(element.className).toBe('tw:block tw:border tw:ring')
+        expect(element.querySelector('p')).not.toBeNull()
+      })
+
+      test('keeps a value the component set when the parent re-renders without changing it', async () => {
+        const { element, controller } = await stimulus.mount(Disclosure.render())
+        controller.openValue = true
+        await nextTick()
+
+        await stimulus.rerender(Disclosure.render({ classes: 'tw:w-full' }))
+
+        expect(controller.openValue).toBe(true)
+        expect(element.className).toBe('tw:block tw:border tw:ring tw:w-full')
+        expect(element.getAttribute('aria-expanded')).toBe('true')
+      })
+    })
+
+    describe('#propsChanged', () => {
+      test('runs after the element is rebuilt when the parent passes a new prop', async () => {
+        await stimulus.mount(Disclosure.render({ props: { download: paper } }))
+
+        await stimulus.rerender(Disclosure.render({ props: { download: book } }))
+
+        expect(log.at(-1)).toEqual({ props: { download: book }, previous: { download: paper }, title: 'A book' })
+      })
+
+      test('does not run when the parent passes the same props again', async () => {
+        await stimulus.mount(Disclosure.render({ props: { download: paper } }))
+        log.length = 0
+
+        await stimulus.rerender(Disclosure.render({ classes: 'tw:w-full', props: { download: paper } }))
+
+        expect(log).toEqual([])
+      })
+    })
+
+    describe('#props', () => {
+      test('are the props the caller passed', async () => {
+        const { controller } = await stimulus.mount(Disclosure.render({ props: { download: paper } }))
+
+        expect(controller.props).toEqual({ download: paper })
+      })
+
+      test('are empty when the caller passed none', async () => {
+        const { controller } = await stimulus.mount(Disclosure.render())
+
+        expect(controller.props).toEqual({})
+      })
+    })
+
+    describe('#slots', () => {
+      test('has every declared slot: what the caller passed, undefined or an empty list when unfilled', async () => {
+        const { controller: filled } = await stimulus.mount(Disclosure.render({ slots: { summary: 'Paper', items: ['One'] } }))
+        expect(filled.slots).toEqual({ summary: 'Paper', items: ['One'] })
+
+        const { controller: unfilled } = await stimulus.mount(Disclosure.render())
+        expect(unfilled.slots).toEqual({ summary: undefined, items: [] })
+      })
+    })
+
+    describe('#stimulus', () => {
+      test('builds Stimulus attributes with the component\'s identifier', async () => {
+        const { controller } = await stimulus.mount(Disclosure.render())
+
+        expect(controller.stimulus.target('details').domAttributeName).toBe('data-yo-common--disclosure-target')
+      })
+    })
+
+    describe('#htmlTag', () => {
+      test('builds an element for the template', async () => {
+        const { controller } = await stimulus.mount(Disclosure.render())
+        const tag = controller.htmlTag('p', { id: 'details', aria: { live: 'polite' } })
+
+        expect(tag).toBeInstanceOf(HtmlTag)
+        expect(renderInto(tag.render('Details')).outerHTML).toContain('id="details" aria-live="polite"')
+      })
+
+      test('refuses an attribute the attribute classes refuse', async () => {
+        const { controller } = await stimulus.mount(Disclosure.render())
+
+        expect(() => controller.htmlTag('p', { attributes: { onclick: 'alert(1)' } })).toThrow(ArgumentError)
       })
     })
   })

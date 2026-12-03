@@ -1,11 +1,15 @@
 /**
- * What one kind of attribute accepts as its value, and how the value is
- * written in the DOM. A definition knows nothing about the attribute's name:
- * the attribute passes it in when it is needed for an error message.
+ * The standards and rules one kind of HTML attribute must follow (HTML's
+ * boolean attributes, WAI-ARIA's value types, Stimulus's descriptor
+ * syntax…), enforced so that what we render complies with them. A
+ * definition checks a value against its rules, raising an AttributeError
+ * when one is broken, and writes the value the way the standard expects it
+ * in the DOM.
  *
- * The attribute owns the name and `null` ("leave the attribute out"); the
- * definition owns everything else about the value. See BaseAriaDefinition and
- * BaseHtmlDefinition.
+ * The attribute renders: it builds the name and handles `null` ("leave the
+ * attribute out"), and passes the name in for error messages. The
+ * definition holds the rules. See BaseHtmlDefinition, BaseAriaDefinition
+ * and BaseStimulusDefinition.
  */
 export class BaseAttributeDefinition {
   /**

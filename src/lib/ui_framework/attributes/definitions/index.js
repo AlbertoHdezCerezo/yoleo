@@ -1,7 +1,8 @@
 /**
- * The attribute definitions, under short names for namespaced use. A
- * definition says what values one kind of attribute accepts and how they
- * are written in the DOM; the attributes (see ../index.js) own the names.
+ * The attribute definitions, under short names for namespaced use: the
+ * standards and rules each kind of attribute must follow (HTML, WAI-ARIA,
+ * Stimulus), which the attributes (see ../index.js) enforce on what they
+ * render.
  *
  * @example
  * import * as Definitions from './definitions/index.js'
@@ -11,3 +12,4 @@
  */
 export { BaseAriaDefinition as Aria } from './aria_definitions.js'
 export { BaseHtmlDefinition as Html } from './html_definitions.js'
+export * as Stimulus from './stimulus/index.js'

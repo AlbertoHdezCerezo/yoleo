@@ -53,13 +53,20 @@ describe('setup', () => {
   describe('appearance', () => {
     test('follows the browser unless data-appearance says otherwise', () => {
       expect(block(css, ':root')).toContain('color-scheme: light dark')
-      expect(block(css, '[data-appearance="light"]')).toContain('color-scheme: light')
+      expect(css).toMatch(/\[data-appearance="light"\]\s*\{\s*color-scheme: light/)
       expect(css).toMatch(/\[data-appearance="dark"\]\s*\{\s*color-scheme: dark/)
     })
 
     test('swaps the checkbox images, which light-dark() cannot pick, in dark', () => {
       expect(css).toMatch(/\[data-appearance="dark"\]\s*\{[^}]*--yo-check-image/)
       expect(css).toMatch(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-appearance="light"\]\)\s*\{[^}]*--yo-check-image/)
+    })
+
+    test('sets the light checkbox images back on a light element inside a dark one', () => {
+      // Light marks are drawn in gray-50 (%23FAF9F7), dark ones in gray-900.
+      const light = css.match(/\[data-appearance="light"\]\s*\{([^}]*--yo-check-image[^}]*)\}/)?.[1] ?? ''
+      expect(light).toMatch(/--yo-check-image: url\("[^"]*%23FAF9F7/i)
+      expect(light).toMatch(/--yo-dash-image: url\("[^"]*%23FAF9F7/i)
     })
 
     test('has no dark: variant: dark is only another value of the same tokens', async () => {

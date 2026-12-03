@@ -7,7 +7,7 @@
  * @example
  * import * as Html from '../lib/ui_framework/html/index.js'
  *
- * html`<div ${Html.LitDirectives.setAttributes({ id: 'start' })} ${Html.LitDirectives.setProperties({ yoProps })}></div>`
+ * html`<div ${Html.LitDirectives.setAttributes({ id: 'start' })} ${Html.LitDirectives.setProperties({ yoRenderArguments })}></div>`
  */
 export { setAttributes } from './attributes_directive.js'
 export { setProperties } from './properties_directive.js'

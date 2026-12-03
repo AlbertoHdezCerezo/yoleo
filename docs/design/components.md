@@ -85,8 +85,10 @@ Button.render({
 })
 ```
 
+Once connected, with its generated id and its template inside:
+
 ```html
-<button class="tw:inline-flex … tw:bg-ink tw:text-on-ink tw:h-9 … tw:w-full" type="button"
+<button id="yo-common--button-1" class="tw:inline-flex … tw:bg-ink tw:text-on-ink tw:h-9 … tw:w-full" type="button"
         aria-busy="false" aria-describedby="download-checks"
         data-variant="primary" data-size="medium" data-busy="false"
         data-component="common--button" data-controller="yo-common--button"
@@ -113,8 +115,26 @@ Button.render({
 | `this.rendersOne(name, { required, component })` | A slot for one part, as in ViewComponent; `default` is the main content. |
 | `this.rendersMany(name, { required, component })` | A slot for a repeated part; with `required`, at least one. |
 | `this.actions({ name: event or [events] })` | The actions a caller may hook into, each triggered by one or more events. Each one is a method of the component with the same name, which runs before the caller's methods. |
+| `this.validates(...names)` | The component's own rules about its arguments, beyond what the declarations say (see "Validations of its own"). |
 
 Functions in `attribute`, `aria` and `data` receive the component's render arguments (`ComponentRenderArguments`), which read every value, variant and prop by name (defaults filled in) and the rendered `tag`: `type: ({ tag }) => …`, `busy: ({ busy }) => busy`. There is no component instance yet when `render()` runs (it is static, and runs in the parent's template before the element exists), so the arguments are where the information is. Value, variant and prop names can't be the names the render arguments already use (`tag`, `classes`, `data`, …).
+
+Once the component is connected, the same functions are called again on every update with the current values and the element's `id`, generated when the caller gave none: `` aria: { labelledby: ({ id }) => (id ? `${id}-heading` : null) } ``. In `render()`, `id` is the caller's, so a function that needs it handles it missing.
+
+### Validations of its own
+
+The declarations validate a caller's arguments one at a time. A rule that ties several together (a link needs an `href`, a button can't be inactive and loading at once) is a static method of the component, named after the rule and declared with `this.validates()`:
+
+```js
+static {
+  this.validates('linkMustHaveAnHref', 'inactiveCannotBeLoading')
+}
+
+static linkMustHaveAnHref ({ tag, attributes }) { return tag !== 'a' || Boolean(attributes?.href) }
+static inactiveCannotBeLoading ({ inactive, loading }) { return !(inactive && loading) }
+```
+
+Each rule receives the render arguments, like the declaration functions, and returns false when they break it. The rules run in `render()`, after the framework's own validations, and again on every update, since a value can change at runtime. A broken rule raises an `ArgumentError` naming the component and the rule: `yo-common--button: link must have an href`.
 
 **Anything a component shows inside itself is a slot:** one part is `rendersOne`, a repeated part `rendersMany`, typed to its component when it is one. Values are for small settings of the component itself; props for data the parent hands down that is not rendered as content.
 
@@ -159,7 +179,7 @@ All actions end up in one `data-action`: each action's events in declared order,
 | Member | What it is |
 |---|---|
 | `template()` | What goes inside the element, rendered with lit-html when the component connects and every time it updates. Nothing by default. |
-| `this.element` | Stimulus's own: the component's element. |
+| `this.element` | Stimulus's own: the component's element. It always has an id: the caller's, or `<identifier>-<n>` (`yo-common--button-3`), set before the component renders whenever it has none, so the template can point at it and at ids built from it (`` `${this.element.id}-tooltip` ``). |
 | `this.<name>Value`, `this.<name>Target` | Stimulus's own, from the declared values, variants and targets. |
 | `this.props` | The props the caller passed (`{}` when none). |
 | `this.slots` | Every declared slot by name (see below). |
@@ -219,8 +239,8 @@ The framework needs the same callbacks, so it never relies on a component leavin
 
 | Error | When | Examples |
 |---|---|---|
-| `DeclarationError` | A component's definition is wrong. The registry (#32) validates it when the component is registered, once its identifier is set: `Button.definition.validate()`. | a value, variant or prop declared twice · a variant default that is not one of its keys · a value default of the wrong type · an action with no method of its name · reserved names: a value, variant or prop named after a render argument (`tag`, `classes`, …), a variant named after a framework data attribute (`component`, `controller`, `action`), an action named after a member of the framework (`element`, `connect`, `boundMethodToChildComponent`), a `data` key the framework writes (those three and the variants') · a default tag outside its allowed tags · an attribute, ARIA, data, target or event name the attribute classes refuse · a component rendered or validated before it is registered (it has no identifier yet) |
-| `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values; or a component's template asks for something its definition doesn't have. | an unknown variant, value, prop, slot or action · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · a typed slot's options its component refuses · `this.boundMethodToChildComponent()` or `this.stimulus.action()` naming a method the component doesn't have · `this.stimulus.target()` naming a target it doesn't declare · an element from `this.htmlTag()` the attribute classes refuse |
+| `DeclarationError` | A component's definition is wrong. The registry (#32) validates it when the component is registered, once its identifier is set: `Button.definition.validate()`. | a value, variant or prop declared twice · a variant default that is not one of its keys · a value default of the wrong type · an action with no method of its name · a validation with no static method of its name · reserved names: a value, variant or prop named after a render argument (`tag`, `classes`, …), a variant named after a framework data attribute (`component`, `controller`, `action`), an action named after a member of the framework (`element`, `connect`, `boundMethodToChildComponent`), a validation named after a static member of the framework (`render`, `definition`), a `data` key the framework writes (those three and the variants') · a default tag outside its allowed tags · an attribute, ARIA, data, target or event name the attribute classes refuse · a component rendered or validated before it is registered (it has no identifier yet) |
+| `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values; or a component's template asks for something its definition doesn't have. | an unknown variant, value, prop, slot or action · a rule of the component's own that the arguments or the current values break · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · a typed slot's options its component refuses · `this.boundMethodToChildComponent()` or `this.stimulus.action()` naming a method the component doesn't have · `this.stimulus.target()` naming a target it doesn't declare · an element from `this.htmlTag()` the attribute classes refuse |
 
 Validations run everywhere, production included, for now.
 

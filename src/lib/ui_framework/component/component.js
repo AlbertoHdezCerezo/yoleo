@@ -11,6 +11,9 @@ import { StimulusControllerDefinitionDsl } from './mixins/stimulus_controller_de
 // The identifier prefix every component shares; data-component leaves it out.
 const IDENTIFIER_PREFIX = /^yo-/
 
+// How many ids components have generated on this page, so each one is new.
+let generatedIds = 0
+
 /**
  * The base class of every YoLeo component: a Stimulus controller that reads
  * the definition its `static {}` block declares (with the
@@ -47,9 +50,9 @@ export class Component extends Controller {
   #connected = false
 
   /**
-   * Created by Stimulus for each element the component connects to. Takes the
-   * caller's arguments from the element, and wraps the callbacks the
-   * framework needs (see #wrapCallbacks).
+   * Created by Stimulus the first time the component connects to an element.
+   * Takes the caller's arguments from the element, and wraps the callbacks
+   * the framework needs (see #wrapCallbacks).
    *
    * @param {import('@hotwired/stimulus').Context} context
    */
@@ -248,6 +251,16 @@ export class Component extends Controller {
   }
 
   /**
+   * Gives the element `<identifier>-<n>` as its id when it has none (the
+   * caller gave none, or a re-render took the caller's away), so its
+   * template and the declaration functions (`({ id }) => …`) can point at it
+   * and at ids built from it.
+   */
+  #generateIdWhenMissing () {
+    if (!this.element.id) this.element.id = `${this.identifier}-${++generatedIds}`
+  }
+
+  /**
    * Wraps, on this instance, `connect`, `disconnect` and every value's
    * `<name>ValueChanged`, so the framework's part runs first and the
    * component's own code after it, whether the component defines them or not.
@@ -303,6 +316,7 @@ export class Component extends Controller {
    * @throws {ArgumentError} when the current values or arguments are refused
    */
   #update () {
+    this.#generateIdWhenMissing()
     const renderArguments = new ComponentRenderArguments(this.#component, this.#currentArguments())
     this.#writeAttributes(Component.#htmlTagFor(this.#component, renderArguments).domAttributes)
     render(this.template(), this.element)
@@ -321,7 +335,7 @@ export class Component extends Controller {
     return {
       ...this.#passed,
       tag: this.element.localName,
-      id: this.element.id || undefined,
+      id: this.element.id,
       ...current(variants),
       values: current(values)
     }

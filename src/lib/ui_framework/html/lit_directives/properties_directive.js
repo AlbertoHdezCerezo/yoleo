@@ -4,13 +4,13 @@ import { AttributeError } from '../../errors.js'
 
 /**
  * Element directive that sets JS properties on the element it is placed on,
- * as a lit property binding does: `<div ${setProperties({ yoProps })}>`. A
+ * as a lit property binding does: `<div ${setProperties({ yoRenderArguments })}>`. A
  * property is set when its value changed since the previous render; it is
  * never written as an attribute. As with lit's property bindings, a property
  * left out of the next render stays on the element (unlike setAttributes,
  * which removes attributes that went away).
  *
- * Properties carry a component's own data (`yoProps`). A built-in DOM
+ * Properties carry a component's own data (`yoRenderArguments`). A built-in DOM
  * property (`href`, `onclick`, `hidden`, the markup setters, …) is refused:
  * set directly, it would skip the checks the attribute classes make.
  */

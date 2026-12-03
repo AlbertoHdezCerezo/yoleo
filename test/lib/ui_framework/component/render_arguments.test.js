@@ -71,6 +71,39 @@ describe('ComponentRenderArguments', () => {
     })
   })
 
+  describe('constructor with the component\'s own validations', () => {
+    // Button's definition, for a component class with the given static validations.
+    const withValidations = (component) => {
+      const { identifier, definition } = button()
+      const copy = definition.copy(component)
+      copy.declareValidations(Object.getOwnPropertyNames(component).filter(name => typeof component[name] === 'function'))
+      return { identifier, definition: copy }
+    }
+
+    class Link {
+      static linkMustHaveAnHref ({ tag, attributes }) { return tag !== 'a' || Boolean(attributes?.href) }
+    }
+
+    test('accepts arguments every validation passes', () => {
+      expect(() => new ComponentRenderArguments(withValidations(Link), { slots, tag: 'a', attributes: { href: '/downloads' } })).not.toThrow()
+    })
+
+    test('refuses arguments a validation fails', () => {
+      expect(() => new ComponentRenderArguments(withValidations(Link), { slots, tag: 'a' })).toThrow(ArgumentError)
+    })
+
+    test('passes the values by name, with the defaults filled in, to each validation', () => {
+      const received = []
+      class Recorder {
+        static busyCannotBeSmall ({ busy, size }) { return received.push({ busy, size }) > 0 }
+      }
+
+      new ComponentRenderArguments(withValidations(Recorder), { slots, busy: true }) // eslint-disable-line no-new -- built only to run the validations
+
+      expect(received).toEqual([{ busy: true, size: 'medium' }])
+    })
+  })
+
   describe('#tag', () => {
     test('is the caller\'s tag, or the declared default', () => {
       expect(new ComponentRenderArguments(button(), { slots }).tag).toBe('button')

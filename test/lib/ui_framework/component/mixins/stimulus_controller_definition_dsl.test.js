@@ -27,10 +27,15 @@ class Button extends DeclaringController {
     this.rendersOne('default', { required: true })
     this.rendersMany('items')
     this.actions({ press: 'click' })
+    this.validates('linkMustHaveAnHref')
   }
+
+  static linkMustHaveAnHref () { return true }
 }
 
 class DangerButton extends Button {
+  static linkMustHaveAnHref () { return false }
+
   static {
     this.classes('tw:text-danger')
     this.target('icon')
@@ -161,6 +166,13 @@ describe('StimulusControllerDefinitionDsl', () => {
   describe('.actions', () => {
     test('declares the actions and their events', () => {
       expect(Button.definition.actions).toEqual({ press: ['click'] })
+    })
+  })
+
+  describe('.validates', () => {
+    test('declares the component\'s own validations by name', () => {
+      expect(Button.definition.failedValidations({})).toEqual([])
+      expect(DangerButton.definition.failedValidations({})).toEqual(['linkMustHaveAnHref'])
     })
   })
 })

@@ -95,6 +95,8 @@ export class ComponentDefinition {
   #slots = []
   /** @type {Record<string, string[]>} action name → the events that trigger it */
   #actions = {}
+  /** @type {string[]} the names of the component's static methods that validate its render arguments */
+  #validations = []
 
   /**
    * @param {{ name: string, prototype: object }} component the component class this definition belongs to
@@ -121,6 +123,7 @@ export class ComponentDefinition {
     copy.#targets = [...this.#targets]
     copy.#slots = [...this.#slots]
     copy.#actions = { ...this.#actions }
+    copy.#validations = [...this.#validations]
     return copy
   }
 
@@ -210,6 +213,11 @@ export class ComponentDefinition {
     this.#actions = { ...this.#actions, ...Object.fromEntries(events) }
   }
 
+  /** @param {string[]} names static methods of the component, each validating one rule of its render arguments */
+  declareValidations (names) {
+    this.#validations.push(...names)
+  }
+
   /** @returns {{ name: string, allowed?: string[] }} the default tag, and the tags a caller may pick */
   get tag () {
     return this.#tag
@@ -251,6 +259,14 @@ export class ComponentDefinition {
   /** @returns {Record<string, string[]>} action name → the events that trigger it */
   get actions () {
     return this.#actions
+  }
+
+  /**
+   * @param {import('./render_arguments.js').ComponentRenderArguments} renderArguments
+   * @returns {string[]} the validations whose static method returns false for these arguments
+   */
+  failedValidations (renderArguments) {
+    return this.#validations.filter(name => !this.#component[name](renderArguments))
   }
 
   /** @returns {Record<string, { type: Function, default: unknown }>} the values and variants, as Stimulus's `static values` */
@@ -313,6 +329,8 @@ export class ComponentDefinition {
     this.#defaultsMustBeOneOfTheAllowedValues()
     this.#actionsCannotBeFrameworkMembers()
     this.#actionsMustBeMethodsOfTheComponent()
+    this.#validationsCannotBeFrameworkMembers()
+    this.#validationsMustBeStaticMethodsOfTheComponent()
     this.#namesAndValuesMustFollowTheirAttributeRules()
   }
 
@@ -370,6 +388,19 @@ export class ComponentDefinition {
     Object.keys(this.#actions)
       .filter(name => typeof this.#component.prototype[name] !== 'function')
       .forEach(name => this.#fail(`action "${name}" has no method of that name`))
+  }
+
+  #validationsCannotBeFrameworkMembers () {
+    const framework = frameworkClassOf(this.#component)
+    this.#validations
+      .filter(name => name in framework)
+      .forEach(name => this.#fail(`validation "${name}" is reserved: the framework defines it`))
+  }
+
+  #validationsMustBeStaticMethodsOfTheComponent () {
+    this.#validations
+      .filter(name => typeof this.#component[name] !== 'function')
+      .forEach(name => this.#fail(`validation "${name}" has no static method of that name`))
   }
 
   // Builds every attribute the definition writes, so the attribute classes

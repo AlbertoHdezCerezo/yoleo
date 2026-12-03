@@ -141,6 +141,27 @@ describe('Component', () => {
       })
     })
 
+    describe('with .validates', () => {
+      class Link extends Component {
+        static {
+          this.identifier = 'yo-common--link'
+          this.defaultTag('a', { allowed: ['a', 'span'] })
+          this.validates('linkMustHaveAnHref')
+        }
+
+        static linkMustHaveAnHref ({ tag, attributes }) { return tag !== 'a' || Boolean(attributes?.href) }
+      }
+
+      test('renders arguments every validation passes', () => {
+        expect(renderInto(Link.render({ attributes: { href: '/downloads' } })).getAttribute('href')).toBe('/downloads')
+        expect(renderInto(Link.render({ tag: 'span' })).localName).toBe('span')
+      })
+
+      test('refuses arguments a validation fails', () => {
+        expect(() => Link.render()).toThrow(ArgumentError)
+      })
+    })
+
     describe('with .defaultTag', () => {
       test('renders a div without a declaration', () => {
         class Panel extends Component {
@@ -432,7 +453,7 @@ describe('Component', () => {
         this.rendersOne('summary')
         this.rendersMany('items')
         this.classes('tw:block tw:border')
-        this.aria({ expanded: ({ open }) => open })
+        this.aria({ expanded: ({ open }) => open, controls: ({ id }) => (id ? `${id}-details` : null) })
         this.attribute({ title: ({ download }) => download?.title ?? null })
       }
 
@@ -449,11 +470,52 @@ describe('Component', () => {
       }
     }
 
-    const stimulus = useStimulus(Disclosure, Form)
+    class Counter extends Component {
+      static {
+        this.identifier = 'yo-common--counter'
+        this.value('count', StimulusValueTypes.Number)
+        this.validates('countCannotBeNegative')
+      }
+
+      static countCannotBeNegative ({ count }) { return count >= 0 }
+    }
+
+    const stimulus = useStimulus(Disclosure, Form, Counter)
     const paper = { title: 'A paper' }
     const book = { title: 'A book' }
 
     beforeEach(() => { log.length = 0 })
+
+    describe('constructor', () => {
+      test('gives each element without an id one of its own, before the first render', async () => {
+        await stimulus.mount(html`${Disclosure.render()}${Disclosure.render()}`)
+        const [first, second] = [...stimulus.container.children]
+
+        expect(first.id).toMatch(/^yo-common--disclosure-\d+$/)
+        expect(second.id).toMatch(/^yo-common--disclosure-\d+$/)
+        expect(first.id).not.toBe(second.id)
+      })
+
+      test('gives the element an id again when a re-render takes the caller\'s away', async () => {
+        const { element } = await stimulus.mount(Disclosure.render({ id: 'download-details' }))
+
+        await stimulus.rerender(Disclosure.render())
+
+        expect(element.id).toMatch(/^yo-common--disclosure-\d+$/)
+      })
+
+      test('keeps the id the caller gave', async () => {
+        const { element } = await stimulus.mount(Disclosure.render({ id: 'download-details' }))
+
+        expect(element.id).toBe('download-details')
+      })
+
+      test('passes the id to the declaration functions', async () => {
+        const { element } = await stimulus.mount(Disclosure.render())
+
+        expect(element.getAttribute('aria-controls')).toBe(`${element.id}-details`)
+      })
+    })
 
     describe('#template', () => {
       test('is rendered inside the element when the component connects', async () => {
@@ -536,6 +598,19 @@ describe('Component', () => {
         expect(controller.openValue).toBe(true)
         expect(element.className).toBe('tw:block tw:border tw:ring tw:w-full')
         expect(element.getAttribute('aria-expanded')).toBe('true')
+      })
+
+      test('validates the current values again', async () => {
+        const { controller } = await stimulus.mount(Counter.render({ values: { count: 1 } }))
+        const raised = []
+        const report = event => { raised.push(event.error); event.preventDefault() }
+        window.addEventListener('error', report)
+
+        controller.countValue = -1
+        await nextTick()
+        window.removeEventListener('error', report)
+
+        expect(raised).toEqual([expect.any(ArgumentError)])
       })
     })
 

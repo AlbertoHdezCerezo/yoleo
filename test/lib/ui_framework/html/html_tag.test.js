@@ -1,0 +1,206 @@
+/**
+ * @jest-environment jsdom
+ */
+import { html, render } from 'lit-html'
+import * as Attributes from '../../../../src/lib/ui_framework/attributes/index.js'
+import { AttributeError } from '../../../../src/lib/ui_framework/errors.js'
+import { ClassList } from '../../../../src/lib/ui_framework/html/class_list.js'
+import { HtmlTag } from '../../../../src/lib/ui_framework/html/html_tag.js'
+
+// The rendered markup without lit's comment markers.
+const markup = container => container.innerHTML.replace(/<!--[^>]*-->/g, '')
+
+describe('HtmlTag', () => {
+  let container
+
+  beforeEach(() => {
+    container = document.createElement('div')
+  })
+
+  const renderInto = (template) => {
+    render(template, container)
+    return container.firstElementChild
+  }
+
+  const button = () => new HtmlTag({
+    tag: 'button',
+    classes: ClassList.from('tw:yo-button'),
+    attributes: new Attributes.List([
+      new Attributes.Html('id', 'start-download'),
+      new Attributes.Html('type', 'button'),
+      new Attributes.Aria('busy', false),
+      new Attributes.Data('section', 'downloads')
+    ])
+  })
+
+  describe('constructor', () => {
+    test.each(['<button onclick>', 'button onclick', 'button>', 'Button', 'yo--icon', '', 'img/'])(
+      'refuses the tag name %j, which is not a plain HTML tag name', (tag) => {
+        expect(() => new HtmlTag({ tag })).toThrow(AttributeError)
+      }
+    )
+
+    test('names the tag in the error', () => {
+      expect(() => new HtmlTag({ tag: '<button onclick>' }))
+        .toThrow('tag name "<button onclick>" is not a plain HTML tag name')
+    })
+  })
+
+  describe('.from', () => {
+    test('builds the same element from plain values', () => {
+      const tag = HtmlTag.from({
+        tag: 'button',
+        id: 'start-download',
+        classes: 'tw:yo-button',
+        attributes: { type: 'button' },
+        aria: { busy: false },
+        data: { section: 'downloads' }
+      })
+
+      const expected = document.createElement('div')
+      render(button().render('Download'), expected)
+      render(tag.render('Download'), container)
+
+      expect(markup(container)).toBe(markup(expected))
+    })
+
+    test('validates the values through the attribute classes', () => {
+      expect(() => HtmlTag.from({ tag: 'div', aria: { expandd: true } }))
+        .toThrow('"aria-expandd" is not a supported ARIA attribute name')
+      expect(() => HtmlTag.from({ tag: 'a', attributes: { href: 'javascript:alert(1)' } }))
+        .toThrow('"href" does not accept the "javascript:" scheme')
+      expect(() => HtmlTag.from({ tag: 'iframe', attributes: { srcdoc: '<script>alert(1)</script>' } }))
+        .toThrow(AttributeError)
+    })
+  })
+
+  describe('#merge', () => {
+    test('merges classes and attributes, the last word winning', () => {
+      const element = renderInto(button().merge({
+        classes: { 'tw:yo-button': false, 'tw:w-full': true },
+        attributes: { type: 'submit' },
+        aria: { busy: true }
+      }).render('Download'))
+
+      expect(element.className).toBe('tw:w-full')
+      expect(element.getAttribute('type')).toBe('submit')
+      expect(element.getAttribute('aria-busy')).toBe('true')
+      expect(element.getAttribute('data-section')).toBe('downloads')
+    })
+
+    test('replaces the id, and null removes it', () => {
+      expect(renderInto(button().merge({ id: 'stop' }).render()).id).toBe('stop')
+      expect(renderInto(button().merge({ id: null }).render()).hasAttribute('id')).toBe(false)
+    })
+
+    test('keeps the id when none is given', () => {
+      expect(renderInto(button().merge({ aria: { busy: true } }).render()).id).toBe('start-download')
+    })
+
+    test('merges properties by name', () => {
+      const element = renderInto(HtmlTag.from({ tag: 'div', properties: { yoProps: 1, yoItems: [] } })
+        .merge({ properties: { yoProps: 2 } })
+        .render())
+
+      expect(element.yoProps).toBe(2)
+      expect(element.yoItems).toEqual([])
+    })
+
+    test('returns a new tag and leaves the original as it was', () => {
+      const original = button()
+      const merged = original.merge({ classes: 'tw:w-full' })
+
+      expect(merged).not.toBe(original)
+      expect(renderInto(original.render()).className).toBe('tw:yo-button')
+    })
+  })
+
+  describe('#render', () => {
+    test('renders the element with its classes, attributes and content', () => {
+      render(button().merge({ classes: { 'tw:w-full': true } }).render(html`<span>Download</span>`), container)
+
+      expect(markup(container)).toBe(
+        '<button class="tw:yo-button tw:w-full" id="start-download" type="button" aria-busy="false" ' +
+        'data-section="downloads"><span>Download</span></button>'
+      )
+    })
+
+    test('renders Stimulus attributes from the list', () => {
+      const element = renderInto(new HtmlTag({
+        tag: 'div',
+        attributes: new Attributes.List([new Attributes.Stimulus.Controller('yo-ui--button')])
+      }).render())
+
+      expect(element.getAttribute('data-controller')).toBe('yo-ui--button')
+    })
+
+    test('renders text content as text, never as markup', () => {
+      render(HtmlTag.from({ tag: 'span' }).render('<img src=x onerror=alert(1)>'), container)
+
+      expect(container.querySelector('img')).toBeNull()
+      expect(container.firstElementChild.textContent).toBe('<img src=x onerror=alert(1)>')
+    })
+
+    test('renders an empty element without content', () => {
+      render(HtmlTag.from({ tag: 'p' }).render(), container)
+
+      expect(markup(container)).toBe('<p></p>')
+    })
+
+    test('leaves the class attribute out when no class is on', () => {
+      expect(renderInto(HtmlTag.from({ tag: 'div', classes: { 'tw:a': false } }).render()).hasAttribute('class'))
+        .toBe(false)
+    })
+
+    test('renders custom element tags', () => {
+      expect(renderInto(HtmlTag.from({ tag: 'yo-icon' }).render()).localName).toBe('yo-icon')
+    })
+
+    test('renders void elements without content or closing tag', () => {
+      render(HtmlTag.from({ tag: 'input', attributes: { type: 'text', required: true } }).render(), container)
+
+      expect(markup(container)).toBe('<input type="text" required="">')
+    })
+
+    test('removes the attributes that went away on the next render', () => {
+      const tag = HtmlTag.from({
+        tag: 'button',
+        classes: 'tw:a',
+        attributes: { type: 'button', disabled: true },
+        aria: { busy: true },
+        data: { section: 'downloads' }
+      })
+      render(tag.render('Go'), container)
+      render(tag.merge({
+        classes: { 'tw:a': false },
+        attributes: { disabled: false },
+        aria: { busy: null },
+        data: { section: null }
+      }).render('Go'), container)
+
+      expect(markup(container)).toBe('<button type="button">Go</button>')
+    })
+
+    test('updates changed values on the same element', () => {
+      const tag = HtmlTag.from({ tag: 'div', aria: { busy: true } })
+      const element = renderInto(tag.render())
+      render(tag.merge({ aria: { busy: false } }).render(), container)
+
+      expect(container.firstElementChild).toBe(element)
+      expect(element.getAttribute('aria-busy')).toBe('false')
+    })
+
+    test('sets properties on the element and never writes them as attributes', () => {
+      const yoProps = { size: 'small' }
+      const element = renderInto(HtmlTag.from({ tag: 'yo-icon', properties: { yoProps } }).render())
+
+      expect(element.yoProps).toBe(yoProps)
+      expect(element.getAttributeNames()).toEqual([])
+    })
+
+    test('refuses a built-in DOM property', () => {
+      expect(() => renderInto(HtmlTag.from({ tag: 'a', properties: { href: 'javascript:alert(1)' } }).render()))
+        .toThrow('"href" is a built-in property of <a> and cannot be set; use an attribute')
+    })
+  })
+})

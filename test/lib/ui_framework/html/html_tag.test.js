@@ -130,6 +130,22 @@ describe('HtmlTag', () => {
     })
   })
 
+  describe('#domAttributes', () => {
+    test('maps each attribute name to the value render() writes, classes included', () => {
+      expect(button().merge({ attributes: { type: null } }).domAttributes).toEqual({
+        class: 'tw:yo-button',
+        id: 'start-download',
+        type: null,
+        'aria-busy': 'false',
+        'data-section': 'downloads'
+      })
+    })
+
+    test('leaves the class out when no class is on', () => {
+      expect(HtmlTag.from({ tag: 'div', classes: { 'tw:a': false } }).domAttributes).toEqual({ class: null })
+    })
+  })
+
   describe('#render', () => {
     test('renders the element with its classes, attributes and content', () => {
       render(button().merge({ classes: { 'tw:w-full': true } }).render(html`<span>Download</span>`), container)

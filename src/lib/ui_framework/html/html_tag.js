@@ -111,6 +111,17 @@ export class HtmlTag {
   }
 
   /**
+   * The attributes written on the element, classes included, as the
+   * attribute name → value map `render()` writes: `null` leaves an attribute
+   * out. A component rebuilding its own element writes these itself.
+   *
+   * @returns {Record<string, string | null>}
+   */
+  get domAttributes () {
+    return { class: this.#classes.toString() || null, ...this.#attributes.toObject() }
+  }
+
+  /**
    * Renders the element with `content` inside it. Void elements (`img`,
    * `input`, …) are rendered without content or closing tag.
    *
@@ -121,7 +132,7 @@ export class HtmlTag {
     // The tag name is the only text that goes into the template's markup
     // rather than through a binding; the constructor checked it.
     const tag = unsafeStatic(this.#tag)
-    const attributes = LitDirectives.setAttributes({ class: this.#classes.toString() || null, ...this.#attributes.toObject() })
+    const attributes = LitDirectives.setAttributes(this.domAttributes)
     const properties = LitDirectives.setProperties(this.#properties)
     return VOID_ELEMENTS.has(this.#tag)
       ? html`<${tag} ${attributes} ${properties}>`

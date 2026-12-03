@@ -12,6 +12,14 @@
       }
     }
   },
+  "chromium:host_permissions": [
+    "https://app.remarkable.com/*",
+    "https://auth.remarkable.com/*"
+  ],
+  "firefox:permissions": [
+    "https://app.remarkable.com/*",
+    "https://auth.remarkable.com/*"
+  ],
   "name": "yoleo",
   "description": "Yoleo — a browser extension for reading.",
   "chromium:action": {

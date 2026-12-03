@@ -44,11 +44,14 @@ const family = (token) => `
   </div>
 `
 
+// On a narrow screen the name and size share a line and the specimen
+// takes the next one, full width; from sm up all three share a row.
+// The specimen wraps rather than being cut off.
 const step = ([name, utility]) => `
-  <div data-sample class="tw:grid tw:grid-cols-[64px_120px_minmax(0,1fr)] tw:items-baseline tw:gap-4 tw:py-2 tw:border-b tw:border-line">
+  <div data-sample class="tw:grid tw:grid-cols-[64px_minmax(0,1fr)] tw:sm:grid-cols-[64px_120px_minmax(0,1fr)] tw:items-baseline tw:gap-x-4 tw:gap-y-1 tw:py-2 tw:border-b tw:border-line">
     <code class="tw:text-sm">${name}</code>
     <code class="tw:text-xs tw:text-hint"><span data-value="font-size"></span> / <span data-value="line-height"></span></code>
-    <p data-probe class="${utility} tw:truncate">The quick brown fox</p>
+    <p data-probe class="${utility} tw:col-span-2 tw:sm:col-span-1">The quick brown fox</p>
   </div>
 `
 

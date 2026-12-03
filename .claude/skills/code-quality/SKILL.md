@@ -46,7 +46,7 @@ The component model is described in `docs/design/components.md`, written by #31;
 - Anything shown inside a component is a slot, typed to its component; repeated structured parts are a small child component. 🟡
 - Every option that changes the look is a variant writing `data-<name>`; a look that depends on a second option is written behind that option's data attribute, not in a loop or a conditional class. 🟡
 - Rendering goes through lit-html bindings. Never `unsafeHTML`, `innerHTML` or string-built markup with data that came from a page, a document title or the cloud. 🔴 `unsafeStatic` on a tag name the code has already checked against a fixed list is fine.
-- A component that is rendered gets a story next to it (`<name>.stories.js`) covering its variants and states. 🟡
+- A component that is rendered gets a story next to it (`<name>.stories.js`) covering its variants and states, so they can be tried in the browser without the extension. A component state the change adds or alters with no story: 🟡 (🔴 when the ticket's Done when names it). Pages that are not components, such as the popup's `index.html`, are checked in the built extension.
 
 ## 5. Tailwind 4
 

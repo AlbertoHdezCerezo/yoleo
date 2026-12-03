@@ -52,7 +52,7 @@ function anApi (name) {
 }
 
 // The titles of the checks the namespace fails.
-const failedChecks = (namespace) => apiContract(namespace)
+const failedChecks = (namespace, options) => apiContract(namespace, options)
   .filter(([, check]) => {
     try {
       check()
@@ -142,8 +142,34 @@ describe('apiContract', () => {
 
     expect(failedChecks(api)).toEqual(['defines RetryingApi.ProtocolError, extending BaseApi.ProtocolError'])
   })
+
+  test('passes a namespace whose missing members are pending', () => {
+    const api = anApi('UnfinishedApi')
+    delete api.Document.prototype.trash
+    delete api.FileSystem.prototype.topLevelFolder
+
+    expect(failedChecks(api, { pending: ['Document#trash', 'FileSystem#topLevelFolder'] })).toEqual([])
+  })
+
+  test('fails a pending member that is implemented', () => {
+    const api = anApi('StalePendingApi')
+
+    expect(failedChecks(api, { pending: ['Document#trash'] }))
+      .toEqual(['StalePendingApi.Document does not implement trash yet (pending)'])
+  })
+
+  test('fails a pending entry that names no member', () => {
+    const api = anApi('MisspelledPendingApi')
+
+    expect(failedChecks(api, { pending: ['Document#bin'] }))
+      .toEqual(['pending Document#bin is a member BaseApi declares'])
+  })
 })
 
 describe('behavesLikeAnApi', () => {
   behavesLikeAnApi(anApi('CompleteApi'))
+
+  const unfinished = anApi('UnfinishedApi')
+  delete unfinished.Folder.prototype.upload
+  behavesLikeAnApi(unfinished, { pending: ['Folder#upload'] })
 })

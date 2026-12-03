@@ -36,15 +36,21 @@ const kindOf = (Base, member) => Object.getOwnPropertyDescriptor(Base.prototype,
  *   `<Namespace>.<Class>`, overriding every member the BaseApi class declares
  *   (all abstract for now; a member BaseApi later implements itself is
  *   left out of this check by the ticket that moves it there);
+ * - a member listed as `pending` (`'FileSystem#listFolders'`) is not
+ *   implemented yet: it must still be BaseApi's, so a member implemented but
+ *   left in the list fails, and so does an entry naming no member at all;
  * - every error kind but CloudError, ArgumentError and NotImplementedError has the
  *   namespace's own subclass, named `<Namespace>.<Kind>`, as retryable as
  *   the kind.
  *
  * @param {typeof BaseApi} namespace an API namespace extending BaseApi
+ * @param {{ pending?: string[] }} [options] `pending`: the members, as
+ *   `'<Class>#<member>'`, the namespace does not implement yet
  * @returns {Array<[string, () => void]>}
  */
-export function apiContract (namespace) {
+export function apiContract (namespace, { pending = [] } = {}) {
   const prefix = namespace.name
+  const declared = CLASSES.flatMap((className) => membersOf(BaseApi[className]).map((member) => `${className}#${member}`))
 
   const classChecks = CLASSES.flatMap((className) => {
     const Base = BaseApi[className]
@@ -54,15 +60,27 @@ export function apiContract (namespace) {
         expect(namespace[className].prototype).toBeInstanceOf(Base)
         expect(namespace[className].name).toBe(`${prefix}.${className}`)
       }],
-      ...membersOf(Base).map((member) => [`${prefix}.${className} implements ${member}`, () => {
+      ...membersOf(Base).map((member) => {
         const kind = kindOf(Base, member)
-        const implementation = implementationOf(namespace[className].prototype, member, kind)
+        const implementationIn = (Class) => implementationOf(Class.prototype, member, kind)
 
-        expect(implementation).toBeInstanceOf(Function)
-        expect(implementation).not.toBe(implementationOf(Base.prototype, member, kind))
-      }])
+        if (pending.includes(`${className}#${member}`)) {
+          return [`${prefix}.${className} does not implement ${member} yet (pending)`, () => {
+            expect(implementationIn(namespace[className])).toBe(implementationIn(Base))
+          }]
+        }
+
+        return [`${prefix}.${className} implements ${member}`, () => {
+          expect(implementationIn(namespace[className])).toBeInstanceOf(Function)
+          expect(implementationIn(namespace[className])).not.toBe(implementationIn(Base))
+        }]
+      })
     ]
   })
+
+  const pendingChecks = pending.map((entry) => [`pending ${entry} is a member BaseApi declares`, () => {
+    expect(declared).toContain(entry)
+  }])
 
   const errorChecks = ERROR_KINDS.map((kind) => [`defines ${prefix}.${kind}, extending BaseApi.${kind}`, () => {
     expect(namespace[kind].prototype).toBeInstanceOf(BaseApi[kind])
@@ -70,22 +88,29 @@ export function apiContract (namespace) {
     expect(new namespace[kind]('went wrong').retryable).toBe(new BaseApi[kind]('went wrong').retryable)
   }])
 
-  return [...classChecks, ...errorChecks]
+  return [...classChecks, ...pendingChecks, ...errorChecks]
 }
 
 /**
  * The contract suite: proves an API namespace implements BaseApi. Each API's
  * tests call it, so every API is held to exactly the same interface.
  *
+ * While an API is being built, `pending` lists the members it does not
+ * implement yet, so the suite passes and still checks everything else. Each
+ * ticket removes the members it implements; an API is complete when the list
+ * is empty.
+ *
  * @example
  * // test/lib/remarkable_cloud/web_api/web_api.test.js
- * behavesLikeAnApi(WebApi)
+ * behavesLikeAnApi(WebApi, { pending: ['FileSystem#listFolders', 'Folder#upload'] })
  *
  * @param {typeof BaseApi} namespace an API namespace extending BaseApi
+ * @param {{ pending?: string[] }} [options] `pending`: the members, as
+ *   `'<Class>#<member>'`, the namespace does not implement yet
  * @returns {void}
  */
-export function behavesLikeAnApi (namespace) {
+export function behavesLikeAnApi (namespace, { pending } = {}) {
   describe(`${namespace.name} behaves like an API`, () => {
-    test.each(apiContract(namespace))('%s', (_, check) => check())
+    test.each(apiContract(namespace, { pending }))('%s', (_, check) => check())
   })
 }

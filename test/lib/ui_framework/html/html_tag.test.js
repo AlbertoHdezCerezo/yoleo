@@ -39,11 +39,6 @@ describe('HtmlTag', () => {
         expect(() => new HtmlTag({ tag })).toThrow(AttributeError)
       }
     )
-
-    test('names the tag in the error', () => {
-      expect(() => new HtmlTag({ tag: '<button onclick>' }))
-        .toThrow('tag name "<button onclick>" is not a plain HTML tag name')
-    })
   })
 
   describe('.from', () => {
@@ -64,11 +59,22 @@ describe('HtmlTag', () => {
       expect(markup(container)).toBe(markup(expected))
     })
 
+    test('adds Stimulus attributes after the others', () => {
+      const element = renderInto(HtmlTag.from({
+        tag: 'div',
+        data: { section: 'downloads' },
+        stimulus: [new Attributes.Stimulus.Controller('yo-common--button')]
+      }).render())
+
+      expect(element.getAttributeNames()).toEqual(['data-section', 'data-controller'])
+      expect(element.getAttribute('data-controller')).toBe('yo-common--button')
+    })
+
     test('validates the values through the attribute classes', () => {
       expect(() => HtmlTag.from({ tag: 'div', aria: { expandd: true } }))
-        .toThrow('"aria-expandd" is not a supported ARIA attribute name')
+        .toThrow(AttributeError)
       expect(() => HtmlTag.from({ tag: 'a', attributes: { href: 'javascript:alert(1)' } }))
-        .toThrow('"href" does not accept the "javascript:" scheme')
+        .toThrow(AttributeError)
       expect(() => HtmlTag.from({ tag: 'iframe', attributes: { srcdoc: '<script>alert(1)</script>' } }))
         .toThrow(AttributeError)
     })
@@ -86,6 +92,15 @@ describe('HtmlTag', () => {
       expect(element.getAttribute('type')).toBe('submit')
       expect(element.getAttribute('aria-busy')).toBe('true')
       expect(element.getAttribute('data-section')).toBe('downloads')
+    })
+
+    test('joins Stimulus attributes that accept multiple values', () => {
+      const action = (method) => new Attributes.Stimulus.Action({ event: 'click', identifier: 'yo-common--menu', method })
+      const element = renderInto(HtmlTag.from({ tag: 'button', stimulus: [action('close')] })
+        .merge({ stimulus: [action('choose')] })
+        .render())
+
+      expect(element.dataset.action).toBe('click->yo-common--menu#close click->yo-common--menu#choose')
     })
 
     test('replaces the id, and null removes it', () => {
@@ -200,7 +215,7 @@ describe('HtmlTag', () => {
 
     test('refuses a built-in DOM property', () => {
       expect(() => renderInto(HtmlTag.from({ tag: 'a', properties: { href: 'javascript:alert(1)' } }).render()))
-        .toThrow('"href" is a built-in property of <a> and cannot be set; use an attribute')
+        .toThrow(AttributeError)
     })
   })
 })

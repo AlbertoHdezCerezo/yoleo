@@ -1,4 +1,4 @@
-import { AttributeError, FrameworkError, describe as describeValue } from '../../../src/lib/ui_framework/errors.js'
+import { ArgumentError, AttributeError, DeclarationError, FrameworkError, describe as describeValue } from '../../../src/lib/ui_framework/errors.js'
 
 describe('FrameworkError', () => {
   describe('constructor', () => {
@@ -32,6 +32,23 @@ describe('AttributeError', () => {
 
       expect(error.name).toBe('AttributeError')
       expect(String(error)).toBe('AttributeError: "aria-expandd" is not a supported ARIA attribute name')
+    })
+  })
+})
+
+describe.each([
+  ['DeclarationError', DeclarationError],
+  ['ArgumentError', ArgumentError]
+])('%s', (name, ErrorClass) => {
+  describe('constructor', () => {
+    test('builds a FrameworkError', () => {
+      expect(new ErrorClass({ message: 'x' })).toBeInstanceOf(FrameworkError)
+    })
+  })
+
+  describe('#name', () => {
+    test(`is ${name}`, () => {
+      expect(new ErrorClass({ message: 'x' }).name).toBe(name)
     })
   })
 })

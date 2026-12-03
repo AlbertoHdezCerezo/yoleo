@@ -33,6 +33,8 @@ const VOID_ELEMENTS = new Set([
  * @property {Record<string, unknown>} [attributes] HTML attribute name → value
  * @property {Record<string, unknown>} [aria] ARIA attribute key (`busy`) → value
  * @property {Record<string, unknown>} [data] data attribute key (`testId`) → value
+ * @property {import('../attributes/base_attribute.js').BaseAttribute[]} [stimulus]
+ *   Stimulus attributes (`Attributes.Stimulus.*`), added after the others
  * @property {Record<string, unknown>} [properties]
  */
 
@@ -128,14 +130,15 @@ export class HtmlTag {
 }
 
 /**
- * @param {Pick<HtmlTagArguments, 'id' | 'attributes' | 'aria' | 'data'>} args
+ * @param {Pick<HtmlTagArguments, 'id' | 'attributes' | 'aria' | 'data' | 'stimulus'>} args
  * @returns {import('../attributes/base_attribute.js').BaseAttribute[]}
  */
-function buildAttributes ({ id, attributes = {}, aria = {}, data = {} }) {
+function buildAttributes ({ id, attributes = {}, aria = {}, data = {}, stimulus = [] }) {
   const html = id === undefined ? attributes : { id, ...attributes }
   return [
     ...Object.entries(html).map(([name, value]) => new Attributes.Html(name, value)),
     ...Object.entries(aria).map(([key, value]) => new Attributes.Aria(key, value)),
-    ...Object.entries(data).map(([key, value]) => new Attributes.Data(key, value))
+    ...Object.entries(data).map(([key, value]) => new Attributes.Data(key, value)),
+    ...stimulus
   ]
 }

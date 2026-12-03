@@ -1,0 +1,6 @@
+{
+  "_about": "GET https://app.remarkable.com/api/events/url with the web login cookie. The id in the URL is a secret (anyone holding the URL can listen) and is a placeholder here. Signed out: HTTP 401.",
+  "response": {
+    "sseUrl": "https://web.eu.tectonic.remarkable.com/doc/v2/events/EVENTS-ID"
+  }
+}

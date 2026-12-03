@@ -1,0 +1,198 @@
+{
+  "_about": "GraphQL operations the reMarkable web app (app.remarkable.com) sent on 2026-12-03, observed with mitmproxy. Request: POST https://app.remarkable.com/api/graphql, content-type application/json, body a JSON array of {operationName, variables, query}; the answer is a JSON array in the same order. Authentication is the web login cookie (appSession.0/.1). Ids are the spike's own items in /YoLeo-test; tokens and signatures are placeholders.",
+  "User": {
+    "query": "query User {\n  user {\n    name\n    email\n    familyName\n    givenName\n    organization\n    connection\n    organizationDisplayName\n    subscription\n    emailVerified\n    tectonic\n    sub\n    roles\n    __typename\n  }\n}",
+    "variables": {},
+    "signedOutResponse": {
+      "data": {
+        "user": null
+      }
+    }
+  },
+  "CreateFolder": {
+    "query": "mutation CreateFolder($input: CreateFolderInput!) {\n  createFolder(input: $input) {\n    id\n    name\n    parentId\n    updatedAt\n    __typename\n    pinned\n  }\n}",
+    "variables": {
+      "input": {
+        "name": "Inner",
+        "parentId": "853d8ae4-c016-434f-a63a-eefc25ab40bd"
+      }
+    },
+    "response": {
+      "data": {
+        "createFolder": {
+          "id": "bff16977-eb6a-44a2-adc3-9593b4796421",
+          "name": "Inner",
+          "parentId": "853d8ae4-c016-434f-a63a-eefc25ab40bd",
+          "updatedAt": "2026-12-03T11:27:53.189Z",
+          "__typename": "Folder",
+          "pinned": false
+        }
+      }
+    },
+    "notes": "parentId is \"root\" for the top level."
+  },
+  "RenameFile": {
+    "query": "mutation RenameFile($ids: [String!]!, $input: UpdateFileInput!) {\n  updateFiles(ids: $ids, input: $input) {\n    __typename\n    ... on Document {\n      id\n      name\n      hash\n      __typename\n    }\n    ... on Folder {\n      id\n      name\n      hash\n      __typename\n    }\n  }\n}",
+    "variables": {
+      "ids": [
+        "ea3c1fb7-c3d2-4399-a4d3-96e5085a9e43"
+      ],
+      "input": {
+        "name": "YoLeo test EPUB renamed"
+      }
+    },
+    "response": {
+      "data": {
+        "updateFiles": [
+          {
+            "__typename": "Document",
+            "id": "ea3c1fb7-c3d2-4399-a4d3-96e5085a9e43",
+            "name": "YoLeo test EPUB renamed",
+            "hash": "870d0b8c947c43e5b0f64fc0e1ee37f5d16a73fe367ad647d6a8e66ca33d5e16"
+          }
+        ]
+      }
+    },
+    "notes": "Same operation for folders. hash is the item's index hash in the sync protocol."
+  },
+  "MoveFiles": {
+    "query": "mutation MoveFiles($ids: [String!]!, $newParentId: String!) {\n  updateFiles(ids: $ids, input: {parent: $newParentId}) {\n    __typename\n    ... on Folder {\n      id\n      parentId\n      __typename\n    }\n    ... on Document {\n      id\n      parentId\n      __typename\n    }\n  }\n}",
+    "variables": {
+      "ids": [
+        "ea3c1fb7-c3d2-4399-a4d3-96e5085a9e43"
+      ],
+      "newParentId": "bff16977-eb6a-44a2-adc3-9593b4796421"
+    },
+    "response": {
+      "data": {
+        "updateFiles": [
+          {
+            "__typename": "Document",
+            "id": "ea3c1fb7-c3d2-4399-a4d3-96e5085a9e43",
+            "parentId": "bff16977-eb6a-44a2-adc3-9593b4796421"
+          }
+        ]
+      }
+    },
+    "notes": "Moving to the trash is the same call with newParentId \"trash\"."
+  },
+  "DeleteFilesRecursively": {
+    "query": "mutation DeleteFilesRecursively($ids: [String!]!) {\n  deleteFilesRecursively(ids: $ids)\n}",
+    "variables": {
+      "ids": [
+        "aab7d732-b19d-4f10-8370-4c3f29a5e91b"
+      ]
+    },
+    "response": {
+      "data": {
+        "deleteFilesRecursively": 1
+      }
+    },
+    "notes": "Permanent. The web app offers it from the trash. The answer is the number of items deleted; a folder takes its contents with it."
+  },
+  "UpdateDocument": {
+    "query": "mutation UpdateDocument($id: String!, $lastOpened: DateTimeISO!) {\n  updateDocument(id: $id, input: {lastOpened: $lastOpened}) {\n    ... on Document {\n      id\n      lastOpenedAt\n      __typename\n    }\n    __typename\n  }\n}",
+    "variables": {
+      "id": "aab7d732-b19d-4f10-8370-4c3f29a5e91b",
+      "lastOpened": "2026-12-03T11:28:04.954Z"
+    },
+    "response": {
+      "data": {
+        "updateDocument": {
+          "id": "aab7d732-b19d-4f10-8370-4c3f29a5e91b",
+          "lastOpenedAt": "1970-01-01T00:00:00.000Z",
+          "__typename": "Document"
+        }
+      }
+    },
+    "notes": "Sent by the web app when a document is opened. YoLeo never needs it."
+  },
+  "GenerateUploadUrl": {
+    "query": "mutation GenerateUploadUrl($input: GenerateUploadUrlInput!) {\n  generateUploadUrl(input: $input) {\n    uploadUrl\n    gcsPath\n    uploadToken\n    __typename\n  }\n}",
+    "variables": {
+      "input": {
+        "contentType": "application/pdf",
+        "contentLength": 589
+      }
+    },
+    "response": {
+      "data": {
+        "generateUploadUrl": {
+          "uploadUrl": "https://storage.googleapis.com/rm-client-file-imports-eu-4667/uploads%2F8dc4d350-baf7-4cbd-9f91-b7639d39f3b3?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=REDACTED&X-Goog-Date=REDACTED&X-Goog-Expires=300&X-Goog-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Goog-Signature=REDACTED",
+          "gcsPath": "uploads/8dc4d350-baf7-4cbd-9f91-b7639d39f3b3",
+          "uploadToken": "UPLOAD-TOKEN"
+        }
+      }
+    },
+    "notes": "Step 1 of 3. Then PUT the file to uploadUrl with the same content-type and content-length (signed headers; valid 300 s). contentType seen: application/pdf, application/epub+zip.",
+    "errors": {
+      "tooLarge": {
+        "httpStatus": 400,
+        "body": {
+          "errors": [
+            {
+              "message": "File size 209715201 exceeds maximum allowed size of 209715200 bytes (200MB)",
+              "extensions": {
+                "code": "VALIDATION_ERROR"
+              }
+            }
+          ]
+        }
+      },
+      "hugeSize": {
+        "httpStatus": 500,
+        "body": {
+          "errors": [
+            {
+              "message": "Please try again by refreshing the page or contacting support.",
+              "extensions": {
+                "code": "INTERNAL_SERVER_ERROR"
+              }
+            }
+          ]
+        },
+        "notes": "Seen for contentLength of about 2 GiB and more."
+      },
+      "signedOut": {
+        "httpStatus": 200,
+        "body": {
+          "errors": [
+            {
+              "message": "Access denied! You need to be authenticated to perform this action!",
+              "extensions": {
+                "code": "UNAUTHENTICATED"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "CompleteUpload": {
+    "query": "mutation CompleteUpload($input: CompleteUploadInput!) {\n  completeUpload(input: $input)\n}",
+    "variables": {
+      "input": {
+        "gcsPath": "uploads/8dc4d350-baf7-4cbd-9f91-b7639d39f3b3",
+        "uploadToken": "UPLOAD-TOKEN",
+        "fileName": "YoLeo test PDF.pdf",
+        "contentType": "application/pdf",
+        "parentId": "853d8ae4-c016-434f-a63a-eefc25ab40bd"
+      }
+    },
+    "response": {
+      "data": {
+        "completeUpload": "aab7d732-b19d-4f10-8370-4c3f29a5e91b"
+      }
+    },
+    "notes": "Step 3 of 3. The answer is the new document's id; the visible name is fileName without its extension."
+  },
+  "_seenButNotRecordedInFull": [
+    "FolderDetails",
+    "FolderItems",
+    "Document",
+    "GetRecentDocuments",
+    "GetRecentDocumentsMetadata",
+    "GetDocumentPageImage",
+    "UpdateLastOpenedPage"
+  ]
+}

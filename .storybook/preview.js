@@ -1,7 +1,6 @@
 // Global styles for every story: the same bundled fonts and stylesheet
 // entry the extension pages use (Vite runs the stylesheet through
 // postcss.config.js).
-import { withThemeByDataAttribute } from '@storybook/addon-themes'
 import '../src/styles/fonts.js'
 import '../src/styles/yoleo.css'
 
@@ -19,13 +18,31 @@ export default {
       }
     }
   },
+  // Toolbar "Appearance" switch. "Theme" is kept for a later switch
+  // between themes, so the global is `appearance`, not `theme`.
+  globalTypes: {
+    appearance: {
+      description: 'Appearance',
+      toolbar: {
+        title: 'Appearance',
+        icon: 'mirror',
+        items: [
+          { value: 'browser', title: 'Browser' },
+          { value: 'light', title: 'Light' },
+          { value: 'dark', title: 'Dark' }
+        ],
+        dynamicTitle: true
+      }
+    }
+  },
+  initialGlobals: { appearance: 'browser' },
   decorators: [
-    // Toolbar "Appearance" switch. "browser" matches no rule in the
-    // stylesheet, so it follows the computer's setting (LF-2).
-    withThemeByDataAttribute({
-      themes: { Browser: 'browser', Light: 'light', Dark: 'dark' },
-      defaultTheme: 'Browser',
-      attributeName: 'data-appearance'
-    })
+    // Set on <html>, where the Foundations pages watch for it.
+    // "browser" matches no rule in the stylesheet, so it follows the
+    // computer's setting (LF-2).
+    (story, { globals }) => {
+      document.documentElement.dataset.appearance = globals.appearance ?? 'browser'
+      return story()
+    }
   ]
 }

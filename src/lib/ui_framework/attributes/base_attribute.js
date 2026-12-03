@@ -1,11 +1,17 @@
 /**
- * One attribute of one element: its name and its value as they are written
- * in the DOM.
+ * One attribute of an HTML element, as it is written in the DOM: its name
+ * and its value. Attributes are how the UI framework builds, combines and
+ * renders the attributes of a tag, so components never write attribute
+ * strings by hand.
  *
- * Subclasses check their arguments in their constructor (throwing an
- * AttributeError when they are invalid) and implement the two getters
- * `domAttributeName` and `domAttributeValue`. Instances are immutable: keep
- * the arguments in private fields and expose them through getters.
+ * What an attribute must comply with (a standard's names, values and
+ * syntax) is not decided here: it lives in the attribute's definition (see
+ * definitions/), which the attribute asks to check and write its value.
+ *
+ * Subclasses implement the two getters `domAttributeName` and
+ * `domAttributeValue`, and raise an AttributeError from their constructor
+ * when a rule is broken. Instances are immutable: keep the arguments in
+ * private fields and expose them through getters.
  *
  * @example
  * class TitleAttribute extends BaseAttribute {

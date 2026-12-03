@@ -28,6 +28,8 @@ Each rule names the label the `code-reviewer` agent gives a breach: 🔴 blockin
 ## 3. JavaScript
 
 - ESM only: `import`/`export`, no `require` or `module.exports`. Relative imports include the `.js` extension (`'./errors.js'`). 🔴
+- Don't check argument types or shapes: no `instanceof`, `Array.isArray` or `typeof` guards on what a caller passes, and no tests for them. A caller that passes the wrong thing makes the code fail on its own. Validate only the domain rules a ticket asks for (valid HTML or ARIA attribute names and values, Stimulus identifiers, …), raising the module's error class. 🟡
+- Prefer array and iterator methods (`map`, `flatMap`, `filter`, `reduce`, `forEach`, `Object.entries(…).map(…)`) over `for` and `while` loops, in code and in tests. 🟡
 - Public functions, classes and methods carry JSDoc types (`@param`, `@returns`, `@typedef` for data shapes). 🟡
 - `const` by default, `let` only when reassigned. Don't mutate arguments; return a new value. 🟡
 - `async`/`await` over `.then()` chains. Every promise is awaited, returned or explicitly handled; a floating promise in an event handler or listener swallows its error. 🔴

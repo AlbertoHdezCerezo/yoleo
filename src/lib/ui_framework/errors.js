@@ -21,6 +21,14 @@ FrameworkError.prototype.name = 'FrameworkError'
 export class AttributeError extends FrameworkError {}
 AttributeError.prototype.name = 'AttributeError'
 
+/** A component's static block declares something wrong; checked when the component is registered. */
+export class DeclarationError extends FrameworkError {}
+DeclarationError.prototype.name = 'DeclarationError'
+
+/** A caller passes a component something it does not declare, or a value it refuses. */
+export class ArgumentError extends FrameworkError {}
+ArgumentError.prototype.name = 'ArgumentError'
+
 /**
  * Short description of a value for error messages: strings are quoted,
  * objects and arrays are named, everything else is printed as is.

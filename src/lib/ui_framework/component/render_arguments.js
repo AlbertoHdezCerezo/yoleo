@@ -1,0 +1,234 @@
+import { ArgumentError, describe } from '../errors.js'
+import { FRAMEWORK_DATA } from './definition.js'
+
+/**
+ * A parent's method, named for a child's `actions` with
+ * `this.boundMethodToChildComponent(name)`.
+ *
+ * @typedef {object} BoundMethod
+ * @property {string} identifier the identifier of the component the method belongs to
+ * @property {string} method
+ */
+
+/**
+ * What a caller passes to a component's `render()`. Any declared variant is
+ * also an argument of its own name (`variant: 'primary'`, `busy: true`).
+ *
+ * @typedef {object} PassedRenderArguments
+ * @property {string} [tag] the element, when not the declared default; one of the allowed tags
+ * @property {string} [id]
+ * @property {Record<string, unknown>} [values] declared values, by name
+ * @property {Record<string, unknown>} [props] declared props, by name
+ * @property {import('../html/class_list.js').ClassInput} [classes] added, or switched off with `false`
+ * @property {Record<string, unknown>} [attributes]
+ * @property {Record<string, unknown>} [aria]
+ * @property {Record<string, unknown>} [data] any key the framework does not write
+ * @property {Record<string, unknown>} [slots] declared slots, by name
+ * @property {Record<string, BoundMethod | BoundMethod[]>} [actions] declared actions → the parent's methods they run
+ */
+
+/**
+ * The arguments a caller passes to a component's `render()`, validated against
+ * the component's definition. Besides the caller's arguments, it reads every
+ * value, variant and prop by name, with the defaults filled in: it is what the
+ * functions of a definition receive (`({ busy, tag }) => …`).
+ *
+ * @example
+ * const renderArguments = new ComponentRenderArguments(Button, { busy: true, slots: { default: 'Download' } })
+ * renderArguments.tag  // 'button'
+ * renderArguments.busy // true
+ * renderArguments.size // 'medium', the default
+ */
+export class ComponentRenderArguments {
+  /** @type {string} */
+  #identifier
+  /** @type {import('./definition.js').ComponentDefinition} */
+  #definition
+  /** @type {string} */
+  #tag
+  /** @type {string | undefined} */
+  #id
+  /** @type {Record<string, unknown>} */
+  #variants
+  /** @type {Record<string, unknown>} */
+  #values
+  /** @type {Record<string, unknown>} */
+  #props
+  /** @type {import('../html/class_list.js').ClassInput} */
+  #classes
+  /** @type {Record<string, unknown> | undefined} */
+  #attributes
+  /** @type {Record<string, unknown> | undefined} */
+  #aria
+  /** @type {Record<string, unknown>} */
+  #data
+  /** @type {Record<string, unknown>} */
+  #slots
+  /** @type {Record<string, BoundMethod | BoundMethod[]>} */
+  #actions
+
+  /**
+   * @param {{ identifier: string, definition: import('./definition.js').ComponentDefinition }} component the component class
+   * @param {PassedRenderArguments} [passed]
+   * @throws {ArgumentError} when the caller passes something the definition does not declare, or a value it refuses
+   */
+  constructor ({ identifier, definition }, passed = {}) {
+    const { tag, id, values = {}, props = {}, classes, attributes, aria, data = {}, slots = {}, actions = {}, ...variants } = passed
+    this.#identifier = identifier
+    this.#definition = definition
+    this.#tag = tag ?? definition.tag.name
+    this.#id = id
+    this.#variants = variants
+    this.#values = values
+    this.#props = props
+    this.#classes = classes
+    this.#attributes = attributes
+    this.#aria = aria
+    this.#data = data
+    this.#slots = slots
+    this.#actions = actions
+
+    this.#tagMustBeOneOfTheAllowedTags()
+    this.#variantsMustBeDeclared()
+    this.#valuesMustBeDeclared()
+    this.#propsMustBeDeclared()
+    this.#slotsMustBeDeclared()
+    this.#actionsMustBeDeclared()
+    this.#valuesAndVariantsMustBeOfTheirType()
+    this.#valuesAndVariantsMustBeOneOfTheirAllowedValues()
+    this.#requiredSlotsMustBeFilled()
+    this.#dataCannotOverwriteWhatTheFrameworkWrites()
+
+    // Read by name by the definition's functions; the definition reserves the
+    // names of this class's getters, so they never collide.
+    const byName = [
+      ...definition.valueDeclarations.map(({ name, default: defaultValue }) => [name, this.#passedValue(name) ?? defaultValue]),
+      ...Object.entries(props)
+    ]
+    Object.defineProperties(this, Object.fromEntries(byName.map(([name, value]) => [name, { value, enumerable: true }])))
+  }
+
+  /** @returns {string} the tag to render: the caller's, or the declared default */
+  get tag () {
+    return this.#tag
+  }
+
+  /** @returns {string | undefined} */
+  get id () {
+    return this.#id
+  }
+
+  /** @returns {Record<string, unknown>} the values the caller passed, without the variants */
+  get values () {
+    return this.#values
+  }
+
+  /** @returns {Record<string, unknown>} */
+  get props () {
+    return this.#props
+  }
+
+  /** @returns {import('../html/class_list.js').ClassInput} */
+  get classes () {
+    return this.#classes
+  }
+
+  /** @returns {Record<string, unknown> | undefined} */
+  get attributes () {
+    return this.#attributes
+  }
+
+  /** @returns {Record<string, unknown> | undefined} */
+  get aria () {
+    return this.#aria
+  }
+
+  /** @returns {Record<string, unknown>} */
+  get data () {
+    return this.#data
+  }
+
+  /** @returns {Record<string, unknown>} */
+  get slots () {
+    return this.#slots
+  }
+
+  /** @returns {Record<string, BoundMethod | BoundMethod[]>} */
+  get actions () {
+    return this.#actions
+  }
+
+  #tagMustBeOneOfTheAllowedTags () {
+    const { allowed } = this.#definition.tag
+    if (allowed && !allowed.includes(this.#tag)) {
+      this.#fail(`tag "${this.#tag}" is not allowed. Allowed tags: ${allowed.join(', ')}`)
+    }
+  }
+
+  #variantsMustBeDeclared () {
+    this.#namesMustBeDeclared('variant', this.#variants, this.#definition.variants.map(variant => variant.name))
+  }
+
+  #valuesMustBeDeclared () {
+    this.#namesMustBeDeclared('value', this.#values, this.#definition.values.map(value => value.name))
+  }
+
+  #propsMustBeDeclared () {
+    this.#namesMustBeDeclared('prop', this.#props, this.#definition.props)
+  }
+
+  #slotsMustBeDeclared () {
+    this.#namesMustBeDeclared('slot', this.#slots, this.#definition.slots.map(slot => slot.name))
+  }
+
+  #actionsMustBeDeclared () {
+    this.#namesMustBeDeclared('action', this.#actions, Object.keys(this.#definition.actions))
+  }
+
+  #valuesAndVariantsMustBeOfTheirType () {
+    this.#passedValueDeclarations()
+      .filter(({ name, type }) => !type.isOfType(this.#passedValue(name)))
+      .forEach(({ name }) => this.#fail(`"${name}" does not accept ${describe(this.#passedValue(name))}`))
+  }
+
+  #valuesAndVariantsMustBeOneOfTheirAllowedValues () {
+    this.#passedValueDeclarations()
+      .filter(({ name, allowed }) => allowed && !allowed.includes(this.#passedValue(name)))
+      .forEach(({ name, allowed }) => this.#fail(`"${name}" must be one of ${allowed.join(', ')} (got ${describe(this.#passedValue(name))})`))
+  }
+
+  #requiredSlotsMustBeFilled () {
+    this.#definition.slots
+      .filter(({ required, name, many }) => required && !(many ? this.#slots[name]?.length > 0 : this.#slots[name] != null))
+      .forEach(({ name }) => this.#fail(`slot "${name}" is required`))
+  }
+
+  // Besides component, controller and action, the framework writes each
+  // variant's data attribute and the Stimulus attributes named after the identifier.
+  #dataCannotOverwriteWhatTheFrameworkWrites () {
+    const variantNames = this.#definition.variants.map(variant => variant.name)
+    Object.keys(this.#data)
+      .filter(key => FRAMEWORK_DATA.includes(key) || variantNames.includes(key) || key.startsWith(this.#identifier))
+      .forEach(key => this.#fail(`data "${key}" is written by the framework and cannot be passed`))
+  }
+
+  #namesMustBeDeclared (kind, passed, declared) {
+    Object.keys(passed)
+      .filter(name => !declared.includes(name))
+      .forEach(name => this.#fail(`unknown ${kind} "${name}" passed to render(). Declared: ${declared.join(', ') || 'none'}`))
+  }
+
+  /** @returns {import('./definition.js').ValueDeclaration[]} the values and variants the caller passed */
+  #passedValueDeclarations () {
+    return this.#definition.valueDeclarations.filter(({ name }) => this.#passedValue(name) !== undefined)
+  }
+
+  /** @returns {unknown} the value or variant the caller passed, or undefined */
+  #passedValue (name) {
+    return Object.hasOwn(this.#values, name) ? this.#values[name] : this.#variants[name]
+  }
+
+  #fail (message) {
+    throw new ArgumentError({ message: `${this.#identifier}: ${message}`, component: this.#identifier })
+  }
+}

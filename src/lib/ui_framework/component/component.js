@@ -39,8 +39,7 @@ export class Component extends Controller {
    *
    * Each action runs, on each of its events, the component's own method of
    * that name, then the caller's methods in the order passed. Props and slots
-   * are handed over as the element's `yoProps` and `yoSlots` properties,
-   * never as attributes.
+   * are never written as attributes: the template reads them.
    *
    * @param {import('./render_arguments.js').PassedRenderArguments} [passed]
    * @returns {import('lit-html').TemplateResult}
@@ -65,8 +64,7 @@ export class Component extends Controller {
             .filter(value => renderArguments.values[value.name] !== undefined)
             .map(value => new Attributes.Stimulus.Value(identifier, value.name, renderArguments.values[value.name], value.type)),
           ...Component.#actionsFor(identifier, definition.actions, renderArguments.actions)
-        ],
-        properties: { yoProps: renderArguments.props, yoSlots: renderArguments.slots }
+        ]
       }).merge({
         id: renderArguments.id,
         classes: renderArguments.classes,

@@ -33,6 +33,7 @@
     "build:firefox": "extension build --browser firefox",
     "build:edge": "extension build --browser edge",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "test:components": "NODE_OPTIONS=--experimental-vm-modules jest test/components",
     "test:accessibility": "vitest --project=storybook --run",
     "lint": "standard . .storybook/",
     "lint:fix": "standard --fix . .storybook/",

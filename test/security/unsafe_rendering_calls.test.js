@@ -28,6 +28,11 @@ const ALLOWLIST = [
     file: 'src/lib/ui_framework/html/html_tag.js',
     call: 'unsafeStatic',
     reason: 'the tag name, checked against a plain tag name pattern in the constructor'
+  },
+  {
+    file: 'src/components/common/icon_controller.js',
+    call: 'unsafeSVG',
+    reason: "the icon's shapes, from the fixed set in icons.js; the name rule refuses any other name"
   }
 ]
 

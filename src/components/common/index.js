@@ -1,0 +1,5 @@
+// The Common namespace: every common component, for views to write
+// `Common.Icon`. One line per component, in alphabetical order. Components
+// inside common/ import each other directly, never through this file, so
+// there are no import cycles.
+export { default as Icon } from './icon_controller.js'

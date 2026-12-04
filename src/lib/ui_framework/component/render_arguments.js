@@ -77,15 +77,20 @@ export class ComponentRenderArguments {
   #slots
   /** @type {Record<string, BoundMethod | BoundMethod[]>} */
   #actions
+  /** @type {PassedRenderArguments} what the caller passed, as passed */
+  #passed
 
   /**
    * @param {{ identifier: string, definition: import('./definition.js').ComponentDefinition }} component the component class
    * @param {PassedRenderArguments} [passed]
+   * @param {ComponentRenderArguments} [validated] render arguments already built from the same arguments but
+   *   the id (see `withId`): their validations of the caller's arguments and their slots are reused
    * @throws {ArgumentError} when the caller passes something the definition does not declare, or a value it
    *   refuses, including a typed slot's options its component refuses
    */
-  constructor ({ identifier, definition }, passed = {}) {
+  constructor ({ identifier, definition }, passed = {}, validated = undefined) {
     const { tag, id, values = {}, props = {}, classes, attributes, aria, data = {}, slots = {}, actions = {}, ...variants } = passed
+    this.#passed = passed
     this.#identifier = identifier
     this.#definition = definition
     this.#tag = tag ?? definition.tag.name
@@ -100,19 +105,23 @@ export class ComponentRenderArguments {
     this.#slotsArguments = slots
     this.#actions = actions
 
-    this.#tagMustBeOneOfTheAllowedTags()
-    this.#variantsMustBeDeclared()
-    this.#valuesMustBeDeclared()
-    this.#propsMustBeDeclared()
-    this.#slotsMustBeDeclared()
-    this.#actionsMustBeDeclared()
-    this.#valuesAndVariantsMustBeOfTheirType()
-    this.#valuesAndVariantsMustBeOneOfTheirAllowedValues()
-    this.#requiredSlotsMustBeFilled()
-    this.#dataCannotOverwriteWhatTheFrameworkWrites()
+    if (validated) {
+      this.#slots = validated.#slots
+    } else {
+      this.#tagMustBeOneOfTheAllowedTags()
+      this.#variantsMustBeDeclared()
+      this.#valuesMustBeDeclared()
+      this.#propsMustBeDeclared()
+      this.#slotsMustBeDeclared()
+      this.#actionsMustBeDeclared()
+      this.#valuesAndVariantsMustBeOfTheirType()
+      this.#valuesAndVariantsMustBeOneOfTheirAllowedValues()
+      this.#requiredSlotsMustBeFilled()
+      this.#dataCannotOverwriteWhatTheFrameworkWrites()
 
-    // Rendering the typed slots validates their options against their components.
-    this.#slots = slotsFor(definition, slots)
+      // Rendering the typed slots validates their options against their components.
+      this.#slots = slotsFor(definition, slots)
+    }
 
     // Read by name by the definition's functions; the definition reserves the
     // names of this class's getters, so they never collide.
@@ -191,6 +200,20 @@ export class ComponentRenderArguments {
   /** @returns {Record<string, BoundMethod | BoundMethod[]>} */
   get actions () {
     return this.#actions
+  }
+
+  /**
+   * The same arguments with another id, without validating the caller's
+   * arguments or rendering the typed slots again: the component's directive
+   * uses it to give the element its generated id. The component's own
+   * validations run again, since a rule can read the id.
+   *
+   * @param {string} id
+   * @returns {ComponentRenderArguments}
+   * @throws {ArgumentError} when the id breaks one of the component's own rules
+   */
+  withId (id) {
+    return new ComponentRenderArguments({ identifier: this.#identifier, definition: this.#definition }, { ...this.#passed, id }, this)
   }
 
   #tagMustBeOneOfTheAllowedTags () {

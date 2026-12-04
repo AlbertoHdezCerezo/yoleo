@@ -64,6 +64,17 @@ describe('FileSystem', () => {
       expect(ids).not.toContain(INSIDE_OLD.id)
     })
 
+    test('lists folders whose parents form a cycle, which the API does not prevent, as outside the trash', async () => {
+      const LOOP_A = { id: 'aaaa0000-0000-4000-8000-000000000007', type: 'folder', name: 'Loop A', parentId: 'bbbb0000-0000-4000-8000-000000000008' }
+      const LOOP_B = { id: 'bbbb0000-0000-4000-8000-000000000008', type: 'folder', name: 'Loop B', parentId: LOOP_A.id }
+      const SELF = { id: 'cccc0000-0000-4000-8000-000000000009', type: 'folder', name: 'Self', parentId: 'cccc0000-0000-4000-8000-000000000009' }
+      const { fileSystem } = aFileSystemOf(webCloudStub({ library: [...LIBRARY, LOOP_A, LOOP_B, SELF] }))
+
+      const ids = (await fileSystem.listFolders()).map(({ id }) => id)
+
+      expect(ids).toEqual([BOOKS.id, NOVELS.id, LOOP_A.id, LOOP_B.id, SELF.id])
+    })
+
     test('reads every page, 100 folders at a time, and logs the count', async () => {
       const library = Array.from({ length: 150 }, (_, n) => ({ id: `folder-${n}`, type: 'folder', name: `Folder ${n}`, parentId: null }))
       const cloud = webCloudStub({ library })

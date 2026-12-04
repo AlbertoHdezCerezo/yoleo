@@ -204,13 +204,13 @@ The declarations go into the class's `NodeDefinition` (`FolderNode.definition`),
 export class PresenceValidator extends BaseValidator {
   constructor (key) { super(); this.key = key }     // what the rule is: its options
 
-  validate ({ input }) {                             // what is checked: the RunContext of this run
-    if (!input[this.key]) return `${this.key} must not be empty`
+  validate (context) {                               // what is checked: the RunContext of this run
+    if (!context.input[this.key]) return `${this.key} must not be empty`
   }
 }
 ```
 
-- `validate(context)` returns what is wrong, or nothing; it may be async, and it never throws.
+- `validate(context)` takes the `RunContext` whole and reads what it needs from it (`context.input`, `context.result`, …); it returns what is wrong, or nothing, may be async, and never throws.
 - The context is always a `RunContext`, frozen and with the same properties for every validator: `input` (what the caller passed to `run`), `result` (null until the endpoint answered), `graphqlClient` (to send the operations a validator needs) and `operations` (the `OperationsRegistry`). The registry is passed rather than imported: every operation imports the validators through the DSL, so a validator importing an operation would make an import cycle.
 - `static on` says when it runs: `BEFORE_OPERATION_STARTS` (the default) or `AFTER_OPERATION_ENDS`.
 - `GraphqlOperation.validate(moment, context)` runs that moment's validators in order, stops at the first failure, and decides what it means: before the operation starts, `BaseApi.ArgumentError` (the caller asked for something invalid, and nothing is sent); after it ends, `WebApi.ProtocolError` (the server did something else, [SH-8](../requirements/functional-requirements.md#sh-8)). The message names the operation: `graphql CreateFolder: folder c044… is no longer in the cloud`.

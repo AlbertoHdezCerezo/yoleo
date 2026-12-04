@@ -23,8 +23,8 @@ export class ResultMatchesValidator extends BaseValidator {
    * @param {import('../run_context.js').RunContext} context
    * @returns {string | undefined}
    */
-  validate ({ input, result }) {
-    const key = this.keys.find((key) => result[key] !== input[key])
+  validate (context) {
+    const key = this.keys.find((key) => context.result[key] !== context.input[key])
     if (key) return `unexpected answer (its ${key} is not the one sent)`
   }
 }

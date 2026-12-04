@@ -17,8 +17,8 @@ export const AFTER_OPERATION_ENDS = 'afterOperationEnds'
  * export class PresenceValidator extends BaseValidator {
  *   constructor (key) { super(); this.key = key }
  *
- *   validate ({ input }) {
- *     if (!input[this.key]) return `${this.key} must not be empty`
+ *   validate (context) {
+ *     if (!context.input[this.key]) return `${this.key} must not be empty`
  *   }
  * }
  */

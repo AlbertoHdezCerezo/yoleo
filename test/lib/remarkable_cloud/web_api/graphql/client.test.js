@@ -63,8 +63,8 @@ class AfterRecordingValidator extends RecordingValidator {
 
 // A validator that lists every folder, as validators that send operations do.
 class ListingValidator extends BaseValidator {
-  async validate ({ graphqlClient, operations }) {
-    await graphqlClient.runAllPages(operations.FOLDERS, { limit: 100 })
+  async validate (context) {
+    await context.graphqlClient.runAllPages(context.operations.FOLDERS, { limit: 100 })
   }
 }
 

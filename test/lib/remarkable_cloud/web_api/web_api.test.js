@@ -18,11 +18,6 @@ const GRANTED_ORIGINS = [...MANIFEST['chromium:host_permissions'], ...MANIFEST['
 // docs/design/remarkable-cloud.md, "WebApi").
 behavesLikeAnApi(WebApi, {
   pending: [
-    'FileSystem#topLevelFolder',
-    'FileSystem#listFolders',
-    'FileSystem#findFolderByPath',
-    'FileSystem#findDocumentById',
-    'Folder#createFolder',
     'Folder#upload',
     'Document#rename',
     'Document#moveTo',

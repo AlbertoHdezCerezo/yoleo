@@ -3,6 +3,7 @@ import { ProtocolError } from './errors.js'
 import { FileSystem } from './file_system.js'
 import { OperationsRegistry } from './graphql/operations_registry.js'
 
+/** @typedef {import('../../logging/logger.js').Logger} Logger */
 /** @typedef {import('./graphql/client.js').GraphqlClient} GraphqlClient */
 
 /**
@@ -38,17 +39,19 @@ export class Account extends BaseApi.Account {
    * The account signed in to the web app, asked with the `User` query. Signed
    * out, the web session is renewed once and the query sent again.
    *
-   * @param {{ graphqlClient: GraphqlClient }} dependencies
+   * @param {object} dependencies
+   * @param {GraphqlClient} dependencies.graphqlClient runs the account's operations
+   * @param {Logger} dependencies.logger
    * @returns {Promise<Account>}
    * @throws {import('./errors.js').AccessLostError} when nobody is signed in, even after renewing
    * @throws {import('./errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
    * @throws {ProtocolError} when the answer has no user id or e-mail address
    */
-  static async fetchSignedIn ({ graphqlClient }) {
+  static async fetchSignedIn ({ graphqlClient, logger }) {
     const { user } = await graphqlClient.run(OperationsRegistry.USER)
     if (!user?.sub || !user?.email) throw new ProtocolError('graphql User: the user has no sub or no email')
 
-    return new Account({ id: user.sub, email: user.email, fileSystem: new FileSystem(), graphqlClient })
+    return new Account({ id: user.sub, email: user.email, fileSystem: new FileSystem({ graphqlClient, logger }), graphqlClient })
   }
 
   /**

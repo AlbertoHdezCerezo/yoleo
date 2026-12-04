@@ -9,8 +9,10 @@ import {
   webCloudStub
 } from '../../../support/remarkable_cloud/web_cloud_stub.js'
 
-// A GraphqlClient answering with `cloud.fetch`.
-const aGraphqlClient = (cloud) => webApiClients({ fetch: cloud.fetch }).graphqlClient
+// The web API's clients and logger, answering with `cloud.fetch`: what `fetchSignedIn` needs.
+const dependenciesFor = (cloud) => webApiClients({ fetch: cloud.fetch })
+const aGraphqlClient = (cloud) => dependenciesFor(cloud).graphqlClient
+const aFileSystem = (cloud) => new WebApi.FileSystem(dependenciesFor(cloud))
 
 // Answers the GraphQL requests with `graphql`, and the login as `webCloudStub` does.
 function aCloudAnswering (graphql, { login = 'renews' } = {}) {
@@ -27,7 +29,7 @@ describe('Account', () => {
 
   describe('constructor', () => {
     test('keeps its id, e-mail address and file system', () => {
-      const fileSystem = new WebApi.FileSystem()
+      const fileSystem = aFileSystem(webCloudStub())
       const account = new WebApi.Account({ id: FAKE_USER.sub, email: FAKE_USER.email, fileSystem, graphqlClient: aGraphqlClient(webCloudStub()) })
 
       expect(account.id).toBe(FAKE_USER.sub)
@@ -36,14 +38,14 @@ describe('Account', () => {
     })
 
     test('refuses an empty id', () => {
-      expect(() => new WebApi.Account({ id: '', email: FAKE_USER.email, fileSystem: new WebApi.FileSystem(), graphqlClient: aGraphqlClient(webCloudStub()) }))
+      expect(() => new WebApi.Account({ id: '', email: FAKE_USER.email, fileSystem: aFileSystem(webCloudStub()), graphqlClient: aGraphqlClient(webCloudStub()) }))
         .toThrow(WebApi.ArgumentError)
     })
   })
 
   describe('.fetchSignedIn', () => {
     test('is the signed-in account: its id is the user\'s sub', async () => {
-      const account = await WebApi.Account.fetchSignedIn({ graphqlClient: aGraphqlClient(webCloudStub()) })
+      const account = await WebApi.Account.fetchSignedIn(dependenciesFor(webCloudStub()))
 
       expect(account).toBeInstanceOf(WebApi.Account)
       expect(account.id).toBe(FAKE_USER.sub)
@@ -54,7 +56,7 @@ describe('Account', () => {
     test('sends the User query as the web app recorded it', async () => {
       const cloud = webCloudStub()
 
-      await WebApi.Account.fetchSignedIn({ graphqlClient: aGraphqlClient(cloud) })
+      await WebApi.Account.fetchSignedIn(dependenciesFor(cloud))
 
       expect(JSON.parse(cloud.requests[0].body)).toEqual([
         { operationName: 'User', variables: RECORDED_USER.variables, query: RECORDED_USER.query }
@@ -62,15 +64,15 @@ describe('Account', () => {
     })
 
     test('renews the web session when nobody is signed in, and asks again', async () => {
-      const account = await WebApi.Account.fetchSignedIn({ graphqlClient: aGraphqlClient(webCloudStub({ signedIn: false })) })
+      const account = await WebApi.Account.fetchSignedIn(dependenciesFor(webCloudStub({ signedIn: false })))
 
       expect(account.id).toBe(FAKE_USER.sub)
     })
 
     test('fails with an AccessLostError, signed out, when nobody is signed in after renewing', async () => {
-      const graphqlClient = aGraphqlClient(webCloudStub({ signedIn: false, login: 'renews-without-signing-in' }))
+      const dependencies = dependenciesFor(webCloudStub({ signedIn: false, login: 'renews-without-signing-in' }))
 
-      await expect(WebApi.Account.fetchSignedIn({ graphqlClient }))
+      await expect(WebApi.Account.fetchSignedIn(dependencies))
         .rejects.toThrow(expect.objectContaining({ name: 'WebApi.AccessLostError', reason: 'signed-out' }))
     })
 
@@ -78,15 +80,15 @@ describe('Account', () => {
       ['no sub', { ...FAKE_USER, sub: undefined }],
       ['no e-mail address', { ...FAKE_USER, email: '' }]
     ])('fails with a ProtocolError when the user has %s', async (_, user) => {
-      const graphqlClient = aGraphqlClient(aCloudAnswering(() => graphqlAnswer({ data: { user } })))
+      const dependencies = dependenciesFor(aCloudAnswering(() => graphqlAnswer({ data: { user } })))
 
-      await expect(WebApi.Account.fetchSignedIn({ graphqlClient })).rejects.toThrow(WebApi.ProtocolError)
+      await expect(WebApi.Account.fetchSignedIn(dependencies)).rejects.toThrow(WebApi.ProtocolError)
     })
 
     test('fails with a ProtocolError when the answer has no user at all', async () => {
-      const graphqlClient = aGraphqlClient(aCloudAnswering(() => graphqlAnswer({ data: {} })))
+      const dependencies = dependenciesFor(aCloudAnswering(() => graphqlAnswer({ data: {} })))
 
-      await expect(WebApi.Account.fetchSignedIn({ graphqlClient })).rejects.toThrow(WebApi.ProtocolError)
+      await expect(WebApi.Account.fetchSignedIn(dependencies)).rejects.toThrow(WebApi.ProtocolError)
     })
   })
 
@@ -94,7 +96,7 @@ describe('Account', () => {
     const anAccount = (cloud) => new WebApi.Account({
       id: FAKE_USER.sub,
       email: FAKE_USER.email,
-      fileSystem: new WebApi.FileSystem(),
+      fileSystem: aFileSystem(cloud),
       graphqlClient: aGraphqlClient(cloud)
     })
 

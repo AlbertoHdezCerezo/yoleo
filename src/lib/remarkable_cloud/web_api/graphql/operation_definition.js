@@ -28,6 +28,8 @@ export class OperationDefinition {
   #returns
   /** @type {boolean} */
   #nullable = false
+  /** @type {boolean} */
+  #union = false
   /** @type {(data: object) => boolean} */
   #signedOutWhen = () => false
 
@@ -43,6 +45,7 @@ export class OperationDefinition {
     copy.#variables = this.#variables
     copy.#returns = this.#returns
     copy.#nullable = this.#nullable
+    copy.#union = this.#union
     copy.#signedOutWhen = this.#signedOutWhen
     return copy
   }
@@ -82,6 +85,11 @@ export class OperationDefinition {
     return this.#nullable
   }
 
+  /** @type {boolean} whether the endpoint answers a union, of which its node is one kind */
+  get union () {
+    return this.#union
+  }
+
   /** @type {(data: object) => boolean} whether its data means YoLeo is signed out */
   get signedOutWhen () {
     return this.#signedOutWhen
@@ -112,11 +120,12 @@ export class OperationDefinition {
 
   /**
    * @param {FieldType} type
-   * @param {{ nullable?: boolean }} [options]
+   * @param {{ nullable?: boolean, union?: boolean }} [options]
    */
-  declareReturns (type, { nullable = false } = {}) {
+  declareReturns (type, { nullable = false, union = false } = {}) {
     this.#returns = type
     this.#nullable = nullable
+    this.#union = union
   }
 
   /** @param {(data: object) => boolean} signedOutWhen */

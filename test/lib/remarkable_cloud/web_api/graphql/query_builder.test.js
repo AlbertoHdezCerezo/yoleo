@@ -38,5 +38,28 @@ describe('queryText', () => {
   test('writes no selection for an endpoint that answers a plain value', () => {
     expect(queryText({ type: 'mutation', name: 'CompleteUpload', endpoint: 'completeUpload', arguments: { input: 'CompleteUploadInput!' }, returns: String }))
       .toBe('mutation CompleteUpload($input: CompleteUploadInput!) { completeUpload(input: $input) }')
+    expect(queryText({ type: 'mutation', name: 'DeleteFilesRecursively', endpoint: 'deleteFilesRecursively', arguments: { ids: '[String!]!' }, returns: Number }))
+      .toBe('mutation DeleteFilesRecursively($ids: [String!]!) { deleteFilesRecursively(ids: $ids) }')
+  })
+
+  test('selects a list\'s items like a node', () => {
+    expect(queryText({ type: 'query', name: 'Documents', endpoint: 'documents', arguments: {}, returns: [DocumentNode] }))
+      .toBe('query Documents { documents { __typename id name parentId } }')
+  })
+
+  test('selects the fields in an inline fragment on the node\'s typename when the endpoint answers a union', () => {
+    const text = queryText({
+      type: 'mutation',
+      name: 'RenameFile',
+      endpoint: 'updateFiles',
+      arguments: { ids: '[String!]!', input: 'UpdateFileInput!' },
+      returns: [DocumentNode],
+      union: true
+    })
+
+    expect(text).toBe(
+      'mutation RenameFile($ids: [String!]!, $input: UpdateFileInput!) { updateFiles(ids: $ids, input: $input) ' +
+      '{ __typename ... on Document { id name parentId } } }'
+    )
   })
 })

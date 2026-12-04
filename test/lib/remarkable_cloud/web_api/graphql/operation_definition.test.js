@@ -3,12 +3,13 @@ import { DocumentNode } from '../../../../../src/lib/remarkable_cloud/web_api/gr
 
 describe('OperationDefinition', () => {
   describe('constructor', () => {
-    test('starts with no arguments, the input as variables, not nullable and never signed out', () => {
+    test('starts with no arguments, the input as variables, not nullable, not a union and never signed out', () => {
       const definition = new OperationDefinition()
 
       expect(definition.arguments).toEqual({})
       expect(definition.variables({ id: 'd' })).toEqual({ id: 'd' })
       expect(definition.nullable).toBe(false)
+      expect(definition.union).toBe(false)
       expect(definition.signedOutWhen({ user: null })).toBe(false)
     })
   })
@@ -49,6 +50,15 @@ describe('OperationDefinition', () => {
 
       expect(definition.returns).toBe(DocumentNode)
       expect(definition.nullable).toBe(true)
+      expect(definition.union).toBe(false)
+    })
+
+    test('keeps a list answered through a union', () => {
+      const definition = new OperationDefinition()
+      definition.declareReturns([DocumentNode], { union: true })
+
+      expect(definition.returns).toEqual([DocumentNode])
+      expect(definition.union).toBe(true)
     })
   })
 
@@ -66,12 +76,12 @@ describe('OperationDefinition', () => {
       const definition = new OperationDefinition()
       definition.declareOperation('query', 'Document')
       definition.declareEndpoint('document', { id: 'String!' })
-      definition.declareReturns(DocumentNode, { nullable: true })
+      definition.declareReturns(DocumentNode, { nullable: true, union: true })
 
       const copy = definition.copy()
       copy.declareEndpoint('document', { id: 'String!', extra: 'Int' })
 
-      expect(copy).toMatchObject({ type: 'query', name: 'Document', endpoint: 'document', returns: DocumentNode, nullable: true })
+      expect(copy).toMatchObject({ type: 'query', name: 'Document', endpoint: 'document', returns: DocumentNode, nullable: true, union: true })
       expect(copy.arguments).toEqual({ id: 'String!', extra: 'Int' })
       expect(definition.arguments).toEqual({ id: 'String!' })
     })

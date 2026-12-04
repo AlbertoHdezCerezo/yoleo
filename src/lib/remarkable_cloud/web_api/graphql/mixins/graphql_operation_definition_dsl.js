@@ -83,8 +83,18 @@ export const GraphqlOperationDefinitionDsl = {
    * `String` field, so never empty. Null is a `ProtocolError`, unless
    * `nullable`.
    *
+   * Like a node's field, it may also be `[Node]`, a list (`updateFiles`
+   * answers the files it changed), or `Number`, a whole number
+   * (`deleteFilesRecursively` answers how many items it deleted).
+   *
+   * `union`: the endpoint answers a union of kinds (`updateFiles` answers
+   * documents and folders), of which the node is one. Its fields are asked
+   * for in an inline fragment on its typename (`… on Document { id name }`),
+   * and an item of another kind is a `ProtocolError`, as for any node whose
+   * kind is checked. The node must declare its typename.
+   *
    * @param {import('../nodes/node_definition.js').FieldType} type
-   * @param {{ nullable?: boolean }} [options]
+   * @param {{ nullable?: boolean, union?: boolean }} [options]
    */
   returns (type, options) {
     this.definition.declareReturns(type, options)

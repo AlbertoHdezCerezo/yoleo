@@ -29,6 +29,26 @@ class CompleteUploadOperation extends GraphqlOperation {
   }
 }
 
+// An operation whose endpoint answers a whole number.
+class DeleteFilesRecursivelyOperation extends GraphqlOperation {
+  static {
+    this.mutation('DeleteFilesRecursively')
+    this.endpoint('deleteFilesRecursively', { ids: '[String!]!' })
+    this.returns(Number)
+  }
+}
+
+// An operation whose endpoint answers a list of documents and folders.
+class UpdateFilesOperation extends GraphqlOperation {
+  static {
+    this.mutation('UpdateFiles')
+    this.endpoint('updateFiles', { ids: '[String!]!', input: 'UpdateFileInput!' })
+    this.returns([DocumentNode], { union: true })
+  }
+}
+
+const UPDATED_DOCUMENT = { __typename: 'Document', id: 'ea3c1fb7', name: 'Dune', parentId: null }
+
 // The OperationResponse of `operation` to the HTTP answer `fetchAnswer`.
 const responseTo = (operation, fetchAnswer) =>
   OperationResponse.fromHttpResponse(operation, new HttpResponse(`graphql ${operation.operationName}`, fetchAnswer))
@@ -107,6 +127,19 @@ describe('OperationResponse', () => {
       expect(response.result).toBe(RECORDED_OPERATIONS.CompleteUpload.response.data.completeUpload)
     })
 
+    test('is the whole number an operation returning Number was answered', async () => {
+      const response = await responseTo(DeleteFilesRecursivelyOperation, graphqlAnswer(RECORDED_OPERATIONS.DeleteFilesRecursively.response))
+
+      expect(response.result).toBe(RECORDED_OPERATIONS.DeleteFilesRecursively.response.data.deleteFilesRecursively)
+    })
+
+    test('is the list of nodes an operation returning a list was answered, each read into its node', async () => {
+      const response = await responseTo(UpdateFilesOperation, graphqlAnswer({ data: { updateFiles: [UPDATED_DOCUMENT] } }))
+
+      expect(response.result).toEqual([expect.any(DocumentNode)])
+      expect(response.result[0]).toMatchObject({ id: 'ea3c1fb7', name: 'Dune', parentId: null })
+    })
+
     test('is null when the operation is nullable and the field is null', async () => {
       expect((await responseTo(DOCUMENT, graphqlAnswer(RECORDED_OPERATIONS.Document.answers.notFound))).result).toBeNull()
     })
@@ -138,7 +171,10 @@ describe('OperationResponse', () => {
       ['no field, even when null is a valid answer', DOCUMENT, graphqlAnswer({ data: {} })],
       ['a field that is not the node the operation returns', CREATE_FOLDER, graphqlAnswer({ data: { createFolder: RECORDED_OPERATIONS.Document.response.data.document } })],
       ['an empty string, for an operation returning String', CompleteUploadOperation, graphqlAnswer({ data: { completeUpload: '' } })],
-      ['a value that is not a string, for an operation returning String', CompleteUploadOperation, graphqlAnswer({ data: { completeUpload: { id: 'aab7d732' } } })]
+      ['a value that is not a string, for an operation returning String', CompleteUploadOperation, graphqlAnswer({ data: { completeUpload: { id: 'aab7d732' } } })],
+      ['a value that is not a whole number, for an operation returning Number', DeleteFilesRecursivelyOperation, graphqlAnswer({ data: { deleteFilesRecursively: '1' } })],
+      ['a value that is not a list, for an operation returning a list', UpdateFilesOperation, graphqlAnswer({ data: { updateFiles: UPDATED_DOCUMENT } })],
+      ['an item of another kind of the union', UpdateFilesOperation, graphqlAnswer({ data: { updateFiles: [{ ...UPDATED_DOCUMENT, __typename: 'Folder' }] } })]
     ])('fails with a ProtocolError on %s', async (_, operation, fetchAnswer) => {
       const response = await responseTo(operation, fetchAnswer)
 

@@ -102,14 +102,19 @@ class ComponentDirective extends Directive {
 
   /**
    * The component's values changed: renders the element again with them.
-   * Nothing happens when they are the ones it rendered last.
+   * Nothing happens when they are the ones it rendered last. When they can't
+   * be rendered (a rule of the component's they break, an error in its
+   * template), it throws before writing anything, so the element keeps its
+   * last render, and the values it keeps are still the ones of that render.
    *
    * @param {Record<string, unknown>} values the current value of every value and variant, by name
+   * @throws {Error} when the element can't be rendered with them
    */
   refresh (values) {
     if (this.valueNames.every(name => sameValue(values[name], this.#values[name]))) return
-    Object.assign(this.#values, values)
-    this.#render(this.#currentArguments())
+    const next = { ...this.#values, ...values }
+    this.#render(this.#currentArguments(next))
+    this.#values = next
   }
 
   // A different component in the same place of the parent's template: nothing of the previous one carries over.
@@ -127,10 +132,13 @@ class ComponentDirective extends Directive {
     return this.valueNames.some(name => !sameValue(this.#values[name], this.#parentArguments[name]))
   }
 
-  /** @returns {ComponentRenderArguments} what the parent passed, with the current values and the element's id */
-  #currentArguments () {
+  /**
+   * @param {Record<string, unknown>} [values] every value and variant by name; the current ones by default
+   * @returns {ComponentRenderArguments} what the parent passed, with the values and the element's id
+   */
+  #currentArguments (values = this.#values) {
     const { definition, identifier } = this.#component
-    const current = declarations => Object.fromEntries(declarations.map(({ name }) => [name, this.#values[name]]))
+    const current = declarations => Object.fromEntries(declarations.map(({ name }) => [name, values[name]]))
     const id = this.#passed.id ?? (this.#generatedId ??= `${identifier}-${++generatedIds}`)
     return new ComponentRenderArguments(this.#component, {
       ...this.#passed,
@@ -141,12 +149,16 @@ class ComponentDirective extends Directive {
   }
 
   /**
+   * Builds the element's attributes and the template's content first, and
+   * writes them only then: a failure leaves the element as it was.
+   *
    * @param {ComponentRenderArguments} renderArguments
    * @param {import('../html/html_tag.js').HtmlTag} [htmlTag] already built from them
    */
   #render (renderArguments, htmlTag = componentHtmlTagFor(this.#component, renderArguments)) {
+    const content = this.#component.template.call(renderArguments)
     this.#attributes = writeChangedAttributes(this.#element, this.#attributes, htmlTag.domAttributes)
-    render(this.#component.template.call(renderArguments), this.#element)
+    render(content, this.#element)
   }
 
   /**

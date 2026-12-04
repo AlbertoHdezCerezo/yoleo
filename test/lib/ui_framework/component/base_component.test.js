@@ -713,6 +713,40 @@ describe('BaseComponent', () => {
       expect(log).toEqual([{ open: true, expanded: 'true', panel: true }])
     })
 
+    describe('when the component can\'t render a value it set', () => {
+      class Gauge extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--gauge'
+          this.value('level', StimulusValueTypes.Number)
+          this.validates('levelCannotBeNegative')
+        }
+
+        static levelCannotBeNegative ({ level }) { return level >= 0 }
+
+        static template () {
+          return html`<span>${this.level}</span>`
+        }
+
+        levelValueChanged (level) { log.push({ level }) }
+      }
+
+      const gauge = useStimulus(Gauge)
+
+      test('reports the error to Stimulus, keeps the element\'s last render, and still runs its own callback', async () => {
+        const { element, controller } = await gauge.mount(Gauge.render({ values: { level: 1 } }))
+        const reported = []
+        gauge.application.handleError = (error, message, detail) => reported.push({ error, element: detail.element })
+        log.length = 0
+
+        controller.levelValue = -1
+        await nextTick()
+
+        expect(reported).toEqual([{ error: expect.any(ArgumentError), element }])
+        expect(element.querySelector('span').textContent).toBe('1')
+        expect(log).toEqual([{ level: -1 }])
+      })
+    })
+
     test('propsChanged runs when the parent passes a new prop', async () => {
       const folder = { path: '/YoLeo' }
       await stimulus.mount(Options.render({ props: { folder } }))

@@ -73,7 +73,8 @@ export class BaseComponent extends Controller {
    * Links the component to the directive that writes its element, and wraps
    * every value's `<name>ValueChanged`, whether the component defines it or
    * not: the directive renders the element again first, then the component's
-   * own callback runs, with the element up to date.
+   * own callback runs, with the element up to date (or, when it couldn't be
+   * rendered, as it was; see #refresh).
    *
    * @param {import('@hotwired/stimulus').Context} context
    */
@@ -85,10 +86,26 @@ export class BaseComponent extends Controller {
       const callback = `${name}ValueChanged`
       const own = this[callback]
       this[callback] = (...args) => {
-        this.#directive.refresh(this.#currentValues())
+        this.#refresh()
         own?.apply(this, args)
       }
     })
+  }
+
+  /**
+   * Renders the element again with the current values. A failure (a rule of
+   * the component's that a value breaks, an error in its template) has no
+   * caller to raise to, since Stimulus reports value changes from a
+   * MutationObserver: it goes to Stimulus's error handler, with the
+   * component and its element, as an error in an action does, and the
+   * element keeps its last render.
+   */
+  #refresh () {
+    try {
+      this.#directive.refresh(this.#currentValues())
+    } catch (error) {
+      this.context.handleError(error, 'rendering the component again')
+    }
   }
 
   /** @returns {Record<string, unknown>} the current value of every value and variant, by name */

@@ -1,52 +1,38 @@
 import { LOG_CONTEXT } from '../log_context.js'
-import { SIGNED_OUT } from '../web_api/errors.js'
 import { GraphqlClient } from '../web_api/graphql/client.js'
 import { OperationsRegistry } from '../web_api/graphql/operations_registry.js'
 import { HttpClient } from '../web_api/http/client.js'
 import { Session } from '../web_api/session.js'
-import { AccessLostError, NetworkError, ProtocolError, eventsApiErrorFrom } from './errors.js'
-import { EventStreamParser } from './event_stream_parser.js'
+import { eventsApiErrorFrom } from './errors.js'
+import { EventStream } from './event_stream.js'
 import { LibraryChange } from './library_change.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
 
-/** Where the web app asks for a new address of the event stream. */
-const ADDRESS_URL = 'https://app.remarkable.com/api/events/url'
-const ADDRESS_LABEL = 'GET events address'
-const STREAM_LABEL = 'events stream'
-
-/** The only host the manifest lets YoLeo read the stream from (SE-6): another region is added on purpose. */
-const STREAM_HOST = 'web.eu.tectonic.remarkable.com'
-
 /** The generation comes with any page of the files list; the web app asks for one item. */
 const GENERATION_INPUT = { limit: 1 }
 
-/** The wait before connecting again after a stream ends, and the first after a failed attempt. */
-const FIRST_WAIT_MS = 1000
-/** The longest wait between failed attempts. */
-const LONGEST_WAIT_MS = 60_000
-
-const OK = 200
-const UNAUTHORIZED = 401
-/** What the stream answers an address already used: a new one is asked for. */
-const FORBIDDEN = 403
-const FIRST_SERVER_ERROR = 500
+/** The wait before subscribing again after a stream ends. */
+const RECONNECT_WAIT_MS = 1000
+/** The first and the longest wait between failed attempts; it doubles in between. */
+const FIRST_RETRY_WAIT_MS = 1000
+const LONGEST_RETRY_WAIT_MS = 60_000
 
 const seconds = (ms) => Math.round(ms / 1000)
 
 /**
- * Listens to the web API's server-sent events and reports each change to
- * the library, reconnecting on its own until it is closed. Built and started
- * by `EventsApi.listen`; see its doc comment for what a change means.
+ * Listens to the library's events and reports each change, subscribing again
+ * on its own until it is closed. Built and started by `EventsApi.listen`; see
+ * its doc comment for what a change means.
  *
- * Each connection asks for a new stream address (each works once), reads
- * the stream without the web login (the address alone is the key), then
- * reads the library's generation: the first time, it is where listening
- * starts; after a reconnection, a generation that grew while YoLeo was not
- * listening is reported as a change that is not complete. A failed attempt
- * is tried again after 1 s, 2 s, 4 s… up to 60 s; a stream that ends is
- * reconnected after 1 s. Only what retrying cannot fix (signed out for good,
- * an answer YoLeo does not understand) stops it and reaches `onError`.
+ * Each subscription opens a new `EventStream`, then reads the library's
+ * generation: the first time, it is where listening starts; after a
+ * reconnection, a generation that grew while YoLeo was not listening is
+ * reported as a change that is not complete. Then it listens to the stream's
+ * events until the stream ends. A failed attempt is tried again after 1 s,
+ * 2 s, 4 s… up to 60 s; a stream that ends is subscribed to again after 1 s.
+ * Only what retrying cannot fix (signed out for good, an answer YoLeo does not
+ * understand) stops it and reaches `onError`.
  *
  * Closing aborts every request under way through the `fetch` it was given,
  * so nothing is sent and nothing is called after it.
@@ -73,9 +59,9 @@ export class EventsListener {
   #graphqlClient
   /** @type {AbortController} aborted on close, or when listening stops for good */
   #closing = new AbortController()
-  /** @type {number | null} the library's generation seen last; null before the first connection (private: #39) */
+  /** @type {number | null} the library's generation seen last; null before the first subscription (private: #39) */
   #generation = null
-  /** @type {number} attempts that failed since the last connection */
+  /** @type {number} attempts that failed since the last subscription */
   #failedAttempts = 0
 
   /**
@@ -123,115 +109,68 @@ export class EventsListener {
   }
 
   async #listen () {
-    // One pass per connection, however it ends, until closed or stopped.
     while (!this.#closed) {
-      const waitMs = await this.#connectAndRead()
-      await this.#wait(waitMs)
+      await this.#subscribeAndListenToEvents()
+      await this.#wait(this.#nextWaitMs())
     }
   }
 
-  // Connects, reads the stream until it ends, and returns how long to wait before connecting again.
-  async #connectAndRead () {
-    let body
+  async #subscribeAndListenToEvents () {
+    let stream
     try {
-      body = await this.#connect()
+      stream = await this.#subscribe()
     } catch (error) {
-      return this.#afterAFailedAttempt(error)
+      if (!this.#canRetryListeningToEvents(error)) throw error
+      this.#failedAttempts += 1
+      this.#logger.warn(`events: could not connect (${eventsApiErrorFrom(error).message}); trying again in ${seconds(this.#nextWaitMs())} s`, LOG_CONTEXT)
+      return
     }
 
     this.#failedAttempts = 0
     const openedAt = Date.now()
     try {
-      await this.#read(body)
+      await this.#listenToEvents(stream)
     } catch (error) {
-      this.#throwUnlessRetryable(error)
+      if (!this.#canRetryListeningToEvents(error)) throw error
+    } finally {
+      await stream.close()
     }
 
     if (!this.#closed) {
-      this.#logger.warn(`events: stream ended after ${seconds(Date.now() - openedAt)} s; reconnecting in ${seconds(FIRST_WAIT_MS)} s`, LOG_CONTEXT)
+      this.#logger.warn(`events: stream ended after ${seconds(Date.now() - openedAt)} s; reconnecting in ${seconds(this.#nextWaitMs())} s`, LOG_CONTEXT)
     }
-    return FIRST_WAIT_MS
   }
 
   // Opens a new stream, then catches up on what changed while not listening.
-  async #connect () {
+  async #subscribe () {
     const seenBefore = this.#generation
-    const body = await this.#openStream(await this.#streamAddress())
+    const stream = await EventStream.open({ httpClient: this.#httpClient, session: this.#session, fetch: this.#fetch })
 
     try {
       await this.#catchUp(seenBefore)
     } catch (error) {
-      // Cancelling a stream that already broke off fails, and changes nothing.
-      await body.cancel().catch(() => undefined)
+      await stream.close()
       throw error
     }
-    return body
+    return stream
   }
 
-  #afterAFailedAttempt (error) {
-    this.#throwUnlessRetryable(error)
-    if (this.#closed) return 0
-
-    this.#failedAttempts += 1
-    const waitMs = Math.min(FIRST_WAIT_MS * 2 ** (this.#failedAttempts - 1), LONGEST_WAIT_MS)
-    this.#logger.warn(`events: could not connect (${eventsApiErrorFrom(error).message}); trying again in ${seconds(waitMs)} s`, LOG_CONTEXT)
-    return waitMs
-  }
-
-  #throwUnlessRetryable (error) {
-    const eventsError = eventsApiErrorFrom(error)
-    if (!this.#closed && !eventsError.retryable) throw eventsError
-  }
-
-  // A new address: each works only once. Signed out (401), the web session is renewed once.
-  async #streamAddress () {
-    const response = await this.#requestAddress()
-    if (response.status !== UNAUTHORIZED) return this.#addressFrom(response)
-
-    await this.#session.renew()
-    const responseAfterRenewal = await this.#requestAddress()
-    if (responseAfterRenewal.status !== UNAUTHORIZED) return this.#addressFrom(responseAfterRenewal)
-
-    throw new AccessLostError(`${ADDRESS_LABEL}: still signed out after renewing the web session`, { reason: SIGNED_OUT })
-  }
-
-  #requestAddress () {
-    return this.#httpClient.send({ label: ADDRESS_LABEL, url: ADDRESS_URL })
-  }
-
-  async #addressFrom (response) {
-    if (response.status !== OK) throw new ProtocolError(`${ADDRESS_LABEL}: HTTP ${response.status}`)
-
-    const json = await response.json()
-    const address = this.#validateAddressIsAnHttpsAddress(json?.sseUrl)
-    this.#validateAddressIsOnTheStreamHost(address)
-    return address.href
-  }
-
-  // The address is never put in a message: it is the only key to the stream (SE-5).
-  #validateAddressIsAnHttpsAddress (sseUrl) {
-    const address = URL.canParse(sseUrl) ? new URL(sseUrl) : null
-    if (address?.protocol !== 'https:') throw new ProtocolError(`${ADDRESS_LABEL}: unexpected answer (sseUrl is not an HTTPS address)`)
-    return address
-  }
-
-  #validateAddressIsOnTheStreamHost ({ host }) {
-    if (host !== STREAM_HOST) throw new ProtocolError(`events are served from a host YoLeo may not reach (${host})`)
-  }
-
-  // Read without the web login: the address alone is the key. No timeout: it lasts until it ends or is closed.
-  async #openStream (address) {
-    const fetch = this.#fetch
-    let response
-    try {
-      response = await fetch(address, { credentials: 'omit', headers: { accept: 'text/event-stream' } })
-    } catch (error) {
-      throw new NetworkError(`${STREAM_LABEL}: no answer (${error.name})`, { cause: error })
+  async #listenToEvents (stream) {
+    while (stream.isOpen) {
+      const event = await stream.listenToNextEvent()
+      if (event) this.#handle(event)
     }
+  }
 
-    if (response.status === OK) return response.body
-    if (response.status === FORBIDDEN || response.status >= FIRST_SERVER_ERROR) throw new NetworkError(`${STREAM_LABEL}: HTTP ${response.status}`)
-    throw new ProtocolError(`${STREAM_LABEL}: HTTP ${response.status}`)
+  // Retried: a network failure, or anything once closed. Not retried: signed out for good, or an answer YoLeo does not understand.
+  #canRetryListeningToEvents (error) {
+    return this.#closed || eventsApiErrorFrom(error).retryable
+  }
+
+  // After a stream that ended, a short pause; after failed attempts, a longer one each time.
+  #nextWaitMs () {
+    if (this.#failedAttempts === 0) return RECONNECT_WAIT_MS
+    return Math.min(FIRST_RETRY_WAIT_MS * 2 ** (this.#failedAttempts - 1), LONGEST_RETRY_WAIT_MS)
   }
 
   async #catchUp (seenBefore) {
@@ -251,23 +190,6 @@ export class EventsListener {
 
     this.#logger.info('events: reconnected; generation grew while not listening (complete: false)', LOG_CONTEXT)
     this.#report(new LibraryChange({ generation, changedIds: [], deletedIds: [], complete: false }))
-  }
-
-  async #read (body) {
-    const parser = new EventStreamParser()
-    // A stream is read as it arrives, for as long as it lasts.
-    for await (const text of this.#chunksOf(body)) {
-      parser.appendStreamText(text).forEach((event) => this.#handle(event))
-    }
-  }
-
-  // The stream's text; what breaks it off is a NetworkError, while what handling an event throws passes through.
-  async * #chunksOf (body) {
-    try {
-      yield * body.pipeThrough(new TextDecoderStream())
-    } catch (error) {
-      throw new NetworkError(`${STREAM_LABEL}: broke off (${error.name})`, { cause: error })
-    }
   }
 
   #handle (event) {

@@ -195,7 +195,7 @@ Keep-alive: `event: timeout` with empty data. In 100 s of listening on 4 Dec the
 
 The desktop app's own live channel could not be observed (it refuses a proxy), so how the Internal API announces changes is unknown.
 
-**In the code:** `EventsApi.listen` and `EventsListener` (`events_api/`), reading the stream with `EventStreamParser` into `StreamEvent`s and `LibraryChange`s; see ["EventsApi" in the library's design](../../../docs/design/remarkable-cloud.md#eventsapi).
+**In the code:** `EventsApi.listen` and `EventsListener` (`events_api/`), which opens each stream with `EventStream` and reads its `StreamEvent`s into `LibraryChange`s; see ["EventsApi" in the library's design](../../../docs/design/remarkable-cloud.md#eventsapi).
 
 ---
 

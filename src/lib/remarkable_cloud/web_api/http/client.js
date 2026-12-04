@@ -13,9 +13,11 @@ const FIRST_SERVER_ERROR = 500
 /**
  * The only code that sends requests to reMarkable, but for the event stream
  * (`EventsApi`, which must not send the cookie nor time out): the GraphQL
- * client, the web session and the events address all send through it.
+ * client, the web session, the events address and the PUT of an uploaded
+ * file to storage all send through it.
  *
- * Every request is sent with `credentials: 'include'`, so the browser attaches
+ * Every request is sent with `credentials: 'include'` unless told otherwise
+ * (the PUT to storage, whose signed address is its only key), so the browser attaches
  * the web session the user got by signing in at my.remarkable.com: the
  * `appSession` cookies of app.remarkable.com. YoLeo never reads, stores or
  * logs them (SE-5); it cannot even read them, as they are HttpOnly. The
@@ -52,18 +54,21 @@ export class HttpClient {
    *
    * @param {object} request
    * @param {string} request.label what is requested, for the logs and errors (`'graphql User'`)
-   * @param {string} request.url the full HTTPS address
-   * @param {'GET' | 'POST'} [request.method] GET unless given
-   * @param {string} [request.body] a JSON body
+   * @param {string} request.url the full HTTPS address; never logged
+   * @param {'GET' | 'POST' | 'PUT'} [request.method] GET unless given
+   * @param {string | Blob} [request.body] the body: JSON unless `contentType` says otherwise
+   * @param {string} [request.contentType] the body's content type, `application/json` unless given
+   * @param {'include' | 'omit'} [request.credentials] whether the browser's web session goes with it: `'include'` unless given
+   * @param {number} [request.timeoutMs] how long this request may take, the client's timeout unless given
    * @returns {Promise<HttpResponse>}
    * @throws {NetworkError} on no answer, a timeout or HTTP 5xx
    * @throws {ProtocolError} on HTTP 404
    */
-  async send ({ label, url, method = 'GET', body }) {
+  async send ({ label, url, method = 'GET', body, contentType = 'application/json', credentials = 'include', timeoutMs = this.#timeoutMs }) {
     const startedAt = Date.now()
 
     try {
-      const response = await this.#fetchAnswer({ label, url, method, body, startedAt })
+      const response = await this.#fetchAnswer({ label, url, method, body, contentType, credentials, timeoutMs, startedAt })
       this.#logger.info(`${label}: ${response.status} in ${Date.now() - startedAt} ms`, LOG_CONTEXT)
 
       if (response.status >= FIRST_SERVER_ERROR) throw new NetworkError(`${label}: HTTP ${response.status}`)
@@ -77,17 +82,17 @@ export class HttpClient {
     }
   }
 
-  async #fetchAnswer ({ label, url, method, body, startedAt }) {
+  async #fetchAnswer ({ label, url, method, body, contentType, credentials, timeoutMs, startedAt }) {
     // Called unbound: the browser's fetch refuses any `this` but the global one.
     const fetch = this.#fetch
 
     try {
       return await fetch(url, {
         method,
-        credentials: 'include',
-        headers: body === undefined ? {} : { 'content-type': 'application/json' },
+        credentials,
+        headers: body === undefined ? {} : { 'content-type': contentType },
         body,
-        signal: AbortSignal.timeout(this.#timeoutMs)
+        signal: AbortSignal.timeout(timeoutMs)
       })
     } catch (error) {
       throw new NetworkError(`${label}: no answer after ${Date.now() - startedAt} ms (${error.name})`, { cause: error })

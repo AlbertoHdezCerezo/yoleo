@@ -51,6 +51,12 @@ export const SIGN_IN_URL = 'https://auth.remarkable.com/u/login/identifier?state
 export const STREAM_ADDRESS_PREFIX = 'https://web.eu.tectonic.remarkable.com/doc/v2/events/'
 
 /**
+ * Where the stub's signed storage addresses start, on the recorded host; each
+ * goes on with a made-up path and signature, never a real one (SE-5).
+ */
+export const STORAGE_ADDRESS_PREFIX = 'https://storage.googleapis.com/rm-client-file-imports-stub/'
+
+/**
  * An answer as `fetch` resolves with it, reduced to what HttpClient reads.
  *
  * @param {{ status?: number, url?: string, body?: string }} [answer]
@@ -80,6 +86,8 @@ export const UNAUTHENTICATED = {
  */
 
 const TOP_LEVEL_ID = 'root'
+
+const FORBIDDEN = 403
 
 /** The library's generation the stub starts from: the recorded one. */
 export const RECORDED_GENERATION = OPERATIONS.LibraryGeneration.response.data.files.generation
@@ -118,7 +126,30 @@ const operationAnswers = {
     }
   },
 
-  LibraryGeneration: ({ generation }) => ({ data: { files: { generation, __typename: 'PaginatedFiles' } } })
+  LibraryGeneration: ({ generation }) => ({ data: { files: { generation, __typename: 'PaginatedFiles' } } }),
+
+  // Accepts any content type, as the web API does.
+  GenerateUploadUrl: ({ uploads }, { input: { contentType, contentLength } }) => {
+    const gcsPath = `uploads/${randomUUID()}`
+    const uploadUrl = `${STORAGE_ADDRESS_PREFIX}${encodeURIComponent(gcsPath)}?X-Goog-Expires=300&X-Goog-Signature=signature-fixture`
+    const uploadToken = `upload-token-fixture-${uploads.size + 1}`
+    uploads.set(gcsPath, { uploadUrl, uploadToken, contentType, contentLength, stored: false, completed: false })
+    return { data: { generateUploadUrl: { uploadUrl, gcsPath, uploadToken } } }
+  },
+
+  // Adds the document under any parent, even a missing one, as the web API
+  // does; but only once its file is in storage, and only once per token.
+  CompleteUpload: ({ library, uploads }, { input: { gcsPath, uploadToken, fileName, parentId } }) => {
+    const upload = uploads.get(gcsPath)
+    if (!upload?.stored || upload.completed || upload.uploadToken !== uploadToken) {
+      return { errors: [{ message: `No such object: ${gcsPath}`, extensions: { code: 'SERVER_ERROR' } }], data: null }
+    }
+
+    upload.completed = true
+    const id = randomUUID()
+    library.push({ id, type: 'document', name: fileName.replace(/\.[^.]+$/, ''), parentId: parentId === TOP_LEVEL_ID ? null : parentId })
+    return { data: { completeUpload: id } }
+  }
 }
 
 /** The answer to an operation the stub does not know, as the API answers a query it cannot run. */
@@ -133,7 +164,7 @@ const unknownOperation = (name) => ({
  * or the `UNAUTHENTICATED` error for an operation recorded only signed in;
  * otherwise an answer from the library.
  *
- * @param {{ library: LibraryItem[], generation: number }} cloud the cloud's state
+ * @param {{ library: LibraryItem[], generation: number, uploads: Map<string, object> }} cloud the cloud's state
  * @param {{ operationName: string, variables: object }} operation
  * @param {boolean} sessionValid
  * @returns {object}
@@ -189,12 +220,16 @@ function anEventStream (url, signal) {
 }
 
 /**
- * A stand-in for app.remarkable.com, its login and its event stream,
- * answering `fetch` as the recorded web API does: the `User`, `Folders`,
- * `Document`, `CreateFolder` and `LibraryGeneration` operations, from a
- * small library seeded per test; the login's redirects; and the events
+ * A stand-in for app.remarkable.com, its login, its event stream and the
+ * storage files are uploaded to, answering `fetch` as the recorded web API
+ * does: the `User`, `Folders`, `Document`, `CreateFolder`,
+ * `LibraryGeneration`, `GenerateUploadUrl` and `CompleteUpload` operations,
+ * from a small library seeded per test; the login's redirects; the events
  * address, which hands out a new stream address each time, each opening
- * once (a used or unknown one answers 403, as recorded).
+ * once (a used or unknown one answers 403, as recorded); and the PUT of a
+ * file to the signed address `GenerateUploadUrl` handed out, answered 200,
+ * or 403 when the address was not handed out, is used, or the content type
+ * or size is not the one signed.
  *
  * - `signedIn`: whether the web session is valid at first;
  * - `login`: what the login does: `'renews'` (reMarkable's login remembers the
@@ -209,7 +244,8 @@ function anEventStream (url, signal) {
  * The login answers after a timer, like the real redirects take a moment, so
  * requests sent together all find YoLeo signed out before it is renewed. A
  * request whose signal is already aborted is refused and not kept, as
- * `fetch` refuses it without sending it.
+ * `fetch` refuses it without sending it. `CompleteUpload` adds the document
+ * only once its file is stored, once per token.
  *
  * @example
  * const cloud = webCloudStub({
@@ -224,13 +260,14 @@ function anEventStream (url, signal) {
  * stream.write(RECORDED_EVENTS)
  *
  * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in', library?: LibraryItem[], generation?: number }} [cloud]
- * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[], generation: number, streams: StubEventStream[], openedStream: (index: number) => Promise<StubEventStream> }}
+ * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[], generation: number, uploads: Map<string, object>, streams: StubEventStream[], openedStream: (index: number) => Promise<StubEventStream> }}
  */
 export function webCloudStub ({ signedIn = true, login = 'renews', library = [], generation = RECORDED_GENERATION } = {}) {
   const requests = []
   const issuedAddresses = new Set()
   const usedAddresses = new Set()
   const streamWaiters = []
+  const uploads = new Map()
   let sessionValid = signedIn
 
   const answerTheLogin = async () => {
@@ -264,6 +301,17 @@ export function webCloudStub ({ signedIn = true, login = 'renews', library = [],
     return response
   }
 
+  // As Google Cloud Storage does: 403 unless the address was handed out, is
+  // not used yet, and the content type and size are the ones it was signed for.
+  const answerAsStorageDoes = (url, { headers, body }) => {
+    const upload = [...uploads.values()].find(({ uploadUrl }) => uploadUrl === url)
+    const signed = upload && !upload.stored && headers['content-type'] === upload.contentType && body.size === upload.contentLength
+    if (!signed) return answer({ status: FORBIDDEN, url, body: '<Error><Code>SignatureDoesNotMatch</Code></Error>' })
+
+    upload.stored = true
+    return answer({ url })
+  }
+
   const fetch = async (url, init = {}) => {
     if (init.signal?.aborted) throw init.signal.reason
     requests.push({ url, ...init })
@@ -271,6 +319,7 @@ export function webCloudStub ({ signedIn = true, login = 'renews', library = [],
     if (url === LOGIN_URL) return answerTheLogin()
     if (url === EVENTS_ADDRESS_URL) return answerTheEventsAddress()
     if (url.startsWith(STREAM_ADDRESS_PREFIX)) return openTheStream(url, init.signal)
+    if (url.startsWith(STORAGE_ADDRESS_PREFIX)) return answerAsStorageDoes(url, init)
     if (url === GRAPHQL_URL) {
       return graphqlAnswer(...JSON.parse(init.body).map((operation) => webCloudResult(cloud, operation, sessionValid)))
     }
@@ -283,7 +332,15 @@ export function webCloudStub ({ signedIn = true, login = 'renews', library = [],
     else streamWaiters.push({ index, resolve })
   })
 
-  const cloud = { fetch, requests, library: library.map((item) => ({ ...item })), generation, streams: [], openedStream }
+  const cloud = {
+    fetch,
+    requests,
+    library: library.map((item) => ({ ...item })),
+    generation,
+    uploads,
+    streams: [],
+    openedStream
+  }
   return cloud
 }
 
@@ -301,6 +358,23 @@ export function answeringWith (cloud, operationName, result) {
 
     cloud.requests.push({ url, ...init })
     return graphqlAnswer(result)
+  }
+  return { ...cloud, fetch }
+}
+
+/**
+ * The cloud, answering every PUT to storage with `answerTheStorage` instead:
+ * an error, a late answer, or no answer at all.
+ *
+ * @param {ReturnType<typeof webCloudStub>} cloud
+ * @param {(url: string, init: RequestInit) => Promise<object>} answerTheStorage
+ */
+export function answeringStorageWith (cloud, answerTheStorage) {
+  const fetch = async (url, init) => {
+    if (!url.startsWith(STORAGE_ADDRESS_PREFIX)) return cloud.fetch(url, init)
+
+    cloud.requests.push({ url, ...init })
+    return answerTheStorage(url, init)
   }
   return { ...cloud, fetch }
 }

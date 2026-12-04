@@ -1,5 +1,5 @@
-import { GraphqlNodeDefinitionDsl } from '../../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/mixins/graphql_node_definition_dsl.js'
-import { NodeDefinition } from '../../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/node_definition.js'
+import { GraphqlNodeDefinitionDsl } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/mixins/graphql_node_definition_dsl.js'
+import { NodeDefinition } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/node_definition.js'
 
 // A class with the mixin attached, as BaseNode attaches it.
 class DeclaringNode {

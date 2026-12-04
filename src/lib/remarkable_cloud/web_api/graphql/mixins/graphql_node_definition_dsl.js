@@ -1,4 +1,4 @@
-import { NodeDefinition } from '../node_definition.js'
+import { NodeDefinition } from '../nodes/node_definition.js'
 
 /** @type {WeakMap<Function, NodeDefinition>} */
 const definitions = new WeakMap()
@@ -50,7 +50,7 @@ export const GraphqlNodeDefinitionDsl = {
    * Never null, unless `nullable`.
    *
    * @param {string} name the API's name for it (`'parentId'`)
-   * @param {import('../node_definition.js').FieldType} type
+   * @param {import('../nodes/node_definition.js').FieldType} type
    * @param {{ nullable?: boolean }} [options]
    */
   field (name, type, options) {

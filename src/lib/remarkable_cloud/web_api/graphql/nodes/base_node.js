@@ -1,4 +1,4 @@
-import { GraphqlNodeDefinitionDsl } from './mixins/graphql_node_definition_dsl.js'
+import { GraphqlNodeDefinitionDsl } from '../mixins/graphql_node_definition_dsl.js'
 
 /**
  * An object of the web app's GraphQL API, as YoLeo asks for it: a subclass

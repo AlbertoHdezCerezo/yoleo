@@ -136,7 +136,7 @@ static linkMustHaveAnHref ({ tag, attributes }) { return tag !== 'a' || Boolean(
 static inactiveCannotBeLoading ({ inactive, loading }) { return !(inactive && loading) }
 ```
 
-Each rule receives the render arguments, like the declaration functions: every value, variant and prop by name, the slots, the tag and the caller's arguments. It returns false when they break it. The rules run in `render()`, after the framework's own validations, and again whenever the component renders with values of its own, since a value can change at runtime. A broken rule raises an `ArgumentError` naming the component and the rule: `yo-common--link: link must have an href`. A subclass inherits its parent's rules, and can declare more.
+Each rule receives the render arguments, like the declaration functions: every value, variant and prop by name, the slots, the tag and the caller's arguments. It returns false when they break it. The rules run in `render()`, after the framework's own validations, and again whenever the component renders with values of its own, since a value can change at runtime. A broken rule raises an `ArgumentError` naming the component and the rule: `yo-common--link: link must have an href`. When the value that breaks it is one the component set itself, there is no caller to raise to: see "When an update fails". A subclass inherits its parent's rules, and can declare more.
 
 ## Styling with variants
 
@@ -263,6 +263,8 @@ busyValueChanged (busy, wasBusy) {
 ```
 
 **Only values re-render.** State a template shows is a value: changing a plain field of the component renders nothing. Stimulus calls a value's callback only when it changes, and once on connect, when nothing renders again (the element is already up to date).
+
+**When an update fails.** A value the component sets itself can break one of its rules (`this.countValue = -1`), or make its template throw. Stimulus reports value changes from a MutationObserver, so there is no caller to raise the error to. The framework hands it to Stimulus's error handler, which logs it with the component's identifier, controller and element, as it does an error in an action, and the element keeps its last render: the directive builds the new attributes and content before writing any of them. The component's own `<name>ValueChanged` still runs. An error while the parent renders still raises there, in the parent's render.
 
 **What starts over.** An element lit removes takes its component with it: a component inside a condition (`${this.open ? Details.render() : nothing}`) starts from its defaults when it comes back, and so does one whose tag or component changes in the same place. A list of components uses lit's `repeat()` with a key, so each element, and its state, follows its item when the list changes order.
 

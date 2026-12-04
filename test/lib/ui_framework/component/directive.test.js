@@ -174,6 +174,39 @@ describe('componentDirective', () => {
   })
 
   describe('#refresh', () => {
+    class Gauge extends BaseComponent {
+      static {
+        this.identifier = 'yo-common--gauge'
+        this.value('level', StimulusValueTypes.Number)
+        this.classes('tw:block')
+        this.data({ level: ({ level }) => level })
+        this.validates('levelCannotBeNegative')
+      }
+
+      static levelCannotBeNegative ({ level }) { return level >= 0 }
+
+      static template () {
+        if (this.level > 9) throw new RangeError('the gauge stops at 9')
+        return html`<span>${this.level}</span>`
+      }
+    }
+
+    test.each([
+      ['a value that breaks one of its rules', -1, ArgumentError],
+      ['a value its template fails on', 10, RangeError]
+    ])('throws before writing anything for %s, and keeps the values of its last render', (_, level, ErrorKind) => {
+      const element = parentRenders(Gauge.render({ values: { level: 1 } }))
+      const directive = componentDirectiveOf(element)
+
+      expect(() => directive.refresh({ level })).toThrow(ErrorKind)
+      expect(element.dataset.level).toBe('1')
+      expect(element.querySelector('span').textContent).toBe('1')
+
+      parentRenders(Gauge.render({ classes: 'tw:w-full', values: { level: 1 } }))
+      expect(element.className).toBe('tw:block tw:w-full')
+      expect(element.querySelector('span').textContent).toBe('1')
+    })
+
     test('validates the component\'s own rules again with the new values', () => {
       class Counter extends BaseComponent {
         static {

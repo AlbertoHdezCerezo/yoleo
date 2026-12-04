@@ -293,6 +293,7 @@ describe('ComponentDefinition', () => {
       ['a yes/no variant with a string default', (c) => c.variants('busy', { false: '', true: '' }, { default: 'true' })],
       ['a value default outside its in list', (c) => c.value('align', StimulusValueTypes.String, { default: 'middle', in: ['start', 'end'] })],
       ['an action named after a Stimulus member', (c) => c.actions({ connect: 'click' })],
+      ['an action named after a BaseComponent member', (c) => c.actions({ props: 'click' })],
       ['an action with no method of its name', (c) => c.actions({ close: 'click' })],
       ['a validation with no static method of its name', (c) => c.validates('nameMustBeShort')],
       ['a validation named after a static member of the framework', (c) => c.validates('render')],

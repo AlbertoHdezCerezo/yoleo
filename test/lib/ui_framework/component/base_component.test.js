@@ -804,4 +804,43 @@ describe('BaseComponent', () => {
       })
     })
   })
+
+  describe('#props', () => {
+    const read = []
+
+    class Download extends BaseComponent {
+      static {
+        this.identifier = 'yo-downloads--download'
+        this.prop('page')
+        this.actions({ start: 'click' })
+      }
+
+      static template () {
+        return this.page?.title
+      }
+
+      start () { read.push(this.props) }
+    }
+
+    const stimulus = useStimulus(Download)
+    const paper = { title: 'A paper' }
+
+    beforeEach(() => { read.length = 0 })
+
+    test('are the props the parent passed last, for the component\'s actions', async () => {
+      const { element } = await stimulus.mount(Download.render({ props: { page: paper } }))
+      element.click()
+
+      await stimulus.mount(Download.render({ props: { page: { title: 'A book' } } }))
+      element.click()
+
+      expect(read).toEqual([{ page: paper }, { page: { title: 'A book' } }])
+    })
+
+    test('are empty for an element no parent\'s template rendered', async () => {
+      const { controller } = await stimulus.mount(html`<div data-controller="yo-downloads--download"></div>`)
+
+      expect(controller.props).toEqual({})
+    })
+  })
 })

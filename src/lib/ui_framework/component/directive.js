@@ -86,6 +86,11 @@ class ComponentDirective extends Directive {
     return noChange
   }
 
+  /** @returns {Record<string, unknown>} the props the parent passed last */
+  get props () {
+    return this.#parentArguments.props
+  }
+
   /** @returns {string[]} the names of the component's values and variants */
   get valueNames () {
     return this.#component.definition.valueDeclarations.map(({ name }) => name)

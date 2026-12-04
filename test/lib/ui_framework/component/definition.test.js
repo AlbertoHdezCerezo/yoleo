@@ -225,6 +225,22 @@ describe('ComponentDefinition', () => {
     })
   })
 
+  describe('#failedValidations', () => {
+    class Link {
+      static linkMustHaveAnHref ({ tag, attributes }) { return tag !== 'a' || Boolean(attributes?.href) }
+      static inactiveCannotBeLoading ({ inactive, loading }) { return !(inactive && loading) }
+    }
+
+    test('lists the declared validations whose static method returns false for the arguments, in order', () => {
+      const link = new ComponentDefinition(Link)
+      link.declareValidations(['linkMustHaveAnHref'])
+      link.declareValidations(['inactiveCannotBeLoading'])
+
+      expect(link.failedValidations({ tag: 'a', inactive: true, loading: true })).toEqual(['linkMustHaveAnHref', 'inactiveCannotBeLoading'])
+      expect(link.failedValidations({ tag: 'a', attributes: { href: '/downloads' } })).toEqual([])
+    })
+  })
+
   describe('#validate', () => {
     // A component whose static block runs `declare`.
     const component = (declare, identifier = 'yo-common--example') => class extends BaseComponent {
@@ -232,6 +248,8 @@ describe('ComponentDefinition', () => {
         this.identifier = identifier
         declare(this)
       }
+
+      static linkMustHaveAnHref () { return true }
 
       press () {}
       open () {}
@@ -244,6 +262,7 @@ describe('ComponentDefinition', () => {
         c.value('count', StimulusValueTypes.Number)
         c.aria({ busy: false })
         c.actions({ press: 'click' })
+        c.validates('linkMustHaveAnHref')
       })
 
       expect(() => Example.definition.validate()).not.toThrow()
@@ -275,6 +294,8 @@ describe('ComponentDefinition', () => {
       ['a value default outside its in list', (c) => c.value('align', StimulusValueTypes.String, { default: 'middle', in: ['start', 'end'] })],
       ['an action named after a Stimulus member', (c) => c.actions({ connect: 'click' })],
       ['an action with no method of its name', (c) => c.actions({ close: 'click' })],
+      ['a validation with no static method of its name', (c) => c.validates('nameMustBeShort')],
+      ['a validation named after a static member of the framework', (c) => c.validates('render')],
       ['a default tag outside its allowed tags', (c) => c.defaultTag('span', { allowed: ['button', 'a'] })],
       ['a tag that is not a plain tag name', (c) => c.defaultTag('<button onclick>')],
       ['a value default of the wrong type', (c) => c.value('count', StimulusValueTypes.Number, { default: '3' })],

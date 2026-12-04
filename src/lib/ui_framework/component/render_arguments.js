@@ -121,6 +121,9 @@ export class ComponentRenderArguments {
       ...Object.entries(props)
     ]
     Object.defineProperties(this, Object.fromEntries(byName.map(([name, value]) => [name, { value, enumerable: true }])))
+
+    // The component's own rules read the values, props and slots by name.
+    this.#componentValidationsMustPass()
   }
 
   /** @returns {string} the component's identifier */
@@ -244,6 +247,10 @@ export class ComponentRenderArguments {
       .forEach(key => this.#fail(`data "${key}" is written by the framework and cannot be passed`))
   }
 
+  #componentValidationsMustPass () {
+    this.#definition.failedValidations(this).forEach(name => this.#fail(humanize(name)))
+  }
+
   #namesMustBeDeclared (kind, passed, declared) {
     Object.keys(passed)
       .filter(name => !declared.includes(name))
@@ -263,4 +270,12 @@ export class ComponentRenderArguments {
   #fail (message) {
     throw new ArgumentError({ message: `${this.#identifier}: ${message}`, component: this.#identifier })
   }
+}
+
+/**
+ * @param {string} name a camelCase validation name, `linkMustHaveAnHref`
+ * @returns {string} the rule as words, `link must have an href`
+ */
+function humanize (name) {
+  return name.replace(/[A-Z]/g, letter => ` ${letter.toLowerCase()}`)
 }

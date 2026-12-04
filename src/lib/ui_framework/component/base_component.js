@@ -93,6 +93,18 @@ export class BaseComponent extends Controller {
   }
 
   /**
+   * The props the parent passed last, for the component's actions and
+   * callbacks: `start () { download(this.props.page) }`. Its template reads
+   * them by name instead (`this.page`). Empty for an element no parent's
+   * template rendered.
+   *
+   * @returns {Record<string, unknown>}
+   */
+  get props () {
+    return this.#directive?.props ?? {}
+  }
+
+  /**
    * Renders the element again with the current values. A failure (a rule of
    * the component's that a value breaks, an error in its template) has no
    * caller to raise to, since Stimulus reports value changes from a

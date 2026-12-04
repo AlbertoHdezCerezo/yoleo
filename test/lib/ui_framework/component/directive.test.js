@@ -281,6 +281,15 @@ describe('componentDirective', () => {
     })
   })
 
+  describe('#props', () => {
+    test('are the props the parent passed last', () => {
+      const element = parentRenders(Options.render({ props: { download: paper } }))
+      parentRenders(Options.render({ props: { download: book } }))
+
+      expect(componentDirectiveOf(element).props).toEqual({ download: book })
+    })
+  })
+
   describe('#valueNames', () => {
     test('are the component\'s values and variants', () => {
       expect(componentDirectiveOf(parentRenders(Options.render())).valueNames).toEqual(['count', 'open'])

@@ -1,0 +1,67 @@
+/**
+ * @jest-environment jsdom
+ */
+import Heading from '../../../src/components/common/heading_controller.js'
+import * as Common from '../../../src/components/common/index.js'
+import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
+import { mount } from '../../support/components.js'
+
+const SIZE_CLASSES = {
+  display: ['tw:text-4xl', 'tw:font-semibold', 'tw:tracking-[-0.02em]'],
+  large: ['tw:text-3xl', 'tw:font-semibold', 'tw:tracking-[-0.015em]'],
+  medium: ['tw:text-2xl', 'tw:font-medium', 'tw:tracking-[-0.01em]'],
+  small: ['tw:text-xl', 'tw:font-medium'],
+  xsmall: ['tw:text-base', 'tw:leading-[22px]', 'tw:font-semibold']
+}
+
+describe('Heading', () => {
+  describe('.render', () => {
+    test('renders an h2 in the content font with the medium size', async () => {
+      const { element } = await mount(Heading, { slots: { default: 'Downloads' } })
+
+      expect(element.localName).toBe('h2')
+      expect([...element.classList]).toEqual(expect.arrayContaining(['tw:m-0', 'tw:font-content', 'tw:text-ink', ...SIZE_CLASSES.medium]))
+      expect(element.dataset.size).toBe('medium')
+      expect(element.textContent).toBe('Downloads')
+    })
+
+    test.each(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])('renders the %s level with any size', async (tag) => {
+      const { element } = await mount(Heading, { tag, size: 'xsmall', slots: { default: 'Downloads' } })
+
+      expect(element.localName).toBe(tag)
+      expect(element.dataset.size).toBe('xsmall')
+    })
+
+    test.each(Object.keys(SIZE_CLASSES))('the %s size adds only its own classes', async (size) => {
+      const { element } = await mount(Heading, { size, slots: { default: 'Downloads' } })
+      const othersOnly = Object.entries(SIZE_CLASSES)
+        .filter(([other]) => other !== size)
+        .flatMap(([, classes]) => classes)
+        .filter(name => !SIZE_CLASSES[size].includes(name))
+
+      expect([...element.classList]).toEqual(expect.arrayContaining(SIZE_CLASSES[size]))
+      othersOnly.forEach(name => expect(element.classList).not.toContain(name))
+    })
+
+    test('places a template in the default slot', async () => {
+      const { element } = await mount(Heading, { tag: 'h1', slots: { default: Common.Eyebrow.render({ slots: { default: 'Step 2 of 4' } }) } })
+
+      expect(element.querySelector('[data-controller="yo-common--eyebrow"]').textContent).toBe('Step 2 of 4')
+    })
+
+    test.each(['div', 'p'])('refuses the %s tag', async (tag) => {
+      const rendering = mount(Heading, { tag, slots: { default: 'Downloads' } })
+
+      await expect(rendering).rejects.toThrow(ArgumentError)
+      await expect(rendering).rejects.toHaveProperty('component', 'yo-common--heading')
+    })
+
+    test('refuses a missing default slot', async () => {
+      await expect(mount(Heading)).rejects.toThrow(ArgumentError)
+    })
+  })
+
+  test('is exported by the Common index', () => {
+    expect(Common.Heading).toBe(Heading)
+  })
+})

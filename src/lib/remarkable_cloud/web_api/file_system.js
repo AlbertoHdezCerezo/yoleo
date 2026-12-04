@@ -114,9 +114,11 @@ export class FileSystem extends BaseApi.FileSystem {
   }
 
   // Whether the folder or one of its ancestors has the trash as its parent.
-  #isInTrash (id, parentIds) {
+  // `visited` stops the walk on a cycle of parents, which the API does not prevent.
+  #isInTrash (id, parentIds, visited = new Set()) {
     const parentId = parentIds.get(id)
     if (parentId === TRASH_ID) return true
-    return parentIds.has(parentId) && this.#isInTrash(parentId, parentIds)
+    if (!parentIds.has(parentId) || visited.has(parentId)) return false
+    return this.#isInTrash(parentId, parentIds, new Set([...visited, id]))
   }
 }

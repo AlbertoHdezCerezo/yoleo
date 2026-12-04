@@ -1,0 +1,129 @@
+import { WebApi } from '../../../../../src/lib/remarkable_cloud/web_api/web_api.js'
+import { HttpResponse } from '../../../../../src/lib/remarkable_cloud/web_api/http/response.js'
+import { OperationResponse } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_response.js'
+import { OperationsRegistry } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import { DocumentNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
+import { FolderNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
+import { PaginatedListNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/paginated_list_node.js'
+import { UserNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
+import {
+  answer,
+  FAKE_USER,
+  graphqlAnswer,
+  jsonAnswer,
+  RECORDED_OPERATIONS,
+  UNAUTHENTICATED
+} from '../../../../support/remarkable_cloud/web_cloud_stub.js'
+
+const { USER, FOLDERS, DOCUMENT, CREATE_FOLDER } = OperationsRegistry
+const CREATED = RECORDED_OPERATIONS.CreateFolder.response
+
+// The OperationResponse of `operation` to the HTTP answer `fetchAnswer`.
+const responseTo = (operation, fetchAnswer) =>
+  OperationResponse.fromHttpResponse(operation, new HttpResponse(`graphql ${operation.name}`, fetchAnswer))
+
+describe('OperationResponse', () => {
+  describe('.fromHttpResponse', () => {
+    test('reads the one result of the answer', async () => {
+      const response = await responseTo(CREATE_FOLDER, graphqlAnswer(CREATED))
+
+      expect(response).toBeInstanceOf(OperationResponse)
+      expect(response.result.id).toBe(CREATED.data.createFolder.id)
+    })
+
+    test('reads the body once', async () => {
+      let reads = 0
+      const once = { status: 200, url: OperationsRegistry.URL, text: async () => { reads += 1; return JSON.stringify([CREATED]) } }
+
+      const response = await responseTo(CREATE_FOLDER, once)
+
+      expect(response.signedOut).toBe(false)
+      expect(response.result).toBeInstanceOf(FolderNode)
+      expect(reads).toBe(1)
+    })
+
+    test('does not read the body of an HTTP 401', async () => {
+      const unread = { status: 401, url: OperationsRegistry.URL, text: async () => { throw new Error('read') } }
+
+      await expect(responseTo(CREATE_FOLDER, unread)).resolves.toEqual(expect.objectContaining({ signedOut: true }))
+    })
+
+    test.each([
+      ['not JSON', answer({ body: '<html></html>' })],
+      ['not a list', jsonAnswer(CREATED)],
+      ['an empty list', jsonAnswer([])],
+      ['more than one result', graphqlAnswer(CREATED, CREATED)]
+    ])('fails with a ProtocolError when the answer is %s', async (_, unexpected) => {
+      await expect(responseTo(CREATE_FOLDER, unexpected)).rejects.toThrow(WebApi.ProtocolError)
+    })
+  })
+
+  describe('#signedOut', () => {
+    test.each([
+      ['HTTP 401', CREATE_FOLDER, answer({ status: 401 })],
+      ['a GraphQL error UNAUTHENTICATED', CREATE_FOLDER, graphqlAnswer(UNAUTHENTICATED)],
+      ['the recorded signed-out User, which the operation says means signed out', USER, graphqlAnswer(RECORDED_OPERATIONS.User.signedOutResponse)],
+      ['the recorded signed-out Folders', FOLDERS, graphqlAnswer(RECORDED_OPERATIONS.Folders.signedOutResponse)],
+      ['the recorded signed-out Document, an UNAUTHENTICATED error that comes with data', DOCUMENT,
+        graphqlAnswer(RECORDED_OPERATIONS.Document.signedOutResponse)]
+    ])('is true on %s', async (_, operation, fetchAnswer) => {
+      expect((await responseTo(operation, fetchAnswer)).signedOut).toBe(true)
+    })
+
+    test.each([
+      ['data', USER, graphqlAnswer({ data: { user: FAKE_USER } })],
+      ['a document that is not in the cloud', DOCUMENT, graphqlAnswer(RECORDED_OPERATIONS.Document.answers.notFound)],
+      ['another GraphQL error', CREATE_FOLDER, graphqlAnswer({ errors: [{ extensions: { code: 'VALIDATION_ERROR' } }] })],
+      ['neither data nor errors', CREATE_FOLDER, graphqlAnswer({})]
+    ])('is false on %s', async (_, operation, fetchAnswer) => {
+      expect((await responseTo(operation, fetchAnswer)).signedOut).toBe(false)
+    })
+  })
+
+  describe('#result', () => {
+    test.each([
+      ['User', USER, { data: { user: FAKE_USER } }, UserNode],
+      ['Folders', FOLDERS, RECORDED_OPERATIONS.Folders.response, PaginatedListNode.of(FolderNode)],
+      ['Document', DOCUMENT, RECORDED_OPERATIONS.Document.response, DocumentNode],
+      ['CreateFolder', CREATE_FOLDER, CREATED, FolderNode]
+    ])('reads the recorded answer to %s into its node', async (_, operation, result, Node) => {
+      expect((await responseTo(operation, graphqlAnswer(result))).result).toBeInstanceOf(Node)
+    })
+
+    test('is null when the operation is nullable and the field is null', async () => {
+      expect((await responseTo(DOCUMENT, graphqlAnswer(RECORDED_OPERATIONS.Document.answers.notFound))).result).toBeNull()
+    })
+
+    test('fails with a CloudRejectedError, with its code, on a GraphQL error', async () => {
+      const response = await responseTo(CREATE_FOLDER, jsonAnswer([{ errors: [{ extensions: { code: 'VALIDATION_ERROR' } }], data: null }], { status: 400 }))
+
+      expect(() => response.result).toThrow(expect.objectContaining({ name: 'WebApi.CloudRejectedError', code: 'VALIDATION_ERROR' }))
+    })
+
+    test('fails with a CloudRejectedError when a GraphQL error comes with data: the error wins', async () => {
+      const response = await responseTo(CREATE_FOLDER, graphqlAnswer({ ...CREATED, errors: [{ extensions: { code: 'NOT_FOUND' } }] }))
+
+      expect(() => response.result).toThrow(expect.objectContaining({ name: 'WebApi.CloudRejectedError', code: 'NOT_FOUND' }))
+    })
+
+    test('fails with a CloudRejectedError on a GraphQL error without a code', async () => {
+      const response = await responseTo(CREATE_FOLDER, graphqlAnswer({ errors: [{ message: 'went wrong' }] }))
+
+      expect(() => response.result).toThrow(WebApi.CloudRejectedError)
+    })
+
+    test.each([
+      ['neither data nor errors', CREATE_FOLDER, graphqlAnswer({})],
+      ['null data and no errors', CREATE_FOLDER, graphqlAnswer({ data: null })],
+      ['errors that are not a list', CREATE_FOLDER, graphqlAnswer({ errors: 'UNAUTHENTICATED' })],
+      ['a result that is not an object', CREATE_FOLDER, graphqlAnswer(null)],
+      ['a null field, when null is not a valid answer', CREATE_FOLDER, graphqlAnswer({ data: { createFolder: null } })],
+      ['no field, even when null is a valid answer', DOCUMENT, graphqlAnswer({ data: {} })],
+      ['a field that is not the node the operation returns', CREATE_FOLDER, graphqlAnswer({ data: { createFolder: RECORDED_OPERATIONS.Document.response.data.document } })]
+    ])('fails with a ProtocolError on %s', async (_, operation, fetchAnswer) => {
+      const response = await responseTo(operation, fetchAnswer)
+
+      expect(() => response.result).toThrow(WebApi.ProtocolError)
+    })
+  })
+})

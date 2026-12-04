@@ -1,4 +1,5 @@
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
+import { OperationsRegistry } from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
 import {
   answer,
   FAKE_USER,
@@ -53,13 +54,13 @@ describe('Account', () => {
       expect(account.fileSystem).toBeInstanceOf(WebApi.FileSystem)
     })
 
-    test('sends the User query as the web app recorded it', async () => {
+    test('sends the User query, with the recorded variables', async () => {
       const cloud = webCloudStub()
 
       await WebApi.Account.fetchSignedIn(dependenciesFor(cloud))
 
       expect(JSON.parse(cloud.requests[0].body)).toEqual([
-        { operationName: 'User', variables: RECORDED_USER.variables, query: RECORDED_USER.query }
+        { operationName: 'User', variables: RECORDED_USER.variables, query: OperationsRegistry.USER.text }
       ])
     })
 

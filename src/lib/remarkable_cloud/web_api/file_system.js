@@ -1,19 +1,15 @@
 import { BaseApi } from '../base_api/base_api.js'
 import { Document } from './document.js'
-import { ProtocolError } from './errors.js'
-import { Folder, TOP_LEVEL_ID, TRASH_ID } from './folder.js'
+import { Folder } from './folder.js'
 import { LOG_CONTEXT } from './http/client.js'
-import { OperationsRegistry } from './graphql/operations_registry.js'
+import { FolderNode, TOP_LEVEL_ID } from './graphql/nodes/folder_node.js'
+import { FOLDERS_PAGE_SIZE, OperationsRegistry } from './graphql/operations_registry.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
 /** @typedef {import('./graphql/client.js').GraphqlClient} GraphqlClient */
-/** @typedef {import('./folder.js').GraphqlFolder} GraphqlFolder */
 
 /** What the web app calls the top level. */
 const TOP_LEVEL_NAME = 'My files'
-
-/** How many folders each `Folders` request asks for. */
-const PAGE_SIZE = 100
 
 /**
  * The library of an account reached through the web app's API.
@@ -30,8 +26,8 @@ const PAGE_SIZE = 100
  * parent, so a folder is in the trash when it or one of its ancestors is.
  *
  * **Creating folders.** The API creates a folder under any parent id, even one
- * that does not exist, where the user would never see it; so
- * `Folder#createFolder` checks its folder is still listed first.
+ * that does not exist, where the user would never see it; so `CreateFolder`
+ * checks its parent is still listed first.
  *
  * @example
  * const fileSystem = account.fileSystem
@@ -76,18 +72,16 @@ export class FileSystem extends BaseApi.FileSystem {
    * 100 at a time, until the last page. No document is requested or received.
    *
    * @returns {Promise<Folder[]>}
-   * @throws {ProtocolError} when an answer has no list of folders
+   * @throws {import('./errors.js').ProtocolError} when an answer is not a list of folders
    * @throws {import('./errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
    * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
    */
   async listFolders () {
-    const { nodes, requests } = await this.#readFolders(0)
-    const parentIds = new Map(nodes.map(({ id, parentId }) => [id, parentId]))
+    const lists = await this.#graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: FOLDERS_PAGE_SIZE })
+    const folders = FolderNode.outsideTrash(lists.flatMap((list) => list.nodes))
+      .map((node) => Folder.fromNode(node, this.#folderDependencies))
 
-    const folders = nodes
-      .filter(({ id }) => !this.#isInTrash(id, parentIds))
-      .map((node) => Folder.fromGraphql(node, this.#folderDependencies))
-
+    const requests = lists.length
     this.#logger.info(`listed ${folders.length} folders in ${requests} ${requests === 1 ? 'request' : 'requests'}`, LOG_CONTEXT)
     return folders
   }
@@ -99,45 +93,20 @@ export class FileSystem extends BaseApi.FileSystem {
    *
    * @param {string} id
    * @returns {Promise<Document | null>} the document, or null when it is not in the cloud (DM-10)
-   * @throws {ProtocolError} when the answer has no `document`
+   * @throws {import('./errors.js').ProtocolError} when the answer has no `document`, or not a document
    * @throws {import('./errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
    * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
    */
   async findDocumentById (id) {
-    const data = await this.#graphqlClient.run(OperationsRegistry.DOCUMENT, { id })
-    if (data.document === undefined) this.#failWith(`graphql Document: unexpected answer (no document) for ${id}`)
-
-    if (data.document === null) {
+    const node = await this.#graphqlClient.run(OperationsRegistry.DOCUMENT, { id })
+    if (node === null) {
       this.#logger.info(`document ${id}: not in the cloud`, LOG_CONTEXT)
       return null
     }
-    return Document.fromGraphql(data.document)
+    return Document.fromNode(node)
   }
 
   get #folderDependencies () {
-    return { fileSystem: this, graphqlClient: this.#graphqlClient, logger: this.#logger }
-  }
-
-  // Every folder node from `offset` on, page by page, and how many requests it took.
-  async #readFolders (offset) {
-    const { folders } = await this.#graphqlClient.run(OperationsRegistry.FOLDERS, { limit: PAGE_SIZE, offset })
-    if (!Array.isArray(folders?.nodes)) this.#failWith('graphql Folders: unexpected answer (no list of folders)')
-
-    if (!folders.pageInfo?.hasNext) return { nodes: folders.nodes, requests: 1 }
-
-    const rest = await this.#readFolders(offset + PAGE_SIZE)
-    return { nodes: [...folders.nodes, ...rest.nodes], requests: rest.requests + 1 }
-  }
-
-  // Whether the folder or one of its ancestors has the trash as its parent.
-  #isInTrash (id, parentIds) {
-    const parentId = parentIds.get(id)
-    if (parentId === TRASH_ID) return true
-    return parentIds.has(parentId) && this.#isInTrash(parentId, parentIds)
-  }
-
-  #failWith (message) {
-    this.#logger.error(message, LOG_CONTEXT)
-    throw new ProtocolError(message)
+    return { graphqlClient: this.#graphqlClient, logger: this.#logger }
   }
 }

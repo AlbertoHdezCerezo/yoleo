@@ -90,7 +90,7 @@ Where the redirects end tells YoLeo what happened:
 
 Checked in Chrome and Firefox with the session cookies deleted by hand, and after a full sign-out. The extension needs `host_permissions` for `auth.remarkable.com` too.
 
-**Signed out.** The `User` read answers **HTTP 200** with `data.user = null` (other reads were not recorded signed out); a write answers **HTTP 200** with an error `UNAUTHENTICATED`; `/api/events/url` answers **401**. So YoLeo must look inside the answer, not only at the status.
+**Signed out.** Every GraphQL answer is **HTTP 200**. `User` answers `data.user = null` with no error; `Folders` answers `data: null` with an error `UNAUTHENTICATED`; **`Document` answers `data: { document: null }` and the `UNAUTHENTICATED` error together**, so the error must win over the data, or a signed-out read would look like a document that is gone (DM-10); a write answers an error `UNAUTHENTICATED`; `/api/events/url` answers **401**. So YoLeo must look inside the answer, not only at the status.
 
 **Signing out** (the web app's own): `POST app.remarkable.com/api/auth/logout`, which redirects to `auth.remarkable.com/v2/logout`. YoLeo has no reason to call it.
 
@@ -117,7 +117,7 @@ Recorded on 2026-12-04 on test items; the exact texts and answers are in `operat
 - **The trash:** an item in the trash has `parentId: "trash"`. A folder inside a trashed folder keeps its own parent, so a folder is in the trash when it or one of its ancestors has `parentId: "trash"`. `folder(id: "trash")` is `null`.
 - **Read after write:** a new item can take about a second to be readable (a document read right after `CompleteUpload` was `null`, and there a second later).
 - Introspection is disabled. An unknown field answers "Cannot query field …".
-- A signed-out `Folders` or `Document` was not recorded: whether it answers `UNAUTHENTICATED`, or `null` like `User`, is open.
+- **Signed out** (recorded 2026-12-04 without the cookie): `Folders` answers `data: null` with `UNAUTHENTICATED`; `Document` answers `data: { document: null }` **with** `UNAUTHENTICATED`. YoLeo reads the error first, so it renews the session instead of taking the document for gone.
 
 **In the code:** `WebApi.FileSystem` (`listFolders` with `Folders`, `findDocumentById` with `Document`) and `WebApi.Folder` (`createFolder`); see ["File system" in the library's design](../../../docs/design/remarkable-cloud.md#file-system). YoLeo lists folders only with `Folders`, so it never receives a document while listing (SH-6), and never sends `FolderItems` or `GetRecentDocuments`.
 
@@ -153,6 +153,8 @@ reMarkable's backend then writes the whole document: index, `.metadata`, `.conte
 | Size of about 2 GiB or more | 500 | `INTERNAL_SERVER_ERROR`, "Please try again by refreshing the page or contacting support." YoLeo checks the size first, so the user never sees this |
 | Write while signed out | 200 | `UNAUTHENTICATED`, "Access denied! You need to be authenticated to perform this action!" |
 | `User` while signed out | 200 | `data.user = null`, no error |
+| `Folders` while signed out | 200 | `data: null`, `UNAUTHENTICATED` |
+| `Document` while signed out | 200 | `data: { document: null }` **and** `UNAUTHENTICATED` |
 | Events address while signed out | 401 | |
 
 A server error other than the one above was not seen.
@@ -359,7 +361,7 @@ Every sync call during the spike succeeded. The status codes for an expired sess
 | 5 | Does a device removal exist as a call; does signing out remove the device | Desktop app sign-out | Its request never reached the cloud |
 | 6 | Do unreferenced blobs count against storage | — | Not observable from traffic |
 | 7 | Event stream: does it need the login cookie; does it end after `timeout`; can an address be reused; can an extension read it (`fetch` or `EventSource`) | Watching the web app | Not measured |
-| 8 | What a signed-out `Folders` or `Document` answers (`UNAUTHENTICATED`, or `null` like `User`) | — | Recorded only while signed in |
+| 8 | ~~What a signed-out `Folders` or `Document` answers~~ | Answered 2026-12-04: see "Signed out" and "Reading" | — |
 | 9 | How the Internal API announces changes | Desktop app | Pinned |
 | 10 | Whether other regions use other hosts (`web.<region>.tectonic…`) | — | Only an EU account was observed; the events address comes from the API anyway |
 

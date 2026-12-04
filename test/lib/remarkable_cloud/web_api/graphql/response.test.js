@@ -2,7 +2,14 @@ import { WebApi } from '../../../../../src/lib/remarkable_cloud/web_api/web_api.
 import { HttpResponse } from '../../../../../src/lib/remarkable_cloud/web_api/http/response.js'
 import { GraphqlOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation.js'
 import { GraphqlResponse } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/response.js'
-import { answer, graphqlAnswer, jsonAnswer, UNAUTHENTICATED } from '../../../../support/remarkable_cloud/web_cloud_stub.js'
+import { OperationsRegistry } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import {
+  answer,
+  graphqlAnswer,
+  jsonAnswer,
+  RECORDED_OPERATIONS,
+  UNAUTHENTICATED
+} from '../../../../support/remarkable_cloud/web_cloud_stub.js'
 
 const CREATE_FOLDER = new GraphqlOperation({ name: 'CreateFolder', query: 'mutation CreateFolder { … }' })
 const USER = new GraphqlOperation({ name: 'User', query: 'query User { … }', signedOutWhen: (data) => data.user === null })
@@ -42,7 +49,9 @@ describe('GraphqlResponse', () => {
     test.each([
       ['HTTP 401', CREATE_FOLDER, answer({ status: 401 })],
       ['a GraphQL error UNAUTHENTICATED', CREATE_FOLDER, graphqlAnswer(UNAUTHENTICATED)],
-      ['data the operation says means signed out', USER, graphqlAnswer({ data: { user: null } })]
+      ['data the operation says means signed out', USER, graphqlAnswer({ data: { user: null } })],
+      ['an UNAUTHENTICATED error that comes with data, as Document answers signed out', OperationsRegistry.DOCUMENT,
+        graphqlAnswer(RECORDED_OPERATIONS.Document.signedOutResponse)]
     ])('is true on %s', async (_, operation, fetchAnswer) => {
       expect((await responseTo(operation, fetchAnswer)).signedOut).toBe(true)
     })
@@ -65,6 +74,12 @@ describe('GraphqlResponse', () => {
       const response = await responseTo(CREATE_FOLDER, jsonAnswer([{ errors: [{ extensions: { code: 'VALIDATION_ERROR' } }], data: null }], { status: 400 }))
 
       expect(() => response.data).toThrow(expect.objectContaining({ name: 'WebApi.CloudRejectedError', code: 'VALIDATION_ERROR' }))
+    })
+
+    test('fails with a CloudRejectedError when a GraphQL error comes with data: the error wins', async () => {
+      const response = await responseTo(CREATE_FOLDER, graphqlAnswer({ data: FOLDER, errors: [{ extensions: { code: 'NOT_FOUND' } }] }))
+
+      expect(() => response.data).toThrow(expect.objectContaining({ name: 'WebApi.CloudRejectedError', code: 'NOT_FOUND' }))
     })
 
     test('fails with a CloudRejectedError on a GraphQL error without a code', async () => {

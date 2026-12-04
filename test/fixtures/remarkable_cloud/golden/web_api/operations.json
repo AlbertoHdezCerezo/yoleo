@@ -234,7 +234,27 @@
         }
       }
     },
-    "notes": "Not sent by the web app; found by probing. Every folder of the library and only folders, trashed ones included (parentId \"trash\"), paginated. A top-level folder has parentId null. Nodes filtered to test items, and pageInfo.count rewritten to match."
+    "signedOutResponse": {
+      "data": null,
+      "errors": [
+        {
+          "extensions": {
+            "code": "UNAUTHENTICATED"
+          },
+          "locations": [
+            {
+              "column": 3,
+              "line": 2
+            }
+          ],
+          "message": "Access denied! You need to be authenticated to perform this action!",
+          "path": [
+            "folders"
+          ]
+        }
+      ]
+    },
+    "notes": "Not sent by the web app; found by probing. Every folder of the library and only folders, trashed ones included (parentId \"trash\"), paginated. A top-level folder has parentId null. Nodes filtered to test items, and pageInfo.count rewritten to match. Signed out (recorded 2026-12-04 without the cookie): HTTP 200, data null and an UNAUTHENTICATED error."
   },
   "FolderDetails": {
     "query": "query FolderDetails($parentId: String!) {\n  folder(id: $parentId) {\n    id\n    name\n    hash\n    parent {\n      id\n      name\n      __typename\n    }\n    parents {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n}",
@@ -332,7 +352,29 @@
         }
       }
     },
-    "notes": "In the trash, parentId is \"trash\"; at the top level, null. An unknown id, a malformed id or a folder's id answers document null, with HTTP 200 and no error."
+    "signedOutResponse": {
+      "data": {
+        "document": null
+      },
+      "errors": [
+        {
+          "extensions": {
+            "code": "UNAUTHENTICATED"
+          },
+          "locations": [
+            {
+              "column": 3,
+              "line": 2
+            }
+          ],
+          "message": "Access denied! You need to be authenticated to perform this action!",
+          "path": [
+            "document"
+          ]
+        }
+      ]
+    },
+    "notes": "In the trash, parentId is \"trash\"; at the top level, null. An unknown id, a malformed id or a folder's id answers document null, with HTTP 200 and no error. Signed out (recorded 2026-12-04 without the cookie): HTTP 200, data { document: null } and an UNAUTHENTICATED error together, so the error must win over the data."
   },
   "_seenButNotRecordedInFull": [
     "FolderItems",

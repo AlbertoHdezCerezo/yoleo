@@ -109,10 +109,11 @@ const unknownOperation = (name) => ({
 })
 
 /**
- * The result the stub answers one GraphQL operation with: the recorded
- * signed-out answers while the session is not valid (`User`'s, and the
- * `UNAUTHENTICATED` error for the others, whose signed-out reads were not
- * recorded), and otherwise an answer from the library.
+ * The result the stub answers one GraphQL operation with: while the session
+ * is not valid, its recorded signed-out answer (`User`: `{ user: null }`;
+ * `Document`: `{ document: null }` together with the `UNAUTHENTICATED` error),
+ * or the `UNAUTHENTICATED` error for an operation recorded only signed in;
+ * otherwise an answer from the library.
  *
  * @param {LibraryItem[]} library
  * @param {{ operationName: string, variables: object }} operation
@@ -120,7 +121,7 @@ const unknownOperation = (name) => ({
  * @returns {object}
  */
 function webCloudResult (library, { operationName, variables }, sessionValid) {
-  if (!sessionValid) return operationName === 'User' ? RECORDED_USER.signedOutResponse : UNAUTHENTICATED
+  if (!sessionValid) return RECORDED_OPERATIONS[operationName]?.signedOutResponse ?? UNAUTHENTICATED
 
   const answerFor = operationAnswers[operationName]
   return answerFor ? answerFor(library, variables) : unknownOperation(operationName)

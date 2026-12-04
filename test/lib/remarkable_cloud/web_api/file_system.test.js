@@ -1,6 +1,7 @@
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import {
   answeringWith,
+  LOGIN_URL,
   operationsSent,
   RECORDED_OPERATIONS,
   webApiClients,
@@ -94,6 +95,13 @@ describe('FileSystem', () => {
       expect(loggedText(store)).not.toMatch(/Dune|Books|Novels|Trashed/)
     })
 
+    test('renews the web session when signed out, and lists the folders', async () => {
+      const cloud = webCloudStub({ signedIn: false, library: LIBRARY })
+
+      expect(await aFileSystemOf(cloud).fileSystem.listFolders()).toHaveLength(2)
+      expect(cloud.requests.filter(({ url }) => url === LOGIN_URL)).toHaveLength(1)
+    })
+
     test('fails with a ProtocolError when the answer has no list of folders', async () => {
       const cloud = answeringWith(webCloudStub(), 'Folders', { data: { folders: null } })
 
@@ -148,6 +156,19 @@ describe('FileSystem', () => {
       const { fileSystem } = aFileSystemOf(webCloudStub({ library: LIBRARY }))
 
       expect(await fileSystem.findDocumentById(BOOKS.id)).toBeNull()
+    })
+
+    test('renews the web session when signed out instead of returning null, though the answer has document null', async () => {
+      const cloud = webCloudStub({ signedIn: false, library: LIBRARY })
+
+      expect(await aFileSystemOf(cloud).fileSystem.findDocumentById(DUNE.id)).toMatchObject({ id: DUNE.id })
+      expect(cloud.requests.filter(({ url }) => url === LOGIN_URL)).toHaveLength(1)
+    })
+
+    test('fails with an AccessLostError, not null, when the web session cannot be renewed', async () => {
+      const cloud = webCloudStub({ signedIn: false, login: 'signed-out', library: LIBRARY })
+
+      await expect(aFileSystemOf(cloud).fileSystem.findDocumentById(DUNE.id)).rejects.toThrow(WebApi.AccessLostError)
     })
 
     test('fails with a ProtocolError when the answer has no document', async () => {

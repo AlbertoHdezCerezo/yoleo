@@ -2,7 +2,7 @@
 
 How YoLeo's UI components are built: the `BaseComponent` base class and the declarations (the DSL) a component uses to say what it is. Ticket: [#31](https://github.com/AlbertoHdezCerezo/yoleo/issues/31). Discovery and registration are [#32](https://github.com/AlbertoHdezCerezo/yoleo/issues/32).
 
-#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `BaseComponent.render()` and the template with the tools it builds with and its slots, typed ones included, and how a component keeps itself up to date. Generated ids and a component's own validations follow, each with its section here.
+#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `BaseComponent.render()` and the template with the tools it builds with and its slots, typed ones included, how a component keeps itself up to date, and the id it gets. A component's own validations follow, with their section here.
 
 ## Layers
 
@@ -116,7 +116,7 @@ Button.render({
 | `this.rendersMany(name, { required, component })` | A slot for a repeated part; with `required`, at least one. |
 | `this.actions({ name: event or [events] })` | The actions a caller may hook into, each triggered by one or more events. Each one is a method of the component with the same name, which runs before the caller's methods. |
 
-Functions in `attribute`, `aria` and `data` receive the component's render arguments (`ComponentRenderArguments`), which read every value, variant and prop by name (defaults filled in) and the rendered `tag`: `type: ({ tag }) => …`, `busy: ({ busy }) => busy`. There is no component instance yet when `render()` runs (it is static, and runs in the parent's template before the element exists), so the arguments are where the information is. The template reads the same object (see "The template"). Value, variant and prop names can't be the names the render arguments already use (`tag`, `classes`, `data`, …).
+Functions in `attribute`, `aria` and `data` receive the component's render arguments (`ComponentRenderArguments`), which read every value, variant and prop by name (defaults filled in) and the rendered `tag`: `type: ({ tag }) => …`, `busy: ({ busy }) => busy`. There is no component instance yet when `render()` runs (it is static, and runs in the parent's template before the element exists), so the arguments are where the information is. The template reads the same object (see "The template"). Its `id` is the element's, always set (see "The id"). Value, variant and prop names can't be the names the render arguments already use (`tag`, `classes`, `data`, …).
 
 **Anything a component shows inside itself is a slot:** one part is `rendersOne`, a repeated part `rendersMany`, typed to its component when it is one. Values are for small settings of the component itself; props for data the parent hands down that is not rendered as content.
 
@@ -171,7 +171,7 @@ static template () {
 |---|---|
 | `this.<name>` | a value, variant or prop by name, with its default when the caller left it out |
 | `this.slots` | every declared slot by name (see "Slots") |
-| `this.id`, `this.tag` | the element's id (the caller's) and tag |
+| `this.id`, `this.tag` | the element's id and tag (see "The id") |
 | `this.htmlTag(name, options)` | an `HtmlTag` for an element inside the template, with the options of `HtmlTag.from` (`id`, `classes`, `attributes`, `aria`, `data`, `stimulus`) |
 | `this.stimulus.target(name)` · `.action(event, method)` · `.param(name, value)` | single Stimulus attributes for an element of the template, with this component's identifier, validated against its definition: a declared target, one of its methods |
 | `this.boundMethodToChildComponent(name)` | one of the component's methods, for a child's `actions` (see "Actions") |
@@ -190,6 +190,10 @@ A component without a template renders an empty element.
 **`this` is the render arguments, not the component.** A template is a function of the component's values, props and slots, and nothing else: it has no `this.element`, no targets and no `this.dispatch()`, which belong to the live component and its actions. State a template shows is a value, never a plain field, and a helper a template calls is a static method or a function of its module.
 
 **One pass.** `render()` calls `template()`, so rendering a parent renders every component inside it, all the way down, in one synchronous lit render and before Stimulus connects anything. The content is there without Stimulus (a plain lit `render()` in a test or a story shows it); Stimulus only adds the behaviour: values, targets and actions. When a parent renders again, its children render again in place: lit updates what changed and keeps the elements, so their Stimulus controllers stay connected.
+
+### The id
+
+Every component's element has an id, so its template and its declarations can point at it and at ids built from it: `` aria: { describedby: ({ id }) => `${id}-hint` } ``, `` html`<p id="${this.id}-hint">…</p>` ``. It is the caller's, when the caller passes one. Otherwise the component's directive makes one on the first render, `<identifier>-<n>` (`yo-common--field-3`), and keeps it while the element stays in its parent's template: the parent rendering again never changes it.
 
 ### Slots
 

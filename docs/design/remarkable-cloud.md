@@ -121,11 +121,9 @@ web_api/
     query_builder.js        writes an operation's text from its endpoint, arguments and node
     operations_registry.js  OperationsRegistry: the GraphQL address and every operation YoLeo uses
     client.js               GraphqlClient: runs an operation, renewing the session when signed out
-    run_context.js          RunContext: what one run of an operation knows, given to every validator
     operation_response.js   OperationResponse: what an answer means, read into nodes
     nodes/                  BaseNode, NodeDefinition; PageInfoNode, PaginatedListNode,
                             UserNode, FolderNode, DocumentNode
-    validators/             BaseValidator; PresenceValidator, ExistingFolderValidator, ResultMatchesValidator
 ```
 
 `WebApi.connect` wires them: one `HttpClient`, shared by the `Session` and the `GraphqlClient`; the account runs its operations through the `GraphqlClient`. The classes that mirror `BaseApi`'s carry `static name = 'WebApi.<Class>'`; the clients, the session and the GraphQL classes are not part of the interface and need no explicit name.
@@ -151,7 +149,7 @@ There is no list of hosts in the code: the manifest's host permissions are what 
 
 ### GraphQL
 
-An operation is a short declaration; everything generic lives once in `graphql/`, so adding an operation, or following a change in the web app, means changing a declaration. Each operation is a subclass of `GraphqlOperation` in `operations/`, declaring itself and its validations in its `static {}` block with the `GraphqlOperationDefinitionDsl` mixin, the way nodes and components do. Operations are never instantiated: the client runs the classes. Every one YoLeo sends is in the `OperationsRegistry` (`OperationsRegistry.CREATE_FOLDER` is `CreateFolderOperation`). Each ticket adds the operations it uses, and only those.
+An operation is a short declaration; everything generic lives once in `graphql/`, so adding an operation, or following a change in the web app, means changing a declaration. The GraphQL layer only sends operations and reads their answers into nodes: it holds no rule of YoLeo's. What a value means (`'root'`, `'trash'`) and what must be checked before or after a write is the domain classes' to say (`WebApi.Folder`, `WebApi.FileSystem`, `WebApi.Document`; see "File system"). Each operation is a subclass of `GraphqlOperation` in `operations/`, declaring itself in its `static {}` block with the `GraphqlOperationDefinitionDsl` mixin, the way nodes and components do. Operations are never instantiated: the client runs the classes. Every one YoLeo sends is in the `OperationsRegistry` (`OperationsRegistry.CREATE_FOLDER` is `CreateFolderOperation`). Each ticket adds the operations it uses, and only those.
 
 ```js
 export class CreateFolderOperation extends GraphqlOperation {
@@ -160,9 +158,6 @@ export class CreateFolderOperation extends GraphqlOperation {
     this.endpoint('createFolder', { input: 'CreateFolderInput!' })         // the server's function and its arguments' types
     this.variables(({ name, parentId }) => ({ input: { name, parentId } })) // only when the input is shaped differently
     this.returns(FolderNode)                                               // the node it answers
-    this.validatesPresenceOf('name')                                       // validators: before it starts, in order
-    this.validatesExistingFolder('parentId')
-    this.validatesResultMatches('name', 'parentId')                        // and after it ends
   }
 }
 ```
@@ -184,11 +179,11 @@ export class FolderNode extends BaseNode {
 }
 ```
 
-The declarations go into the class's `NodeDefinition` (`FolderNode.definition`), which a subclass starts as a copy of its parent's. `Node.fromGraphql(json)` reads an answer into a frozen instance and throws a `WebApi.ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)) on a missing field, a field of another type or another `__typename`; a field is never null unless `nullable`. Nodes carry the API's own meanings (`FolderNode#isAtTopLevel` for a parent `null` or `"root"`, `isInTrash`, `FolderNode.outsideTrash(nodes)`, `DocumentNode#folderId`), so the domain classes never read JSON nor know `'root'` or `'trash'`.
+The declarations go into the class's `NodeDefinition` (`FolderNode.definition`), which a subclass starts as a copy of its parent's. `Node.fromGraphql(json)` reads an answer into a frozen instance and throws a `WebApi.ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)) on a missing field, a field of another type or another `__typename`; a field is never null unless `nullable`. Nodes are payload wrappers only: they hold their fields as the API sends them (a folder's `parentId` is `null`, `"root"` or `"trash"` as answered), and the domain classes build from them with `fromNode` and decide what the values mean, so they never read JSON.
 
 **Pagination** is a node like any other: `PaginatedListNode.of(FolderNode)` reads `{ nodes, pageInfo: { hasNext, count, offset } }` (one class per item kind, its own typename unchecked). `list.nodes`, `list.hasNext` and `list.next(limit)` (the variables of the next page) are all a caller uses.
 
-**Running.** `GraphqlClient#run(operation, input)` runs the operation's validators of before it starts, in order, stopping at the first failure with nothing sent; then posts a JSON array holding the operation alone, as the web app does; then runs its validators of after it ends, on the result, and returns it: a node, or null when the operation is `nullable`. `runAllPages(operation, { limit })` runs a paginated operation from offset 0 until the last page and returns every page. What an answer means is the `OperationResponse`'s to say: it reads the body once; `signedOut` is checked first, then `result`, where an error wins over data that comes with it:
+**Running.** `GraphqlClient#run(operation, input)` posts a JSON array holding the operation alone, as the web app does, and returns its result: a node, or null when the operation is `nullable`. `runAllPages(operation, { limit })` runs a paginated operation from offset 0 until the last page and returns every page. What an answer means is the `OperationResponse`'s to say: it reads the body once; `signedOut` is checked first, then `result`, where an error wins over data that comes with it:
 
 | Answer | Becomes |
 |---|---|
@@ -197,29 +192,6 @@ The declarations go into the class's `NodeDefinition` (`FolderNode.definition`),
 | a GraphQL error with another code (`VALIDATION_ERROR`) | `WebApi.CloudRejectedError`, with the `code` (later tickets turn some into a more precise kind, like `FileTooLargeError`) |
 | the endpoint's answer null, for a `nullable` operation | `null` |
 | HTTP 404, a body that is not JSON, not one result, neither `data` nor `errors`, the endpoint's answer missing or null, or not the operation's node | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
-
-**Validators.** Each `validates…` method of the DSL adds a validator, an instance of a `BaseValidator` subclass in `validators/`, built with its options. Every validator has the same interface:
-
-```js
-export class PresenceValidator extends BaseValidator {
-  constructor (key) { super(); this.key = key }     // what the rule is: its options
-
-  validate (context) {                               // what is checked: the RunContext of this run
-    if (!context.input[this.key]) return `${this.key} must not be empty`
-  }
-}
-```
-
-- `validate(context)` takes the `RunContext` whole and reads what it needs from it (`context.input`, `context.result`, …); it returns what is wrong, or nothing, may be async, and never throws.
-- The context is always a `RunContext`, frozen and with the same properties for every validator: `input` (what the caller passed to `run`), `result` (null until the endpoint answered), `graphqlClient` (to send the operations a validator needs) and `operations` (the `OperationsRegistry`). The registry is passed rather than imported: every operation imports the validators through the DSL, so a validator importing an operation would make an import cycle.
-- `static on` says when it runs: `BEFORE_OPERATION_STARTS` (the default) or `AFTER_OPERATION_ENDS`.
-- `GraphqlOperation.validate(moment, context)` runs that moment's validators in order, stops at the first failure, and decides what it means: before the operation starts, `BaseApi.ArgumentError` (the caller asked for something invalid, and nothing is sent); after it ends, `WebApi.ProtocolError` (the server did something else, [SH-8](../requirements/functional-requirements.md#sh-8)). The message names the operation: `graphql CreateFolder: folder c044… is no longer in the cloud`.
-
-The validators:
-
-- `validatesPresenceOf(key)` (`PresenceValidator`): the value is not empty;
-- `validatesExistingFolder(key)` (`ExistingFolderValidator`): the value is `'root'`, or a folder outside the trash. Unless it is `'root'`, it costs requests: it lists every folder with `Folders` (one request per 100 folders) before the operation is sent. A folder trashed between that listing and the write cannot be caught, and the API does not check;
-- `validatesResultMatches(...keys)` (`ResultMatchesValidator`, after the operation ends): the result holds each value as it was sent.
 
 Every failure is logged by the `GraphqlClient`: messages name operations, fields and ids, never a value sent or answered ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
@@ -265,11 +237,11 @@ await fs.findDocumentById(id)                // the Document, or null when it is
 - when a level has two folders with the same name, the one with the smallest id is used and a warning is logged, so the answer is always the same;
 - a missing level gives `null`. Creating the missing folders of a path (UC8) is decided above the library, with `findFolderByPath` and `createFolder`.
 
-**Creating a folder.** The web API creates a folder under any parent id, even one that does not exist or is in the trash, where the user would never see it. `createFolder` is one `run` of `CreateFolder`, with `parentId` (`'root'` at the top level), whose validations:
+**Creating a folder.** The web API creates a folder under any parent id, even one that does not exist or is in the trash, where the user would never see it. So `createFolder`:
 
-1. refuse an empty name before any request (`BaseApi.ArgumentError`): the API answers it with a generic server error;
-2. unless it is the top level, check that the folder it is called on is still among the folders outside the trash (`Folders`), so neither deleted nor in the trash; otherwise `BaseApi.ArgumentError` and nothing is created. `FolderDetails` cannot do this check: it answers a trashed folder exactly like a top-level one;
-3. check the answer is a folder with that name and parent, or throw `WebApi.ProtocolError`.
+1. refuses an empty name before any request (`BaseApi.ArgumentError`): the API answers it with a generic server error;
+2. unless it is the top level, checks that the folder it is called on is still in `listFolders()`, so neither deleted nor in the trash; otherwise `BaseApi.ArgumentError` and nothing is created. This costs requests: one `Folders` request per 100 folders before the write. A folder trashed between that listing and the write cannot be caught, and the API does not check. `FolderDetails` cannot do this check: it answers a trashed folder exactly like a top-level one;
+3. sends `CreateFolder` with `parentId` (`'root'` at the top level) and checks the answer is a folder with that name and parent, or throws `WebApi.ProtocolError`.
 
 **Finding a document.** `findDocumentById` reads `Document`. An id the cloud does not know gives `null` ([DM-10](../requirements/functional-requirements.md#dm-10)); so does a folder's id, because the web API answers both the same way, and YoLeo only asks for documents it sent.
 
@@ -282,7 +254,7 @@ info   graphql User: 200 in 182 ms
 info   listed 12 folders in 1 request
 warn   2 folders named the same at /; using c044…
 info   created folder c044… inside b7d2…
-warn   graphql CreateFolder: folder c044… is no longer in the cloud
+warn   create folder inside c044…: the folder is no longer in the cloud
 info   document 9f1c…: not in the cloud
 info   signed out; renewing the web session
 info   web session renewed in 640 ms

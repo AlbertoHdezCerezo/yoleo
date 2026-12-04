@@ -1,8 +1,7 @@
 import { BaseApi } from '../base_api/base_api.js'
 import { Document } from './document.js'
-import { Folder } from './folder.js'
+import { Folder, TOP_LEVEL_ID, TRASH_ID } from './folder.js'
 import { LOG_CONTEXT } from './http/client.js'
-import { FolderNode, TOP_LEVEL_ID } from './graphql/nodes/folder_node.js'
 import { OperationsRegistry } from './graphql/operations_registry.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
@@ -26,8 +25,8 @@ const TOP_LEVEL_NAME = 'My files'
  * parent, so a folder is in the trash when it or one of its ancestors is.
  *
  * **Creating folders.** The API creates a folder under any parent id, even one
- * that does not exist, where the user would never see it; so `CreateFolder`
- * checks its parent is still listed first.
+ * that does not exist, where the user would never see it; so
+ * `Folder#createFolder` checks its folder is still listed first.
  *
  * @example
  * const fileSystem = account.fileSystem
@@ -78,7 +77,11 @@ export class FileSystem extends BaseApi.FileSystem {
    */
   async listFolders () {
     const lists = await this.#graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: OperationsRegistry.FOLDERS.PAGE_SIZE })
-    const folders = FolderNode.outsideTrash(lists.flatMap((list) => list.nodes))
+    const nodes = lists.flatMap((list) => list.nodes)
+    const parentIds = new Map(nodes.map(({ id, parentId }) => [id, parentId]))
+
+    const folders = nodes
+      .filter(({ id }) => !this.#isInTrash(id, parentIds))
       .map((node) => Folder.fromNode(node, this.#folderDependencies))
 
     const requests = lists.length
@@ -107,6 +110,13 @@ export class FileSystem extends BaseApi.FileSystem {
   }
 
   get #folderDependencies () {
-    return { graphqlClient: this.#graphqlClient, logger: this.#logger }
+    return { fileSystem: this, graphqlClient: this.#graphqlClient, logger: this.#logger }
+  }
+
+  // Whether the folder or one of its ancestors has the trash as its parent.
+  #isInTrash (id, parentIds) {
+    const parentId = parentIds.get(id)
+    if (parentId === TRASH_ID) return true
+    return parentIds.has(parentId) && this.#isInTrash(parentId, parentIds)
   }
 }

@@ -1,13 +1,13 @@
 import { BaseNode } from './base_node.js'
-import { TRASH_ID } from './folder_node.js'
 
 /**
- * A document, as the web API answers it: its `parentId` is null at the top
- * level and `"trash"` in the trash.
+ * A document, as the web API answers it. Its `parentId` is as the API sends
+ * it: null at the top level, `"trash"` in the trash. What that means is
+ * `WebApi.Document`'s to say.
  *
  * @example
  * const node = await graphqlClient.run(OperationsRegistry.DOCUMENT, { id })
- * node?.inTrash
+ * node?.parentId
  */
 export class DocumentNode extends BaseNode {
   static {
@@ -15,15 +15,5 @@ export class DocumentNode extends BaseNode {
     this.field('id', String)
     this.field('name', String)
     this.field('parentId', String, { nullable: true })
-  }
-
-  /** @type {boolean} whether it is in the trash */
-  get inTrash () {
-    return this.parentId === TRASH_ID
-  }
-
-  /** @type {string | null} the folder it is in: null at the top level and in the trash, as `BaseApi` says */
-  get folderId () {
-    return this.inTrash ? null : this.parentId
   }
 }

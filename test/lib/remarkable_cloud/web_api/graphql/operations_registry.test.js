@@ -29,7 +29,7 @@ describe('OperationsRegistry', () => {
 
   describe('.USER', () => {
     test('asks only for fields the web app\'s recorded query asks for (User is recorded signed out only, with no user)', () => {
-      Object.keys(UserNode.fields).forEach((field) => {
+      UserNode.definition.fields.forEach(({ name: field }) => {
         expect(RECORDED_USER.query).toMatch(new RegExp(`^\\s+${field}$`, 'm'))
       })
     })

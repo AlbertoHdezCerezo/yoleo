@@ -150,7 +150,7 @@ Every operation YoLeo sends is a static field of the `OperationsRegistry` (`Oper
 | Answer | Becomes |
 |---|---|
 | no answer, a timeout, HTTP 5xx | `WebApi.NetworkError` (retryable), from the `HttpClient` |
-| HTTP 401, a GraphQL error `UNAUTHENTICATED`, or data the operation says means signed out (`User` answers `{ user: null }`) | signed out: renew the session once and send again; still signed out → `WebApi.AccessLostError`, `reason: 'signed-out'` |
+| HTTP 401, a GraphQL error `UNAUTHENTICATED` (even when it comes with data: a signed-out `Document` answers `{ document: null }` and the error together, and the error wins), or data the operation says means signed out (`User` answers `{ user: null }`) | signed out: renew the session once and send again; still signed out → `WebApi.AccessLostError`, `reason: 'signed-out'` |
 | a GraphQL error with another code (`VALIDATION_ERROR`) | `WebApi.CloudRejectedError`, with the `code` (later tickets turn some into a more precise kind, like `FileTooLargeError`) |
 | HTTP 404, a body that is not JSON, not one result, or neither `data` nor `errors` | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
 

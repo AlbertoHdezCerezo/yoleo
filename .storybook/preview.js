@@ -3,6 +3,13 @@
 // postcss.config.js).
 import '../src/styles/fonts.js'
 import '../src/styles/yoleo.css'
+import { Application } from '@hotwired/stimulus'
+import { register } from '../src/lib/ui_framework/registry.js'
+
+// Every *_controller.js under src/components/, found by Vite, registered
+// with one Stimulus application for all stories.
+const components = import.meta.glob('../src/components/**/*_controller.js', { eager: true })
+register(Application.start(), Object.entries(components).map(([path, module]) => ({ path, module })))
 
 /** @type {import('@storybook/html-vite').Preview} */
 export default {

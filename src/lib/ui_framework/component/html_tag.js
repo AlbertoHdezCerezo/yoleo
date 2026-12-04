@@ -1,9 +1,7 @@
 import * as Attributes from '../attributes/index.js'
 import { ArgumentError, AttributeError } from '../errors.js'
 import { HtmlTag } from '../html/html_tag.js'
-
-// The identifier prefix every component shares; data-component leaves it out.
-const IDENTIFIER_PREFIX = /^yo-/
+import { IDENTIFIER_PREFIX } from './definition.js'
 
 /**
  * A component's HtmlTag: the tag, classes and attributes of its element,
@@ -31,7 +29,7 @@ export function componentHtmlTagFor ({ identifier, definition }, renderArguments
       classes: definition.classesFor(renderArguments),
       attributes: definition.attributesFor(renderArguments),
       aria: definition.ariaFor(renderArguments),
-      data: { ...definition.dataFor(renderArguments), component: identifier.replace(IDENTIFIER_PREFIX, '') },
+      data: { ...definition.dataFor(renderArguments), component: identifier.slice(IDENTIFIER_PREFIX.length) },
       stimulus: [
         new Attributes.Stimulus.Controller(identifier),
         ...stimulusActionsFor({

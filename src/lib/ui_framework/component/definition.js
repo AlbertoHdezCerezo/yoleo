@@ -23,6 +23,9 @@ const EMPTY_VALUES = new Map([
 
 const DEFAULT_TAG = 'div'
 
+/** The prefix of every component's identifier, `yo-<namespace>--<name>`; `data-component` leaves it out. */
+export const IDENTIFIER_PREFIX = 'yo-'
+
 /**
  * The data attributes the framework writes from a component's identifier and
  * actions; neither a declaration nor a caller can replace them.

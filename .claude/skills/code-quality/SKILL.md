@@ -40,7 +40,7 @@ Each rule names the label the `code-reviewer` agent gives a breach: 🔴 blockin
 
 ## 4. Components (Stimulus + lit-html)
 
-The component model is described in `docs/design/components.md`, written by #31; component discovery and naming come from #32. That document wins over this list. **Until #32 is merged**, the `src/components/` layout and the automatic registration below do not exist yet: review the path and identifier against the ticket the component implements.
+The component model is described in `docs/design/components.md`, written by #31; component discovery and naming come from #32. That document wins over this list.
 
 - A component is a Stimulus controller that extends `BaseComponent` from `src/lib/ui_framework`, at `src/components/<namespace>/<name>_controller.js`. Its identifier comes from the path (`yo-<namespace>--<name>`) and is never written by hand. 🔴
 - Everything the framework can infer is not declared: values, actions, targets and params go through the DSL and the template's tools (`this.htmlTag()`, `this.stimulus.*`, `this.boundMethodToChildComponent()`), not hand-written `data-*` strings. 🟡

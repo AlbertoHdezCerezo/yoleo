@@ -1,14 +1,7 @@
-/**
- * @typedef {object} ServerSentEvent one event of the stream
- * @property {string} type its `event:` field (`'libUpdateV2'`); `'message'` when it has none
- * @property {string} data its `data:` lines, joined with line breaks
- */
+import { StreamEvent } from './stream_event.js'
 
 /** A line break, as server-sent events allow them. */
 const LINE_BREAK = /\r\n|\r|\n/
-
-/** The type of an event that names none, as the standard says. */
-const DEFAULT_TYPE = 'message'
 
 /**
  * Reads the text of a server-sent events stream into events, as it arrives:
@@ -20,11 +13,11 @@ const DEFAULT_TYPE = 'message'
  * with no data is not dispatched.
  *
  * @example
- * const eventStream = new EventStream()
- * eventStream.push('event: libUpdate\ndata: 179629')   // []
- * eventStream.push('6310992930\n\n')                    // [{ type: 'libUpdate', data: '1796296310992930' }]
+ * const parser = new EventStreamParser()
+ * parser.appendStreamText('event: libUpdate\ndata: 179629')   // []
+ * parser.appendStreamText('6310992930\n\n')                    // [StreamEvent { type: 'libUpdate', data: '1796296310992930' }]
  */
-export class EventStream {
+export class EventStreamParser {
   /** @type {string} text after the last whole line */
   #pending = ''
   /** @type {string | null} the event being read: its type, when named */
@@ -33,12 +26,12 @@ export class EventStream {
   #data = []
 
   /**
-   * Reads the next chunk of the stream.
+   * Reads the next chunk of the stream's text.
    *
    * @param {string} text the chunk, decoded
-   * @returns {ServerSentEvent[]} the events the chunk completes, in order
+   * @returns {StreamEvent[]} the events the chunk completes, in order
    */
-  push (text) {
+  appendStreamText (text) {
     const buffered = this.#pending + text
     // A final `\r` may be the first half of a `\r\n`: kept until the next chunk says.
     const whole = buffered.endsWith('\r') ? buffered.slice(0, -1) : buffered
@@ -61,8 +54,7 @@ export class EventStream {
   }
 
   #dispatch () {
-    const event = { type: this.#type || DEFAULT_TYPE, data: this.#data.join('\n') }
-    const dispatched = this.#data.length === 0 ? [] : [event]
+    const dispatched = this.#data.length === 0 ? [] : [new StreamEvent({ type: this.#type, data: this.#data.join('\n') })]
     this.#type = null
     this.#data = []
     return dispatched

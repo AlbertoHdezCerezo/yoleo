@@ -1,4 +1,5 @@
 import { CloudRejectedError, ProtocolError } from '../errors.js'
+import { NodeField } from './nodes/node_definition.js'
 
 /** @typedef {import('../http/response.js').HttpResponse} HttpResponse */
 /** @typedef {typeof import('./operation.js').GraphqlOperation} GraphqlOperation */
@@ -79,13 +80,14 @@ export class OperationResponse {
   }
 
   /**
-   * What the operation's endpoint answered, read into its node: null only when the operation
+   * What the operation's endpoint answered, read as it declares: into its
+   * node, or a plain value (`returns(String)`); null only when the operation
    * is `nullable` and the API answered null.
    *
-   * @type {BaseNode | null}
+   * @type {BaseNode | string | null}
    * @throws {CloudRejectedError} on a GraphQL error, with its code, even when data comes with it
    * @throws {ProtocolError} when there is neither data nor an error, the field
-   *   is missing or null, or it is not the node the operation returns
+   *   is missing or null, or it is not what the operation returns
    */
   get result () {
     const codes = this.#codes
@@ -95,13 +97,8 @@ export class OperationResponse {
     }
     if (!this.#hasData) throw new ProtocolError(`graphql ${this.#operation.operationName}: unexpected answer (no data, no errors)`)
 
-    const { endpoint, nullable, returns } = this.#operation.definition
-    const value = this.#answer.data[endpoint]
-    if (value === null && nullable) return null
-    if (value === null || value === undefined) {
-      throw new ProtocolError(`graphql ${this.#operation.operationName}: unexpected answer (no ${endpoint})`)
-    }
-    return returns.fromGraphql(value)
+    const { name, endpoint, nullable, returns } = this.#operation.definition
+    return new NodeField(endpoint, returns, { nullable }).read(this.#answer.data[endpoint], `${name}.${endpoint}`)
   }
 
   // The code of each GraphQL error (`extensions.code`), undefined when it has none.

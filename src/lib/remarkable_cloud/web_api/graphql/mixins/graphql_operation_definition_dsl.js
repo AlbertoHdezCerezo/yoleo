@@ -77,13 +77,17 @@ export const GraphqlOperationDefinitionDsl = {
   },
 
   /**
-   * The node the endpoint answers. Null is a `ProtocolError`, unless `nullable`.
+   * What the endpoint answers: a node, read into it, or `String` for an
+   * endpoint that answers a plain value (`completeUpload` answers the new
+   * document's id), asked for with no selection and read like a node's
+   * `String` field, so never empty. Null is a `ProtocolError`, unless
+   * `nullable`.
    *
-   * @param {typeof import('../nodes/base_node.js').BaseNode} Node
+   * @param {import('../nodes/node_definition.js').FieldType} type
    * @param {{ nullable?: boolean }} [options]
    */
-  returns (Node, options) {
-    this.definition.declareReturns(Node, options)
+  returns (type, options) {
+    this.definition.declareReturns(type, options)
   },
 
   /**

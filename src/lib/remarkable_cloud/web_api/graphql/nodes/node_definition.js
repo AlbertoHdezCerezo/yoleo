@@ -33,8 +33,15 @@ function readerFor (type) {
   return { kind: 'an object', isValid: () => true, parse: (value) => type.fromGraphql(value), nodeClass: type }
 }
 
-/** One field of a node: its name, the node it selects, and how its value is read from an answer. */
-class NodeField {
+/**
+ * One field of a node, or the endpoint's answer, which is the root field of
+ * an operation: its name, the node it selects, and how its value is read from
+ * an answer.
+ *
+ * @example
+ * new NodeField('completeUpload', String).read('aab7…', 'CompleteUpload.completeUpload')   // 'aab7…'
+ */
+export class NodeField {
   /** @type {ReturnType<typeof readerFor>} */
   #reader
 

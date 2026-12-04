@@ -1,4 +1,4 @@
-/** @typedef {typeof import('./nodes/base_node.js').BaseNode} NodeClass */
+/** @typedef {import('./nodes/node_definition.js').FieldType} FieldType */
 
 /**
  * Everything an operation declares in its static block: whether it is a
@@ -24,7 +24,7 @@ export class OperationDefinition {
   #arguments = {}
   /** @type {(input: object) => object} */
   #variables = (input) => input
-  /** @type {NodeClass | undefined} */
+  /** @type {FieldType | undefined} */
   #returns
   /** @type {boolean} */
   #nullable = false
@@ -72,7 +72,7 @@ export class OperationDefinition {
     return this.#variables
   }
 
-  /** @type {NodeClass | undefined} the node the endpoint answers */
+  /** @type {FieldType | undefined} what the endpoint answers: a node, or a plain value's type (`String`) */
   get returns () {
     return this.#returns
   }
@@ -111,11 +111,11 @@ export class OperationDefinition {
   }
 
   /**
-   * @param {NodeClass} Node
+   * @param {FieldType} type
    * @param {{ nullable?: boolean }} [options]
    */
-  declareReturns (Node, { nullable = false } = {}) {
-    this.#returns = Node
+  declareReturns (type, { nullable = false } = {}) {
+    this.#returns = type
     this.#nullable = nullable
   }
 

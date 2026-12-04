@@ -2,6 +2,7 @@ import { WebApi } from '../../../../../src/lib/remarkable_cloud/web_api/web_api.
 import { HttpResponse } from '../../../../../src/lib/remarkable_cloud/web_api/http/response.js'
 import { OperationResponse } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_response.js'
 import { OperationsRegistry } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import { GraphqlOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation.js'
 import { DocumentNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
 import { FolderNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import { PaginatedListNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/paginated_list_node.js'
@@ -17,6 +18,15 @@ import {
 
 const { USER, FOLDERS, DOCUMENT, CREATE_FOLDER } = OperationsRegistry
 const CREATED = RECORDED_OPERATIONS.CreateFolder.response
+
+// An operation whose endpoint answers a plain value.
+class CompleteUploadOperation extends GraphqlOperation {
+  static {
+    this.mutation('CompleteUpload')
+    this.endpoint('completeUpload', { input: 'CompleteUploadInput!' })
+    this.returns(String)
+  }
+}
 
 // The OperationResponse of `operation` to the HTTP answer `fetchAnswer`.
 const responseTo = (operation, fetchAnswer) =>
@@ -90,6 +100,12 @@ describe('OperationResponse', () => {
       expect((await responseTo(operation, graphqlAnswer(result))).result).toBeInstanceOf(Node)
     })
 
+    test('is the plain value an operation returning String was answered', async () => {
+      const response = await responseTo(CompleteUploadOperation, graphqlAnswer(RECORDED_OPERATIONS.CompleteUpload.response))
+
+      expect(response.result).toBe(RECORDED_OPERATIONS.CompleteUpload.response.data.completeUpload)
+    })
+
     test('is null when the operation is nullable and the field is null', async () => {
       expect((await responseTo(DOCUMENT, graphqlAnswer(RECORDED_OPERATIONS.Document.answers.notFound))).result).toBeNull()
     })
@@ -119,7 +135,9 @@ describe('OperationResponse', () => {
       ['a result that is not an object', CREATE_FOLDER, graphqlAnswer(null)],
       ['a null field, when null is not a valid answer', CREATE_FOLDER, graphqlAnswer({ data: { createFolder: null } })],
       ['no field, even when null is a valid answer', DOCUMENT, graphqlAnswer({ data: {} })],
-      ['a field that is not the node the operation returns', CREATE_FOLDER, graphqlAnswer({ data: { createFolder: RECORDED_OPERATIONS.Document.response.data.document } })]
+      ['a field that is not the node the operation returns', CREATE_FOLDER, graphqlAnswer({ data: { createFolder: RECORDED_OPERATIONS.Document.response.data.document } })],
+      ['an empty string, for an operation returning String', CompleteUploadOperation, graphqlAnswer({ data: { completeUpload: '' } })],
+      ['a value that is not a string, for an operation returning String', CompleteUploadOperation, graphqlAnswer({ data: { completeUpload: { id: 'aab7d732' } } })]
     ])('fails with a ProtocolError on %s', async (_, operation, fetchAnswer) => {
       const response = await responseTo(operation, fetchAnswer)
 

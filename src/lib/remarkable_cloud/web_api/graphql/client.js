@@ -3,6 +3,8 @@ import { AccessLostError, ProtocolError, SIGNED_OUT } from '../errors.js'
 import { LOG_CONTEXT } from '../http/client.js'
 import { OperationsRegistry } from './operations_registry.js'
 import { OperationResponse } from './operation_response.js'
+import { RunContext } from './run_context.js'
+import { AFTER_OPERATION_ENDS, BEFORE_OPERATION_STARTS } from './validators/base_validator.js'
 
 /** @typedef {import('../../../logging/logger.js').Logger} Logger */
 /** @typedef {import('../http/client.js').HttpClient} HttpClient */
@@ -46,24 +48,27 @@ export class GraphqlClient {
   }
 
   /**
-   * Runs an operation: its input validations in order, stopping at the first
-   * failure with nothing sent; then the operation, alone in a JSON array as
-   * the web app sends it; then its result validations. Signed out, it has
-   * the web session renewed and sends the operation again, once.
+   * Runs an operation: its validators that run before it starts, in order,
+   * stopping at the first failure with nothing sent; then the operation,
+   * alone in a JSON array as the web app sends it; then its validators that
+   * run after it ends, on the result. Every validator gets the same
+   * RunContext. Signed out, it has the web session renewed and sends the
+   * operation again, once.
    *
    * @param {GraphqlOperation} operation
    * @param {object} [input] the operation's input
    * @returns {Promise<BaseNode | null>} its result: null only when the operation is nullable
-   * @throws {BaseApi.ArgumentError} when the input breaks one of its validations; nothing is sent
+   * @throws {BaseApi.ArgumentError} when a validator fails before the operation starts; nothing is sent
    * @throws {import('../errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
    * @throws {AccessLostError} when still signed out after renewing, or the session cannot be renewed
    * @throws {import('../errors.js').CloudRejectedError} on a GraphQL error other than `UNAUTHENTICATED`
    * @throws {ProtocolError} on HTTP 404 or an answer YoLeo does not understand
    */
   async run (operation, input = {}) {
-    await this.#validateInput(operation, input)
+    const context = new RunContext({ input, graphqlClient: this, operations: OperationsRegistry })
+    await this.#validateBeforeItStarts(operation, context)
     const result = await this.#send(operation, input)
-    await this.#logFailures(() => operation.validateResult(result, input))
+    await this.#logFailures(() => operation.validate(AFTER_OPERATION_ENDS, context.withResult(result)))
     return result
   }
 
@@ -87,12 +92,12 @@ export class GraphqlClient {
     return [list, ...await this.#pagesFrom(operation, list.next(page.limit))]
   }
 
-  // A rule's own failure is logged here; one from a request it sent was logged by that request.
-  async #validateInput (operation, input) {
+  // A validator's own failure is logged here; one from a request it sent was logged by that request.
+  async #validateBeforeItStarts (operation, context) {
     try {
-      await operation.validateInput(input, { graphqlClient: this, operations: OperationsRegistry })
+      await operation.validate(BEFORE_OPERATION_STARTS, context)
     } catch (error) {
-      if (error instanceof BaseApi.ArgumentError) this.#logger.warn(`graphql ${operation.operationName}: ${error.message}`, LOG_CONTEXT)
+      if (error instanceof BaseApi.ArgumentError) this.#logger.warn(error.message, LOG_CONTEXT)
       throw error
     }
   }

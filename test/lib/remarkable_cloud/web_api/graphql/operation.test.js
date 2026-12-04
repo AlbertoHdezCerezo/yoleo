@@ -2,6 +2,12 @@ import { WebApi } from '../../../../../src/lib/remarkable_cloud/web_api/web_api.
 import { GraphqlOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation.js'
 import { FolderNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import { UserNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
+import { RunContext } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/run_context.js'
+import {
+  AFTER_OPERATION_ENDS,
+  BaseValidator,
+  BEFORE_OPERATION_STARTS
+} from '../../../../../src/lib/remarkable_cloud/web_api/graphql/validators/base_validator.js'
 
 class CreateFolder extends GraphqlOperation {
   static {
@@ -21,19 +27,28 @@ class User extends GraphqlOperation {
   }
 }
 
-// A rule that records its calls in `calls`, and fails when `fails`.
-const aRule = (name, calls, { fails = false } = {}) => ({
-  async validate (input, context) {
-    calls.push({ name, input, context })
-    if (fails) throw new WebApi.ArgumentError(`${name} failed`)
+// A validator that records the contexts it gets in `calls`, and fails when `fails`.
+class RecordingValidator extends BaseValidator {
+  constructor (name, calls, { fails = false } = {}) {
+    super()
+    Object.assign(this, { name, calls, fails })
   }
-})
 
-// CreateFolder, with these input and result rules.
-const createFolderValidating = ({ validations = [], resultValidations = [] }) => class extends CreateFolder {
+  validate (context) {
+    this.calls.push({ name: this.name, context })
+    if (this.fails) return `${this.name} failed`
+  }
+}
+
+// The same, running after the operation ends.
+class AfterRecordingValidator extends RecordingValidator {
+  static on = AFTER_OPERATION_ENDS
+}
+
+// CreateFolder, with these validators.
+const createFolderValidatedBy = (...validators) => class extends CreateFolder {
   static {
-    validations.forEach((rule) => this.definition.declareValidation(rule))
-    resultValidations.forEach((rule) => this.definition.declareResultValidation(rule))
+    validators.forEach((validator) => this.definition.declareValidator(validator))
   }
 }
 
@@ -66,46 +81,47 @@ describe('GraphqlOperation', () => {
     })
   })
 
-  describe('.validateInput', () => {
-    test('runs every rule in order, with the input and the context', async () => {
+  describe('.validate', () => {
+    const context = new RunContext({ input: { name: 'Books' }, graphqlClient: null, operations: null })
+
+    test('runs the validators of that moment only, in order, with the run\'s context', async () => {
       const calls = []
-      const operation = createFolderValidating({ validations: [aRule('first', calls), aRule('second', calls)] })
+      const operation = createFolderValidatedBy(
+        new RecordingValidator('first', calls),
+        new AfterRecordingValidator('after', calls),
+        new RecordingValidator('second', calls)
+      )
 
-      await operation.validateInput({ name: 'Books' }, { graphqlClient: 'client' })
+      await operation.validate(BEFORE_OPERATION_STARTS, context)
 
-      expect(calls).toEqual([
-        { name: 'first', input: { name: 'Books' }, context: { graphqlClient: 'client' } },
-        { name: 'second', input: { name: 'Books' }, context: { graphqlClient: 'client' } }
-      ])
+      expect(calls).toEqual([{ name: 'first', context }, { name: 'second', context }])
     })
 
-    test('stops at the first rule that fails, with its error', async () => {
+    test('stops at the first validator that finds something wrong', async () => {
       const calls = []
-      const operation = createFolderValidating({ validations: [aRule('first', calls, { fails: true }), aRule('second', calls)] })
+      const operation = createFolderValidatedBy(new RecordingValidator('first', calls, { fails: true }), new RecordingValidator('second', calls))
 
-      await expect(operation.validateInput({}, {})).rejects.toThrow(WebApi.ArgumentError)
+      await operation.validate(BEFORE_OPERATION_STARTS, context).catch(() => {})
+
       expect(calls.map(({ name }) => name)).toEqual(['first'])
     })
 
-    test('passes with no rules', async () => {
-      await expect(User.validateInput({}, {})).resolves.toBeUndefined()
-    })
-  })
+    test('fails with an ArgumentError before the operation starts, naming the operation', async () => {
+      const operation = createFolderValidatedBy(new RecordingValidator('first', [], { fails: true }))
 
-  describe('.validateResult', () => {
-    test('runs every result rule with the result and the input', () => {
-      const calls = []
-      const operation = createFolderValidating({ resultValidations: [{ validate: (result, input) => calls.push({ result, input }) }] })
-
-      operation.validateResult({ id: 'folder-1' }, { name: 'Books' })
-
-      expect(calls).toEqual([{ result: { id: 'folder-1' }, input: { name: 'Books' } }])
+      await expect(operation.validate(BEFORE_OPERATION_STARTS, context)).rejects.toThrow(WebApi.ArgumentError)
+      await expect(operation.validate(BEFORE_OPERATION_STARTS, context)).rejects.toThrow(/^graphql CreateFolder: /)
     })
 
-    test('throws what a rule throws', () => {
-      const operation = createFolderValidating({ resultValidations: [{ validate: () => { throw new WebApi.ProtocolError('not the folder sent') } }] })
+    test('fails with a ProtocolError after the operation ends', async () => {
+      const operation = createFolderValidatedBy(new AfterRecordingValidator('after', [], { fails: true }))
 
-      expect(() => operation.validateResult({}, {})).toThrow(WebApi.ProtocolError)
+      await expect(operation.validate(AFTER_OPERATION_ENDS, context.withResult({}))).rejects.toThrow(WebApi.ProtocolError)
+    })
+
+    test('passes when no validator finds anything wrong, or there is none', async () => {
+      await expect(createFolderValidatedBy(new RecordingValidator('first', [])).validate(BEFORE_OPERATION_STARTS, context)).resolves.toBeUndefined()
+      await expect(User.validate(AFTER_OPERATION_ENDS, context)).resolves.toBeUndefined()
     })
   })
 

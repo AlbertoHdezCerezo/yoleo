@@ -121,10 +121,11 @@ web_api/
     query_builder.js        writes an operation's text from its endpoint, arguments and node
     operations_registry.js  OperationsRegistry: the GraphQL address and every operation YoLeo uses
     client.js               GraphqlClient: runs an operation, renewing the session when signed out
+    run_context.js          RunContext: what one run of an operation knows, given to every validator
     operation_response.js   OperationResponse: what an answer means, read into nodes
     nodes/                  BaseNode, NodeDefinition; PageInfoNode, PaginatedListNode,
                             UserNode, FolderNode, DocumentNode
-    validations/            validatesPresenceOf, validatesExistingFolder, validatesResultMatches
+    validators/             BaseValidator; PresenceValidator, ExistingFolderValidator, ResultMatchesValidator
 ```
 
 `WebApi.connect` wires them: one `HttpClient`, shared by the `Session` and the `GraphqlClient`; the account runs its operations through the `GraphqlClient`. The classes that mirror `BaseApi`'s carry `static name = 'WebApi.<Class>'`; the clients, the session and the GraphQL classes are not part of the interface and need no explicit name.
@@ -159,9 +160,9 @@ export class CreateFolderOperation extends GraphqlOperation {
     this.endpoint('createFolder', { input: 'CreateFolderInput!' })         // the server's function and its arguments' types
     this.variables(({ name, parentId }) => ({ input: { name, parentId } })) // only when the input is shaped differently
     this.returns(FolderNode)                                               // the node it answers
-    this.validatesPresenceOf('name')                                       // input rules, in order, before sending
+    this.validatesPresenceOf('name')                                       // validators: before it starts, in order
     this.validatesExistingFolder('parentId')
-    this.validatesResultMatches('name', 'parentId')                        // a rule on the result
+    this.validatesResultMatches('name', 'parentId')                        // and after it ends
   }
 }
 ```
@@ -187,7 +188,7 @@ The declarations go into the class's `NodeDefinition` (`FolderNode.definition`),
 
 **Pagination** is a node like any other: `PaginatedListNode.of(FolderNode)` reads `{ nodes, pageInfo: { hasNext, count, offset } }` (one class per item kind, its own typename unchecked). `list.nodes`, `list.hasNext` and `list.next(limit)` (the variables of the next page) are all a caller uses.
 
-**Running.** `GraphqlClient#run(operation, input)` runs the operation's input validations in order, stopping at the first failure with nothing sent; then posts a JSON array holding the operation alone, as the web app does; then runs its result validations on the result, and returns it: a node, or null when the operation is `nullable`. `runAllPages(operation, { limit })` runs a paginated operation from offset 0 until the last page and returns every page. What an answer means is the `OperationResponse`'s to say: it reads the body once; `signedOut` is checked first, then `result`, where an error wins over data that comes with it:
+**Running.** `GraphqlClient#run(operation, input)` runs the operation's validators of before it starts, in order, stopping at the first failure with nothing sent; then posts a JSON array holding the operation alone, as the web app does; then runs its validators of after it ends, on the result, and returns it: a node, or null when the operation is `nullable`. `runAllPages(operation, { limit })` runs a paginated operation from offset 0 until the last page and returns every page. What an answer means is the `OperationResponse`'s to say: it reads the body once; `signedOut` is checked first, then `result`, where an error wins over data that comes with it:
 
 | Answer | Becomes |
 |---|---|
@@ -197,11 +198,28 @@ The declarations go into the class's `NodeDefinition` (`FolderNode.definition`),
 | the endpoint's answer null, for a `nullable` operation | `null` |
 | HTTP 404, a body that is not JSON, not one result, neither `data` nor `errors`, the endpoint's answer missing or null, or not the operation's node | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
 
-**Validations.** Each DSL method adds a rule made by the factory of the same name in `validations/`. A rule is `{ validate(input, { graphqlClient, operations }) }` for the input, or `{ validate(result, input) }` for the result. The client passes the `OperationsRegistry` as `operations`: a rule that sends an operation cannot import it, since every operation imports the rules through the DSL:
+**Validators.** Each `validates…` method of the DSL adds a validator, an instance of a `BaseValidator` subclass in `validators/`, built with its options. Every validator has the same interface:
 
-- `validatesPresenceOf(key)`: the value is not empty, or `BaseApi.ArgumentError`;
-- `validatesExistingFolder(key)`: the value is `'root'`, or a folder outside the trash, or `BaseApi.ArgumentError`. Unless it is `'root'`, it costs requests: it lists every folder with `Folders` (one request per 100 folders) before the operation is sent. A folder trashed between that listing and the write cannot be caught, and the API does not check;
-- `validatesResultMatches(...keys)`: the result holds each value as it was sent, or `WebApi.ProtocolError`.
+```js
+export class PresenceValidator extends BaseValidator {
+  constructor (key) { super(); this.key = key }     // what the rule is: its options
+
+  validate ({ input }) {                             // what is checked: the RunContext of this run
+    if (!input[this.key]) return `${this.key} must not be empty`
+  }
+}
+```
+
+- `validate(context)` returns what is wrong, or nothing; it may be async, and it never throws.
+- The context is always a `RunContext`, frozen and with the same properties for every validator: `input` (what the caller passed to `run`), `result` (null until the endpoint answered), `graphqlClient` (to send the operations a validator needs) and `operations` (the `OperationsRegistry`). The registry is passed rather than imported: every operation imports the validators through the DSL, so a validator importing an operation would make an import cycle.
+- `static on` says when it runs: `BEFORE_OPERATION_STARTS` (the default) or `AFTER_OPERATION_ENDS`.
+- `GraphqlOperation.validate(moment, context)` runs that moment's validators in order, stops at the first failure, and decides what it means: before the operation starts, `BaseApi.ArgumentError` (the caller asked for something invalid, and nothing is sent); after it ends, `WebApi.ProtocolError` (the server did something else, [SH-8](../requirements/functional-requirements.md#sh-8)). The message names the operation: `graphql CreateFolder: folder c044… is no longer in the cloud`.
+
+The validators:
+
+- `validatesPresenceOf(key)` (`PresenceValidator`): the value is not empty;
+- `validatesExistingFolder(key)` (`ExistingFolderValidator`): the value is `'root'`, or a folder outside the trash. Unless it is `'root'`, it costs requests: it lists every folder with `Folders` (one request per 100 folders) before the operation is sent. A folder trashed between that listing and the write cannot be caught, and the API does not check;
+- `validatesResultMatches(...keys)` (`ResultMatchesValidator`, after the operation ends): the result holds each value as it was sent.
 
 Every failure is logged by the `GraphqlClient`: messages name operations, fields and ids, never a value sent or answered ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 

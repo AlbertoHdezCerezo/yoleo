@@ -1,7 +1,7 @@
 import { OperationDefinition } from '../operation_definition.js'
-import { validatesExistingFolder } from '../validations/validates_existing_folder.js'
-import { validatesPresenceOf } from '../validations/validates_presence_of.js'
-import { validatesResultMatches } from '../validations/validates_result_matches.js'
+import { ExistingFolderValidator } from '../validators/existing_folder_validator.js'
+import { PresenceValidator } from '../validators/presence_validator.js'
+import { ResultMatchesValidator } from '../validators/result_matches_validator.js'
 
 /** @type {WeakMap<Function, OperationDefinition>} */
 const definitions = new WeakMap()
@@ -102,31 +102,33 @@ export const GraphqlOperationDefinitionDsl = {
   },
 
   /**
-   * That an input value is not empty; nothing is sent otherwise.
+   * That an input value is not empty, before the operation starts; nothing
+   * is sent otherwise (PresenceValidator).
    *
    * @param {string} key
    */
   validatesPresenceOf (key) {
-    this.definition.declareValidation(validatesPresenceOf(key))
+    this.definition.declareValidator(new PresenceValidator(key))
   },
 
   /**
-   * That an input value is the top level or a folder outside the trash;
-   * nothing is sent otherwise. It sends `Folders` first (one request per 100
-   * folders).
+   * That an input value is the top level or a folder outside the trash,
+   * before the operation starts; nothing is sent otherwise. It sends
+   * `Folders` first, one request per 100 folders (ExistingFolderValidator).
    *
    * @param {string} key
    */
   validatesExistingFolder (key) {
-    this.definition.declareValidation(validatesExistingFolder(key))
+    this.definition.declareValidator(new ExistingFolderValidator(key))
   },
 
   /**
-   * That the result holds these input values as they were sent.
+   * That the result holds these input values as they were sent, after the
+   * operation ends (ResultMatchesValidator).
    *
    * @param {...string} keys
    */
   validatesResultMatches (...keys) {
-    this.definition.declareResultValidation(validatesResultMatches(...keys))
+    this.definition.declareValidator(new ResultMatchesValidator(...keys))
   }
 }

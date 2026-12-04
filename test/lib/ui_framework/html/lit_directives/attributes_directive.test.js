@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { html, render } from 'lit-html'
-import { setAttributes } from '../../../../../src/lib/ui_framework/html/lit_directives/attributes_directive.js'
+import { setAttributes, writeChangedAttributes } from '../../../../../src/lib/ui_framework/html/lit_directives/attributes_directive.js'
 
 describe('setAttributes', () => {
   let container
@@ -50,5 +50,30 @@ describe('setAttributes', () => {
 
     expect(element.getAttribute('title')).toBe('"><img src=x onerror=alert(1)>')
     expect(container.querySelector('img')).toBeNull()
+  })
+})
+
+describe('writeChangedAttributes', () => {
+  test('writes what changed since the previous call, removes what is gone, and returns what it wrote', () => {
+    const element = document.createElement('div')
+    element.setAttribute('data-other', 'kept')
+    const previous = writeChangedAttributes(element, {}, { id: 'start', hidden: '', title: 'Start' })
+
+    const written = writeChangedAttributes(element, previous, { id: 'start', hidden: null, title: 'Go' })
+
+    expect(written).toEqual({ id: 'start', title: 'Go' })
+    expect(element.getAttribute('title')).toBe('Go')
+    expect(element.hasAttribute('hidden')).toBe(false)
+    expect(element.getAttribute('data-other')).toBe('kept')
+  })
+
+  test('leaves an attribute alone when its value did not change since the previous call', () => {
+    const element = document.createElement('div')
+    const previous = writeChangedAttributes(element, {}, { 'aria-expanded': 'false' })
+    element.setAttribute('aria-expanded', 'true')
+
+    writeChangedAttributes(element, previous, { 'aria-expanded': 'false' })
+
+    expect(element.getAttribute('aria-expanded')).toBe('true')
   })
 })

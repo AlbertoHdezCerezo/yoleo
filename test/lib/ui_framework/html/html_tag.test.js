@@ -1,7 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import { html, render } from 'lit-html'
+import { html, noChange, render } from 'lit-html'
+import { Directive, directive } from 'lit-html/directive.js'
 import * as Attributes from '../../../../src/lib/ui_framework/attributes/index.js'
 import { AttributeError } from '../../../../src/lib/ui_framework/errors.js'
 import { ClassList } from '../../../../src/lib/ui_framework/html/class_list.js'
@@ -130,7 +131,52 @@ describe('HtmlTag', () => {
     })
   })
 
+  describe('#domAttributes', () => {
+    test('maps each attribute name to the value render() writes, classes included', () => {
+      expect(button().merge({ attributes: { type: null } }).domAttributes).toEqual({
+        class: 'tw:yo-button',
+        id: 'start-download',
+        type: null,
+        'aria-busy': 'false',
+        'data-section': 'downloads'
+      })
+    })
+
+    test('leaves the class out when no class is on', () => {
+      expect(HtmlTag.from({ tag: 'div', classes: { 'tw:a': false } }).domAttributes).toEqual({ class: null })
+    })
+  })
+
   describe('#render', () => {
+    // An element directive that writes one attribute, standing in for a component's.
+    const writesAnAttribute = directive(class extends Directive {
+      render () { return noChange }
+      update ({ element }) {
+        element.setAttribute('data-written', 'yes')
+        return noChange
+      }
+    })
+
+    test('places the tag\'s directive on the element, next to its own attributes', () => {
+      const element = renderInto(new HtmlTag({ tag: 'p', directive: writesAnAttribute() }).render('Hint'))
+
+      expect(element.getAttributeNames()).toEqual(['data-written'])
+      expect(element.textContent).toBe('Hint')
+    })
+
+    test('keeps the directive through merge', () => {
+      const element = renderInto(new HtmlTag({ tag: 'p', directive: writesAnAttribute() }).merge({ id: 'hint' }).render())
+
+      expect(element.id).toBe('hint')
+      expect(element.dataset.written).toBe('yes')
+    })
+
+    test('places the directive on a void element too', () => {
+      render(new HtmlTag({ tag: 'input', directive: writesAnAttribute() }).render(), container)
+
+      expect(markup(container)).toBe('<input data-written="yes">')
+    })
+
     test('renders the element with its classes, attributes and content', () => {
       render(button().merge({ classes: { 'tw:w-full': true } }).render(html`<span>Download</span>`), container)
 

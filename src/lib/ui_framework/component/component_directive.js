@@ -1,0 +1,184 @@
+import { noChange, render } from 'lit-html'
+import { Directive, directive } from 'lit-html/directive.js'
+import * as Attributes from '../attributes/index.js'
+import { writeChangedAttributes } from '../html/lit_directives/attributes_directive.js'
+import { componentHtmlTagFor } from './component_html_tag.js'
+import { ComponentRenderArguments } from './render_arguments.js'
+
+/** @type {WeakMap<Element, ComponentDirective>} each component's element → the directive that writes it */
+const directives = new WeakMap()
+
+/**
+ * The one thing that writes a component's element: its attributes, and the
+ * component's template inside it. Nothing else does, not even the parent's
+ * template, which only places the empty element with this directive on it. lit keeps it for
+ * as long as the element is in its parent's template, so it renders again in
+ * two cases:
+ * - the parent renders again and passes new arguments (`update`);
+ * - one of the component's values changes, the component's own controller
+ *   tells it (`refresh`).
+ *
+ * It keeps the current value of every value and variant. A value the parent
+ * changed since its previous render wins; one it passes unchanged keeps what
+ * the component set itself, so a menu stays open when its parent renders
+ * again for another reason. Values are written as Stimulus value attributes
+ * only when the parent changes them; when the component changes one,
+ * Stimulus has written it already.
+ */
+class ComponentDirective extends Directive {
+  /** @type {typeof import('./component.js').Component} */
+  #component
+  /** @type {Element} */
+  #element
+  /** @type {import('./render_arguments.js').PassedRenderArguments} what the parent passed last */
+  #passed
+  /** @type {ComponentRenderArguments | undefined} the render arguments of what the parent passed last */
+  #parentArguments
+  /** @type {Record<string, unknown>} the current value of every value and variant, by name */
+  #values = {}
+  /** @type {Record<string, string>} the attributes the last render wrote */
+  #attributes = {}
+  /** @type {{ propsChanged?: Function } | undefined} the component's controller, once Stimulus has created it */
+  #controller
+
+  /**
+   * @returns {typeof noChange} the directive writes the element itself, in `update`
+   */
+  render () {
+    return noChange
+  }
+
+  /**
+   * The parent rendered: takes its new arguments, the values it changed, and
+   * renders the element.
+   *
+   * @param {import('lit-html/directive.js').ElementPart} part
+   * @param {[typeof import('./component.js').Component, import('./render_arguments.js').PassedRenderArguments, ComponentRenderArguments, import('../html/html_tag.js').HtmlTag]} args
+   *   the component, what the parent passed, its render arguments and the HtmlTag built from them
+   * @returns {typeof noChange}
+   */
+  update ({ element }, [component, passed, parentArguments, parentHtmlTag]) {
+    if (component !== this.#component) this.#startOver(component, element)
+    const previous = this.#parentArguments
+    const changed = this.valueNames.filter(name => !previous || !sameValue(parentArguments[name], previous[name]))
+    changed.forEach(name => { this.#values[name] = parentArguments[name] })
+    this.#passed = passed
+    this.#parentArguments = parentArguments
+
+    if (this.#hasValuesOfItsOwn()) this.#render(this.#currentArguments())
+    else this.#render(parentArguments, parentHtmlTag)
+    this.#writeValues(changed)
+
+    if (previous && propsDiffer(parentArguments.props, previous.props)) {
+      this.#controller?.propsChanged?.(parentArguments.props, previous.props)
+    }
+    return noChange
+  }
+
+  /** @returns {string[]} the names of the component's values and variants */
+  get valueNames () {
+    return this.#component.definition.valueDeclarations.map(({ name }) => name)
+  }
+
+  /**
+   * Links the component's controller, which tells the directive when a value
+   * changes, and is told when the props change.
+   *
+   * @param {{ propsChanged?: Function }} controller
+   */
+  attach (controller) {
+    this.#controller = controller
+  }
+
+  /**
+   * The component's values changed: renders the element again with them.
+   * Nothing happens when they are the ones it rendered last.
+   *
+   * @param {Record<string, unknown>} values the current value of every value and variant, by name
+   */
+  refresh (values) {
+    if (this.valueNames.every(name => sameValue(values[name], this.#values[name]))) return
+    Object.assign(this.#values, values)
+    this.#render(this.#currentArguments())
+  }
+
+  // A different component in the same place of the parent's template: nothing of the previous one carries over.
+  #startOver (component, element) {
+    this.#component = component
+    this.#element = element
+    this.#parentArguments = undefined
+    this.#values = {}
+    this.#controller = undefined
+    directives.set(element, this)
+  }
+
+  #hasValuesOfItsOwn () {
+    return this.valueNames.some(name => !sameValue(this.#values[name], this.#parentArguments[name]))
+  }
+
+  /** @returns {ComponentRenderArguments} what the parent passed, with the current values */
+  #currentArguments () {
+    const { variants, values } = this.#component.definition
+    const current = declarations => Object.fromEntries(declarations.map(({ name }) => [name, this.#values[name]]))
+    return new ComponentRenderArguments(this.#component, { ...this.#passed, ...current(variants), values: current(values) })
+  }
+
+  /**
+   * @param {ComponentRenderArguments} renderArguments
+   * @param {import('../html/html_tag.js').HtmlTag} [htmlTag] already built from them
+   */
+  #render (renderArguments, htmlTag = componentHtmlTagFor(this.#component, renderArguments)) {
+    this.#attributes = writeChangedAttributes(this.#element, this.#attributes, htmlTag.domAttributes)
+    render(this.#component.template.call(renderArguments), this.#element)
+  }
+
+  /**
+   * Writes the Stimulus value attributes of the values the parent changed:
+   * a variant's always, a value's when the parent passes it (without one,
+   * Stimulus reads the declared default).
+   *
+   * @param {string[]} names
+   */
+  #writeValues (names) {
+    const { identifier, definition } = this.#component
+    names.forEach(name => {
+      const { type } = definition.valueDeclarations.find(declaration => declaration.name === name)
+      const value = new Attributes.Stimulus.Value(identifier, name, this.#values[name], type)
+      const isVariant = definition.variants.some(variant => variant.name === name)
+      if (isVariant || this.#parentArguments.values[name] !== undefined) {
+        this.#element.setAttribute(value.domAttributeName, value.domAttributeValue)
+      } else {
+        this.#element.removeAttribute(value.domAttributeName)
+      }
+    })
+  }
+}
+
+/**
+ * The lit directive that writes a component's element. `Component.render()`
+ * places it on the element as the `directive` of a tag with nothing else.
+ */
+export const componentDirective = directive(ComponentDirective)
+
+/**
+ * @param {Element} element
+ * @returns {ComponentDirective | undefined} the directive that writes a component's element, if a parent's template rendered it
+ */
+export function componentDirectiveOf (element) {
+  return directives.get(element)
+}
+
+// Values are compared by what they hold: Stimulus reads arrays and objects as new ones every time.
+function sameValue (value, other) {
+  return Object.is(value, other) || JSON.stringify(value) === JSON.stringify(other)
+}
+
+/**
+ * @param {Record<string, unknown>} props
+ * @param {Record<string, unknown>} previous
+ * @returns {boolean} whether a prop was added, removed or replaced by another object
+ */
+function propsDiffer (props, previous) {
+  const names = new Set([...Object.keys(props), ...Object.keys(previous)])
+  return [...names].some(name => !Object.is(props[name], previous[name]))
+}

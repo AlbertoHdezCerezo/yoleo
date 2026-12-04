@@ -594,4 +594,158 @@ describe('Component', () => {
       })
     })
   })
+
+  describe('constructor, wrapping each value\'s callback', () => {
+    const log = []
+
+    class Button extends Component {
+      static {
+        this.identifier = 'yo-common--button'
+        this.defaultTag('button')
+        this.variants('busy', { false: '', true: 'tw:opacity-60' }, { default: false })
+        this.rendersOne('default', { required: true })
+        this.aria({ busy: ({ busy }) => busy })
+        this.actions({ press: 'click' })
+      }
+
+      static template () {
+        return html`<span>${this.busy ? 'Downloading…' : this.slots.default}</span>`
+      }
+
+      press (event) {
+        if (this.busyValue) event.stopImmediatePropagation()
+      }
+    }
+
+    class Options extends Component {
+      static {
+        this.identifier = 'yo-common--options'
+        this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
+        this.rendersOne('default')
+        this.prop('folder')
+      }
+
+      static template () {
+        const toggle = this.htmlTag('button', {
+          attributes: { type: 'button' },
+          aria: { expanded: this.open },
+          stimulus: [this.stimulus.action('click', 'toggle')]
+        })
+        return html`${toggle.render('Options')}${this.open ? html`<p>${this.slots.default}</p>` : nothing}`
+      }
+
+      toggle () { this.openValue = !this.openValue }
+
+      openValueChanged (open) {
+        log.push({ open, expanded: this.element.querySelector('button').getAttribute('aria-expanded'), panel: this.element.querySelector('p') !== null })
+      }
+
+      propsChanged (props, previous) {
+        log.push({ props, previous })
+      }
+    }
+
+    class NewDownload extends Component {
+      static {
+        this.identifier = 'yo-downloads--new-download'
+        this.value('downloading', StimulusValueTypes.Boolean)
+        this.prop('page')
+      }
+
+      static template () {
+        return html`
+          <h2>${this.page.title}</h2>
+          ${Options.render({ slots: { default: 'Folder: /YoLeo' } })}
+          ${Button.render({ busy: this.downloading, slots: { default: 'Download' }, actions: { press: this.boundMethodToChildComponent('start') } })}`
+      }
+
+      start () {
+        log.push('start')
+        this.downloadingValue = true
+      }
+    }
+
+    const stimulus = useStimulus(NewDownload, Options, Button)
+    const page = { title: 'Attention Is All You Need' }
+    const controllerOf = element => stimulus.application.getControllerForElementAndIdentifier(element, element.dataset.controller)
+
+    beforeEach(() => { log.length = 0 })
+
+    test('runs each value\'s own callback once on connect, without rendering again', async () => {
+      const { element } = await stimulus.mount(Options.render())
+
+      expect(log).toEqual([{ open: false, expanded: 'false', panel: false }])
+      expect(element.querySelector('button')).toBe(element.firstElementChild)
+    })
+
+    test('a value the component sets renders its element and template again, before its own callback runs', async () => {
+      const { element } = await stimulus.mount(Options.render({ slots: { default: 'Folder: /YoLeo' } }))
+      log.length = 0
+
+      element.querySelector('button').click()
+      await nextTick()
+
+      expect(element.className).toBe('tw:ring')
+      expect(element.dataset.open).toBe('true')
+      expect(element.querySelector('p').textContent).toBe('Folder: /YoLeo')
+      expect(log).toEqual([{ open: true, expanded: 'true', panel: true }])
+    })
+
+    test('propsChanged runs when the parent passes a new prop', async () => {
+      const folder = { path: '/YoLeo' }
+      await stimulus.mount(Options.render({ props: { folder } }))
+      log.length = 0
+
+      await stimulus.mount(Options.render({ props: { folder: { path: '/Papers' } } }))
+
+      expect(log).toEqual([{ props: { folder: { path: '/Papers' } }, previous: { folder } }])
+    })
+
+    describe('a download view', () => {
+      const parts = element => ({
+        options: element.querySelector('[data-controller="yo-common--options"]'),
+        button: element.querySelector('[data-controller="yo-common--button"]')
+      })
+
+      test('an event goes up, the parent changes its value, and the change comes down to the child', async () => {
+        const { element } = await stimulus.mount(NewDownload.render({ props: { page } }))
+        const { button } = parts(element)
+
+        button.click()
+        await nextTick()
+
+        expect(log).toContain('start')
+        expect(button.getAttribute('aria-busy')).toBe('true')
+        expect(button.textContent).toBe('Downloading…')
+        expect(controllerOf(button).busyValue).toBe(true)
+      })
+
+      test('a child keeps the state it set itself when its parent renders again', async () => {
+        const { element } = await stimulus.mount(NewDownload.render({ props: { page } }))
+        const { options, button } = parts(element)
+        options.querySelector('button').click()
+        await nextTick()
+
+        button.click()
+        await nextTick()
+
+        expect(options.dataset.open).toBe('true')
+        expect(options.querySelector('p')).not.toBeNull()
+        expect(button.textContent).toBe('Downloading…')
+      })
+
+      test('the child\'s own method stops the parent\'s while busy', async () => {
+        const { element } = await stimulus.mount(NewDownload.render({ props: { page } }))
+        const { button } = parts(element)
+        button.click()
+        await nextTick()
+        log.length = 0
+
+        button.click()
+        await nextTick()
+
+        expect(log).not.toContain('start')
+      })
+    })
+  })
 })

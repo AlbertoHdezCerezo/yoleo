@@ -1,13 +1,10 @@
 import { Controller } from '@hotwired/stimulus'
 import { nothing } from 'lit-html'
-import * as Attributes from '../attributes/index.js'
-import { ArgumentError, AttributeError } from '../errors.js'
 import { HtmlTag } from '../html/html_tag.js'
+import { componentDirective, componentDirectiveOf } from './component_directive.js'
+import { componentHtmlTagFor } from './component_html_tag.js'
 import { ComponentRenderArguments } from './render_arguments.js'
 import { StimulusControllerDefinitionDsl } from './mixins/stimulus_controller_definition_dsl.js'
-
-// The identifier prefix every component shares; data-component leaves it out.
-const IDENTIFIER_PREFIX = /^yo-/
 
 /**
  * The base class of every YoLeo component: a Stimulus controller that reads
@@ -27,56 +24,31 @@ export class Component extends Controller {
     Object.defineProperties(this, Object.getOwnPropertyDescriptors(StimulusControllerDefinitionDsl))
   }
 
+  /** @type {ReturnType<typeof componentDirectiveOf>} the directive that writes this component's element */
+  #directive
+
   /**
    * The component's element, for a parent's template, with its `template()`
    * inside: the component lives on it, with no wrapper. Rendering a parent
    * renders its children too, in one pass, before Stimulus connects them.
-   * The element is built in layers, the caller's arguments last:
-   * 1. its identity, from the identifier: `data-component` and `data-controller`;
-   * 2. its definition: classes, attributes, ARIA, data, variants and values,
-   *    and its actions;
-   * 3. the caller's id, classes, attributes, ARIA and data.
+   * Its HtmlTag is built in layers, the caller's arguments last (see
+   * component_html_tag.js). Props and slots are never written as attributes:
+   * the template reads them.
    *
-   * Each action runs, on each of its events, the component's own method of
-   * that name, then the caller's methods in the order passed. Props and slots
-   * are never written as attributes: the template reads them.
+   * The element is written by a directive that keeps it up to date: when the
+   * parent renders again with new arguments, and when one of the component's
+   * values changes (see component_directive.js).
    *
    * @param {import('./render_arguments.js').PassedRenderArguments} [passed]
    * @returns {import('lit-html').TemplateResult}
-   * @throws {ArgumentError} when the caller passes something the component does not declare, or a value it refuses
+   * @throws {import('../errors.js').ArgumentError} when the caller passes something the component does not declare, or a value it refuses
    * @throws {import('../errors.js').DeclarationError} when the component is not registered yet
    */
-  static render (passed) {
-    const { definition, identifier } = this
+  static render (passed = {}) {
     const renderArguments = new ComponentRenderArguments(this, passed)
-    const content = this.template.call(renderArguments)
-    try {
-      return HtmlTag.from({
-        tag: renderArguments.tag,
-        classes: definition.classesFor(renderArguments),
-        attributes: definition.attributesFor(renderArguments),
-        aria: definition.ariaFor(renderArguments),
-        data: { ...definition.dataFor(renderArguments), component: identifier.replace(IDENTIFIER_PREFIX, '') },
-        stimulus: [
-          new Attributes.Stimulus.Controller(identifier),
-          ...definition.variants.map(variant => new Attributes.Stimulus.Value(identifier, variant.name, renderArguments[variant.name], variant.type)),
-          ...definition.values
-            .filter(value => renderArguments.values[value.name] !== undefined)
-            .map(value => new Attributes.Stimulus.Value(identifier, value.name, renderArguments.values[value.name], value.type)),
-          ...Component.#actionsFor(identifier, definition.actions, renderArguments.actions)
-        ]
-      }).merge({
-        id: renderArguments.id,
-        classes: renderArguments.classes,
-        attributes: renderArguments.attributes,
-        aria: renderArguments.aria,
-        data: renderArguments.data
-      }).render(content)
-    } catch (error) {
-      // the attribute classes know the rules of each name and value, but not which component they are rendered for
-      if (!(error instanceof AttributeError)) throw error
-      throw new ArgumentError({ message: `${identifier}: ${error.message}`, component: identifier, cause: error })
-    }
+    const htmlTag = componentHtmlTagFor(this, renderArguments)
+    // A tag with nothing but the directive: the directive writes its attributes and content.
+    return new HtmlTag({ tag: renderArguments.tag, directive: componentDirective(this, passed, renderArguments, htmlTag) }).render()
   }
 
   /**
@@ -97,19 +69,30 @@ export class Component extends Controller {
   }
 
   /**
-   * Each declared action on each of its events: the component's own method of
-   * that name, then the caller's methods in the order passed. Called on
-   * Component itself, since a subclass can't reach a private static member.
+   * Created by Stimulus the first time the component connects to an element.
+   * Links the component to the directive that writes its element, and wraps
+   * every value's `<name>ValueChanged`, whether the component defines it or
+   * not: the directive renders the element again first, then the component's
+   * own callback runs, with the element up to date.
    *
-   * @param {string} identifier
-   * @param {Record<string, string[]>} declared action name → its events
-   * @param {Record<string, import('./render_arguments.js').BoundMethod | import('./render_arguments.js').BoundMethod[]>} passed
-   * @returns {Attributes.Stimulus.Action[]}
+   * @param {import('@hotwired/stimulus').Context} context
    */
-  static #actionsFor (identifier, declared, passed) {
-    return Object.entries(declared).flatMap(([name, events]) => {
-      const methods = [{ identifier, method: name }, ...[passed[name] ?? []].flat()]
-      return events.flatMap(event => methods.map(bound => new Attributes.Stimulus.Action({ event, ...bound })))
+  constructor (context) {
+    super(context)
+    this.#directive = componentDirectiveOf(this.element)
+    this.#directive?.attach(this)
+    this.#directive?.valueNames.forEach(name => {
+      const callback = `${name}ValueChanged`
+      const own = this[callback]
+      this[callback] = (...args) => {
+        this.#directive.refresh(this.#currentValues())
+        own?.apply(this, args)
+      }
     })
+  }
+
+  /** @returns {Record<string, unknown>} the current value of every value and variant, by name */
+  #currentValues () {
+    return Object.fromEntries(this.#directive.valueNames.map(name => [name, this[`${name}Value`]]))
   }
 }

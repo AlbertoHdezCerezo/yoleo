@@ -45,7 +45,7 @@ export const GraphqlNodeDefinitionDsl = {
   },
 
   /**
-   * A field YoLeo reads, and so asks for: `String` (never empty), `Number`,
+   * A field YoLeo reads, and so asks for: `String` (never empty),
    * `Boolean`, a node class for a nested node, or `[NodeClass]` for a list.
    * Never null, unless `nullable`.
    *

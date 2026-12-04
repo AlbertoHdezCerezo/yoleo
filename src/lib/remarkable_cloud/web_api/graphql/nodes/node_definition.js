@@ -3,16 +3,14 @@ import { ProtocolError } from '../../errors.js'
 /** @typedef {typeof import('./base_node.js').BaseNode} NodeClass */
 
 /**
- * The type of a field, as declared: `String`, `Number` or `Boolean` for a
- * scalar, a node class for a nested node, or `[NodeClass]` for a list of nodes.
+ * The type of a field, as declared: `String` or `Boolean` for a scalar, a node class for a nested node, or `[NodeClass]` for a list of nodes.
  *
- * @typedef {StringConstructor | NumberConstructor | BooleanConstructor | NodeClass | [NodeClass]} FieldType
+ * @typedef {StringConstructor | BooleanConstructor | NodeClass | [NodeClass]} FieldType
  */
 
 // What each scalar type accepts: a string is never empty, as the API never answers one YoLeo could use.
 const SCALARS = new Map([
   [String, { kind: 'a non-empty string', isValid: (value) => typeof value === 'string' && value !== '' }],
-  [Number, { kind: 'a number', isValid: (value) => typeof value === 'number' }],
   [Boolean, { kind: 'a boolean', isValid: (value) => typeof value === 'boolean' }]
 ])
 

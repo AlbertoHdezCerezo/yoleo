@@ -248,7 +248,7 @@ describe('GraphqlClient', () => {
         folders: {
           __typename: 'PaginatedFolders',
           nodes: folders.map(({ id, name, parentId }) => ({ __typename: 'Folder', id, name, parentId })),
-          pageInfo: { __typename: 'PageInfo', count: library.length, offset: 0, ...pageInfo }
+          pageInfo: { __typename: 'PageInfo', offset: 0, ...pageInfo }
         }
       }
     })

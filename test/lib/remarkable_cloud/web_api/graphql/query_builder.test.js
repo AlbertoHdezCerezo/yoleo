@@ -26,7 +26,7 @@ describe('queryText', () => {
 
     expect(text).toBe(
       'query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) ' +
-      '{ nodes { __typename id name parentId } pageInfo { __typename hasNext count offset } } }'
+      '{ nodes { __typename id name parentId } pageInfo { __typename hasNext } } }'
     )
   })
 

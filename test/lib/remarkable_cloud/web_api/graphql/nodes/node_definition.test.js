@@ -15,7 +15,6 @@ function aShelfDefinition () {
   definition.declareTypename('Shelf')
   definition.declareField('id', String)
   definition.declareField('note', String, { nullable: true })
-  definition.declareField('size', Number)
   definition.declareField('pinned', Boolean)
   definition.declareField('tag', TagNode)
   definition.declareField('tags', [TagNode])
@@ -23,7 +22,7 @@ function aShelfDefinition () {
 }
 
 const TAG = { __typename: 'Tag', label: 'novels' }
-const SHELF = { __typename: 'Shelf', id: 'shelf-1', note: null, size: 3, pinned: false, tag: TAG, tags: [TAG, TAG] }
+const SHELF = { __typename: 'Shelf', id: 'shelf-1', note: null, pinned: false, tag: TAG, tags: [TAG, TAG] }
 
 // The values read from the shelf answer with `field` set to `value`.
 const shelfWith = (field, value) => () => aShelfDefinition().valuesFrom({ ...SHELF, [field]: value })
@@ -44,7 +43,6 @@ describe('NodeDefinition', () => {
       expect(aShelfDefinition().fields.map(({ name, nullable, nodeClass }) => ({ name, nullable, nodeClass }))).toEqual([
         { name: 'id', nullable: false, nodeClass: null },
         { name: 'note', nullable: true, nodeClass: null },
-        { name: 'size', nullable: false, nodeClass: null },
         { name: 'pinned', nullable: false, nodeClass: null },
         { name: 'tag', nullable: false, nodeClass: TagNode },
         { name: 'tags', nullable: false, nodeClass: TagNode }
@@ -68,8 +66,8 @@ describe('NodeDefinition', () => {
     test('reads every declared field, and leaves out the rest', () => {
       const values = aShelfDefinition().valuesFrom({ ...SHELF, hash: 'not asked for' })
 
-      expect(Object.keys(values)).toEqual(['id', 'note', 'size', 'pinned', 'tag', 'tags'])
-      expect(values).toMatchObject({ id: 'shelf-1', note: null, size: 3, pinned: false })
+      expect(Object.keys(values)).toEqual(['id', 'note', 'pinned', 'tag', 'tags'])
+      expect(values).toMatchObject({ id: 'shelf-1', note: null, pinned: false })
     })
 
     test('reads a nested node and a list of nodes as nodes', () => {
@@ -80,15 +78,10 @@ describe('NodeDefinition', () => {
       tags.forEach((item) => expect(item).toBeInstanceOf(TagNode))
     })
 
-    test('reads zero as a number', () => {
-      expect(shelfWith('size', 0)().size).toBe(0)
-    })
-
     test.each([
       ['a String that is empty', 'id', ''],
       ['a String that is a number', 'id', 1],
       ['a nullable String that is empty', 'note', ''],
-      ['a Number that is a string', 'size', '3'],
       ['a Boolean that is a string', 'pinned', 'false'],
       ['a node that is null', 'tag', null],
       ['a node of another kind', 'tag', { ...TAG, __typename: 'Shelf' }],
@@ -118,9 +111,9 @@ describe('NodeDefinition', () => {
 
     test('does not check the kind when there is no typename', () => {
       const definition = new NodeDefinition()
-      definition.declareField('size', Number)
+      definition.declareField('pinned', Boolean)
 
-      expect(definition.valuesFrom({ __typename: 'PaginatedFolders', size: 1 })).toEqual({ size: 1 })
+      expect(definition.valuesFrom({ __typename: 'PaginatedFolders', pinned: true })).toEqual({ pinned: true })
     })
   })
 })

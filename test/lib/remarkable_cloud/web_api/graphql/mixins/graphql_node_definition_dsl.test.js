@@ -18,7 +18,7 @@ class ShelfNode extends DeclaringNode {
 
 class BookshelfNode extends ShelfNode {
   static {
-    this.field('books', Number)
+    this.field('pinned', Boolean)
   }
 }
 
@@ -37,7 +37,7 @@ describe('GraphqlNodeDefinitionDsl', () => {
 
     test('starts a subclass from its parent\'s, which it adds to without changing', () => {
       expect(BookshelfNode.definition.typename).toBe('Shelf')
-      expect(fieldNames(BookshelfNode)).toEqual(['id', 'note', 'books'])
+      expect(fieldNames(BookshelfNode)).toEqual(['id', 'note', 'pinned'])
       expect(fieldNames(ShelfNode)).toEqual(['id', 'note'])
     })
   })

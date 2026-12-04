@@ -6,7 +6,7 @@ describe('PageInfoNode', () => {
     test('reads the recorded page info of Folders', () => {
       const pageInfo = PageInfoNode.fromGraphql(RECORDED_OPERATIONS.Folders.response.data.folders.pageInfo)
 
-      expect(pageInfo).toMatchObject({ hasNext: false, count: 3, offset: 0 })
+      expect({ ...pageInfo }).toEqual({ hasNext: false })
     })
   })
 })

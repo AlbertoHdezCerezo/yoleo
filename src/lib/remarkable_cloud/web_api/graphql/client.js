@@ -7,7 +7,7 @@ import { OperationResponse } from './operation_response.js'
 /** @typedef {import('../../../logging/logger.js').Logger} Logger */
 /** @typedef {import('../http/client.js').HttpClient} HttpClient */
 /** @typedef {import('../session.js').Session} Session */
-/** @typedef {import('./operation.js').GraphqlOperation} GraphqlOperation */
+/** @typedef {typeof import('./operation.js').GraphqlOperation} GraphqlOperation */
 /** @typedef {import('./nodes/base_node.js').BaseNode} BaseNode */
 /** @typedef {import('./nodes/paginated_list_node.js').PaginatedListNode} PaginatedListNode */
 
@@ -90,9 +90,9 @@ export class GraphqlClient {
   // A rule's own failure is logged here; one from a request it sent was logged by that request.
   async #validateInput (operation, input) {
     try {
-      await operation.validateInput(input, { graphqlClient: this })
+      await operation.validateInput(input, { graphqlClient: this, operations: OperationsRegistry })
     } catch (error) {
-      if (error instanceof BaseApi.ArgumentError) this.#logger.warn(`graphql ${operation.name}: ${error.message}`, LOG_CONTEXT)
+      if (error instanceof BaseApi.ArgumentError) this.#logger.warn(`graphql ${operation.operationName}: ${error.message}`, LOG_CONTEXT)
       throw error
     }
   }
@@ -107,14 +107,14 @@ export class GraphqlClient {
     if (!responseAfterRenewal.signedOut) return this.#logFailures(() => responseAfterRenewal.result)
 
     // Sent again only once, so a renewal that "succeeds" without signing in cannot loop.
-    const message = `graphql ${operation.name}: still signed out after renewing the web session`
+    const message = `graphql ${operation.operationName}: still signed out after renewing the web session`
     this.#logger.warn(message, LOG_CONTEXT)
     throw new AccessLostError(message, { reason: SIGNED_OUT })
   }
 
   async #post (operation, input) {
     const httpResponse = await this.#httpClient.send({
-      label: `graphql ${operation.name}`,
+      label: `graphql ${operation.operationName}`,
       url: OperationsRegistry.URL,
       method: 'POST',
       body: operation.bodyFor(input)

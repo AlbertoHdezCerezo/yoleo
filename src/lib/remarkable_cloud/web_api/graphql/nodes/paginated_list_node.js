@@ -11,7 +11,7 @@ const listClasses = new Map()
  * read any of them.
  *
  * @example
- * static FOLDERS = GraphqlOperation.query('Folders', { …, returns: PaginatedListNode.of(FolderNode) })
+ * this.returns(PaginatedListNode.of(FolderNode))   // in FoldersOperation's static block
  * const list = await graphqlClient.run(OperationsRegistry.FOLDERS, { limit: 100, offset: 0 })
  * if (list.hasNext) await graphqlClient.run(OperationsRegistry.FOLDERS, list.next(100))
  */

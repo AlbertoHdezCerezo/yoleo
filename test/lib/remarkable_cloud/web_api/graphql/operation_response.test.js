@@ -20,7 +20,7 @@ const CREATED = RECORDED_OPERATIONS.CreateFolder.response
 
 // The OperationResponse of `operation` to the HTTP answer `fetchAnswer`.
 const responseTo = (operation, fetchAnswer) =>
-  OperationResponse.fromHttpResponse(operation, new HttpResponse(`graphql ${operation.name}`, fetchAnswer))
+  OperationResponse.fromHttpResponse(operation, new HttpResponse(`graphql ${operation.operationName}`, fetchAnswer))
 
 describe('OperationResponse', () => {
   describe('.fromHttpResponse', () => {

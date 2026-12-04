@@ -18,28 +18,33 @@ import {
   webCloudStub
 } from '../../../../support/remarkable_cloud/web_cloud_stub.js'
 
-const CREATE_FOLDER = GraphqlOperation.mutation('CreateFolder', {
-  field: 'createFolder',
-  arguments: { input: 'CreateFolderInput!' },
-  returns: FolderNode
-})
+class CreateFolder extends GraphqlOperation {
+  static {
+    this.mutation('CreateFolder')
+    this.field('createFolder', { input: 'CreateFolderInput!' })
+    this.returns(FolderNode)
+  }
+}
 
-const USER = GraphqlOperation.query('User', {
-  field: 'user',
-  returns: UserNode,
-  signedOutWhen: (data) => data.user === null
-})
+class User extends GraphqlOperation {
+  static {
+    this.query('User')
+    this.field('user')
+    this.returns(UserNode)
+    this.signedOutWhen((data) => data.user === null)
+  }
+}
 
 const FOLDER = { createFolder: { __typename: 'Folder', id: 'bff16977-eb6a-44a2-adc3-9593b4796421', name: 'Books', parentId: 'root' } }
 const VARIABLES = { input: { name: 'Books', parentId: 'root' } }
 
-// The operation CREATE_FOLDER, with these validations.
-const createFolderValidating = (validations) => GraphqlOperation.mutation('CreateFolder', {
-  field: 'createFolder',
-  arguments: { input: 'CreateFolderInput!' },
-  returns: FolderNode,
-  ...validations
-})
+// The operation CreateFolder, with these input and result rules.
+const createFolderValidating = ({ validations = [], resultValidations = [] }) => class extends CreateFolder {
+  static {
+    validations.forEach((rule) => this.definition.declareValidation(rule))
+    resultValidations.forEach((rule) => this.definition.declareResultValidation(rule))
+  }
+}
 
 // A rule that records its calls in `calls`, and fails when `fails`.
 const aRule = (name, calls, { fails = false } = {}) => ({
@@ -79,7 +84,7 @@ describe('GraphqlClient', () => {
     test('returns the operation\'s result, read into its node', async () => {
       const { graphqlClient } = aClient(() => graphqlAnswer({ data: FOLDER }))
 
-      const folder = await graphqlClient.run(CREATE_FOLDER, VARIABLES)
+      const folder = await graphqlClient.run(CreateFolder, VARIABLES)
 
       expect(folder).toBeInstanceOf(FolderNode)
       expect(folder.id).toBe(FOLDER.createFolder.id)
@@ -113,8 +118,8 @@ describe('GraphqlClient', () => {
       expect(store.list().at(-1)).toEqual(expect.objectContaining({ level: 'warn', context: { area: 'cloud' } }))
     })
 
-    test('gives a validation its client, to send the operations it needs', async () => {
-      const listsFolders = { validate: (_, { graphqlClient }) => graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 }) }
+    test('gives a validation its client and the registry, to send the operations it needs', async () => {
+      const listsFolders = { validate: (_, { graphqlClient, operations }) => graphqlClient.runAllPages(operations.FOLDERS, { limit: 100 }) }
       const cloud = webCloudStub()
       const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
 
@@ -136,26 +141,26 @@ describe('GraphqlClient', () => {
     test('posts the operation alone in a JSON array, with the browser\'s web session', async () => {
       const { graphqlClient, requests } = aClient(() => graphqlAnswer({ data: FOLDER }))
 
-      await graphqlClient.run(CREATE_FOLDER, VARIABLES)
+      await graphqlClient.run(CreateFolder, VARIABLES)
 
       expect(requests).toEqual([expect.objectContaining({
         url: GRAPHQL_URL,
         method: 'POST',
         credentials: 'include',
-        body: CREATE_FOLDER.bodyFor(VARIABLES)
+        body: CreateFolder.bodyFor(VARIABLES)
       })])
     })
 
     test('fails with a NetworkError when there is no answer', async () => {
       const { graphqlClient } = aClient(async () => { throw new TypeError('Failed to fetch') })
 
-      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES)).rejects.toThrow(WebApi.NetworkError)
+      await expect(graphqlClient.run(CreateFolder, VARIABLES)).rejects.toThrow(WebApi.NetworkError)
     })
 
     test('fails with a NetworkError on HTTP 5xx', async () => {
       const { graphqlClient } = aClient(() => jsonAnswer({ errors: [] }, { status: 503 }))
 
-      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES)).rejects.toThrow(WebApi.NetworkError)
+      await expect(graphqlClient.run(CreateFolder, VARIABLES)).rejects.toThrow(WebApi.NetworkError)
     })
 
     test.each([
@@ -164,7 +169,7 @@ describe('GraphqlClient', () => {
     ])('renews the web session on %s and sends the operation again', async (_, signedOut) => {
       const { graphqlClient, requests } = aClient(signedOutOnce(signedOut, FOLDER))
 
-      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES)).resolves.toMatchObject({ id: FOLDER.createFolder.id })
+      await expect(graphqlClient.run(CreateFolder, VARIABLES)).resolves.toMatchObject({ id: FOLDER.createFolder.id })
       expect(loginRequests(requests)).toHaveLength(1)
       expect(graphqlRequests(requests)).toHaveLength(2)
     })
@@ -172,14 +177,14 @@ describe('GraphqlClient', () => {
     test('renews the web session when the operation\'s data says it is signed out', async () => {
       const { graphqlClient, requests } = aClient(signedOutOnce(graphqlAnswer({ data: { user: null } }), { user: FAKE_USER }))
 
-      await expect(graphqlClient.run(USER)).resolves.toMatchObject({ sub: FAKE_USER.sub })
+      await expect(graphqlClient.run(User)).resolves.toMatchObject({ sub: FAKE_USER.sub })
       expect(loginRequests(requests)).toHaveLength(1)
     })
 
     test('fails with an AccessLostError, sending the operation only once more, when still signed out after renewing', async () => {
       const { graphqlClient, requests } = aClient(() => graphqlAnswer(UNAUTHENTICATED), { login: 'renews-without-signing-in' })
 
-      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES))
+      await expect(graphqlClient.run(CreateFolder, VARIABLES))
         .rejects.toThrow(expect.objectContaining({ name: 'WebApi.AccessLostError', reason: 'signed-out' }))
       expect(loginRequests(requests)).toHaveLength(1)
       expect(graphqlRequests(requests)).toHaveLength(2)
@@ -188,7 +193,7 @@ describe('GraphqlClient', () => {
     test('fails with an AccessLostError when the web session cannot be renewed', async () => {
       const { graphqlClient, requests } = aClient(() => answer({ status: 401 }), { login: 'signed-out' })
 
-      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES))
+      await expect(graphqlClient.run(CreateFolder, VARIABLES))
         .rejects.toThrow(expect.objectContaining({ name: 'WebApi.AccessLostError', reason: 'signed-out' }))
       expect(graphqlRequests(requests)).toHaveLength(1)
     })
@@ -197,7 +202,7 @@ describe('GraphqlClient', () => {
       const cloud = webCloudStub({ signedIn: false })
       const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
 
-      await Promise.all([graphqlClient.run(USER), graphqlClient.run(USER), graphqlClient.run(USER)])
+      await Promise.all([graphqlClient.run(User), graphqlClient.run(User), graphqlClient.run(User)])
 
       expect(loginRequests(cloud.requests)).toHaveLength(1)
       expect(graphqlRequests(cloud.requests)).toHaveLength(6)
@@ -207,7 +212,7 @@ describe('GraphqlClient', () => {
       const tooLarge = { errors: [{ message: 'File size 209715201 exceeds maximum allowed size', extensions: { code: 'VALIDATION_ERROR' } }], data: null }
       const { graphqlClient } = aClient(() => jsonAnswer([tooLarge], { status: 400 }))
 
-      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES))
+      await expect(graphqlClient.run(CreateFolder, VARIABLES))
         .rejects.toThrow(expect.objectContaining({ name: 'WebApi.CloudRejectedError', code: 'VALIDATION_ERROR' }))
     })
 
@@ -219,7 +224,7 @@ describe('GraphqlClient', () => {
     ])('fails with a ProtocolError on %s', async (_, unexpected) => {
       const { graphqlClient } = aClient(() => unexpected)
 
-      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES)).rejects.toThrow(WebApi.ProtocolError)
+      await expect(graphqlClient.run(CreateFolder, VARIABLES)).rejects.toThrow(WebApi.ProtocolError)
     })
 
     test.each([
@@ -230,7 +235,7 @@ describe('GraphqlClient', () => {
       ['an unknown answer', () => graphqlAnswer({}), false]
     ])('throws a WebApi error, retryable only when it is a NetworkError, on %s', async (_, answerGraphql, retryable) => {
       const { graphqlClient } = aClient(answerGraphql, { login: 'signed-out' })
-      const error = await graphqlClient.run(CREATE_FOLDER, VARIABLES).catch((error) => error)
+      const error = await graphqlClient.run(CreateFolder, VARIABLES).catch((error) => error)
 
       expect(error.name).toMatch(/^WebApi\./)
       expect(error.retryable).toBe(retryable)
@@ -239,7 +244,7 @@ describe('GraphqlClient', () => {
     test('logs an answer it does not understand as an error', async () => {
       const { graphqlClient, store } = aClient(() => graphqlAnswer({}))
 
-      await graphqlClient.run(CREATE_FOLDER, VARIABLES).catch(() => {})
+      await graphqlClient.run(CreateFolder, VARIABLES).catch(() => {})
 
       expect(store.list().at(-1)).toEqual(expect.objectContaining({
         level: 'error',
@@ -251,7 +256,7 @@ describe('GraphqlClient', () => {
     test('logs a rejection with its code', async () => {
       const { graphqlClient, store } = aClient(() => graphqlAnswer({ errors: [{ extensions: { code: 'VALIDATION_ERROR' } }] }))
 
-      await graphqlClient.run(CREATE_FOLDER, VARIABLES).catch(() => {})
+      await graphqlClient.run(CreateFolder, VARIABLES).catch(() => {})
 
       expect(store.list().at(-1)).toEqual(expect.objectContaining({
         level: 'warn',
@@ -262,7 +267,7 @@ describe('GraphqlClient', () => {
     test('logs neither the input nor the body of the answer', async () => {
       const { graphqlClient, store } = aClient(() => graphqlAnswer({ errors: [{ message: 'Books is taken', extensions: { code: 'VALIDATION_ERROR' } }] }))
 
-      await graphqlClient.run(CREATE_FOLDER, VARIABLES).catch(() => {})
+      await graphqlClient.run(CreateFolder, VARIABLES).catch(() => {})
 
       store.list().forEach(({ content }) => {
         expect(content).not.toContain('Books')

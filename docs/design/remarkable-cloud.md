@@ -276,7 +276,8 @@ The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`),
 events_api/
   events_api.js           EventsApi: the namespace, listen
   errors.js               EventsApi's errors, and eventsApiErrorFrom
-  listener.js             EventsListener: connect, read, reconnect, close
+  listener.js             EventsListener: subscribe, listen, catch up, retry, close
+  event_stream.js         EventStream: one open stream, read one event at a time
   event_stream_parser.js  EventStreamParser: server-sent events text → StreamEvents
   stream_event.js         StreamEvent: one event, its type and data, and its kind
   library_change.js       LibraryChange
@@ -295,12 +296,12 @@ await listener.close()       // nothing is sent or called after it
 
 **A change is a hint.** The cloud merges changes close together into one event, or sends none for some; each stream address works once; the stream can end at any time. So a `LibraryChange` says "check again, probably these items": `changedIds` (created, renamed, moved, trashed) and `deletedIds` (deleted for good, a folder with everything in it), with `complete: true`. When YoLeo may have missed changes, it reports `complete: false` with no ids, and the caller checks everything it holds. What a caller does with a change is not the library's business: the Documents manager re-reads its own documents by id ([#60](https://github.com/AlbertoHdezCerezo/yoleo/issues/60)). The ids are never used to read anything else ([SH-6](../requirements/functional-requirements.md#sh-6)). `toJSON()` makes it plain data for messages between extension pages.
 
-**Listening.** Each connection:
+**Listening.** Each subscription opens an `EventStream` (`EventStream.open`, steps 1 and 2), catches up (3), then listens to the stream's events one at a time (`listenToNextEvent`, 4) for as long as `isOpen`:
 
 1. asks for a **new** address (`GET app.remarkable.com/api/events/url`, through the `HttpClient`, with the web login). A 401 means signed out: the `Session` renews once and the address is asked for again; still 401 → `AccessLostError`, `reason: 'signed-out'`. An address on any host but `web.eu.tectonic.remarkable.com` (the one the manifest grants, [SE-6](../requirements/non-functional-requirements.md#se-6)) is a `ProtocolError` before connecting, so a new region is added on purpose;
-2. opens the stream: **the one request outside the `HttpClient`**, which always sends the cookie and gives up after 30 s. The listener calls `fetch` itself, with `credentials: 'omit'` (the address alone is the key) and no timeout, only `close()`'s abort;
+2. opens the stream: **the one request outside the `HttpClient`**, which always sends the cookie and gives up after 30 s. `EventStream` calls `fetch` itself, with `credentials: 'omit'` (the address alone is the key) and no timeout, only `close()`'s abort. The address goes from the answer straight into this request and is never kept;
 3. reads the library's generation (`LibraryGeneration`, in WebApi's `OperationsRegistry`). The first time, listening starts from it. After a reconnection, if it grew past the generation seen last, `onChange` gets a change with `complete: false`. It is read once the stream is open, so a change in between comes as an event rather than being lost;
-4. reads the stream with `EventStreamParser` (text in chunks that end anywhere → `StreamEvent`s): `libUpdateV2` becomes a `LibraryChange`; `libUpdate` (the same change as a bare number) and `timeout` (keep-alive) are ignored; an unknown event is logged and ignored; a `libUpdateV2` it cannot read is a `ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)).
+4. reads the stream with `EventStreamParser` (text in chunks that end anywhere → `StreamEvent`s): a `libUpdateV2` (`isLibraryUpdate`) becomes a `LibraryChange` (`toLibraryChange()`); `libUpdate` (the same change as a bare number) and `timeout` (keep-alive) are ignored; an unknown event is logged and ignored; a `libUpdateV2` it cannot read is a `ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)).
 
 **Reconnecting.** When the stream ends or breaks off, the listener connects again after 1 s. A failed attempt (no answer, a timeout, HTTP 5xx, a stream answering 403) is tried again after 1 s, 2 s, 4 s… up to 60 s, and back to 1 s once connected. Network failures are logged and never reach `onError`; only what retrying cannot fix (`AccessLostError`, `ProtocolError`) does, once, and listening stops. The generation seen last stays inside the listener (sync state is private to each API).
 

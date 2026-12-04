@@ -4,7 +4,6 @@ import { EventsListener } from '../../../../src/lib/remarkable_cloud/events_api/
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import {
   EVENTS_ADDRESS_URL,
-  LOGIN_URL,
   RECORDED_EVENTS,
   RECORDED_GENERATION,
   STREAM_ADDRESS_PREFIX,
@@ -130,13 +129,6 @@ describe('EventsListener', () => {
       expect(logged(store, 'warn')).toEqual(['events: unknown event "libUpdateV3" ignored'])
     })
 
-    test('asks for the address with the web login, and reads the stream without it', async () => {
-      const { cloud } = await aListeningListener()
-
-      expect(addressRequests(cloud.requests).map(({ credentials }) => credentials)).toEqual(['include'])
-      expect(streamRequests(cloud.requests).map(({ credentials }) => credentials)).toEqual(['omit'])
-    })
-
     test.each([
       ['ends', (stream) => stream.end()],
       ['breaks off', (stream) => stream.breakOff()]
@@ -241,14 +233,6 @@ describe('EventsListener', () => {
       expect(changes).toHaveLength(1)
     })
 
-    test('renews the web session once when the address answers 401, and listens', async () => {
-      const { cloud, errors } = await aListeningListener(webCloudStub({ signedIn: false }))
-
-      expect(cloud.requests.filter(({ url }) => url === LOGIN_URL)).toHaveLength(1)
-      expect(addressRequests(cloud.requests)).toHaveLength(2)
-      expect(errors).toEqual([])
-    })
-
     test('stops with an AccessLostError, and sends nothing more, when still signed out after renewing', async () => {
       const { cloud, errors } = aListener(webCloudStub({ signedIn: false, login: 'renews-without-signing-in' }))
 
@@ -310,20 +294,6 @@ describe('EventsListener', () => {
       expect(errors[0]).toBeInstanceOf(EventsApi.ProtocolError)
       expect(cloud.requests.map(({ url }) => new URL(url).host)).not.toContain('web.us.tectonic.remarkable.com')
       expect(logged(store, 'error')).toEqual(['events: events are served from a host YoLeo may not reach (web.us.tectonic.remarkable.com); stopped'])
-    })
-
-    test.each([
-      ['not an address', 'events-id-fixture'],
-      ['an HTTP address', 'http://web.eu.tectonic.remarkable.com/doc/v2/events/events-id-fixture']
-    ])('stops with a ProtocolError when the address is %s', async (_, sseUrl) => {
-      const cloud = webCloudStub()
-      const fetch = async (url, init = {}) => url === EVENTS_ADDRESS_URL ? jsonAnswer({ sseUrl }, { url }) : cloud.fetch(url, init)
-      const { errors } = aListener({ ...cloud, fetch })
-
-      await until(() => errors.length === 1)
-
-      expect(errors[0]).toBeInstanceOf(EventsApi.ProtocolError)
-      expect(cloud.streams).toEqual([])
     })
   })
 

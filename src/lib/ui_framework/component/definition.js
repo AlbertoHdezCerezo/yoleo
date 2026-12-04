@@ -30,10 +30,11 @@ const DEFAULT_TAG = 'div'
 export const FRAMEWORK_DATA = ['component', 'controller', 'action']
 
 // The arguments render() takes, which ComponentRenderArguments reads under
-// these names, and the tools a template builds with; no value, variant or
-// prop can use them, since templates read those by name on the same object.
+// these names, and its other members a template reads: the component it
+// renders and the tools it builds with. No value, variant or prop can use
+// them, since templates read those by name on the same object.
 const RENDER_ARGUMENTS = ['tag', 'id', 'values', 'props', 'classes', 'attributes', 'aria', 'data', 'slots', 'actions']
-const TEMPLATE_TOOLS = ['htmlTag', 'stimulus', 'boundMethodToChildComponent']
+const TEMPLATE_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimulus', 'boundMethodToChildComponent']
 
 /**
  * A value or a variant: a variant is a value limited to its keys.
@@ -320,7 +321,7 @@ export class ComponentDefinition {
     this.#targetNamesMustBeUnique()
     this.#slotNamesMustBeUnique()
     this.#valueVariantAndPropNamesCannotBeRenderArguments()
-    this.#valueVariantAndPropNamesCannotBeTemplateTools()
+    this.#valueVariantAndPropNamesCannotBeTemplateMembers()
     this.#dataCannotOverwriteWhatTheFrameworkWrites()
     this.#defaultsMustBeOneOfTheAllowedValues()
     this.#actionsCannotBeFrameworkMembers()
@@ -354,10 +355,10 @@ export class ComponentDefinition {
       .forEach(name => this.#fail(`"${name}" is reserved: render() takes an argument of that name`))
   }
 
-  #valueVariantAndPropNamesCannotBeTemplateTools () {
+  #valueVariantAndPropNamesCannotBeTemplateMembers () {
     this.#valueVariantAndPropNames
-      .filter(name => TEMPLATE_TOOLS.includes(name))
-      .forEach(name => this.#fail(`"${name}" is reserved: templates build with a tool of that name`))
+      .filter(name => TEMPLATE_MEMBERS.includes(name))
+      .forEach(name => this.#fail(`"${name}" is reserved: a template reads a member of that name`))
   }
 
   // The framework writes data-component, data-controller and data-action, and

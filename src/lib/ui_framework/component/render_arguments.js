@@ -1,8 +1,7 @@
-import { ArgumentError, AttributeError, describe } from '../errors.js'
-import { HtmlTag } from '../html/html_tag.js'
+import { ArgumentError, describe } from '../errors.js'
 import { FRAMEWORK_DATA } from './definition.js'
+import { ComponentTemplateTools } from './mixins/component_template_tools.js'
 import { slotsFor } from './slots.js'
-import { ComponentStimulusAttributes } from './stimulus_attributes.js'
 
 /**
  * A parent's method, named for a child's `actions` with
@@ -36,7 +35,8 @@ import { ComponentStimulusAttributes } from './stimulus_attributes.js'
  * value, variant and prop by name, with the defaults filled in, and every
  * slot, typed ones rendered as their component. It is what the functions of a
  * definition receive (`({ busy, tag }) => …`), and the `this` of the
- * component's template, which also builds with its tools (`this.htmlTag()`).
+ * component's template, which also builds with the ComponentTemplateTools
+ * mixin (`this.htmlTag()`, `this.stimulus`).
  *
  * @example
  * const renderArguments = new ComponentRenderArguments(Button, { busy: true, slots: { default: 'Download' } })
@@ -45,6 +45,10 @@ import { ComponentStimulusAttributes } from './stimulus_attributes.js'
  * renderArguments.size // 'medium', the default
  */
 export class ComponentRenderArguments {
+  static {
+    Object.defineProperties(this.prototype, Object.getOwnPropertyDescriptors(ComponentTemplateTools))
+  }
+
   /** @type {string} */
   #identifier
   /** @type {import('./definition.js').ComponentDefinition} */
@@ -119,6 +123,16 @@ export class ComponentRenderArguments {
     Object.defineProperties(this, Object.fromEntries(byName.map(([name, value]) => [name, { value, enumerable: true }])))
   }
 
+  /** @returns {string} the component's identifier */
+  get identifier () {
+    return this.#identifier
+  }
+
+  /** @returns {import('./definition.js').ComponentDefinition} the component's definition */
+  get definition () {
+    return this.#definition
+  }
+
   /** @returns {string} the tag to render: the caller's, or the declared default */
   get tag () {
     return this.#tag
@@ -174,50 +188,6 @@ export class ComponentRenderArguments {
   /** @returns {Record<string, BoundMethod | BoundMethod[]>} */
   get actions () {
     return this.#actions
-  }
-
-  /**
-   * An element to place inside the component's template. Its errors name the
-   * component.
-   *
-   * @example
-   * this.htmlTag('p', { id: `${this.id}-hint`, classes: 'tw:text-xs' }).render(this.slots.hint)
-   *
-   * @param {string} name the tag name
-   * @param {import('../html/html_tag.js').HtmlTagArguments} [options]
-   * @returns {HtmlTag}
-   * @throws {ArgumentError} when the tag, an attribute name or an attribute value is invalid
-   */
-  htmlTag (name, options = {}) {
-    try {
-      return HtmlTag.from({ tag: name, ...options })
-    } catch (error) {
-      if (!(error instanceof AttributeError)) throw error
-      throw new ArgumentError({ message: `${this.#identifier}: ${error.message}`, component: this.#identifier, cause: error })
-    }
-  }
-
-  /**
-   * Single Stimulus attributes for the elements of the component's template:
-   * `this.stimulus.target(name)`, `.action(event, method)`, `.param(name, value)`.
-   *
-   * @returns {ComponentStimulusAttributes}
-   */
-  get stimulus () {
-    return new ComponentStimulusAttributes(this.#identifier, this.#definition)
-  }
-
-  /**
-   * Names one of the component's methods for a child's `actions`, in its
-   * template: `Button.render({ actions: { press: this.boundMethodToChildComponent('start') } })`.
-   *
-   * @param {string} name
-   * @returns {BoundMethod}
-   * @throws {ArgumentError} when the component has no method of that name
-   */
-  boundMethodToChildComponent (name) {
-    if (!this.#definition.definesMethod(name)) this.#fail(`has no method "${name}"`)
-    return { identifier: this.#identifier, method: name }
   }
 
   #tagMustBeOneOfTheAllowedTags () {

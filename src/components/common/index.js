@@ -3,6 +3,7 @@
 // inside common/ import each other directly, never through this file, so
 // there are no import cycles.
 export { default as Counter } from './counter_controller.js'
+export { default as DescriptionList } from './description_list_controller.js'
 export { default as Eyebrow } from './eyebrow_controller.js'
 export { default as Heading } from './heading_controller.js'
 export { default as Icon } from './icon_controller.js'

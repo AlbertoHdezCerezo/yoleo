@@ -5,7 +5,7 @@ import { VariantDefinition } from '../../../../../src/lib/ui_framework/component
 import { DeclarationError } from '../../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/index.js'
 
-// A Stimulus controller with the mixin attached, as Component attaches it.
+// A Stimulus controller with the mixin attached, as BaseComponent attaches it.
 class DeclaringController extends Controller {
   static {
     Object.defineProperties(this, Object.getOwnPropertyDescriptors(StimulusControllerDefinitionDsl))

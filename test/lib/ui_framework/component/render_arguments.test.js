@@ -1,4 +1,4 @@
-import { Component } from '../../../../src/lib/ui_framework/component/component.js'
+import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
 import { ComponentDefinition } from '../../../../src/lib/ui_framework/component/definition.js'
 import { ComponentRenderArguments } from '../../../../src/lib/ui_framework/component/render_arguments.js'
 import { VariantDefinition } from '../../../../src/lib/ui_framework/component/variant_definition.js'
@@ -132,7 +132,7 @@ describe('ComponentRenderArguments', () => {
 
   describe('with ComponentTemplateTools', () => {
     test('a template builds with the tools', () => {
-      class Form extends Component {
+      class Form extends BaseComponent {
         static { this.identifier = 'yo-downloads--form' }
         start () {}
       }

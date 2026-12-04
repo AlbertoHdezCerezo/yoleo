@@ -2,11 +2,11 @@
  * @jest-environment jsdom
  */
 import { html, nothing, render } from 'lit-html'
-import { Component } from '../../../../src/lib/ui_framework/component/component.js'
-import { componentDirectiveOf } from '../../../../src/lib/ui_framework/component/component_directive.js'
+import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
+import { componentDirectiveOf } from '../../../../src/lib/ui_framework/component/directive.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
-class Options extends Component {
+class Options extends BaseComponent {
   static {
     this.identifier = 'yo-common--options'
     this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
@@ -21,7 +21,7 @@ class Options extends Component {
   }
 }
 
-class Panel extends Component {
+class Panel extends BaseComponent {
   static {
     this.identifier = 'yo-common--panel'
     this.variants('open', { false: '', true: 'tw:ring' }, { default: false })

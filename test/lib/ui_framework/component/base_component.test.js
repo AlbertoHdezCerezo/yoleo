@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { html, nothing, render } from 'lit-html'
-import { Component } from '../../../../src/lib/ui_framework/component/component.js'
+import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
 import { ArgumentError, DeclarationError } from '../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
@@ -46,7 +46,7 @@ const useStimulus = (...components) => {
 
 const calls = []
 
-class Button extends Component {
+class Button extends BaseComponent {
   static {
     this.identifier = 'yo-common--button'
     this.defaultTag('button', { allowed: ['button', 'a'] })
@@ -72,7 +72,7 @@ const BUTTON_ACTIONS_WITH_START = 'click->yo-common--button#press click->yo-down
 
 const label = { slots: { default: 'Download' } }
 
-describe('Component', () => {
+describe('BaseComponent', () => {
   describe('.render', () => {
     test('writes the identity from the identifier', () => {
       const element = renderInto(Button.render(label))
@@ -135,7 +135,7 @@ describe('Component', () => {
     })
 
     test('refuses to render a component that is not registered', () => {
-      class Unregistered extends Component {}
+      class Unregistered extends BaseComponent {}
 
       expect(() => Unregistered.render()).toThrow(DeclarationError)
     })
@@ -171,7 +171,7 @@ describe('Component', () => {
 
     describe('with .defaultTag', () => {
       test('renders a div without a declaration', () => {
-        class Panel extends Component {
+        class Panel extends BaseComponent {
           static { this.identifier = 'yo-common--panel' }
         }
 
@@ -187,7 +187,7 @@ describe('Component', () => {
       })
 
       test('accepts any tag without an allowed list', () => {
-        class Panel extends Component {
+        class Panel extends BaseComponent {
           static {
             this.identifier = 'yo-common--panel'
             this.defaultTag('section')
@@ -199,7 +199,7 @@ describe('Component', () => {
     })
 
     describe('with .value', () => {
-      class Counter extends Component {
+      class Counter extends BaseComponent {
         static {
           this.identifier = 'yo-common--counter'
           this.value('count', StimulusValueTypes.Number, { default: 1 })
@@ -221,7 +221,7 @@ describe('Component', () => {
       })
 
       test('accepts only the values in its in list', () => {
-        class Menu extends Component {
+        class Menu extends BaseComponent {
           static {
             this.identifier = 'yo-common--menu'
             this.value('align', StimulusValueTypes.String, { default: 'start', in: ['start', 'end'] })
@@ -234,7 +234,7 @@ describe('Component', () => {
     })
 
     describe('with .prop', () => {
-      class Row extends Component {
+      class Row extends BaseComponent {
         static {
           this.identifier = 'yo-downloads--row'
           this.prop('download')
@@ -283,7 +283,7 @@ describe('Component', () => {
       })
 
       test('writes a camelCase name as a kebab-case data attribute', () => {
-        class Picker extends Component {
+        class Picker extends BaseComponent {
           static {
             this.identifier = 'yo-common--picker'
             this.variants('alignContent', { center: 'tw:justify-center', start: 'tw:justify-start' }, { default: 'center' })
@@ -299,7 +299,7 @@ describe('Component', () => {
     })
 
     describe('with .classes', () => {
-      class Toggle extends Component {
+      class Toggle extends BaseComponent {
         static {
           this.identifier = 'yo-common--toggle'
           this.classes('tw:inline-flex')
@@ -328,7 +328,7 @@ describe('Component', () => {
 
     describe('with .data', () => {
       test('writes data attributes with camelCase keys', () => {
-        class Section extends Component {
+        class Section extends BaseComponent {
           static {
             this.identifier = 'yo-common--section'
             this.data({ testId: 'downloads' })
@@ -346,10 +346,10 @@ describe('Component', () => {
       })
 
       test('refuses options a typed slot\'s component refuses, even when the template does not place it', () => {
-        class Hint extends Component {
+        class Hint extends BaseComponent {
           static { this.identifier = 'yo-common--hint' }
         }
-        class Field extends Component {
+        class Field extends BaseComponent {
           static {
             this.identifier = 'yo-common--field'
             this.rendersOne('hint', { component: Hint })
@@ -361,7 +361,7 @@ describe('Component', () => {
     })
 
     describe('with .rendersMany', () => {
-      class List extends Component {
+      class List extends BaseComponent {
         static {
           this.identifier = 'yo-common--list'
           this.rendersMany('items', { required: true })
@@ -385,7 +385,7 @@ describe('Component', () => {
       })
 
       test('keeps the events in declared order and the methods in the order passed', () => {
-        class Row extends Component {
+        class Row extends BaseComponent {
           static {
             this.identifier = 'yo-downloads--row'
             this.actions({ open: ['click', 'keydown.enter'] })
@@ -402,7 +402,7 @@ describe('Component', () => {
       })
 
       describe('with Stimulus', () => {
-        class Send extends Component {
+        class Send extends BaseComponent {
           static {
             this.identifier = 'yo-common--send'
             this.defaultTag('button')
@@ -419,7 +419,7 @@ describe('Component', () => {
           press () { calls.push('send#press') }
         }
 
-        class Form extends Component {
+        class Form extends BaseComponent {
           static { this.identifier = 'yo-downloads--form' }
 
           static template () {
@@ -451,7 +451,7 @@ describe('Component', () => {
   })
 
   describe('.template', () => {
-    class Summary extends Component {
+    class Summary extends BaseComponent {
       static {
         this.identifier = 'yo-downloads--summary'
         this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
@@ -469,7 +469,7 @@ describe('Component', () => {
       }
     }
 
-    class Panel extends Component {
+    class Panel extends BaseComponent {
       static { this.identifier = 'yo-common--panel' }
     }
 
@@ -502,7 +502,7 @@ describe('Component', () => {
     })
 
     test('places a typed slot as its component, or renders it with extra options', () => {
-      class Hint extends Component {
+      class Hint extends BaseComponent {
         static {
           this.identifier = 'yo-common--hint'
           this.rendersOne('default')
@@ -513,7 +513,7 @@ describe('Component', () => {
         }
       }
 
-      class Field extends Component {
+      class Field extends BaseComponent {
         static {
           this.identifier = 'yo-common--field'
           this.rendersOne('hint', { component: Hint })
@@ -533,7 +533,7 @@ describe('Component', () => {
     })
 
     test('renders a child component inside its parent, in the same pass', () => {
-      class Downloads extends Component {
+      class Downloads extends BaseComponent {
         static { this.identifier = 'yo-downloads--list' }
 
         static template () {
@@ -561,7 +561,7 @@ describe('Component', () => {
     })
 
     describe('with Stimulus', () => {
-      class Downloads extends Component {
+      class Downloads extends BaseComponent {
         static {
           this.identifier = 'yo-downloads--list'
           this.prop('download')
@@ -598,7 +598,7 @@ describe('Component', () => {
   describe('constructor, wrapping each value\'s callback', () => {
     const log = []
 
-    class Button extends Component {
+    class Button extends BaseComponent {
       static {
         this.identifier = 'yo-common--button'
         this.defaultTag('button')
@@ -617,7 +617,7 @@ describe('Component', () => {
       }
     }
 
-    class Options extends Component {
+    class Options extends BaseComponent {
       static {
         this.identifier = 'yo-common--options'
         this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
@@ -645,7 +645,7 @@ describe('Component', () => {
       }
     }
 
-    class NewDownload extends Component {
+    class NewDownload extends BaseComponent {
       static {
         this.identifier = 'yo-downloads--new-download'
         this.value('downloading', StimulusValueTypes.Boolean)

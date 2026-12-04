@@ -1,8 +1,8 @@
 import { Controller } from '@hotwired/stimulus'
 import { nothing } from 'lit-html'
 import { HtmlTag } from '../html/html_tag.js'
-import { componentDirective, componentDirectiveOf } from './component_directive.js'
-import { componentHtmlTagFor } from './component_html_tag.js'
+import { componentDirective, componentDirectiveOf } from './directive.js'
+import { componentHtmlTagFor } from './html_tag.js'
 import { ComponentRenderArguments } from './render_arguments.js'
 import { StimulusControllerDefinitionDsl } from './mixins/stimulus_controller_definition_dsl.js'
 
@@ -19,7 +19,7 @@ import { StimulusControllerDefinitionDsl } from './mixins/stimulus_controller_de
  * @example
  * Button.render({ size: 'small', slots: { default: 'Download' }, actions: { press: this.boundMethodToChildComponent('start') } })
  */
-export class Component extends Controller {
+export class BaseComponent extends Controller {
   static {
     Object.defineProperties(this, Object.getOwnPropertyDescriptors(StimulusControllerDefinitionDsl))
   }
@@ -32,12 +32,12 @@ export class Component extends Controller {
    * inside: the component lives on it, with no wrapper. Rendering a parent
    * renders its children too, in one pass, before Stimulus connects them.
    * Its HtmlTag is built in layers, the caller's arguments last (see
-   * component_html_tag.js). Props and slots are never written as attributes:
+   * html_tag.js). Props and slots are never written as attributes:
    * the template reads them.
    *
    * The element is written by a directive that keeps it up to date: when the
    * parent renders again with new arguments, and when one of the component's
-   * values changes (see component_directive.js).
+   * values changes (see directive.js).
    *
    * @param {import('./render_arguments.js').PassedRenderArguments} [passed]
    * @returns {import('lit-html').TemplateResult}

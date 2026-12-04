@@ -2,13 +2,13 @@
  * @jest-environment jsdom
  */
 import { render } from 'lit-html'
-import { Component } from '../../../../../src/lib/ui_framework/component/component.js'
+import { BaseComponent } from '../../../../../src/lib/ui_framework/component/base_component.js'
 import { ComponentTemplateTools } from '../../../../../src/lib/ui_framework/component/mixins/component_template_tools.js'
 import { ComponentStimulusAttributes } from '../../../../../src/lib/ui_framework/component/stimulus_attributes.js'
 import { ArgumentError } from '../../../../../src/lib/ui_framework/errors.js'
 import { HtmlTag } from '../../../../../src/lib/ui_framework/html/html_tag.js'
 
-class Form extends Component {
+class Form extends BaseComponent {
   static {
     this.identifier = 'yo-downloads--form'
     this.target('list')

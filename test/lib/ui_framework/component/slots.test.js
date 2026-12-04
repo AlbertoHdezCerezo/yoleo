@@ -2,12 +2,12 @@
  * @jest-environment jsdom
  */
 import { html, render } from 'lit-html'
-import { Component } from '../../../../src/lib/ui_framework/component/component.js'
+import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
 import { slotsFor } from '../../../../src/lib/ui_framework/component/slots.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
-class Tooltip extends Component {
+class Tooltip extends BaseComponent {
   static {
     this.identifier = 'yo-common--tooltip'
     this.value('type', StimulusValueTypes.String, { default: 'description' })
@@ -22,14 +22,14 @@ class Tooltip extends Component {
   show () {}
 }
 
-class Icon extends Component {
+class Icon extends BaseComponent {
   static {
     this.identifier = 'yo-common--icon'
     this.value('name', StimulusValueTypes.String)
   }
 }
 
-class Button extends Component {
+class Button extends BaseComponent {
   static {
     this.identifier = 'yo-common--button'
     this.rendersOne('default')

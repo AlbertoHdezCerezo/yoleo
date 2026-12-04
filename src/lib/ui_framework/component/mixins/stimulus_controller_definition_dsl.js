@@ -10,14 +10,14 @@ const definitions = new WeakMap()
  * the class's definition (`this.definition`). A class's definition starts as
  * a copy of its parent's, so a subclass adds to it without changing the
  * parent. Stimulus reads the class's values and targets from the definition.
- * Reading the rest of the definition is the component's job (see Component).
+ * Reading the rest of the definition is the component's job (see BaseComponent).
  *
  * Attach it to a class with `Object.defineProperties(Class,
  * Object.getOwnPropertyDescriptors(StimulusControllerDefinitionDsl))`, which
  * keeps its getters as getters.
  *
  * @example
- * class Button extends Component {
+ * class Button extends BaseComponent {
  *   static {
  *     this.defaultTag('button', { allowed: ['button', 'a'] })
  *     this.variants('size', { small: 'tw:h-7', medium: 'tw:h-9' }, { default: 'medium' })

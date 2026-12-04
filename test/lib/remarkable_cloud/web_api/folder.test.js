@@ -102,11 +102,16 @@ describe('Folder', () => {
       expect(await novels.createFolder('Classics')).toMatchObject({ name: 'Classics', parentId: novels.id })
     })
 
-    test('refuses an empty name with an ArgumentError, sending nothing', async () => {
+    test.each([
+      ['empty', ''],
+      ['only spaces', '   ']
+    ])('refuses a name that is %s with an ArgumentError, sending nothing, and logs it', async (_, name) => {
       const cloud = webCloudStub({ library: [BOOKS] })
+      const { folder, store } = aFolderOf(cloud, BOOKS)
 
-      await expect(aFolderOf(cloud, BOOKS).folder.createFolder('')).rejects.toThrow(WebApi.ArgumentError)
+      await expect(folder.createFolder(name)).rejects.toThrow(WebApi.ArgumentError)
       expect(cloud.requests).toEqual([])
+      expect(store.list().map(({ content }) => content)).toContain(`create folder inside ${BOOKS.id}: the name is blank`)
     })
 
     test.each([

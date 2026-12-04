@@ -239,7 +239,7 @@ await fs.findDocumentById(id)                // the Document, or null when it is
 
 **Creating a folder.** The web API creates a folder under any parent id, even one that does not exist or is in the trash, where the user would never see it. So `createFolder`:
 
-1. refuses an empty name before any request (`BaseApi.ArgumentError`): the API answers it with a generic server error;
+1. refuses a blank name (empty or only spaces) before any request (`BaseApi.ArgumentError`): the API answers an empty one with a generic server error;
 2. unless it is the top level, checks that the folder it is called on is still in `listFolders()`, so neither deleted nor in the trash; otherwise `BaseApi.ArgumentError` and nothing is created. This costs requests: one `Folders` request per 100 folders before the write. A folder trashed between that listing and the write cannot be caught, and the API does not check. `FolderDetails` cannot do this check: it answers a trashed folder exactly like a top-level one;
 3. sends `CreateFolder` with `parentId` (`'root'` at the top level) and checks the answer is a folder with that name and parent, or throws `WebApi.ProtocolError`.
 

@@ -8,7 +8,7 @@ import { DocumentNode } from '../nodes/document_node.js'
 export class DocumentOperation extends GraphqlOperation {
   static {
     this.query('Document')
-    this.field('document', { id: 'String!' })
+    this.endpoint('document', { id: 'String!' })
     this.returns(DocumentNode, { nullable: true })
   }
 }

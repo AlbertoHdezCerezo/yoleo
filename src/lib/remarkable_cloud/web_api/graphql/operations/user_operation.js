@@ -5,7 +5,7 @@ import { UserNode } from '../nodes/user_node.js'
 export class UserOperation extends GraphqlOperation {
   static {
     this.query('User')
-    this.field('user')
+    this.endpoint('user')
     this.returns(UserNode)
     this.signedOutWhen((data) => data.user === null)
   }

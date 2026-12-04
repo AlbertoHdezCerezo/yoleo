@@ -21,7 +21,7 @@ import {
 class CreateFolder extends GraphqlOperation {
   static {
     this.mutation('CreateFolder')
-    this.field('createFolder', { input: 'CreateFolderInput!' })
+    this.endpoint('createFolder', { input: 'CreateFolderInput!' })
     this.returns(FolderNode)
   }
 }
@@ -29,7 +29,7 @@ class CreateFolder extends GraphqlOperation {
 class User extends GraphqlOperation {
   static {
     this.query('User')
-    this.field('user')
+    this.endpoint('user')
     this.returns(UserNode)
     this.signedOutWhen((data) => data.user === null)
   }

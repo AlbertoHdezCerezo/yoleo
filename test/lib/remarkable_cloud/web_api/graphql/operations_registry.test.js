@@ -21,8 +21,8 @@ describe('OperationsRegistry', () => {
   })
 
   test.each(answered.map((operation) => [operation.operationName, operation]))('asks %s only for fields its recorded answer has', (name, operation) => {
-    const { field, returns } = operation.definition
+    const { endpoint, returns } = operation.definition
 
-    expect(() => returns.fromGraphql(RECORDED_OPERATIONS[name].response.data[field])).not.toThrow()
+    expect(() => returns.fromGraphql(RECORDED_OPERATIONS[name].response.data[endpoint])).not.toThrow()
   })
 })

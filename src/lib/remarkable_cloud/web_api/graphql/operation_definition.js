@@ -19,7 +19,7 @@
 
 /**
  * Everything an operation declares in its static block: whether it is a
- * query or a mutation, its name, its root field and the field's arguments,
+ * query or a mutation, its name, the endpoint it calls and its arguments,
  * how its input becomes variables, what it returns, when its data means
  * signed out, and the rules its input and its result must meet. The DSL
  * (GraphqlOperationDefinitionDsl) writes it; GraphqlOperation reads it.
@@ -27,7 +27,7 @@
  * @example
  * const definition = new OperationDefinition()
  * definition.declareOperation('query', 'Document')
- * definition.declareField('document', { id: 'String!' })
+ * definition.declareEndpoint('document', { id: 'String!' })
  * definition.declareReturns(DocumentNode, { nullable: true })
  */
 export class OperationDefinition {
@@ -35,13 +35,13 @@ export class OperationDefinition {
   type
   /** @type {string | undefined} its name, as in its text (`'CreateFolder'`) */
   name
-  /** @type {string | undefined} the root field it asks for */
-  field
-  /** @type {Record<string, string>} the field's arguments and their GraphQL types */
+  /** @type {string | undefined} the server's function it calls; in GraphQL terms, its root field (`'createFolder'`) */
+  endpoint
+  /** @type {Record<string, string>} the endpoint's arguments and their GraphQL types */
   arguments = {}
   /** @type {(input: object) => object} its variables, from its input */
   variables = (input) => input
-  /** @type {NodeClass | undefined} the node the field answers */
+  /** @type {NodeClass | undefined} the node the endpoint answers */
   returns
   /** @type {boolean} whether null is a valid answer */
   nullable = false
@@ -73,12 +73,12 @@ export class OperationDefinition {
   }
 
   /**
-   * @param {string} field
-   * @param {Record<string, string>} [fieldArguments]
+   * @param {string} endpoint
+   * @param {Record<string, string>} [endpointArguments]
    */
-  declareField (field, fieldArguments = {}) {
-    this.field = field
-    this.arguments = { ...fieldArguments }
+  declareEndpoint (endpoint, endpointArguments = {}) {
+    this.endpoint = endpoint
+    this.arguments = { ...endpointArguments }
   }
 
   /** @param {(input: object) => object} variables */

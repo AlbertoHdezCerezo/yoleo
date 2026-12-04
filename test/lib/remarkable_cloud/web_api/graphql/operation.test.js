@@ -6,7 +6,7 @@ import { UserNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphq
 class CreateFolder extends GraphqlOperation {
   static {
     this.mutation('CreateFolder')
-    this.field('createFolder', { input: 'CreateFolderInput!' })
+    this.endpoint('createFolder', { input: 'CreateFolderInput!' })
     this.variables(({ name, parentId }) => ({ input: { name, parentId } }))
     this.returns(FolderNode)
   }
@@ -15,7 +15,7 @@ class CreateFolder extends GraphqlOperation {
 class User extends GraphqlOperation {
   static {
     this.query('User')
-    this.field('user')
+    this.endpoint('user')
     this.returns(UserNode)
     this.signedOutWhen((data) => data.user === null)
   }

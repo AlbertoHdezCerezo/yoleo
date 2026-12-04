@@ -20,7 +20,7 @@ const definitions = new WeakMap()
  * class CreateFolderOperation extends GraphqlOperation {
  *   static {
  *     this.mutation('CreateFolder')
- *     this.field('createFolder', { input: 'CreateFolderInput!' })
+ *     this.endpoint('createFolder', { input: 'CreateFolderInput!' })
  *     this.variables(({ name, parentId }) => ({ input: { name, parentId } }))
  *     this.returns(FolderNode)
  *     this.validatesPresenceOf('name')
@@ -49,7 +49,7 @@ export const GraphqlOperationDefinitionDsl = {
   },
 
   /**
-   * A mutation: an operation whose field belongs to GraphQL's `Mutation` type.
+   * A mutation: an operation whose endpoint belongs to GraphQL's `Mutation` type.
    *
    * @param {string} name its name (`'CreateFolder'`)
    */
@@ -58,14 +58,17 @@ export const GraphqlOperationDefinitionDsl = {
   },
 
   /**
-   * The root field it asks for, and the field's arguments with their GraphQL
-   * types; each argument is passed a variable of the same name.
+   * The endpoint it calls: the server's function, like `document` or
+   * `createFolder` (in GraphQL terms, its root field; every call goes to the
+   * same address), and the endpoint's arguments with their GraphQL types;
+   * each argument is passed a variable of the same name. The answer comes
+   * back under the endpoint's name.
    *
-   * @param {string} field (`'folders'`)
-   * @param {Record<string, string>} [fieldArguments] (`{ limit: 'Int!', offset: 'Int!' }`)
+   * @param {string} endpoint (`'folders'`)
+   * @param {Record<string, string>} [endpointArguments] (`{ limit: 'Int!', offset: 'Int!' }`)
    */
-  field (field, fieldArguments) {
-    this.definition.declareField(field, fieldArguments)
+  endpoint (endpoint, endpointArguments) {
+    this.definition.declareEndpoint(endpoint, endpointArguments)
   },
 
   /**
@@ -79,7 +82,7 @@ export const GraphqlOperationDefinitionDsl = {
   },
 
   /**
-   * The node the field answers. Null is a `ProtocolError`, unless `nullable`.
+   * The node the endpoint answers. Null is a `ProtocolError`, unless `nullable`.
    *
    * @param {typeof import('../nodes/base_node.js').BaseNode} Node
    * @param {{ nullable?: boolean }} [options]

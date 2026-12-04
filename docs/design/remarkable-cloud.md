@@ -116,14 +116,14 @@ web_api/
   graphql/
     operation.js            GraphqlOperation: the base class of every query or mutation
     operation_definition.js OperationDefinition: what an operation declares
-    mixins/                 GraphqlOperationDefinitionDsl: the declarations of an operation's static block
+    mixins/                 the DSLs of a static block: GraphqlOperationDefinitionDsl, GraphqlNodeDefinitionDsl
     operations/             UserOperation, FoldersOperation, DocumentOperation, CreateFolderOperation
     query_builder.js        writes an operation's text from its field, arguments and node
     operations_registry.js  OperationsRegistry: the GraphQL address and every operation YoLeo uses
     client.js               GraphqlClient: runs an operation, renewing the session when signed out
     operation_response.js   OperationResponse: what an answer means, read into nodes
-    nodes/                  BaseNode, NodeDefinition and the GraphqlNodeDefinitionDsl mixin;
-                            PageInfoNode, PaginatedListNode, UserNode, FolderNode, DocumentNode
+    nodes/                  BaseNode, NodeDefinition; PageInfoNode, PaginatedListNode,
+                            UserNode, FolderNode, DocumentNode
     validations/            validatesPresenceOf, validatesExistingFolder, validatesResultMatches
 ```
 

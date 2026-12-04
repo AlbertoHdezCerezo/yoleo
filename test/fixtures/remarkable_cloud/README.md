@@ -25,7 +25,7 @@ The folder's `visibleName` is `YoleTest`: the name it had when the web app wrote
 
 ## `golden/web_api/`: the web app's API (WebApi)
 
-`operations.json` holds the GraphQL operations the web app sent, with their exact query text, example variables, answers and errors (too large, signed out). `Folders`, `FolderDetails` and `Document` were recorded on 2026-12-04 on test items, with extra answers under `answers` (a trashed document, an unknown id, the top level, a trashed folder). The operations listed in `_seenButNotRecordedInFull` were seen but not recorded; capture them again when the WebApi needs them.
+`operations.json` holds the GraphQL operations the web app sent, with their exact query text, example variables, answers and errors (too large, signed out). `Folders`, `FolderDetails`, `Document` and `LibraryGeneration` were recorded on 2026-12-04 on test items, with extra answers under `answers` (a trashed document, an unknown id, the top level, a trashed folder). The operations listed in `_seenButNotRecordedInFull` were seen but not recorded; capture them again when the WebApi needs them.
 
 ## `golden/events/`: live changes (EventsApi)
 

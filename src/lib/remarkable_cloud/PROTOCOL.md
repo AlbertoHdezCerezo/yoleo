@@ -112,6 +112,7 @@ Recorded on 2026-12-04 on test items; the exact texts and answers are in `operat
 | A folder's items | `FolderItems` = `folder(id).items(filter, sort, limit, offset)` | Folders **and documents**, names included (seen, not copied into `operations.json`) |
 | One document | `Document` = `document(id) { id name type hash parentId }` | `type` is `PDF` (also seen `NOTEBOOK`). `null` for an unknown id, a malformed id **or a folder's id**, with HTTP 200 and no error |
 | Recent documents | `GetRecentDocuments` | The most recently used documents (seen by name only) |
+| The library's generation | `LibraryGeneration` = `files(limit: 1) { generation }` | One number for the whole library, the same the events report as `latestGeneration` (`1796373422233542`, 16 digits: an exact whole number in JavaScript). Asked for with no item field, so no item is answered (SH-6). Signed out: `data: null` with `UNAUTHENTICATED` |
 
 - **The top level:** in every read, an item at the top level has `parentId: null`, folders and documents alike. Only writes name it `"root"` (`CreateFolder`, `CompleteUpload`, `MoveFiles`), and `CreateFolder`'s answer echoes `"root"`. `folder(id: "root")` answers a folder named `Root`.
 - **The trash:** an item in the trash has `parentId: "trash"`. A folder inside a trashed folder keeps its own parent, so a folder is in the trash when it or one of its ancestors has `parentId: "trash"`. `folder(id: "trash")` is `null`.
@@ -119,7 +120,7 @@ Recorded on 2026-12-04 on test items; the exact texts and answers are in `operat
 - Introspection is disabled. An unknown field answers "Cannot query field …".
 - **Signed out** (recorded 2026-12-04 without the cookie): `Folders` answers `data: null` with `UNAUTHENTICATED`; `Document` answers `data: { document: null }` **with** `UNAUTHENTICATED`. YoLeo reads the error first, so it renews the session instead of taking the document for gone.
 
-**In the code:** `WebApi.FileSystem` (`listFolders` with `Folders`, `findDocumentById` with `Document`) and `WebApi.Folder` (`createFolder`), with each operation declared as a class in `web_api/graphql/operations/` and listed in `operations_registry.js`; see ["File system" in the library's design](../../../docs/design/remarkable-cloud.md#file-system). YoLeo lists folders only with `Folders`, so it never receives a document while listing (SH-6), and never sends `FolderItems` or `GetRecentDocuments`.
+**In the code:** `WebApi.FileSystem` (`listFolders` with `Folders`, `findDocumentById` with `Document`) and `WebApi.Folder` (`createFolder`), with each operation declared as a class in `web_api/graphql/operations/` and listed in `operations_registry.js`; see ["File system" in the library's design](../../../docs/design/remarkable-cloud.md#file-system). YoLeo lists folders only with `Folders`, so it never receives a document while listing (SH-6), and never sends `FolderItems` or `GetRecentDocuments`. `LibraryGeneration` is read by `EventsApi` (see "Events").
 
 ### Writing
 
@@ -165,10 +166,12 @@ A server error other than the one above was not seen.
 
 ## Events (EventsApi, Web API only)
 
-**Documented here; whether YoLeo listens is up to the EventsApi ticket** (UC32, DM-11). The design's ADR-09 can still catch up by comparing the generation.
+YoLeo listens while it is open (UC32, DM-11), and treats every event as a **hint**; the generation stays the reliable check (the design's ADR-09).
 
-1. `GET https://app.remarkable.com/api/events/url` with the web login answers `{ "sseUrl": "https://web.eu.tectonic.remarkable.com/doc/v2/events/<64 hex characters>" }`. The address itself is the key: whoever holds it can listen, so it is a secret (SE-5).
-2. The address serves **server-sent events** (`content-type: text/event-stream`, `cache-control: no-cache`). Its CORS headers allow only `https://app.remarkable.com`, with credentials. The secret address looks like it is the only key, but whether the stream works without the web login cookie was not tested. An extension with `host_permissions` for `web.eu.tectonic.remarkable.com` is not bound by those CORS headers and should be able to read it with `fetch` and a stream reader, or with `EventSource`; neither was tested.
+1. `GET https://app.remarkable.com/api/events/url` with the web login answers `{ "sseUrl": "https://web.eu.tectonic.remarkable.com/doc/v2/events/<64 hex characters>" }`. Signed out, it answers **401**. The address itself is the key: whoever holds it can listen, so it is a secret (SE-5).
+2. The address serves **server-sent events** (`content-type: text/event-stream`, `cache-control: no-cache`). Its CORS headers allow only `https://app.remarkable.com`, with credentials; an extension with `host_permissions` for `web.eu.tectonic.remarkable.com` is not bound by them.
+3. **The stream works without the cookie** (recorded 4 Dec 2026 with `credentials: 'omit'`): the address alone is the key.
+4. **Each address works once:** connecting again with the same address answers `403 {"message":"Forbidden"}`. Ask for a new address for every connection.
 
 Every change in the library, **from any client** (the web app, an open client writing with the sync protocol), produces two events with the new generation:
 
@@ -186,11 +189,13 @@ data: {"latestGeneration":1796297747801378,"entriesChanged":["3de9691b-d1cf-429e
 | Move to the trash | `entriesChanged: [the item]` (its contents are not listed) |
 | Delete for good | `entriesDeleted: [the item and everything inside it]` |
 
-Keep-alive: `event: timeout` with empty data. The web app opened the stream again many times during the session, sometimes after asking for a new address; whether the stream ends after `timeout` and whether an address can be reused were not measured (open). A sample stream is in [`golden/events/library_events.txt`](../../../test/fixtures/remarkable_cloud/golden/events/library_events.txt).
+An event arrives about 1 to 1.5 s after the write. **Not every change gets its own event** (recorded 4 Dec 2026): four changes 2 s apart gave only two event pairs, and two later changes were never reported in that stream. So an event says "check again, probably these items", and a missed one is caught by comparing the library's generation (`LibraryGeneration`, see "Reading") with the one seen last.
+
+Keep-alive: `event: timeout` with empty data. In 100 s of listening on 4 Dec there was neither a keep-alive nor an end of stream; the web app opened the stream again many times during the session, so it can end at any time. A sample stream is in [`golden/events/library_events.txt`](../../../test/fixtures/remarkable_cloud/golden/events/library_events.txt). Not tested: reading the stream from the extension's background script (the recording read it from a page, with `fetch` and a stream reader).
 
 The desktop app's own live channel could not be observed (it refuses a proxy), so how the Internal API announces changes is unknown.
 
-**In the code:** — (filled in by later tickets)
+**In the code:** `EventsApi.listen` and `EventsListener` (`events_api/`), reading the stream with `EventStream` into `LibraryChange`s; see ["EventsApi" in the library's design](../../../docs/design/remarkable-cloud.md#eventsapi).
 
 ---
 

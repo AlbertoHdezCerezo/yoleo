@@ -97,7 +97,7 @@ error.cause       // the original error, when there is one
 - `CloudError` is only the parent of every kind: an API has no `CloudError` of its own, because its errors extend the base kinds, not it. So `WebApi.CloudError` (like `WebApi.ArgumentError` and `WebApi.NotImplementedError`) is inherited from `BaseApi` and matches an error from any API.
 - Messages carry ids, counts and status codes only, never a token, cookie, address or name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 - An API adds an error of its own only for a failure only it can have (e.g. a write conflict in `InternalApi`), still extending a base kind when one fits.
-- `EventsApi` follows the same rule when it comes: its errors extend `BaseApi`'s kinds.
+- `EventsApi` follows the same rule: its errors extend `BaseApi`'s kinds (see "EventsApi").
 
 ## WebApi
 
@@ -143,9 +143,9 @@ There is no pairing code and no token to store. The user signs in at my.remarkab
 
 ### HttpClient
 
-`HttpClient#send({ label, url, method, body })` is the only code that calls `fetch`: always with `credentials: 'include'` and a timeout (30 seconds, redirects and body included), following the redirects. No answer, a timeout or HTTP 5xx is a `WebApi.NetworkError` (retryable); HTTP 404 a `WebApi.ProtocolError`; any other answer comes back as an `HttpResponse`, whose `json()` throws a `ProtocolError` when the body is not JSON.
+`HttpClient#send({ label, url, method, body })` is the only code that calls `fetch`, but for the event stream (see "EventsApi"): always with `credentials: 'include'` and a timeout (30 seconds, redirects and body included), following the redirects. No answer, a timeout or HTTP 5xx is a `WebApi.NetworkError` (retryable); HTTP 404 a `WebApi.ProtocolError`; any other answer comes back as an `HttpResponse`, whose `json()` throws a `ProtocolError` when the body is not JSON.
 
-There is no list of hosts in the code: the manifest's host permissions are what let the browser attach the session, so they decide where YoLeo can go ([SE-6](../requirements/non-functional-requirements.md#se-6)). A test checks that every request goes over HTTPS to a host the manifest grants. Each address is a constant next to its only user: the GraphQL address in the `OperationsRegistry`, the login's addresses in `session.js`.
+There is no list of hosts in the code: the manifest's host permissions are what let the browser attach the session, so they decide where YoLeo can go ([SE-6](../requirements/non-functional-requirements.md#se-6)). The one exception is the event stream's host, which the API hands out, so `EventsApi` refuses any other. A test checks that every request goes over HTTPS to a host the manifest grants. Each address is a constant next to its only user: the GraphQL address in the `OperationsRegistry`, the login's addresses in `session.js`.
 
 ### GraphQL
 
@@ -207,7 +207,7 @@ The session lasts one hour, and API requests never extend it. Only a pass throug
 
 - Operations that find YoLeo signed out at the same moment share one renewal.
 - An operation is sent again at most once after a renewal, so a renewal that "succeeds" without signing in cannot loop.
-- Only `GraphqlClient` renews today. The events address answers 401 when signed out; the ticket that reads it decides whether that renewal moves into a place both share.
+- `GraphqlClient` and `EventsApi`'s listener renew through the same `Session`: the events address answers 401 when signed out, and the listener renews once and asks again.
 
 ### File system
 
@@ -267,6 +267,60 @@ error  graphql User: unexpected answer (no data, no errors)
 `web_api.test.js` runs `behavesLikeAnApi(WebApi, { pending })`. `pending` lists the members of `Folder` and `Document` that later tickets implement; each removes its own, and the milestone is done when the list is empty.
 
 The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`), a stand-in for the web API with a small library seeded per test (`{ id, type, name, parentId }` items). It answers each operation in the recorded shape (its own spec compares every answer with `operations.json`), with the web API's lack of checks (a `CreateFolder` under a missing parent succeeds), so the tests prove YoLeo checks first. `cloud.requests` holds what was sent and `cloud.library` the library after the test. Each ticket adds the operations it uses.
+
+## EventsApi
+
+`events_api/` tells YoLeo, while it listens, that something changed in the user's library, and which items the cloud says changed ([#104](https://github.com/AlbertoHdezCerezo/yoleo/issues/104), [DM-11](../requirements/functional-requirements.md#dm-11), [UC32](../requirements/use-cases.md#uc32)). How the stream behaves is in [`PROTOCOL.md`](../../src/lib/remarkable_cloud/PROTOCOL.md), "Events".
+
+```
+events_api/
+  events_api.js      EventsApi: the namespace, listen
+  errors.js          EventsApi's errors, and eventsApiErrorFrom
+  listener.js        EventsListener: connect, read, reconnect, close
+  event_stream.js    EventStream: server-sent events text → events
+  library_change.js  LibraryChange
+```
+
+```js
+const listener = await EventsApi.listen({
+  logger,
+  onChange: (change) => …,   // a LibraryChange: generation, changedIds, deletedIds, complete
+  onError: (error) => …      // EventsApi.AccessLostError or ProtocolError: listening has stopped
+})
+await listener.close()       // nothing is sent or called after it
+```
+
+**Outside `BaseApi`.** Only the web API has a live channel, so `EventsApi` is a namespace of its own next to `WebApi`, not part of the interface. It reuses WebApi's `HttpClient`, `Session` and `GraphqlClient`, which the listener builds as `WebApi.connect` does.
+
+**A change is a hint.** The cloud merges changes close together into one event, or sends none for some; each stream address works once; the stream can end at any time. So a `LibraryChange` says "check again, probably these items": `changedIds` (created, renamed, moved, trashed) and `deletedIds` (deleted for good, a folder with everything in it), with `complete: true`. When YoLeo may have missed changes, it reports `complete: false` with no ids, and the caller checks everything it holds. What a caller does with a change is not the library's business: the Documents manager re-reads its own documents by id ([#60](https://github.com/AlbertoHdezCerezo/yoleo/issues/60)). The ids are never used to read anything else ([SH-6](../requirements/functional-requirements.md#sh-6)). `toJSON()` makes it plain data for messages between extension pages.
+
+**Listening.** Each connection:
+
+1. asks for a **new** address (`GET app.remarkable.com/api/events/url`, through the `HttpClient`, with the web login). A 401 means signed out: the `Session` renews once and the address is asked for again; still 401 → `AccessLostError`, `reason: 'signed-out'`. An address on any host but `web.eu.tectonic.remarkable.com` (the one the manifest grants, [SE-6](../requirements/non-functional-requirements.md#se-6)) is a `ProtocolError` before connecting, so a new region is added on purpose;
+2. opens the stream: **the one request outside the `HttpClient`**, which always sends the cookie and gives up after 30 s. The listener calls `fetch` itself, with `credentials: 'omit'` (the address alone is the key) and no timeout, only `close()`'s abort;
+3. reads the library's generation (`LibraryGeneration`, in WebApi's `OperationsRegistry`). The first time, listening starts from it. After a reconnection, if it grew past the generation seen last, `onChange` gets a change with `complete: false`. It is read once the stream is open, so a change in between comes as an event rather than being lost;
+4. reads the stream with `EventStream` (text in chunks that end anywhere → events): `libUpdateV2` becomes a `LibraryChange`; `libUpdate` (the same change as a bare number) and `timeout` (keep-alive) are ignored; an unknown event is logged and ignored; a `libUpdateV2` it cannot read is a `ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)).
+
+**Reconnecting.** When the stream ends or breaks off, the listener connects again after 1 s. A failed attempt (no answer, a timeout, HTTP 5xx, a stream answering 403) is tried again after 1 s, 2 s, 4 s… up to 60 s, and back to 1 s once connected. Network failures are logged and never reach `onError`; only what retrying cannot fix (`AccessLostError`, `ProtocolError`) does, once, and listening stops. The generation seen last stays inside the listener (sync state is private to each API).
+
+**Closing.** The listener sends every request, through the `HttpClient` too, with a signal that `close()` aborts, so the stream, a request and a wait under way all stop, and neither callback is called after it.
+
+**Errors.** `EventsApi.NetworkError`, `AccessLostError` and `ProtocolError` extend `BaseApi`'s kinds, like WebApi's, so a log or a caller can tell where a failure came from. What the shared web clients throw is turned into the `EventsApi` error of the same kind by `eventsApiErrorFrom`, with the original as `cause` (any other cloud error, such as a `CloudRejectedError` from `LibraryGeneration`, becomes a `ProtocolError`), before it reaches `onError` or a log. No `WebApi` error leaves `EventsApi`.
+
+**Secrets ([SE-5](../requirements/non-functional-requirements.md#se-5)).** The stream address is never logged, stored, returned or put in an error: messages name the host only. Logs carry counts and generations, never an id list or a name:
+
+```
+info   events: listening from generation 1796373422233542
+info   events: change at generation 1796373854705809 (1 changed, 0 deleted)
+warn   events: stream ended after 312 s; reconnecting in 1 s
+warn   events: could not connect (GET events address: HTTP 503); trying again in 2 s
+info   events: reconnected; generation grew while not listening (complete: false)
+error  events: libUpdateV2: unreadable event (latestGeneration is not a whole number); stopped
+```
+
+**Where it runs.** The library listens only while the page that called `listen` lives. Which extension context keeps it running is decided by the ticket that wires it into the app.
+
+**Tests.** `webCloudStub` answers `LibraryGeneration` from a generation the test sets (`cloud.generation`), hands out a new stream address on each request (a used or unknown one answers 403, as recorded), and serves streams the test writes to (`await cloud.openedStream(0)`, then `write`, `end`, `breakOff`). The listener's waits run on Jest's fake timers.
 
 ## Conventions
 

@@ -21,6 +21,11 @@ describe('HtmlAttribute', () => {
     test('is the name in lower case', () => {
       expect(new HtmlAttribute('tabIndex', 0).domAttributeName).toBe('tabindex')
     })
+
+    test('keeps the case of viewBox, which an svg reads case-sensitively', () => {
+      expect(new HtmlAttribute('viewBox', '0 0 16 16').domAttributeName).toBe('viewBox')
+      expect(new HtmlAttribute('viewbox', '0 0 16 16').domAttributeName).toBe('viewBox')
+    })
   })
 
   describe('#domAttributeValue', () => {

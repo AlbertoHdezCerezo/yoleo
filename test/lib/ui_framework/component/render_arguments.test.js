@@ -153,6 +153,47 @@ describe('ComponentRenderArguments', () => {
     })
   })
 
+  describe('#withId', () => {
+    class Hint extends BaseComponent {
+      static {
+        this.identifier = 'yo-common--hint'
+        this.rendersOne('default')
+      }
+    }
+
+    class Field extends BaseComponent {
+      static {
+        this.identifier = 'yo-common--field'
+        this.value('label', StimulusValueTypes.String)
+        this.rendersOne('hint', { component: Hint })
+        this.validates('idMustNotBeTheLabel')
+      }
+
+      static idMustNotBeTheLabel ({ id, label }) { return id !== label }
+    }
+
+    const field = () => new ComponentRenderArguments(Field, { values: { label: 'Name' }, slots: { hint: 'Up to 100 characters' } })
+
+    test('is the same arguments with the id', () => {
+      const original = field()
+      const withId = original.withId('name')
+
+      expect(withId.id).toBe('name')
+      expect(withId.label).toBe('Name')
+      expect(withId.values).toEqual({ label: 'Name' })
+    })
+
+    test('keeps the slots, without rendering the typed ones again', () => {
+      const original = field()
+
+      expect(original.withId('name').slots).toBe(original.slots)
+    })
+
+    test('runs the component\'s own validations again, which can read the id', () => {
+      expect(() => field().withId('Name')).toThrow(ArgumentError)
+    })
+  })
+
   describe('#identifier and #definition', () => {
     test('are the component\'s', () => {
       const component = button()

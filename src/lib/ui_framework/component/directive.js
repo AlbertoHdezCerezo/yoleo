@@ -48,7 +48,7 @@ class ComponentDirective extends Directive {
   /** @type {{ propsChanged?: Function } | undefined} the component's controller, once Stimulus has created it */
   #controller
   /** @type {string | undefined} the id it gave the element, made the first time the parent gave none */
-  #generatedId
+  #ownId
 
   /**
    * @returns {typeof noChange} the directive writes the element itself, in `update`
@@ -74,8 +74,9 @@ class ComponentDirective extends Directive {
     this.#passed = passed
     this.#parentArguments = parentArguments
 
-    // What render() built is right only with the parent's values and an id of the parent's.
-    if (this.#hasValuesOfItsOwn() || parentArguments.id === undefined) this.#render(this.#currentArguments())
+    // What render() built holds the parent's values and, when the parent gives one, its id.
+    if (this.#hasValuesOfItsOwn()) this.#render(this.#currentArguments())
+    else if (parentArguments.id === undefined) this.#render(parentArguments.withId(this.#generatedId()))
     else this.#render(parentArguments, parentHtmlTag)
     this.#writeValues(changed)
 
@@ -124,7 +125,7 @@ class ComponentDirective extends Directive {
     this.#parentArguments = undefined
     this.#values = {}
     this.#controller = undefined
-    this.#generatedId = undefined
+    this.#ownId = undefined
     directives.set(element, this)
   }
 
@@ -137,15 +138,21 @@ class ComponentDirective extends Directive {
    * @returns {ComponentRenderArguments} what the parent passed, with the values and the element's id
    */
   #currentArguments (values = this.#values) {
-    const { definition, identifier } = this.#component
+    const { definition } = this.#component
     const current = declarations => Object.fromEntries(declarations.map(({ name }) => [name, values[name]]))
-    const id = this.#passed.id ?? (this.#generatedId ??= `${identifier}-${++generatedIds}`)
+    const id = this.#passed.id ?? this.#generatedId()
     return new ComponentRenderArguments(this.#component, {
       ...this.#passed,
       id,
       ...current(definition.variants),
       values: current(definition.values)
     })
+  }
+
+  /** @returns {string} the id it gives the element when the parent gives none, made once */
+  #generatedId () {
+    this.#ownId ??= `${this.#component.identifier}-${++generatedIds}`
+    return this.#ownId
   }
 
   /**

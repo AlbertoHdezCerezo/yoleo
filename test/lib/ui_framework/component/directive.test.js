@@ -124,6 +124,35 @@ describe('componentDirective', () => {
   })
 
   describe('#update, giving the element an id', () => {
+    test('builds the render arguments once: a typed slot\'s component renders once', () => {
+      let rendered = 0
+      class Hint extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--hint'
+          this.rendersOne('default')
+        }
+
+        static render (passed) {
+          rendered += 1
+          return super.render(passed)
+        }
+      }
+      class Labelled extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--labelled'
+          this.rendersOne('hint', { component: Hint })
+        }
+
+        static template () {
+          return this.slots.hint
+        }
+      }
+
+      parentRenders(Labelled.render({ slots: { hint: 'Up to 100 characters' } }))
+
+      expect(rendered).toBe(1)
+    })
+
     class Field extends BaseComponent {
       static {
         this.identifier = 'yo-common--field'

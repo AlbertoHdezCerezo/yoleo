@@ -30,11 +30,12 @@ const DEFAULT_TAG = 'div'
 export const FRAMEWORK_DATA = ['component', 'controller', 'action']
 
 // The arguments render() takes, which ComponentRenderArguments reads under
-// these names, and its other members a template reads: the component it
-// renders and the tools it builds with. No value, variant or prop can use
-// them, since templates read those by name on the same object.
+// these names, and its other members: the component it renders, the tools a
+// template builds with, and withId. No value, variant or prop can use them,
+// since templates and declaration functions read those by name on the same
+// object.
 const RENDER_ARGUMENTS = ['tag', 'id', 'values', 'props', 'classes', 'attributes', 'aria', 'data', 'slots', 'actions']
-const TEMPLATE_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimulus', 'boundMethodToChildComponent']
+const TEMPLATE_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimulus', 'boundMethodToChildComponent', 'withId']
 
 /**
  * A value or a variant: a variant is a value limited to its keys.
@@ -376,7 +377,7 @@ export class ComponentDefinition {
   #valueVariantAndPropNamesCannotBeTemplateMembers () {
     this.#valueVariantAndPropNames
       .filter(name => TEMPLATE_MEMBERS.includes(name))
-      .forEach(name => this.#fail(`"${name}" is reserved: a template reads a member of that name`))
+      .forEach(name => this.#fail(`"${name}" is reserved: the render arguments have a member of that name`))
   }
 
   // The framework writes data-component, data-controller and data-action, and

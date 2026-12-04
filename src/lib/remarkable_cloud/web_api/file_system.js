@@ -96,7 +96,7 @@ export class FileSystem extends BaseApi.FileSystem {
    * give null; YoLeo only asks for documents it sent.
    *
    * @param {string} id
-   * @returns {Promise<Document | null>} the document, or null when it is not in the cloud (DM-10)
+   * @returns {Promise<Document | null>} the document, able to act, or null when it is not in the cloud (DM-10)
    * @throws {import('./errors.js').ProtocolError} when the answer has no `document`, or not a document
    * @throws {import('./errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
    * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
@@ -107,7 +107,7 @@ export class FileSystem extends BaseApi.FileSystem {
       this.#logger.info(`document ${id}: not in the cloud`, LOG_CONTEXT)
       return null
     }
-    return Document.fromNode(node)
+    return Document.fromNode(node, { graphqlClient: this.#graphqlClient, logger: this.#logger })
   }
 
   get #folderDependencies () {

@@ -208,6 +208,15 @@ describe('Folder', () => {
       expect(contentsOf(store)).toContain(`uploaded document ${document.id} into ${item.id}`)
     })
 
+    test('returns a document that can act', async () => {
+      const cloud = webCloudStub({ library: [BOOKS] })
+      const document = await aFolderOf(cloud, BOOKS).folder.upload(aPdf())
+
+      await document.rename('Dune (2021)')
+
+      expect(cloud.library).toContainEqual({ id: document.id, type: 'document', name: 'Dune (2021)', parentId: BOOKS.id })
+    })
+
     test('checks the folder, then asks for an address, sends the file and completes, in that order', async () => {
       const cloud = webCloudStub({ library: [BOOKS] })
 
@@ -363,6 +372,34 @@ describe('Folder', () => {
       expect(logged).not.toContain(STORAGE_ADDRESS_PREFIX)
       expect(logged).not.toMatch(/upload-token|signature|uploads\//)
       expect(logged).not.toMatch(/Dune|Books/)
+    })
+  })
+
+  describe('#validateIsStillInTheCloud', () => {
+    test('passes for a folder among the library\'s folders', async () => {
+      const cloud = webCloudStub({ library: [BOOKS] })
+
+      await expect(aFolderOf(cloud, BOOKS).folder.validateIsStillInTheCloud('move document 9f1c into b7d2')).resolves.toBeUndefined()
+      expect(operationsSent(cloud.requests)).toEqual(['Folders'])
+    })
+
+    test('passes for the top level, reading nothing', async () => {
+      const cloud = webCloudStub()
+      const { dependencies } = dependenciesOf(cloud)
+
+      await expect(dependencies.fileSystem.topLevelFolder.validateIsStillInTheCloud('move document 9f1c into root')).resolves.toBeUndefined()
+      expect(cloud.requests).toEqual([])
+    })
+
+    test.each([
+      ['deleted', { id: 'f00d0000-0000-4000-8000-000000000009', name: 'Gone', parentId: null }],
+      ['in the trash', OLD],
+      ['under a trashed folder', INSIDE_OLD]
+    ])('fails with an ArgumentError, logging the action, when the folder is %s', async (_, item) => {
+      const { folder, store } = aFolderOf(webCloudStub({ library: [BOOKS, OLD, INSIDE_OLD] }), item)
+
+      await expect(folder.validateIsStillInTheCloud('move document 9f1c into it')).rejects.toThrow(WebApi.ArgumentError)
+      expect(store.list().map(({ content }) => content)).toContain('move document 9f1c into it: the folder is no longer in the cloud')
     })
   })
 })

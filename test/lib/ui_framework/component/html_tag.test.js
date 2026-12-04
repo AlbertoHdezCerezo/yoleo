@@ -1,13 +1,13 @@
 /**
  * @jest-environment jsdom
  */
-import { Component } from '../../../../src/lib/ui_framework/component/component.js'
-import { componentHtmlTagFor } from '../../../../src/lib/ui_framework/component/component_html_tag.js'
+import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
+import { componentHtmlTagFor } from '../../../../src/lib/ui_framework/component/html_tag.js'
 import { ComponentRenderArguments } from '../../../../src/lib/ui_framework/component/render_arguments.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
-class Button extends Component {
+class Button extends BaseComponent {
   static {
     this.identifier = 'yo-common--button'
     this.defaultTag('button')

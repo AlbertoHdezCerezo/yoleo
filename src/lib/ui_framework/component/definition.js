@@ -456,7 +456,7 @@ function propertyDescriptorOf (object, name) {
 /**
  * The framework class a component builds on: the first class up its chain
  * whose parent has no definition, which is where the DSL is attached
- * (Component). Its members are the framework's, not the component's.
+ * (BaseComponent). Its members are the framework's, not the component's.
  *
  * @param {Function} component
  * @returns {Function}

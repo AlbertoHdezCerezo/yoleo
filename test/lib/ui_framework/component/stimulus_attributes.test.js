@@ -3,13 +3,13 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { html, render } from 'lit-html'
-import { Component } from '../../../../src/lib/ui_framework/component/component.js'
+import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
 import { ComponentStimulusAttributes } from '../../../../src/lib/ui_framework/component/stimulus_attributes.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 
 const chosen = []
 
-class Menu extends Component {
+class Menu extends BaseComponent {
   static {
     this.identifier = 'yo-common--menu'
     this.target('list')

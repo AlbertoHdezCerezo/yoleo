@@ -2,7 +2,7 @@ import { noChange, render } from 'lit-html'
 import { Directive, directive } from 'lit-html/directive.js'
 import * as Attributes from '../attributes/index.js'
 import { writeChangedAttributes } from '../html/lit_directives/attributes_directive.js'
-import { componentHtmlTagFor } from './component_html_tag.js'
+import { componentHtmlTagFor } from './html_tag.js'
 import { ComponentRenderArguments } from './render_arguments.js'
 
 /** @type {WeakMap<Element, ComponentDirective>} each component's element → the directive that writes it */
@@ -26,7 +26,7 @@ const directives = new WeakMap()
  * Stimulus has written it already.
  */
 class ComponentDirective extends Directive {
-  /** @type {typeof import('./component.js').Component} */
+  /** @type {typeof import('./base_component.js').BaseComponent} */
   #component
   /** @type {Element} */
   #element
@@ -53,7 +53,7 @@ class ComponentDirective extends Directive {
    * renders the element.
    *
    * @param {import('lit-html/directive.js').ElementPart} part
-   * @param {[typeof import('./component.js').Component, import('./render_arguments.js').PassedRenderArguments, ComponentRenderArguments, import('../html/html_tag.js').HtmlTag]} args
+   * @param {[typeof import('./base_component.js').BaseComponent, import('./render_arguments.js').PassedRenderArguments, ComponentRenderArguments, import('../html/html_tag.js').HtmlTag]} args
    *   the component, what the parent passed, its render arguments and the HtmlTag built from them
    * @returns {typeof noChange}
    */
@@ -155,7 +155,7 @@ class ComponentDirective extends Directive {
 }
 
 /**
- * The lit directive that writes a component's element. `Component.render()`
+ * The lit directive that writes a component's element. `BaseComponent.render()`
  * places it on the element as the `directive` of a tag with nothing else.
  */
 export const componentDirective = directive(ComponentDirective)

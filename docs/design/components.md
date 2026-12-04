@@ -1,8 +1,8 @@
 # Components
 
-How YoLeo's UI components are built: the `Component` base class and the declarations (the DSL) a component uses to say what it is. Ticket: [#31](https://github.com/AlbertoHdezCerezo/yoleo/issues/31). Discovery and registration are [#32](https://github.com/AlbertoHdezCerezo/yoleo/issues/32).
+How YoLeo's UI components are built: the `BaseComponent` base class and the declarations (the DSL) a component uses to say what it is. Ticket: [#31](https://github.com/AlbertoHdezCerezo/yoleo/issues/31). Discovery and registration are [#32](https://github.com/AlbertoHdezCerezo/yoleo/issues/32).
 
-#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `Component.render()` and the template with the tools it builds with and its slots, typed ones included, and how a component keeps itself up to date. Generated ids and a component's own validations follow, each with its section here.
+#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `BaseComponent.render()` and the template with the tools it builds with and its slots, typed ones included, and how a component keeps itself up to date. Generated ids and a component's own validations follow, each with its section here.
 
 ## Layers
 
@@ -23,23 +23,23 @@ definition.js                                 ComponentDefinition: what a compon
 variant_definition.js                         one variant: its keys, their classes and its default
 render_arguments.js                           ComponentRenderArguments: a caller's render() arguments, validated against the definition; a template's `this`
 slots.js                                      slotsFor(): the slots a template reads, typed ones rendered as their component
-component_html_tag.js                         componentHtmlTagFor(): a component's HtmlTag, built in layers from its definition and arguments
-component_directive.js                        the directive that writes a component's element, and writes it again when it changes
+html_tag.js                                   componentHtmlTagFor(): a component's HtmlTag, built in layers from its definition and arguments
+directive.js                                  the directive that writes a component's element, and writes it again when it changes
 stimulus_attributes.js                        ComponentStimulusAttributes: this.stimulus, a template's Stimulus attributes
-component.js                                  Component: render() for a parent's template, and the live controller
+base_component.js                             BaseComponent: render() for a parent's template, and the live controller
 ```
 
-`Component` extends Stimulus's `Controller`, with the DSL attached as a mixin of static members (`StimulusControllerDefinitionDsl`). Each class has its own definition, which starts as a copy of its parent's. The DSL only writes the definition; `Component.render()` reads it, together with the caller's validated render arguments, to build the element. Stimulus reads the values and targets from the definition too. A component never writes an attribute string by hand: it declares attributes, and `render()` builds them through the attribute classes, which validate every name and value.
+`BaseComponent` extends Stimulus's `Controller`, with the DSL attached as a mixin of static members (`StimulusControllerDefinitionDsl`). Each class has its own definition, which starts as a copy of its parent's. The DSL only writes the definition; `BaseComponent.render()` reads it, together with the caller's validated render arguments, to build the element. Stimulus reads the values and targets from the definition too. A component never writes an attribute string by hand: it declares attributes, and `render()` builds them through the attribute classes, which validate every name and value.
 
 ## A component, start to finish
 
-A component is a class that extends `Component`. Everything about it is declared in a `static {}` block. The class body holds its `static template()`, what goes inside its element, and its own methods, including one per action.
+A component is a class that extends `BaseComponent`. Everything about it is declared in a `static {}` block. The class body holds its `static template()`, what goes inside its element, and its own methods, including one per action.
 
 ```js
 // src/components/common/button_controller.js → identifier "yo-common--button" (#32)
-import { Component, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 
-export default class Button extends Component {
+export default class Button extends BaseComponent {
   static {
     this.defaultTag('button', { allowed: ['button', 'a'] })
 
@@ -134,7 +134,7 @@ The look of a component is its base classes plus one class string per variant, n
 
 No loops or conditions build the look, so a component's whole appearance reads as a table.
 
-## Rendering: `Component.render(arguments)`
+## Rendering: `BaseComponent.render(arguments)`
 
 Arguments: `tag`, `id`, any declared variant by name (yes/no ones as booleans), `values`, `props`, `classes`, `attributes`, `aria`, `data`, `slots` and `actions`.
 
@@ -176,7 +176,7 @@ static template () {
 | `this.stimulus.target(name)` · `.action(event, method)` · `.param(name, value)` | single Stimulus attributes for an element of the template, with this component's identifier, validated against its definition: a declared target, one of its methods |
 | `this.boundMethodToChildComponent(name)` | one of the component's methods, for a child's `actions` (see "Actions") |
 
-The tools come from a mixin, `ComponentTemplateTools`, attached to the render arguments, as the DSL is attached to `Component`. They build what the template writes and validate it like everything else: an element or attribute the attribute classes refuse, a target the component doesn't declare or a method it doesn't have raise an `ArgumentError` naming the component. Their names are reserved, and so are `identifier` and `definition`, which the render arguments expose for them: no value, variant or prop can use them.
+The tools come from a mixin, `ComponentTemplateTools`, attached to the render arguments, as the DSL is attached to `BaseComponent`. They build what the template writes and validate it like everything else: an element or attribute the attribute classes refuse, a target the component doesn't declare or a method it doesn't have raise an `ArgumentError` naming the component. Their names are reserved, and so are `identifier` and `definition`, which the render arguments expose for them: no value, variant or prop can use them.
 
 ```js
 static template () {
@@ -219,7 +219,7 @@ lit changes only what changed, inside and on the element, and keeps the elements
 So a menu the user opened stays open when its parent renders again for another reason. Data flows down through arguments, and events flow up through actions: a child's event runs the parent's method, the parent changes a value of its own, renders again, and passes the child new arguments.
 
 ```js
-class NewDownload extends Component {
+class NewDownload extends BaseComponent {
   static {
     this.value('downloading', StimulusValueTypes.Boolean)
   }
@@ -259,7 +259,7 @@ Validations run everywhere, production included, for now.
 
 ## Decisions
 
-- **The definition is apart from the rendering.** The DSL only declares (`ComponentDefinition`); `Component` reads the definition and renders itself. The rules a definition follows live with it, and the validations of a caller's arguments in `ComponentRenderArguments`, so `Component` stays about rendering.
+- **The definition is apart from the rendering.** The DSL only declares (`ComponentDefinition`); `BaseComponent` reads the definition and renders itself. The rules a definition follows live with it, and the validations of a caller's arguments in `ComponentRenderArguments`, so `BaseComponent` stays about rendering.
 - **The template is a function of the render arguments.** It renders in the same pass as the element, so a whole tree shows at once and without Stimulus, and it reads what declarations read. The live component keeps the behaviour (actions, callbacks), never the rendering.
 - **One writer per element.** A component's element is written only by its directive: the parent's re-renders and the component's own changes go through it, so they never undo each other.
 - **No wrapper element.** The component lives on the element `render()` returns, so the DOM, the CSS and the accessibility tree have no extra boxes.

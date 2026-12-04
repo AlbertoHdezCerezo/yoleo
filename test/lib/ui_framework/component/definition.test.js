@@ -1,4 +1,4 @@
-import { Component } from '../../../../src/lib/ui_framework/component/component.js'
+import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
 import { ComponentDefinition } from '../../../../src/lib/ui_framework/component/definition.js'
 import { ComponentRenderArguments } from '../../../../src/lib/ui_framework/component/render_arguments.js'
 import { VariantDefinition } from '../../../../src/lib/ui_framework/component/variant_definition.js'
@@ -211,7 +211,7 @@ describe('ComponentDefinition', () => {
   })
 
   describe('#definesMethod', () => {
-    class Form extends Component {
+    class Form extends BaseComponent {
       start () {}
       get label () { return this.element.title }
     }
@@ -227,7 +227,7 @@ describe('ComponentDefinition', () => {
 
   describe('#validate', () => {
     // A component whose static block runs `declare`.
-    const component = (declare, identifier = 'yo-common--example') => class extends Component {
+    const component = (declare, identifier = 'yo-common--example') => class extends BaseComponent {
       static {
         this.identifier = identifier
         declare(this)
@@ -297,7 +297,7 @@ describe('ComponentDefinition', () => {
     )
 
     test('refuses a component that is not registered', () => {
-      class Unregistered extends Component {}
+      class Unregistered extends BaseComponent {}
 
       expect(() => Unregistered.definition.validate()).toThrow(DeclarationError)
     })

@@ -146,6 +146,10 @@ reMarkable's backend then writes the whole document: index, `.metadata`, `.conte
 
 `uploadToken` and the signed address are secrets (SE-5).
 
+What the API does not check here either (recorded 2026-12-04): `GenerateUploadUrl` accepts any content type, `text/plain` included, and `CompleteUpload` a parent that does not exist. A new document is readable about a second after `CompleteUpload` answers.
+
+**In the code:** `WebApi.Folder#upload` checks the file (PDF or EPUB, not empty, its first bytes, at most 200 MiB) and the folder first, then runs the three steps; the PUT goes through the `HttpClient` without the web session; see ["Uploading" in the library's design](../../../docs/design/remarkable-cloud.md#uploading).
+
 ### Errors
 
 | Situation | HTTP | Answer |

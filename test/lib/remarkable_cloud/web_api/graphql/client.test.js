@@ -242,6 +242,48 @@ describe('GraphqlClient', () => {
       expect(await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })).toHaveLength(1)
     })
 
+    // A Folders answer holding `folders`, with this page info.
+    const aFoldersPage = (folders, pageInfo) => graphqlAnswer({
+      data: {
+        folders: {
+          __typename: 'PaginatedFolders',
+          nodes: folders.map(({ id, name, parentId }) => ({ __typename: 'Folder', id, name, parentId })),
+          pageInfo: { __typename: 'PageInfo', count: library.length, offset: 0, ...pageInfo }
+        }
+      }
+    })
+    const offsetsSent = (requests) => requests.map(({ body }) => JSON.parse(body)[0].variables.offset)
+
+    test('counts each offset from the one sent, whatever offset the answer gives', async () => {
+      const { graphqlClient, requests } = aClient(({ body }) => {
+        const { offset } = JSON.parse(body)[0].variables
+        return aFoldersPage(library.slice(offset, offset + 100), { offset: 0, hasNext: offset + 100 < library.length })
+      })
+
+      const lists = await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })
+
+      expect(lists.map(({ nodes }) => nodes.length)).toEqual([100, 100, 50])
+      expect(offsetsSent(requests)).toEqual([0, 100, 200])
+    })
+
+    test('stops at a page with no items, even when it says more come after it', async () => {
+      const { graphqlClient, requests } = aClient(({ body }) => {
+        const { offset } = JSON.parse(body)[0].variables
+        return aFoldersPage(library.slice(offset, offset + 100), { hasNext: true })
+      })
+
+      expect(await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })).toHaveLength(4)
+      expect(offsetsSent(requests)).toEqual([0, 100, 200, 300])
+    })
+
+    test('fails with a ProtocolError, asking no further, when a page repeats the one before', async () => {
+      const { graphqlClient, requests, store } = aClient(() => aFoldersPage(library.slice(0, 100), { hasNext: true }))
+
+      await expect(graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })).rejects.toThrow(WebApi.ProtocolError)
+      expect(offsetsSent(requests)).toEqual([0, 100])
+      expect(store.list().map(({ level }) => level)).toContain('error')
+    })
+
     test('fails with what a page fails with', async () => {
       const { graphqlClient } = aClient(() => graphqlAnswer({ data: { folders: null } }))
 

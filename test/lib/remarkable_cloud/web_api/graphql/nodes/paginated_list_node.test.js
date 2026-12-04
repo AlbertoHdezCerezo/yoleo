@@ -43,10 +43,4 @@ describe('PaginatedListNode', () => {
       expect(aPage({ hasNext: false }).hasNext).toBe(false)
     })
   })
-
-  describe('#next', () => {
-    test('is the variables of the page after this one', () => {
-      expect(aPage({ offset: 100 }).next(100)).toEqual({ limit: 100, offset: 200 })
-    })
-  })
 })

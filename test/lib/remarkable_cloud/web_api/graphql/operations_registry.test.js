@@ -1,4 +1,5 @@
 import { GraphqlOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation.js'
+import { OperationResponse } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_response.js'
 import { OperationsRegistry } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
 import { RECORDED_OPERATIONS } from '../../../../support/remarkable_cloud/web_cloud_stub.js'
 
@@ -21,8 +22,8 @@ describe('OperationsRegistry', () => {
   })
 
   test.each(answered.map((operation) => [operation.operationName, operation]))('asks %s only for fields its recorded answer has', (name, operation) => {
-    const { endpoint, returns } = operation.definition
+    const response = new OperationResponse({ operation, status: 200, answer: RECORDED_OPERATIONS[name].response })
 
-    expect(() => returns.fromGraphql(RECORDED_OPERATIONS[name].response.data[endpoint])).not.toThrow()
+    expect(() => response.result).not.toThrow()
   })
 })

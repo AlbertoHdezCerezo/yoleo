@@ -1,6 +1,8 @@
+import { CompleteUploadOperation } from './operations/complete_upload_operation.js'
 import { CreateFolderOperation } from './operations/create_folder_operation.js'
 import { DocumentOperation } from './operations/document_operation.js'
 import { FoldersOperation } from './operations/folders_operation.js'
+import { GenerateUploadUrlOperation } from './operations/generate_upload_url_operation.js'
 import { LibraryGenerationOperation } from './operations/library_generation_operation.js'
 import { UserOperation } from './operations/user_operation.js'
 
@@ -25,4 +27,6 @@ export class OperationsRegistry {
   static DOCUMENT = DocumentOperation
   static CREATE_FOLDER = CreateFolderOperation
   static LIBRARY_GENERATION = LibraryGenerationOperation
+  static GENERATE_UPLOAD_URL = GenerateUploadUrlOperation
+  static COMPLETE_UPLOAD = CompleteUploadOperation
 }

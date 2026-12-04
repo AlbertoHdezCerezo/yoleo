@@ -1,5 +1,5 @@
 {
-  "_about": "GraphQL operations the reMarkable web app (app.remarkable.com) sent on 2026-12-03, observed with mitmproxy. Request: POST https://app.remarkable.com/api/graphql, content-type application/json, body a JSON array of {operationName, variables, query}; the answer is a JSON array in the same order. Authentication is the web login cookie (appSession.0/.1). Ids are the spike's own items in /YoLeo-test; tokens and signatures are placeholders.",
+  "_about": "GraphQL operations the reMarkable web app (app.remarkable.com) sent on 2026-12-03, observed with mitmproxy; Folders, FolderDetails and Document were recorded on 2026-12-04 in a browser, on test items only. Request: POST https://app.remarkable.com/api/graphql, content-type application/json, body a JSON array of {operationName, variables, query}; the answer is a JSON array in the same order. Authentication is the web login cookie (appSession.0/.1). Ids are the spike's own items in /YoLeo-test; tokens and signatures are placeholders.",
   "User": {
     "query": "query User {\n  user {\n    name\n    email\n    familyName\n    givenName\n    organization\n    connection\n    organizationDisplayName\n    subscription\n    emailVerified\n    tectonic\n    sub\n    roles\n    __typename\n  }\n}",
     "variables": {},
@@ -29,7 +29,7 @@
         }
       }
     },
-    "notes": "parentId is \"root\" for the top level."
+    "notes": "parentId is \"root\" for the top level, and the answer echoes it. A parent that does not exist is accepted (recorded 2026-12-04): the folder is created where the user never sees it."
   },
   "RenameFile": {
     "query": "mutation RenameFile($ids: [String!]!, $input: UpdateFileInput!) {\n  updateFiles(ids: $ids, input: $input) {\n    __typename\n    ... on Document {\n      id\n      name\n      hash\n      __typename\n    }\n    ... on Folder {\n      id\n      name\n      hash\n      __typename\n    }\n  }\n}",
@@ -186,10 +186,156 @@
     },
     "notes": "Step 3 of 3. The answer is the new document's id; the visible name is fileName without its extension."
   },
+  "Folders": {
+    "query": "query Folders($limit: Int!, $offset: Int!) {\n  folders(limit: $limit, offset: $offset) {\n    nodes {\n      __typename\n      id\n      name\n      parentId\n      hash\n      count\n      updatedAt\n    }\n    pageInfo {\n      hasNext\n      count\n      offset\n      __typename\n    }\n    __typename\n  }\n}",
+    "variables": {
+      "limit": 100,
+      "offset": 0
+    },
+    "response": {
+      "data": {
+        "folders": {
+          "nodes": [
+            {
+              "__typename": "Folder",
+              "id": "9fcdb204-2136-42a1-9de4-269e6c52acf7",
+              "name": "Inner",
+              "parentId": "2f213ab0-f227-4470-a4d5-ea609040d329",
+              "hash": "fd2cd885c551c844ef42610ccc932627d04343e47636e5af0d89b25853b193fd",
+              "count": 1,
+              "updatedAt": "2026-12-04T08:36:14.953Z"
+            },
+            {
+              "__typename": "Folder",
+              "id": "0b16b694-406b-42b5-bfc2-f26990f0a50a",
+              "name": "Trashed folder",
+              "parentId": "trash",
+              "hash": "094ba59c9d0cf4d03aac5a6d5d72a4d3a9b8d0dabec753afd870f1e34ba3b692",
+              "count": 0,
+              "updatedAt": "2026-12-04T08:37:44.482Z"
+            },
+            {
+              "__typename": "Folder",
+              "id": "2f213ab0-f227-4470-a4d5-ea609040d329",
+              "name": "YoLeo-test",
+              "parentId": null,
+              "hash": "14fb5d3aa5aa439cf706a0dafc3f73a944b9c32e94c1c6d3ab3a723263bac1a5",
+              "count": 1,
+              "updatedAt": "2026-12-04T08:36:14.360Z"
+            }
+          ],
+          "pageInfo": {
+            "hasNext": false,
+            "count": 3,
+            "offset": 0,
+            "__typename": "PageInfo"
+          },
+          "__typename": "PaginatedFolders"
+        }
+      }
+    },
+    "notes": "Not sent by the web app; found by probing. Every folder of the library and only folders, trashed ones included (parentId \"trash\"), paginated. A top-level folder has parentId null. Nodes filtered to test items, and pageInfo.count rewritten to match."
+  },
+  "FolderDetails": {
+    "query": "query FolderDetails($parentId: String!) {\n  folder(id: $parentId) {\n    id\n    name\n    hash\n    parent {\n      id\n      name\n      __typename\n    }\n    parents {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n}",
+    "variables": {
+      "parentId": "2f213ab0-f227-4470-a4d5-ea609040d329"
+    },
+    "response": {
+      "data": {
+        "folder": {
+          "id": "2f213ab0-f227-4470-a4d5-ea609040d329",
+          "name": "YoLeo-test",
+          "hash": "14fb5d3aa5aa439cf706a0dafc3f73a944b9c32e94c1c6d3ab3a723263bac1a5",
+          "parent": null,
+          "parents": [],
+          "__typename": "Folder"
+        }
+      }
+    },
+    "answers": {
+      "root": {
+        "variables": {
+          "parentId": "root"
+        },
+        "response": {
+          "data": {
+            "folder": {
+              "__typename": "Folder",
+              "hash": "root",
+              "id": "root",
+              "name": "Root",
+              "parent": null,
+              "parents": []
+            }
+          }
+        }
+      },
+      "trashedFolder": {
+        "variables": {
+          "parentId": "0b16b694-406b-42b5-bfc2-f26990f0a50a"
+        },
+        "response": {
+          "data": {
+            "folder": {
+              "id": "0b16b694-406b-42b5-bfc2-f26990f0a50a",
+              "name": "Trashed folder",
+              "hash": "094ba59c9d0cf4d03aac5a6d5d72a4d3a9b8d0dabec753afd870f1e34ba3b692",
+              "parent": null,
+              "parents": [],
+              "__typename": "Folder"
+            }
+          }
+        }
+      }
+    },
+    "notes": "parents is the path from the top, outermost first. An unknown id or a document's id answers folder null. A trashed folder answers parent null and parents [], like a top-level folder, so this query cannot tell the trash from the top level."
+  },
+  "Document": {
+    "query": "query Document($id: String!) {\n  document(id: $id) {\n    __typename\n    id\n    name\n    type\n    hash\n    parentId\n  }\n}",
+    "variables": {
+      "id": "8ac06851-847f-4c2c-af88-7fb677d05b5d"
+    },
+    "response": {
+      "data": {
+        "document": {
+          "__typename": "Document",
+          "id": "8ac06851-847f-4c2c-af88-7fb677d05b5d",
+          "name": "YoLeo test PDF",
+          "type": "PDF",
+          "hash": "80d07dae603b5876aa08f11b7d344e4eb925c7b74daa442e33eee1cd8941ec6e",
+          "parentId": "9fcdb204-2136-42a1-9de4-269e6c52acf7"
+        }
+      }
+    },
+    "answers": {
+      "trashed": {
+        "variables": {
+          "id": "adadf3e4-0c14-4928-bbb5-4ccc068e5480"
+        },
+        "response": {
+          "data": {
+            "document": {
+              "__typename": "Document",
+              "id": "adadf3e4-0c14-4928-bbb5-4ccc068e5480",
+              "name": "YoLeo test trashed",
+              "type": "PDF",
+              "hash": "9dd41db974fa314da37582df94c15fc029190c03e32c84ddea72bed71d0076ef",
+              "parentId": "trash"
+            }
+          }
+        }
+      },
+      "notFound": {
+        "data": {
+          "document": null
+        }
+      }
+    },
+    "notes": "In the trash, parentId is \"trash\"; at the top level, null. An unknown id, a malformed id or a folder's id answers document null, with HTTP 200 and no error."
+  },
   "_seenButNotRecordedInFull": [
-    "FolderDetails",
     "FolderItems",
-    "Document",
     "GetRecentDocuments",
     "GetRecentDocumentsMetadata",
     "GetDocumentPageImage",

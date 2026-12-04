@@ -5,7 +5,7 @@ import { OperationsRegistry } from '../web_api/graphql/operations_registry.js'
 import { HttpClient } from '../web_api/http/client.js'
 import { Session } from '../web_api/session.js'
 import { AccessLostError, NetworkError, ProtocolError, eventsApiErrorFrom } from './errors.js'
-import { EventStream } from './event_stream.js'
+import { EventStreamParser } from './event_stream_parser.js'
 import { LibraryChange } from './library_change.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
@@ -17,11 +17,6 @@ const STREAM_LABEL = 'events stream'
 
 /** The only host the manifest lets YoLeo read the stream from (SE-6): another region is added on purpose. */
 const STREAM_HOST = 'web.eu.tectonic.remarkable.com'
-
-/** The event that announces a change, with its generation and the items it touched. */
-const LIBRARY_UPDATE = 'libUpdateV2'
-/** `libUpdate` repeats the change as a bare number; `timeout` keeps the stream alive. */
-const IGNORED_EVENTS = ['libUpdate', 'timeout']
 
 /** The generation comes with any page of the files list; the web app asks for one item. */
 const GENERATION_INPUT = { limit: 1 }
@@ -259,10 +254,10 @@ export class EventsListener {
   }
 
   async #read (body) {
-    const eventStream = new EventStream()
+    const parser = new EventStreamParser()
     // A stream is read as it arrives, for as long as it lasts.
     for await (const text of this.#chunksOf(body)) {
-      eventStream.push(text).forEach((event) => this.#handle(event))
+      parser.appendStreamText(text).forEach((event) => this.#handle(event))
     }
   }
 
@@ -275,14 +270,14 @@ export class EventsListener {
     }
   }
 
-  #handle ({ type, data }) {
-    if (IGNORED_EVENTS.includes(type)) return
-    if (type !== LIBRARY_UPDATE) {
-      this.#logger.warn(`events: unknown event ${JSON.stringify(type)} ignored`, LOG_CONTEXT)
+  #handle (event) {
+    if (event.isIgnored) return
+    if (!event.isLibraryUpdate) {
+      this.#logger.warn(`events: unknown event ${JSON.stringify(event.type)} ignored`, LOG_CONTEXT)
       return
     }
 
-    const change = LibraryChange.fromRawText(data)
+    const change = event.toLibraryChange()
     this.#generation = Math.max(this.#generation, change.generation)
     this.#logger.info(`events: change at generation ${change.generation} (${change.changedIds.length} changed, ${change.deletedIds.length} deleted)`, LOG_CONTEXT)
     this.#report(change)

@@ -172,14 +172,14 @@ export class CreateFolderOperation extends GraphqlOperation {
 export class FolderNode extends BaseNode {
   static {
     this.typename('Folder')                             // checked against __typename
-    this.field('id', String)                            // String (never empty), Boolean,
-    this.field('name', String)                          // a node class for a nested node,
-    this.field('parentId', String, { nullable: true })  // or [NodeClass] for a list
+    this.field('id', String)                            // String (never empty), Number (whole
+    this.field('name', String)                          // and exact), Boolean, a node class for
+    this.field('parentId', String, { nullable: true })  // a nested node, or [NodeClass] for a list
   }
 }
 ```
 
-The declarations go into the class's `NodeDefinition` (`FolderNode.definition`), which a subclass starts as a copy of its parent's. `Node.fromGraphql(json)` reads an answer into a frozen instance and throws a `WebApi.ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)) on a missing field, a field of another type or another `__typename`; a field is never null unless `nullable`. Nodes are payload wrappers only: they hold their fields as the API sends them (a folder's `parentId` is `null`, `"root"` or `"trash"` as answered), and the domain classes build from them with `fromNode` and decide what the values mean, so they never read JSON.
+The declarations go into the class's `NodeDefinition` (`FolderNode.definition`), which a subclass starts as a copy of its parent's. `Node.fromGraphql(json)` reads an answer into a frozen instance and throws a `WebApi.ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)) on a missing field, a field of another type or another `__typename`; a field is never null unless `nullable`. A `Number` is a whole number that `Number.isSafeInteger` accepts, so a 16-digit generation is compared exactly; a string, a fraction or a larger number is a `ProtocolError`. Nodes are payload wrappers only: they hold their fields as the API sends them (a folder's `parentId` is `null`, `"root"` or `"trash"` as answered), and the domain classes build from them with `fromNode` and decide what the values mean, so they never read JSON.
 
 **Pagination** is a node like any other: `PaginatedListNode.of(FolderNode)` reads `{ nodes, pageInfo: { hasNext } }` (one class per item kind, its own typename unchecked). `list.nodes` and `list.hasNext` are all a caller uses. `GraphqlClient#runAllPages` counts each offset from the one it sent, never from the answer, stops at the last page or at a page with no items, and fails with a `ProtocolError` when a page repeats the one before (the API ignored the offset), so a paginated read always ends.
 

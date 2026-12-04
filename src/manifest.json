@@ -15,12 +15,14 @@
   "chromium:host_permissions": [
     "https://app.remarkable.com/*",
     "https://auth.remarkable.com/*",
-    "https://web.eu.tectonic.remarkable.com/*"
+    "https://web.eu.tectonic.remarkable.com/*",
+    "https://storage.googleapis.com/rm-client-file-imports-*/*"
   ],
   "firefox:permissions": [
     "https://app.remarkable.com/*",
     "https://auth.remarkable.com/*",
-    "https://web.eu.tectonic.remarkable.com/*"
+    "https://web.eu.tectonic.remarkable.com/*",
+    "https://storage.googleapis.com/rm-client-file-imports-*/*"
   ],
   "name": "yoleo",
   "description": "Yoleo — a browser extension for reading.",

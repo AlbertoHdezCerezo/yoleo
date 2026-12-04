@@ -1,7 +1,7 @@
 import { BaseApi } from '../base_api/base_api.js'
 import { Account } from './account.js'
 import { FileSystem } from './file_system.js'
-import { Folder } from './folder.js'
+import { Folder, FILE_SIZE_LIMIT } from './folder.js'
 import { Document } from './document.js'
 import {
   NetworkError,
@@ -47,6 +47,9 @@ export class WebApi extends BaseApi {
   static CloudRejectedError = CloudRejectedError
   static FileTooLargeError = FileTooLargeError
   static DocumentGoneError = DocumentGoneError
+
+  /** The largest file the cloud accepts, in bytes: 200 MiB (209,715,200). */
+  static FILE_SIZE_LIMIT = FILE_SIZE_LIMIT
 
   /**
    * Connects to the account signed in to the web app in this browser. When

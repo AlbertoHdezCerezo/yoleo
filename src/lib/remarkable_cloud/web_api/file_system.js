@@ -24,9 +24,10 @@ const TOP_LEVEL_NAME = 'My files'
  * `parentId: "trash"`, and a folder inside a trashed folder keeps its own
  * parent, so a folder is in the trash when it or one of its ancestors is.
  *
- * **Creating folders.** The API creates a folder under any parent id, even one
- * that does not exist, where the user would never see it; so
- * `Folder#createFolder` checks its folder is still listed first.
+ * **Creating folders and documents.** The API creates a folder or a document
+ * under any parent id, even one that does not exist, where the user would
+ * never see it; so `Folder#createFolder` and `Folder#upload` check their
+ * folder is still listed first.
  *
  * @example
  * const fileSystem = account.fileSystem

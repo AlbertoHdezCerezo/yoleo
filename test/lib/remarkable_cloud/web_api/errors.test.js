@@ -55,3 +55,17 @@ describe('CloudRejectedError', () => {
     })
   })
 })
+
+describe('FileTooLargeError', () => {
+  describe('#size', () => {
+    test('is the file\'s size, in bytes', () => {
+      expect(new FileTooLargeError('too large', { size: 209715201, limit: 209715200 }).size).toBe(209715201)
+    })
+  })
+
+  describe('#limit', () => {
+    test('is the largest file the cloud accepts, in bytes', () => {
+      expect(new FileTooLargeError('too large', { size: 209715201, limit: 209715200 }).limit).toBe(209715200)
+    })
+  })
+})

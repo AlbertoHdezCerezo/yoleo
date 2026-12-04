@@ -44,6 +44,17 @@ export class GraphqlClient {
   }
 
   /**
+   * The HttpClient this client sends with, for the one request to the cloud
+   * that is not a GraphQL operation: the PUT of an uploaded file to storage
+   * (`Folder#upload`). Every operation goes through `run` instead.
+   *
+   * @type {HttpClient}
+   */
+  get httpClient () {
+    return this.#httpClient
+  }
+
+  /**
    * Sends an operation, alone in a JSON array as the web app sends it, and
    * returns its result, read into the operation's node. Signed out, it has
    * the web session renewed and sends the operation again, once.

@@ -229,7 +229,7 @@ The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`),
 
 ## Conventions
 
-- `fromRawText` / `fromRawJson` build an object from what the cloud sends.
+- `fromRawText` / `fromRawJson` build an object from what the cloud sends; `fromGraphql` from a node of a web API answer (`WebApi.Folder.fromGraphql`).
 - `with<Field>` returns a copy with one field changed (as `Log#withRegisteredAt` does in `src/lib/logging/`).
 - `find…By…` returns the thing, or `null` when there is none; an action on something that is gone throws (`DocumentGoneError`).
 - `toLog()` returns what may be logged about an object: ids, counts and status codes, never a secret (SE-5).

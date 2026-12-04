@@ -4,11 +4,6 @@ import { OperationsRegistry } from '../../../../../src/lib/remarkable_cloud/web_
 import { FolderNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import { PaginatedListNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/paginated_list_node.js'
 import { UserNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
-import { RunContext } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/run_context.js'
-import {
-  AFTER_OPERATION_ENDS,
-  BaseValidator
-} from '../../../../../src/lib/remarkable_cloud/web_api/graphql/validators/base_validator.js'
 import {
   answer,
   FAKE_USER,
@@ -16,7 +11,6 @@ import {
   GRAPHQL_URL,
   jsonAnswer,
   LOGIN_URL,
-  operationsSent,
   RECORDED_OPERATIONS,
   UNAUTHENTICATED,
   webApiClients,
@@ -42,38 +36,6 @@ class User extends GraphqlOperation {
 
 const FOLDER = { createFolder: { __typename: 'Folder', id: 'bff16977-eb6a-44a2-adc3-9593b4796421', name: 'Books', parentId: 'root' } }
 const VARIABLES = { input: { name: 'Books', parentId: 'root' } }
-
-// A validator that records the contexts it gets in `calls`, and fails when `fails`.
-class RecordingValidator extends BaseValidator {
-  constructor (name, calls, { fails = false } = {}) {
-    super()
-    Object.assign(this, { name, calls, fails })
-  }
-
-  validate (context) {
-    this.calls.push({ name: this.name, context })
-    if (this.fails) return `${this.name} failed`
-  }
-}
-
-// The same, running after the operation ends.
-class AfterRecordingValidator extends RecordingValidator {
-  static on = AFTER_OPERATION_ENDS
-}
-
-// A validator that lists every folder, as validators that send operations do.
-class ListingValidator extends BaseValidator {
-  async validate (context) {
-    await context.graphqlClient.runAllPages(context.operations.FOLDERS, { limit: 100 })
-  }
-}
-
-// The operation CreateFolder, with these validators.
-const createFolderValidatedBy = (...validators) => class extends CreateFolder {
-  static {
-    validators.forEach((validator) => this.definition.declareValidator(validator))
-  }
-}
 
 const loginRequests = (requests) => requests.filter(({ url }) => url === LOGIN_URL)
 const graphqlRequests = (requests) => requests.filter(({ url }) => url === GRAPHQL_URL)
@@ -115,50 +77,6 @@ describe('GraphqlClient', () => {
       const { graphqlClient } = aClient(() => graphqlAnswer(RECORDED_DOCUMENT_NOT_FOUND))
 
       await expect(graphqlClient.run(OperationsRegistry.DOCUMENT, { id: 'unknown' })).resolves.toBeNull()
-    })
-
-    test('runs the validators of before the operation starts, in order, with the run\'s context, before sending it', async () => {
-      const calls = []
-      const operation = createFolderValidatedBy(new RecordingValidator('first', calls), new RecordingValidator('second', calls))
-      const { graphqlClient, requests } = aClient(() => graphqlAnswer({ data: FOLDER }))
-
-      await graphqlClient.run(operation, VARIABLES)
-
-      expect(calls.map(({ name }) => name)).toEqual(['first', 'second'])
-      expect(calls[0].context).toBeInstanceOf(RunContext)
-      expect(calls[0].context).toMatchObject({ input: VARIABLES, graphqlClient, operations: OperationsRegistry, result: null })
-      expect(graphqlRequests(requests)).toHaveLength(1)
-    })
-
-    test('stops at the first validator that fails, with an ArgumentError, logged, and sends nothing', async () => {
-      const calls = []
-      const operation = createFolderValidatedBy(new RecordingValidator('first', calls, { fails: true }), new RecordingValidator('second', calls))
-      const { graphqlClient, requests, store } = aClient(() => graphqlAnswer({ data: FOLDER }))
-
-      await expect(graphqlClient.run(operation, VARIABLES)).rejects.toThrow(WebApi.ArgumentError)
-      expect(calls.map(({ name }) => name)).toEqual(['first'])
-      expect(requests).toEqual([])
-      expect(store.list().at(-1)).toEqual(expect.objectContaining({ level: 'warn', context: { area: 'cloud' } }))
-    })
-
-    test('lets a validator send the operations it needs, with the client and the registry of its context', async () => {
-      const cloud = webCloudStub()
-      const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
-
-      await graphqlClient.run(createFolderValidatedBy(new ListingValidator()), VARIABLES)
-
-      expect(operationsSent(cloud.requests)).toEqual(['Folders', 'CreateFolder'])
-    })
-
-    test('runs the validators of after the operation ends on the result, and fails with a ProtocolError, logged', async () => {
-      const calls = []
-      const operation = createFolderValidatedBy(new AfterRecordingValidator('after', calls, { fails: true }))
-      const { graphqlClient, store } = aClient(() => graphqlAnswer({ data: FOLDER }))
-
-      await expect(graphqlClient.run(operation, VARIABLES)).rejects.toThrow(WebApi.ProtocolError)
-      expect(calls[0].context.result).toBeInstanceOf(FolderNode)
-      expect(calls[0].context.result.id).toBe(FOLDER.createFolder.id)
-      expect(store.list().at(-1)).toEqual(expect.objectContaining({ level: 'error', context: { area: 'cloud' } }))
     })
 
     test('posts the operation alone in a JSON array, with the browser\'s web session', async () => {

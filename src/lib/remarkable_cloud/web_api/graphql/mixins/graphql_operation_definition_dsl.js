@@ -1,7 +1,4 @@
 import { OperationDefinition } from '../operation_definition.js'
-import { ExistingFolderValidator } from '../validators/existing_folder_validator.js'
-import { PresenceValidator } from '../validators/presence_validator.js'
-import { ResultMatchesValidator } from '../validators/result_matches_validator.js'
 
 /** @type {WeakMap<Function, OperationDefinition>} */
 const definitions = new WeakMap()
@@ -23,8 +20,6 @@ const definitions = new WeakMap()
  *     this.endpoint('createFolder', { input: 'CreateFolderInput!' })
  *     this.variables(({ name, parentId }) => ({ input: { name, parentId } }))
  *     this.returns(FolderNode)
- *     this.validatesPresenceOf('name')
- *     this.validatesResultMatches('name', 'parentId')
  *   }
  * }
  */
@@ -99,36 +94,5 @@ export const GraphqlOperationDefinitionDsl = {
    */
   signedOutWhen (signedOutWhen) {
     this.definition.declareSignedOutWhen(signedOutWhen)
-  },
-
-  /**
-   * That an input value is not empty, before the operation starts; nothing
-   * is sent otherwise (PresenceValidator).
-   *
-   * @param {string} key
-   */
-  validatesPresenceOf (key) {
-    this.definition.declareValidator(new PresenceValidator(key))
-  },
-
-  /**
-   * That an input value is the top level or a folder outside the trash,
-   * before the operation starts; nothing is sent otherwise. It sends
-   * `Folders` first, one request per 100 folders (ExistingFolderValidator).
-   *
-   * @param {string} key
-   */
-  validatesExistingFolder (key) {
-    this.definition.declareValidator(new ExistingFolderValidator(key))
-  },
-
-  /**
-   * That the result holds these input values as they were sent, after the
-   * operation ends (ResultMatchesValidator).
-   *
-   * @param {...string} keys
-   */
-  validatesResultMatches (...keys) {
-    this.definition.declareValidator(new ResultMatchesValidator(...keys))
   }
 }

@@ -2,9 +2,6 @@ import { GraphqlOperationDefinitionDsl } from '../../../../../../src/lib/remarka
 import { OperationDefinition } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_definition.js'
 import { FolderNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import { UserNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
-import { ExistingFolderValidator } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/validators/existing_folder_validator.js'
-import { PresenceValidator } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/validators/presence_validator.js'
-import { ResultMatchesValidator } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/validators/result_matches_validator.js'
 
 // A class with the mixin attached, as GraphqlOperation attaches it.
 class DeclaringOperation {
@@ -19,9 +16,6 @@ class CreateFolder extends DeclaringOperation {
     this.endpoint('createFolder', { input: 'CreateFolderInput!' })
     this.variables(({ name, parentId }) => ({ input: { name, parentId } }))
     this.returns(FolderNode)
-    this.validatesPresenceOf('name')
-    this.validatesExistingFolder('parentId')
-    this.validatesResultMatches('name', 'parentId')
   }
 }
 
@@ -34,14 +28,11 @@ class User extends DeclaringOperation {
   }
 }
 
-class CreateNamedFolder extends CreateFolder {
+class CreateFolderOrNothing extends CreateFolder {
   static {
-    this.validatesPresenceOf('parentId')
+    this.returns(FolderNode, { nullable: true })
   }
 }
-
-// The validators `Operation` declared, as the classes they are, with their options.
-const declared = (Operation) => Operation.definition.validators.map((validator) => [validator.constructor, { ...validator }])
 
 describe('GraphqlOperationDefinitionDsl', () => {
   describe('.definition', () => {
@@ -51,9 +42,8 @@ describe('GraphqlOperationDefinitionDsl', () => {
     })
 
     test('starts a subclass from its parent\'s, which it adds to without changing', () => {
-      expect(CreateNamedFolder.definition).toMatchObject({ type: 'mutation', name: 'CreateFolder', endpoint: 'createFolder' })
-      expect(CreateNamedFolder.definition.validators).toHaveLength(4)
-      expect(CreateFolder.definition.validators).toHaveLength(3)
+      expect(CreateFolderOrNothing.definition).toMatchObject({ type: 'mutation', name: 'CreateFolder', endpoint: 'createFolder', nullable: true })
+      expect(CreateFolder.definition.nullable).toBe(false)
     })
   })
 
@@ -95,24 +85,6 @@ describe('GraphqlOperationDefinitionDsl', () => {
   describe('.signedOutWhen', () => {
     test('declares when data means signed out', () => {
       expect(User.definition.signedOutWhen({ user: null })).toBe(true)
-    })
-  })
-
-  describe('.validatesPresenceOf', () => {
-    test('declares a PresenceValidator for the value', () => {
-      expect(declared(CreateFolder)[0]).toEqual([PresenceValidator, { key: 'name' }])
-    })
-  })
-
-  describe('.validatesExistingFolder', () => {
-    test('declares an ExistingFolderValidator for the value', () => {
-      expect(declared(CreateFolder)[1]).toEqual([ExistingFolderValidator, { key: 'parentId' }])
-    })
-  })
-
-  describe('.validatesResultMatches', () => {
-    test('declares a ResultMatchesValidator for the values', () => {
-      expect(declared(CreateFolder)[2]).toEqual([ResultMatchesValidator, { keys: ['name', 'parentId'] }])
     })
   })
 })

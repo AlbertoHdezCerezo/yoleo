@@ -16,7 +16,7 @@ const INSIDE_OLD = { id: '88cd0000-0000-4000-8000-000000000005', type: 'folder',
 // What a folder needs, answering with `cloud.fetch`, and the store of its logs.
 function dependenciesOf (cloud) {
   const { graphqlClient, logger, store } = webApiClients({ fetch: cloud.fetch })
-  return { dependencies: { graphqlClient, logger }, store }
+  return { dependencies: { fileSystem: new WebApi.FileSystem({ graphqlClient, logger }), graphqlClient, logger }, store }
 }
 
 // The folder `item` of the cloud's library, as YoLeo would hold it.
@@ -70,7 +70,7 @@ describe('Folder', () => {
       const cloud = webCloudStub()
       const { dependencies } = dependenciesOf(cloud)
 
-      const books = await new WebApi.FileSystem(dependencies).topLevelFolder.createFolder('Books')
+      const books = await dependencies.fileSystem.topLevelFolder.createFolder('Books')
 
       expect(books).toBeInstanceOf(WebApi.Folder)
       expect(books).toMatchObject({ name: 'Books', parentId: null })
@@ -121,7 +121,7 @@ describe('Folder', () => {
       expect(operationsSent(cloud.requests)).toEqual(['Folders'])
       expect(cloud.library).toHaveLength(3)
       expect(store.list().map(({ content }) => content))
-        .toContain(`graphql CreateFolder: folder ${item.id} is no longer in the cloud`)
+        .toContain(`create folder inside ${item.id}: the folder is no longer in the cloud`)
     })
 
     test.each([

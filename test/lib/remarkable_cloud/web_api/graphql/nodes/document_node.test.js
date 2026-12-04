@@ -8,31 +8,15 @@ const TRASHED = RECORDED_OPERATIONS.Document.answers.trashed.response.data.docum
 describe('DocumentNode', () => {
   describe('.fromGraphql', () => {
     test('reads the recorded document', () => {
-      expect(DocumentNode.fromGraphql(RECORDED)).toMatchObject({ id: RECORDED.id, name: RECORDED.name, parentId: RECORDED.parentId })
+      expect({ ...DocumentNode.fromGraphql(RECORDED) }).toEqual({ id: RECORDED.id, name: RECORDED.name, parentId: RECORDED.parentId })
+    })
+
+    test('keeps the parent as the API sends it, "trash" in the trash', () => {
+      expect(DocumentNode.fromGraphql(TRASHED).parentId).toBe('trash')
     })
 
     test('fails with a ProtocolError on a document without an id', () => {
       expect(() => DocumentNode.fromGraphql({ ...RECORDED, id: null })).toThrow(WebApi.ProtocolError)
-    })
-  })
-
-  describe('#inTrash', () => {
-    test('is true when its parent is the trash', () => {
-      expect(DocumentNode.fromGraphql(TRASHED).inTrash).toBe(true)
-    })
-
-    test('is false in a folder', () => {
-      expect(DocumentNode.fromGraphql(RECORDED).inTrash).toBe(false)
-    })
-  })
-
-  describe('#folderId', () => {
-    test.each([
-      ['its parent, in a folder', RECORDED, RECORDED.parentId],
-      ['null at the top level', { ...RECORDED, parentId: null }, null],
-      ['null in the trash', TRASHED, null]
-    ])('is %s', (_, json, folderId) => {
-      expect(DocumentNode.fromGraphql(json).folderId).toBe(folderId)
     })
   })
 })

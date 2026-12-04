@@ -1,12 +1,11 @@
 /** @typedef {typeof import('./nodes/base_node.js').BaseNode} NodeClass */
-/** @typedef {import('./validators/base_validator.js').BaseValidator} BaseValidator */
 
 /**
  * Everything an operation declares in its static block: whether it is a
  * query or a mutation, its name, the endpoint it calls and its arguments,
- * how its input becomes variables, what it returns, when its data means
- * signed out, and its validators. The DSL (GraphqlOperationDefinitionDsl)
- * writes it; GraphqlOperation reads it.
+ * how its input becomes variables, what it returns, and when its data means
+ * signed out. The DSL (GraphqlOperationDefinitionDsl) writes it;
+ * GraphqlOperation reads it.
  *
  * @example
  * const definition = new OperationDefinition()
@@ -31,8 +30,6 @@ export class OperationDefinition {
   #nullable = false
   /** @type {(data: object) => boolean} */
   #signedOutWhen = () => false
-  /** @type {BaseValidator[]} */
-  #validators = []
 
   /**
    * @returns {OperationDefinition} a copy to add to without changing this one, for a subclass
@@ -47,7 +44,6 @@ export class OperationDefinition {
     copy.#returns = this.#returns
     copy.#nullable = this.#nullable
     copy.#signedOutWhen = this.#signedOutWhen
-    copy.#validators = [...this.#validators]
     return copy
   }
 
@@ -91,11 +87,6 @@ export class OperationDefinition {
     return this.#signedOutWhen
   }
 
-  /** @type {BaseValidator[]} its validators, in the order declared */
-  get validators () {
-    return [...this.#validators]
-  }
-
   /**
    * @param {'query' | 'mutation'} type the first word of its text
    * @param {string} name
@@ -131,10 +122,5 @@ export class OperationDefinition {
   /** @param {(data: object) => boolean} signedOutWhen */
   declareSignedOutWhen (signedOutWhen) {
     this.#signedOutWhen = signedOutWhen
-  }
-
-  /** @param {BaseValidator} validator */
-  declareValidator (validator) {
-    this.#validators.push(validator)
   }
 }

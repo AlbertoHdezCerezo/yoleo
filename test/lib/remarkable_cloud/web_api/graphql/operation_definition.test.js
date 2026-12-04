@@ -1,19 +1,15 @@
 import { OperationDefinition } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_definition.js'
 import { DocumentNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
-import { PresenceValidator } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/validators/presence_validator.js'
-
-const VALIDATOR = new PresenceValidator('name')
 
 describe('OperationDefinition', () => {
   describe('constructor', () => {
-    test('starts with no arguments, the input as variables, not nullable, never signed out and no validators', () => {
+    test('starts with no arguments, the input as variables, not nullable and never signed out', () => {
       const definition = new OperationDefinition()
 
       expect(definition.arguments).toEqual({})
       expect(definition.variables({ id: 'd' })).toEqual({ id: 'd' })
       expect(definition.nullable).toBe(false)
       expect(definition.signedOutWhen({ user: null })).toBe(false)
-      expect(definition.validators).toEqual([])
     })
   })
 
@@ -65,41 +61,19 @@ describe('OperationDefinition', () => {
     })
   })
 
-  describe('#declareValidator', () => {
-    test('adds a validator, in order', () => {
-      const definition = new OperationDefinition()
-      const other = new PresenceValidator('parentId')
-      definition.declareValidator(VALIDATOR)
-      definition.declareValidator(other)
-
-      expect(definition.validators).toEqual([VALIDATOR, other])
-    })
-  })
-
-  describe('#validators', () => {
-    test('cannot be changed from outside', () => {
-      const definition = new OperationDefinition()
-      definition.validators.push(VALIDATOR)
-
-      expect(definition.validators).toEqual([])
-    })
-  })
-
   describe('#copy', () => {
     test('has the same declarations, and is added to without changing the original', () => {
       const definition = new OperationDefinition()
       definition.declareOperation('query', 'Document')
       definition.declareEndpoint('document', { id: 'String!' })
       definition.declareReturns(DocumentNode, { nullable: true })
-      definition.declareValidator(VALIDATOR)
 
       const copy = definition.copy()
-      copy.declareValidator(VALIDATOR)
+      copy.declareEndpoint('document', { id: 'String!', extra: 'Int' })
 
       expect(copy).toMatchObject({ type: 'query', name: 'Document', endpoint: 'document', returns: DocumentNode, nullable: true })
-      expect(copy.arguments).toEqual({ id: 'String!' })
-      expect(copy.validators).toHaveLength(2)
-      expect(definition.validators).toHaveLength(1)
+      expect(copy.arguments).toEqual({ id: 'String!', extra: 'Int' })
+      expect(definition.arguments).toEqual({ id: 'String!' })
     })
   })
 })

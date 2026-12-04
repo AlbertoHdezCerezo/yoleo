@@ -56,7 +56,7 @@ The component model is described in `docs/design/components.md`, written by #31;
 - A component that is rendered gets a story next to it (`<name>.stories.js`) covering its variants and states, so they can be tried in the browser without the extension. A component state the change adds or alters with no story: 🟡 (🔴 when the ticket's Done when names it). Pages that are not components, such as the popup's `index.html`, are checked in the built extension.
 - Stories follow "Stories" in `docs/design/components.md`:
   - `layout: 'fullscreen'`;
-  - **Overview** first, then a **Playground** built with `playground()`, with a control for every variant and value;
+  - **Overview** first, then a **Playground** built with `playground()`, with a control for every variant and value (and the tag, when more than one is allowed);
   - one story per group of variants or states, built from `showcase()` sections that each have a heading and a sentence of description;
   - every example labelled, and light and dark side by side where colour matters.
 

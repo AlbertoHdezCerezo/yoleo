@@ -114,10 +114,14 @@ web_api/
     client.js               HttpClient: the only code that sends requests
     response.js             HttpResponse: status, final address, JSON body
   graphql/
-    operation.js            GraphqlOperation: one query or mutation
+    operation.js            GraphqlOperation: one query or mutation, as a declaration
+    query_builder.js        writes an operation's text from its field, arguments and node
     operations_registry.js  OperationsRegistry: the GraphQL address and every operation YoLeo uses
     client.js               GraphqlClient: runs an operation, renewing the session when signed out
-    response.js             GraphqlResponse: what an answer means
+    operation_response.js   OperationResponse: what an answer means, read into nodes
+    nodes/                  BaseNode and its field DSL; PageInfoNode, PaginatedListNode,
+                            UserNode, FolderNode, DocumentNode
+    validations/            validatesPresenceOf, validatesExistingFolder, validatesResultMatches
 ```
 
 `WebApi.connect` wires them: one `HttpClient`, shared by the `Session` and the `GraphqlClient`; the account runs its operations through the `GraphqlClient`. The classes that mirror `BaseApi`'s carry `static name = 'WebApi.<Class>'`; the clients, the session and the GraphQL classes are not part of the interface and need no explicit name.
@@ -143,16 +147,44 @@ There is no list of hosts in the code: the manifest's host permissions are what 
 
 ### GraphQL
 
-Every operation YoLeo sends is a static field of the `OperationsRegistry` (`OperationsRegistry.USER`, …), with the exact text recorded in `operations.json`; a test compares every one of them. Each ticket adds the operations it uses, and only those.
+An operation is a short declaration; everything generic lives once in `graphql/`, so adding an operation, or following a change in the web app, means changing a declaration. Every operation YoLeo sends is a static field of the `OperationsRegistry` (`OperationsRegistry.USER`, …). Each ticket adds the operations it uses, and only those.
 
-`GraphqlClient#run(operation, variables)` posts a JSON array holding the operation alone, as the web app does, and returns its `data`. What an answer means is the `GraphqlResponse`'s to say: `signedOut`, and otherwise `data`, which throws the error the answer means:
+```js
+static CREATE_FOLDER = GraphqlOperation.mutation('CreateFolder', {
+  field: 'createFolder',                                               // the root field it asks for
+  arguments: { input: 'CreateFolderInput!' },                          // and their GraphQL types
+  variables: ({ name, parentId }) => ({ input: { name, parentId } }),  // only when the input is shaped differently
+  returns: FolderNode,                                                 // the node it answers
+  validations: [validatesPresenceOf('name'), validatesExistingFolder('parentId')],
+  resultValidations: [validatesResultMatches('name', 'parentId')]
+})
+```
+
+`query` or `mutation` only chooses the first word of the text. `nullable: true` makes null a valid answer (`Document` answers null for a document that is not in the cloud); without it null is a `ProtocolError`. `signedOutWhen` says when data means signed out (`User` answers `{ user: null }`).
+
+**Generated text.** The text of an operation is generated from its declaration and the fields of its node (`query_builder.js`), on one line: `query Document($id: String!) { document(id: $id) { __typename id name parentId } }`. YoLeo asks only for the fields it reads, and only for fields seen in an answer recorded in `operations.json`; a test reads each recorded answer with the operation's node (`User`, recorded only signed out, is checked against the web app's recorded query). The server accepts our own text (PROTOCOL.md, "Signing in").
+
+**Nodes.** A node declares the API's object YoLeo reads: its `typename`, checked against `__typename`, and its fields with a small DSL: `BaseNode.string()` (never empty, unless `{ nullable: true }`), `number()`, `boolean()`, `node(Node)` (a nested selection) and `list(Node)`. `Node.fromGraphql(json)` reads an answer into a frozen instance and throws a `WebApi.ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)) on a missing field, a field of another kind or another `__typename`. Nodes carry the API's own meanings (`FolderNode#isAtTopLevel` for a parent `null` or `"root"`, `isInTrash`, `FolderNode.outsideTrash(nodes)`, `DocumentNode#folderId`), so the domain classes never read JSON nor know `'root'` or `'trash'`.
+
+**Pagination** is a node like any other: `PaginatedListNode.of(FolderNode)` reads `{ nodes, pageInfo: { hasNext, count, offset } }` (one class per item kind, its own typename unchecked). `list.nodes`, `list.hasNext` and `list.next(limit)` (the variables of the next page) are all a caller uses.
+
+**Running.** `GraphqlClient#run(operation, input)` runs the operation's input validations in order, stopping at the first failure with nothing sent; then posts a JSON array holding the operation alone, as the web app does; then runs its result validations on the result, and returns it: a node, or null when the operation is `nullable`. `runAllPages(operation, { limit })` runs a paginated operation from offset 0 until the last page and returns every page. What an answer means is the `OperationResponse`'s to say: it reads the body once; `signedOut` is checked first, then `result`, where an error wins over data that comes with it:
 
 | Answer | Becomes |
 |---|---|
 | no answer, a timeout, HTTP 5xx | `WebApi.NetworkError` (retryable), from the `HttpClient` |
 | HTTP 401, a GraphQL error `UNAUTHENTICATED` (even when it comes with data: a signed-out `Document` answers `{ document: null }` and the error together, and the error wins), or data the operation says means signed out (`User` answers `{ user: null }`) | signed out: renew the session once and send again; still signed out → `WebApi.AccessLostError`, `reason: 'signed-out'` |
 | a GraphQL error with another code (`VALIDATION_ERROR`) | `WebApi.CloudRejectedError`, with the `code` (later tickets turn some into a more precise kind, like `FileTooLargeError`) |
-| HTTP 404, a body that is not JSON, not one result, or neither `data` nor `errors` | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
+| the field null, for a `nullable` operation | `null` |
+| HTTP 404, a body that is not JSON, not one result, neither `data` nor `errors`, the field missing or null, or not the operation's node | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
+
+**Validations.** A rule is `{ validate(input, { graphqlClient }) }` for the input, or `{ validate(result, input) }` for the result, made by a named factory in `validations/`:
+
+- `validatesPresenceOf(key)`: the value is not empty, or `BaseApi.ArgumentError`;
+- `validatesExistingFolder(key)`: the value is `'root'`, or a folder outside the trash, or `BaseApi.ArgumentError`. Unless it is `'root'`, it costs requests: it lists every folder with `Folders` (one request per 100 folders) before the operation is sent. A folder trashed between that listing and the write cannot be caught, and the API does not check;
+- `validatesResultMatches(...keys)`: the result holds each value as it was sent, or `WebApi.ProtocolError`.
+
+Every failure is logged by the `GraphqlClient`: messages name operations, fields and ids, never a value sent or answered ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ### Session
 
@@ -196,11 +228,11 @@ await fs.findDocumentById(id)                // the Document, or null when it is
 - when a level has two folders with the same name, the one with the smallest id is used and a warning is logged, so the answer is always the same;
 - a missing level gives `null`. Creating the missing folders of a path (UC8) is decided above the library, with `findFolderByPath` and `createFolder`.
 
-**Creating a folder.** The web API creates a folder under any parent id, even one that does not exist or is in the trash, where the user would never see it. So `createFolder`:
+**Creating a folder.** The web API creates a folder under any parent id, even one that does not exist or is in the trash, where the user would never see it. `createFolder` is one `run` of `CreateFolder`, with `parentId` (`'root'` at the top level), whose validations:
 
-1. refuses an empty name before any request (`BaseApi.ArgumentError`): the API answers it with a generic server error;
-2. unless it is the top level, checks that the folder it is called on is still in `listFolders()`, so neither deleted nor in the trash; otherwise `BaseApi.ArgumentError` and nothing is created. `FolderDetails` cannot do this check: it answers a trashed folder exactly like a top-level one;
-3. sends `CreateFolder` with `parentId` (`'root'` at the top level) and checks the answer is a folder with that name and parent, or throws `WebApi.ProtocolError`.
+1. refuse an empty name before any request (`BaseApi.ArgumentError`): the API answers it with a generic server error;
+2. unless it is the top level, check that the folder it is called on is still among the folders outside the trash (`Folders`), so neither deleted nor in the trash; otherwise `BaseApi.ArgumentError` and nothing is created. `FolderDetails` cannot do this check: it answers a trashed folder exactly like a top-level one;
+3. check the answer is a folder with that name and parent, or throw `WebApi.ProtocolError`.
 
 **Finding a document.** `findDocumentById` reads `Document`. An id the cloud does not know gives `null` ([DM-10](../requirements/functional-requirements.md#dm-10)); so does a folder's id, because the web API answers both the same way, and YoLeo only asks for documents it sent.
 
@@ -213,7 +245,7 @@ info   graphql User: 200 in 182 ms
 info   listed 12 folders in 1 request
 warn   2 folders named the same at /; using c044…
 info   created folder c044… inside b7d2…
-warn   create folder inside c044…: the folder is no longer in the cloud
+warn   graphql CreateFolder: folder c044… is no longer in the cloud
 info   document 9f1c…: not in the cloud
 info   signed out; renewing the web session
 info   web session renewed in 640 ms
@@ -229,7 +261,7 @@ The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`),
 
 ## Conventions
 
-- `fromRawText` / `fromRawJson` build an object from what the cloud sends; `fromGraphql` from a node of a web API answer (`WebApi.Folder.fromGraphql`).
+- `fromRawText` / `fromRawJson` build an object from what the cloud sends. In the web API, only nodes read JSON, with `fromGraphql` (`FolderNode.fromGraphql`); the domain classes build from a node with `fromNode` (`WebApi.Folder.fromNode`).
 - `with<Field>` returns a copy with one field changed (as `Log#withRegisteredAt` does in `src/lib/logging/`).
 - `find…By…` returns the thing, or `null` when there is none; an action on something that is gone throws (`DocumentGoneError`).
 - `toLog()` returns what may be logged about an object: ids, counts and status codes, never a secret (SE-5).

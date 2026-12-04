@@ -98,7 +98,7 @@ Checked in Chrome and Firefox with the session cookies deleted by hand, and afte
 
 ### Requests
 
-`POST https://app.remarkable.com/api/graphql`, `content-type: application/json`, the body a **JSON array** of operations, each `{ operationName, variables, query }`. The answer is a JSON array in the same order, each `{ data }` or `{ errors }`. The exact operations, answers and errors are in [`test/fixtures/remarkable_cloud/golden/web_api/operations.json`](../../../test/fixtures/remarkable_cloud/golden/web_api/operations.json).
+`POST https://app.remarkable.com/api/graphql`, `content-type: application/json`, the body a **JSON array** of operations, each `{ operationName, variables, query }`. The answer is a JSON array in the same order, each `{ data }` or `{ errors }`. The operations the web app sends, and what the server answers and the errors it gives, are recorded in [`test/fixtures/remarkable_cloud/golden/web_api/operations.json`](../../../test/fixtures/remarkable_cloud/golden/web_api/operations.json). It is the evidence of what the server answers, no longer the source of YoLeo's query texts: YoLeo generates its own from the fields it reads, asking only for fields seen in a recorded answer.
 
 ### Reading
 
@@ -119,7 +119,7 @@ Recorded on 2026-12-04 on test items; the exact texts and answers are in `operat
 - Introspection is disabled. An unknown field answers "Cannot query field …".
 - **Signed out** (recorded 2026-12-04 without the cookie): `Folders` answers `data: null` with `UNAUTHENTICATED`; `Document` answers `data: { document: null }` **with** `UNAUTHENTICATED`. YoLeo reads the error first, so it renews the session instead of taking the document for gone.
 
-**In the code:** `WebApi.FileSystem` (`listFolders` with `Folders`, `findDocumentById` with `Document`) and `WebApi.Folder` (`createFolder`); see ["File system" in the library's design](../../../docs/design/remarkable-cloud.md#file-system). YoLeo lists folders only with `Folders`, so it never receives a document while listing (SH-6), and never sends `FolderItems` or `GetRecentDocuments`.
+**In the code:** `WebApi.FileSystem` (`listFolders` with `Folders`, `findDocumentById` with `Document`) and `WebApi.Folder` (`createFolder`), with the operations declared in `web_api/graphql/operations_registry.js`; see ["File system" in the library's design](../../../docs/design/remarkable-cloud.md#file-system). YoLeo lists folders only with `Folders`, so it never receives a document while listing (SH-6), and never sends `FolderItems` or `GetRecentDocuments`.
 
 ### Writing
 

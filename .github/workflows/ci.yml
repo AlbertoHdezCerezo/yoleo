@@ -8,8 +8,11 @@ on:
     types: [labeled]
     branches: [main]
 
+# One group per PR and label: a PR opened with several labels fires one
+# `labeled` run each, at the same moment, and in a shared group they cancel
+# the run-ci run. Re-adding run-ci still cancels the previous run-ci run.
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:

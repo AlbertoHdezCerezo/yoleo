@@ -1,6 +1,6 @@
 import { BaseApi } from '../base_api/base_api.js'
 import { ProtocolError } from './errors.js'
-import { LOG_CONTEXT } from './http/client.js'
+import { LOG_CONTEXT } from '../log_context.js'
 import { OperationsRegistry } from './graphql/operations_registry.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */

@@ -1,10 +1,8 @@
+import { LOG_CONTEXT } from '../../log_context.js'
 import { NetworkError, ProtocolError } from '../errors.js'
 import { HttpResponse } from './response.js'
 
 /** @typedef {import('../../../logging/logger.js').Logger} Logger */
-
-/** The context of every log of the web API. */
-export const LOG_CONTEXT = Object.freeze({ area: 'cloud' })
 
 /** How long a request may take, redirects and body included, unless told otherwise. */
 const DEFAULT_TIMEOUT_MS = 30_000

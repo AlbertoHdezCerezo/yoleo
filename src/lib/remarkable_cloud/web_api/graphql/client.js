@@ -1,5 +1,5 @@
 import { AccessLostError, ProtocolError, SIGNED_OUT } from '../errors.js'
-import { LOG_CONTEXT } from '../http/client.js'
+import { LOG_CONTEXT } from '../../log_context.js'
 import { OperationsRegistry } from './operations_registry.js'
 import { OperationResponse } from './operation_response.js'
 

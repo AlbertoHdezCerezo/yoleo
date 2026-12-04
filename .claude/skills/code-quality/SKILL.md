@@ -40,10 +40,14 @@ Each rule names the label the `code-reviewer` agent gives a breach: 🔴 blockin
 
 ## 4. Components (Stimulus + lit-html)
 
-The component model is described in `docs/design/components.md`, written by #31; component discovery and naming come from #32. That document wins over this list. **Until #31 and #32 are merged**, the `Component` DSL and the `src/components/` layout below do not exist yet: review components against the loader on `main` (`src/popup/scripts.js`) and the ticket they implement, and skip the rules that name the DSL.
+The component model is described in `docs/design/components.md`, written by #31; component discovery and naming come from #32. That document wins over this list. **Until #32 is merged**, the `src/components/` layout and the automatic registration below do not exist yet: review the path and identifier against the ticket the component implements.
 
-- A component is a Stimulus controller built on `Component` from `src/lib/ui_framework`, at `src/components/<namespace>/<name>_controller.js`. Its identifier comes from the path (`yo-<namespace>--<name>`) and is never written by hand. 🔴
-- Everything the framework can infer is not declared: values, actions, targets and params go through the DSL (`this.stimulus.*`, `this.method()`), not hand-written `data-*` strings. 🟡
+- A component is a Stimulus controller that extends `BaseComponent` from `src/lib/ui_framework`, at `src/components/<namespace>/<name>_controller.js`. Its identifier comes from the path (`yo-<namespace>--<name>`) and is never written by hand. 🔴
+- Everything the framework can infer is not declared: values, actions, targets and params go through the DSL and the template's tools (`this.htmlTag()`, `this.stimulus.*`, `this.boundMethodToChildComponent()`), not hand-written `data-*` strings. 🟡
+- What goes inside the element is a `static template()`, a function of the component's values, props and slots: `this` there is the render arguments (`this.open`, `this.slots.x`, `this.id`), never the live component. No `this.element`, targets or inline `@event` listeners in a template. 🟡
+- State a template shows is a value (or a prop the parent passes), never a plain field: changing a field renders nothing. 🔴
+- A rule that ties several arguments together is a named validation (`this.validates('linkMustHaveAnHref')` and its static method), not a check inside the template. 🟡
+- A list of components is rendered with `repeat()` and a key, so each element and its state follow their item. 🟡
 - Behaviour uses Stimulus actions, targets and values, not `addEventListener` and `querySelector`. 🟡
 - Anything a component adds in `connect()` (a listener on `window`, a timer, an observer) is removed in `disconnect()`. 🔴
 - Anything shown inside a component is a slot, typed to its component; repeated structured parts are a small child component. 🟡

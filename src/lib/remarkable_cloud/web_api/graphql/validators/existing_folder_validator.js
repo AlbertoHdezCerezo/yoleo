@@ -27,11 +27,11 @@ export class ExistingFolderValidator extends BaseValidator {
    * @param {import('../run_context.js').RunContext} context
    * @returns {Promise<string | undefined>}
    */
-  async validate ({ input, graphqlClient, operations }) {
-    const id = input[this.key]
+  async validate (context) {
+    const id = context.input[this.key]
     if (id === TOP_LEVEL_ID) return
 
-    const lists = await graphqlClient.runAllPages(operations.FOLDERS, { limit: operations.FOLDERS.PAGE_SIZE })
+    const lists = await context.graphqlClient.runAllPages(context.operations.FOLDERS, { limit: context.operations.FOLDERS.PAGE_SIZE })
     const folders = FolderNode.outsideTrash(lists.flatMap((list) => list.nodes))
     if (!folders.some((folder) => folder.id === id)) return `folder ${id} is no longer in the cloud`
   }

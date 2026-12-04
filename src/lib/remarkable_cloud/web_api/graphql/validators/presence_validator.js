@@ -21,7 +21,7 @@ export class PresenceValidator extends BaseValidator {
    * @param {import('../run_context.js').RunContext} context
    * @returns {string | undefined}
    */
-  validate ({ input }) {
-    if (!input[this.key]) return `${this.key} must not be empty`
+  validate (context) {
+    if (!context.input[this.key]) return `${this.key} must not be empty`
   }
 }

@@ -35,7 +35,7 @@ export const FRAMEWORK_DATA = ['component', 'controller', 'action']
 // since templates and declaration functions read those by name on the same
 // object.
 const RENDER_ARGUMENTS = ['tag', 'id', 'values', 'props', 'classes', 'attributes', 'aria', 'data', 'slots', 'actions']
-const TEMPLATE_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimulus', 'boundMethodToChildComponent', 'withId']
+const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimulus', 'boundMethodToChildComponent', 'withId']
 
 /**
  * A value or a variant: a variant is a value limited to its keys.
@@ -57,8 +57,8 @@ const TEMPLATE_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimulus', 'bo
 
 /**
  * Everything a component declares in its static block: its tag, values,
- * variants, props, classes, attributes, ARIA, data, targets, slots and
- * actions. The DSL (StimulusControllerDefinitionDsl) writes it; the component
+ * variants, props, classes, attributes, ARIA, data, targets, slots, actions
+ * and validations. The DSL (StimulusControllerDefinitionDsl) writes it; the component
  * reads it to render itself. `validate()` enforces the rules a definition must
  * follow.
  *
@@ -328,9 +328,7 @@ export class ComponentDefinition {
    * Validates the definition against the rules a definition must follow.
    * Called when the component is registered, once its identifier is set.
    *
-   * @throws {DeclarationError} when the component is not registered yet
-   *
-   * @throws {DeclarationError} naming the component and what is wrong
+   * @throws {DeclarationError} naming the component and what is wrong, or when it is not registered yet
    */
   validate () {
     this.#defaultTagMustBeOneOfTheAllowedTags()
@@ -338,7 +336,7 @@ export class ComponentDefinition {
     this.#targetNamesMustBeUnique()
     this.#slotNamesMustBeUnique()
     this.#valueVariantAndPropNamesCannotBeRenderArguments()
-    this.#valueVariantAndPropNamesCannotBeTemplateMembers()
+    this.#valueVariantAndPropNamesCannotBeRenderArgumentsMembers()
     this.#dataCannotOverwriteWhatTheFrameworkWrites()
     this.#defaultsMustBeOneOfTheAllowedValues()
     this.#actionsCannotBeFrameworkMembers()
@@ -374,9 +372,9 @@ export class ComponentDefinition {
       .forEach(name => this.#fail(`"${name}" is reserved: render() takes an argument of that name`))
   }
 
-  #valueVariantAndPropNamesCannotBeTemplateMembers () {
+  #valueVariantAndPropNamesCannotBeRenderArgumentsMembers () {
     this.#valueVariantAndPropNames
-      .filter(name => TEMPLATE_MEMBERS.includes(name))
+      .filter(name => RENDER_ARGUMENTS_MEMBERS.includes(name))
       .forEach(name => this.#fail(`"${name}" is reserved: the render arguments have a member of that name`))
   }
 

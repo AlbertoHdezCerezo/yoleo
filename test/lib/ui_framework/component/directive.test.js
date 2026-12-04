@@ -281,6 +281,31 @@ describe('componentDirective', () => {
     })
   })
 
+  describe('#update, when the parent\'s render fails', () => {
+    class Gauge extends BaseComponent {
+      static {
+        this.identifier = 'yo-common--gauge'
+        this.value('level', StimulusValueTypes.Number)
+        this.prop('label')
+      }
+
+      static template () {
+        if (this.level > 9) throw new RangeError('the gauge stops at 9')
+        return html`<span>${this.label}: ${this.level}</span>`
+      }
+    }
+
+    test('raises in the parent\'s render, and keeps the arguments and values of its last render', () => {
+      const element = parentRenders(Gauge.render({ values: { level: 1 }, props: { label: 'Files' } }))
+      const directive = componentDirectiveOf(element)
+
+      expect(() => parentRenders(Gauge.render({ values: { level: 10 }, props: { label: 'Pages' } }))).toThrow(RangeError)
+
+      expect(directive.props).toEqual({ label: 'Files' })
+      expect(element.querySelector('span').textContent).toBe('Files: 1')
+    })
+  })
+
   describe('#props', () => {
     test('are the props the parent passed last', () => {
       const element = parentRenders(Options.render({ props: { download: paper } }))

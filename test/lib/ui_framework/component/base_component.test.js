@@ -617,7 +617,7 @@ describe('BaseComponent', () => {
     })
   })
 
-  describe('constructor, wrapping each value\'s callback', () => {
+  describe('with Stimulus', () => {
     const log = []
 
     class Button extends BaseComponent {
@@ -693,68 +693,72 @@ describe('BaseComponent', () => {
 
     beforeEach(() => { log.length = 0 })
 
-    test('runs each value\'s own callback once on connect, without rendering again', async () => {
-      const { element } = await stimulus.mount(Options.render())
+    describe('constructor, wrapping each value\'s callback', () => {
+      test('runs each value\'s own callback once on connect, without rendering again', async () => {
+        const { element } = await stimulus.mount(Options.render())
 
-      expect(log).toEqual([{ open: false, expanded: 'false', panel: false }])
-      expect(element.querySelector('button')).toBe(element.firstElementChild)
-    })
+        expect(log).toEqual([{ open: false, expanded: 'false', panel: false }])
+        expect(element.querySelector('button')).toBe(element.firstElementChild)
+      })
 
-    test('a value the component sets renders its element and template again, before its own callback runs', async () => {
-      const { element } = await stimulus.mount(Options.render({ slots: { default: 'Folder: /YoLeo' } }))
-      log.length = 0
-
-      element.querySelector('button').click()
-      await nextTick()
-
-      expect(element.className).toBe('tw:ring')
-      expect(element.dataset.open).toBe('true')
-      expect(element.querySelector('p').textContent).toBe('Folder: /YoLeo')
-      expect(log).toEqual([{ open: true, expanded: 'true', panel: true }])
-    })
-
-    describe('when the component can\'t render a value it set', () => {
-      class Gauge extends BaseComponent {
-        static {
-          this.identifier = 'yo-common--gauge'
-          this.value('level', StimulusValueTypes.Number)
-          this.validates('levelCannotBeNegative')
-        }
-
-        static levelCannotBeNegative ({ level }) { return level >= 0 }
-
-        static template () {
-          return html`<span>${this.level}</span>`
-        }
-
-        levelValueChanged (level) { log.push({ level }) }
-      }
-
-      const gauge = useStimulus(Gauge)
-
-      test('reports the error to Stimulus, keeps the element\'s last render, and still runs its own callback', async () => {
-        const { element, controller } = await gauge.mount(Gauge.render({ values: { level: 1 } }))
-        const reported = []
-        gauge.application.handleError = (error, message, detail) => reported.push({ error, element: detail.element })
+      test('a value the component sets renders its element and template again, before its own callback runs', async () => {
+        const { element } = await stimulus.mount(Options.render({ slots: { default: 'Folder: /YoLeo' } }))
         log.length = 0
 
-        controller.levelValue = -1
+        element.querySelector('button').click()
         await nextTick()
 
-        expect(reported).toEqual([{ error: expect.any(ArgumentError), element }])
-        expect(element.querySelector('span').textContent).toBe('1')
-        expect(log).toEqual([{ level: -1 }])
+        expect(element.className).toBe('tw:ring')
+        expect(element.dataset.open).toBe('true')
+        expect(element.querySelector('p').textContent).toBe('Folder: /YoLeo')
+        expect(log).toEqual([{ open: true, expanded: 'true', panel: true }])
+      })
+
+      describe('when the component can\'t render a value it set', () => {
+        class Gauge extends BaseComponent {
+          static {
+            this.identifier = 'yo-common--gauge'
+            this.value('level', StimulusValueTypes.Number)
+            this.validates('levelCannotBeNegative')
+          }
+
+          static levelCannotBeNegative ({ level }) { return level >= 0 }
+
+          static template () {
+            return html`<span>${this.level}</span>`
+          }
+
+          levelValueChanged (level) { log.push({ level }) }
+        }
+
+        const gauge = useStimulus(Gauge)
+
+        test('reports the error to Stimulus, keeps the element\'s last render, and still runs its own callback', async () => {
+          const { element, controller } = await gauge.mount(Gauge.render({ values: { level: 1 } }))
+          const reported = []
+          gauge.application.handleError = (error, message, detail) => reported.push({ error, element: detail.element })
+          log.length = 0
+
+          controller.levelValue = -1
+          await nextTick()
+
+          expect(reported).toEqual([{ error: expect.any(ArgumentError), element }])
+          expect(element.querySelector('span').textContent).toBe('1')
+          expect(log).toEqual([{ level: -1 }])
+        })
       })
     })
 
-    test('propsChanged runs when the parent passes a new prop', async () => {
-      const folder = { path: '/YoLeo' }
-      await stimulus.mount(Options.render({ props: { folder } }))
-      log.length = 0
+    describe('#propsChanged', () => {
+      test('propsChanged runs when the parent passes a new prop', async () => {
+        const folder = { path: '/YoLeo' }
+        await stimulus.mount(Options.render({ props: { folder } }))
+        log.length = 0
 
-      await stimulus.mount(Options.render({ props: { folder: { path: '/Papers' } } }))
+        await stimulus.mount(Options.render({ props: { folder: { path: '/Papers' } } }))
 
-      expect(log).toEqual([{ props: { folder: { path: '/Papers' } }, previous: { folder } }])
+        expect(log).toEqual([{ props: { folder: { path: '/Papers' } }, previous: { folder } }])
+      })
     })
 
     describe('a download view', () => {

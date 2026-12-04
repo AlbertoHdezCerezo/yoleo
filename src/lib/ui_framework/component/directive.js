@@ -49,6 +49,8 @@ class ComponentDirective extends Directive {
   #controller
   /** @type {string | undefined} the id it gave the element, made the first time the parent gave none */
   #ownId
+  /** @type {string[]} the names of the component's values and variants */
+  #valueNames = []
 
   /**
    * @returns {typeof noChange} the directive writes the element itself, in `update`
@@ -59,7 +61,8 @@ class ComponentDirective extends Directive {
 
   /**
    * The parent rendered: takes its new arguments, the values it changed, and
-   * renders the element.
+   * renders the element. Like `refresh`, it keeps them only once the render
+   * succeeds; a failure raises in the parent's render.
    *
    * @param {import('lit-html/directive.js').ElementPart} part
    * @param {[typeof import('./base_component.js').BaseComponent, import('./render_arguments.js').PassedRenderArguments, ComponentRenderArguments, import('../html/html_tag.js').HtmlTag]} args
@@ -69,15 +72,17 @@ class ComponentDirective extends Directive {
   update ({ element }, [component, passed, parentArguments, parentHtmlTag]) {
     if (component !== this.#component) this.#startOver(component, element)
     const previous = this.#parentArguments
-    const changed = this.valueNames.filter(name => !previous || !sameValue(parentArguments[name], previous[name]))
-    changed.forEach(name => { this.#values[name] = parentArguments[name] })
-    this.#passed = passed
-    this.#parentArguments = parentArguments
+    const changed = this.#valueNames.filter(name => !previous || !sameValue(parentArguments[name], previous[name]))
+    const values = { ...this.#values, ...Object.fromEntries(changed.map(name => [name, parentArguments[name]])) }
 
     // What render() built holds the parent's values and, when the parent gives one, its id.
-    if (this.#hasValuesOfItsOwn()) this.#render(this.#currentArguments())
+    if (this.#hasValuesOfItsOwn(values, parentArguments)) this.#render(this.#argumentsWith(values, passed))
     else if (parentArguments.id === undefined) this.#render(parentArguments.withId(this.#generatedId()))
     else this.#render(parentArguments, parentHtmlTag)
+
+    this.#values = values
+    this.#passed = passed
+    this.#parentArguments = parentArguments
     this.#writeValues(changed)
 
     if (previous && propsDiffer(parentArguments.props, previous.props)) {
@@ -93,7 +98,7 @@ class ComponentDirective extends Directive {
 
   /** @returns {string[]} the names of the component's values and variants */
   get valueNames () {
-    return this.#component.definition.valueDeclarations.map(({ name }) => name)
+    return this.#valueNames
   }
 
   /**
@@ -117,15 +122,17 @@ class ComponentDirective extends Directive {
    * @throws {Error} when the element can't be rendered with them
    */
   refresh (values) {
-    if (this.valueNames.every(name => sameValue(values[name], this.#values[name]))) return
+    if (this.#valueNames.every(name => sameValue(values[name], this.#values[name]))) return
     const next = { ...this.#values, ...values }
-    this.#render(this.#currentArguments(next))
+    this.#render(this.#argumentsWith(next))
     this.#values = next
   }
 
-  // A different component in the same place of the parent's template: nothing of the previous one carries over.
+  // A different component in the same place of the parent's template: nothing of the previous one carries over,
+  // except the attributes it wrote, so the next render removes the ones the new component doesn't write.
   #startOver (component, element) {
     this.#component = component
+    this.#valueNames = component.definition.valueDeclarations.map(({ name }) => name)
     this.#element = element
     this.#parentArguments = undefined
     this.#values = {}
@@ -134,20 +141,26 @@ class ComponentDirective extends Directive {
     directives.set(element, this)
   }
 
-  #hasValuesOfItsOwn () {
-    return this.valueNames.some(name => !sameValue(this.#values[name], this.#parentArguments[name]))
+  /**
+   * @param {Record<string, unknown>} values every value and variant by name
+   * @param {ComponentRenderArguments} parentArguments
+   * @returns {boolean} whether a value differs from what the parent passed: one the component set itself
+   */
+  #hasValuesOfItsOwn (values, parentArguments) {
+    return this.#valueNames.some(name => !sameValue(values[name], parentArguments[name]))
   }
 
   /**
-   * @param {Record<string, unknown>} [values] every value and variant by name; the current ones by default
+   * @param {Record<string, unknown>} values every value and variant by name
+   * @param {import('./render_arguments.js').PassedRenderArguments} [passed] what the parent passed; the last by default
    * @returns {ComponentRenderArguments} what the parent passed, with the values and the element's id
    */
-  #currentArguments (values = this.#values) {
+  #argumentsWith (values, passed = this.#passed) {
     const { definition } = this.#component
     const current = declarations => Object.fromEntries(declarations.map(({ name }) => [name, values[name]]))
-    const id = this.#passed.id ?? this.#generatedId()
+    const id = passed.id ?? this.#generatedId()
     return new ComponentRenderArguments(this.#component, {
-      ...this.#passed,
+      ...passed,
       id,
       ...current(definition.variants),
       values: current(definition.values)

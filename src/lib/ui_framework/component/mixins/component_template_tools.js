@@ -1,6 +1,6 @@
 import { ArgumentError, AttributeError } from '../../errors.js'
 import { HtmlTag } from '../../html/html_tag.js'
-import { ComponentStimulusAttributes } from '../stimulus_attributes.js'
+import { ComponentStimulusAttributes, boundMethodOf } from '../stimulus_attributes.js'
 
 /**
  * What a component's template builds with, as a mixin of instance members
@@ -60,9 +60,6 @@ export const ComponentTemplateTools = {
    * @throws {ArgumentError} when the component has no method of that name
    */
   boundMethodToChildComponent (name) {
-    if (!this.definition.definesMethod(name)) {
-      throw new ArgumentError({ message: `${this.identifier}: has no method "${name}"`, component: this.identifier })
-    }
-    return { identifier: this.identifier, method: name }
+    return boundMethodOf(this, name)
   }
 }

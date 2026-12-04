@@ -4,7 +4,7 @@
 import { Application } from '@hotwired/stimulus'
 import { html, render } from 'lit-html'
 import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
-import { ComponentStimulusAttributes } from '../../../../src/lib/ui_framework/component/stimulus_attributes.js'
+import { ComponentStimulusAttributes, boundMethodOf } from '../../../../src/lib/ui_framework/component/stimulus_attributes.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 
 const chosen = []
@@ -93,5 +93,15 @@ describe('ComponentStimulusAttributes', () => {
       expect(controller.listTarget.localName).toBe('ul')
       expect(chosen).toEqual(['d-42'])
     })
+  })
+})
+
+describe('boundMethodOf', () => {
+  test('names one of the component\'s methods with its identifier', () => {
+    expect(boundMethodOf(Menu, 'choose')).toEqual({ identifier: 'yo-common--menu', method: 'choose' })
+  })
+
+  test.each(['chose', 'connect', 'constructor', 'identifier'])('refuses %j, which is not a method of the component', (name) => {
+    expect(() => boundMethodOf(Menu, name)).toThrow(ArgumentError)
   })
 })

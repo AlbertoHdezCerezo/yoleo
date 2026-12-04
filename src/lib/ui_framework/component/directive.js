@@ -8,12 +8,15 @@ import { ComponentRenderArguments } from './render_arguments.js'
 /** @type {WeakMap<Element, ComponentDirective>} each component's element → the directive that writes it */
 const directives = new WeakMap()
 
+// How many ids components have been given on this page, so each one is new.
+let generatedIds = 0
+
 /**
  * The one thing that writes a component's element: its attributes, and the
  * component's template inside it. Nothing else does, not even the parent's
- * template, which only places the empty element with this directive on it. lit keeps it for
- * as long as the element is in its parent's template, so it renders again in
- * two cases:
+ * template, which only places the empty element with this directive on it.
+ * lit keeps it for as long as the element is in its parent's template, so it
+ * renders again in two cases:
  * - the parent renders again and passes new arguments (`update`);
  * - one of the component's values changes, the component's own controller
  *   tells it (`refresh`).
@@ -24,6 +27,10 @@ const directives = new WeakMap()
  * again for another reason. Values are written as Stimulus value attributes
  * only when the parent changes them; when the component changes one,
  * Stimulus has written it already.
+ *
+ * A component whose parent gives it no id gets one, `<identifier>-<n>`,
+ * made on its first render and kept, so its template and its declaration
+ * functions can point at it (`${this.id}-hint`) from the start.
  */
 class ComponentDirective extends Directive {
   /** @type {typeof import('./base_component.js').BaseComponent} */
@@ -40,6 +47,8 @@ class ComponentDirective extends Directive {
   #attributes = {}
   /** @type {{ propsChanged?: Function } | undefined} the component's controller, once Stimulus has created it */
   #controller
+  /** @type {string | undefined} the id it gave the element, made the first time the parent gave none */
+  #generatedId
 
   /**
    * @returns {typeof noChange} the directive writes the element itself, in `update`
@@ -65,7 +74,8 @@ class ComponentDirective extends Directive {
     this.#passed = passed
     this.#parentArguments = parentArguments
 
-    if (this.#hasValuesOfItsOwn()) this.#render(this.#currentArguments())
+    // What render() built is right only with the parent's values and an id of the parent's.
+    if (this.#hasValuesOfItsOwn() || parentArguments.id === undefined) this.#render(this.#currentArguments())
     else this.#render(parentArguments, parentHtmlTag)
     this.#writeValues(changed)
 
@@ -109,6 +119,7 @@ class ComponentDirective extends Directive {
     this.#parentArguments = undefined
     this.#values = {}
     this.#controller = undefined
+    this.#generatedId = undefined
     directives.set(element, this)
   }
 
@@ -116,11 +127,17 @@ class ComponentDirective extends Directive {
     return this.valueNames.some(name => !sameValue(this.#values[name], this.#parentArguments[name]))
   }
 
-  /** @returns {ComponentRenderArguments} what the parent passed, with the current values */
+  /** @returns {ComponentRenderArguments} what the parent passed, with the current values and the element's id */
   #currentArguments () {
-    const { variants, values } = this.#component.definition
+    const { definition, identifier } = this.#component
     const current = declarations => Object.fromEntries(declarations.map(({ name }) => [name, this.#values[name]]))
-    return new ComponentRenderArguments(this.#component, { ...this.#passed, ...current(variants), values: current(values) })
+    const id = this.#passed.id ?? (this.#generatedId ??= `${identifier}-${++generatedIds}`)
+    return new ComponentRenderArguments(this.#component, {
+      ...this.#passed,
+      id,
+      ...current(definition.variants),
+      values: current(definition.values)
+    })
   }
 
   /**

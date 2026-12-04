@@ -122,6 +122,56 @@ describe('componentDirective', () => {
     })
   })
 
+  describe('#update, giving the element an id', () => {
+    class Field extends BaseComponent {
+      static {
+        this.identifier = 'yo-common--field'
+        this.aria({ describedby: ({ id }) => `${id}-hint` })
+      }
+
+      static template () {
+        return html`<p id="${this.id}-hint">Up to 100 characters</p>`
+      }
+    }
+
+    const generatedId = /^yo-common--field-\d+$/
+
+    test('gives an element without one an id of its own, read by the declarations and the template from the first render', () => {
+      const element = parentRenders(Field.render())
+
+      expect(element.id).toMatch(generatedId)
+      expect(element.getAttribute('aria-describedby')).toBe(`${element.id}-hint`)
+      expect(element.querySelector('p').id).toBe(`${element.id}-hint`)
+    })
+
+    test('gives each element a different one', () => {
+      render(html`${Field.render()}${Field.render()}`, container)
+      const [first, second] = container.children
+
+      expect(first.id).not.toBe(second.id)
+    })
+
+    test('keeps it when the parent renders again', () => {
+      const element = parentRenders(Field.render())
+      const { id } = element
+
+      parentRenders(Field.render({ classes: 'tw:w-full' }))
+
+      expect(element.id).toBe(id)
+    })
+
+    test('uses the parent\'s id when it gives one, and its own again when the parent stops', () => {
+      const element = parentRenders(Field.render({ id: 'name' }))
+      expect(element.id).toBe('name')
+      expect(element.querySelector('p').id).toBe('name-hint')
+
+      parentRenders(Field.render())
+
+      expect(element.id).toMatch(generatedId)
+      expect(element.querySelector('p').id).toBe(`${element.id}-hint`)
+    })
+  })
+
   describe('#refresh', () => {
     test('renders the element and the template again with the component\'s new values', () => {
       const element = parentRenders(Options.render())

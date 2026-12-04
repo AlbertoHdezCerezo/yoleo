@@ -109,6 +109,7 @@ describe('BaseComponent', () => {
       }))
 
       expect(Object.fromEntries(element.getAttributeNames().map(name => [name, element.getAttribute(name)]))).toEqual({
+        id: expect.stringMatching(/^yo-common--button-\d+$/),
         class: 'tw:inline-flex tw:border tw:bg-ink tw:h-9 tw:w-full',
         type: 'button',
         'aria-busy': 'false',

@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import { render } from 'lit-html'
+import { html, nothing, render } from 'lit-html'
 import { Component } from '../../../../src/lib/ui_framework/component/component.js'
 import { ArgumentError, DeclarationError } from '../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
@@ -433,6 +433,120 @@ describe('Component', () => {
 
           expect(calls).toEqual(['send#press', 'form#start'])
         })
+      })
+    })
+  })
+
+  describe('.template', () => {
+    class Summary extends Component {
+      static {
+        this.identifier = 'yo-downloads--summary'
+        this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
+        this.value('count', StimulusValueTypes.Number)
+        this.prop('download')
+        this.rendersOne('heading')
+        this.rendersMany('details')
+      }
+
+      static template () {
+        return html`
+          <h3 id="${this.id}-heading">${this.slots.heading ?? this.download.title}</h3>
+          <p>${this.count} files</p>
+          ${this.open ? html`<ul>${this.slots.details.map(detail => html`<li>${detail}</li>`)}</ul>` : nothing}`
+      }
+    }
+
+    class Panel extends Component {
+      static { this.identifier = 'yo-common--panel' }
+    }
+
+    const paper = { title: 'A paper' }
+    const markup = element => element.innerHTML.replace(/<!--[^>]*-->/g, '').replace(/\s+/g, ' ').trim()
+
+    test('renders inside the element, reading the values, variants, props, slots and id by name', () => {
+      const element = renderInto(Summary.render({
+        id: 'summary',
+        open: true,
+        values: { count: 2 },
+        props: { download: paper },
+        slots: { heading: 'Downloads', details: ['PDF', 'EPUB'] }
+      }))
+
+      expect(markup(element)).toBe('<h3 id="summary-heading">Downloads</h3> <p>2 files</p> <ul><li>PDF</li><li>EPUB</li></ul>')
+    })
+
+    test('reads the defaults of the values and variants the caller left out, and unfilled slots as empty', () => {
+      const element = renderInto(Summary.render({ id: 'summary', props: { download: paper } }))
+
+      expect(markup(element)).toBe('<h3 id="summary-heading">A paper</h3> <p>0 files</p>')
+    })
+
+    test('renders nothing by default', () => {
+      const element = renderInto(Panel.render())
+
+      expect(element.children).toHaveLength(0)
+      expect(element.textContent).toBe('')
+    })
+
+    test('renders a child component inside its parent, in the same pass', () => {
+      class Downloads extends Component {
+        static { this.identifier = 'yo-downloads--list' }
+
+        static template () {
+          return Summary.render({ values: { count: 1 }, props: { download: paper } })
+        }
+      }
+
+      const child = renderInto(Downloads.render()).firstElementChild
+
+      expect(child.dataset.controller).toBe('yo-downloads--summary')
+      expect(child.querySelector('h3').textContent).toBe('A paper')
+    })
+
+    test('renders again in place when the parent renders it with new arguments', () => {
+      const container = document.createElement('div')
+      const element = renderInto(Summary.render({ props: { download: paper } }), container)
+      const heading = element.querySelector('h3')
+
+      renderInto(Summary.render({ open: true, props: { download: { title: 'A book' } }, slots: { details: ['PDF'] } }), container)
+
+      expect(container.lastElementChild).toBe(element)
+      expect(element.querySelector('h3')).toBe(heading)
+      expect(heading.textContent).toBe('A book')
+      expect(element.querySelector('li').textContent).toBe('PDF')
+    })
+
+    describe('with Stimulus', () => {
+      class Downloads extends Component {
+        static {
+          this.identifier = 'yo-downloads--list'
+          this.prop('download')
+        }
+
+        static template () {
+          return Summary.render({ open: true, values: { count: 3 }, props: { download: this.download } })
+        }
+      }
+
+      const stimulus = useStimulus(Downloads, Summary)
+
+      test('connects the components rendered inside a parent, which read their values', async () => {
+        const { element } = await stimulus.mount(Downloads.render({ props: { download: paper } }))
+        const child = element.firstElementChild
+        const summary = stimulus.application.getControllerForElementAndIdentifier(child, 'yo-downloads--summary')
+
+        expect(summary.openValue).toBe(true)
+        expect(summary.countValue).toBe(3)
+      })
+
+      test('keeps the children connected when the parent renders again', async () => {
+        const { element } = await stimulus.mount(Downloads.render({ props: { download: paper } }))
+        const summary = stimulus.application.getControllerForElementAndIdentifier(element.firstElementChild, 'yo-downloads--summary')
+
+        await stimulus.mount(Downloads.render({ props: { download: { title: 'A book' } } }))
+
+        expect(stimulus.application.getControllerForElementAndIdentifier(element.firstElementChild, 'yo-downloads--summary')).toBe(summary)
+        expect(element.querySelector('h3').textContent).toBe('A book')
       })
     })
   })

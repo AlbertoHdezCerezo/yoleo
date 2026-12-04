@@ -148,9 +148,15 @@ export class ComponentRenderArguments {
     return this.#data
   }
 
-  /** @returns {Record<string, unknown>} */
+  /**
+   * Every declared slot by name, so a template never has to check whether
+   * one exists: what the caller passed, or `undefined` for an unfilled
+   * `rendersOne` and `[]` for an unfilled `rendersMany`.
+   *
+   * @returns {Record<string, unknown>}
+   */
   get slots () {
-    return this.#slots
+    return Object.fromEntries(this.#definition.slots.map(({ name, many }) => [name, this.#slots[name] ?? (many ? [] : undefined)]))
   }
 
   /** @returns {Record<string, BoundMethod | BoundMethod[]>} */

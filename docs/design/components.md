@@ -2,7 +2,7 @@
 
 How YoLeo's UI components are built: the `Component` base class and the declarations (the DSL) a component uses to say what it is. Ticket: [#31](https://github.com/AlbertoHdezCerezo/yoleo/issues/31). Discovery and registration are [#32](https://github.com/AlbertoHdezCerezo/yoleo/issues/32).
 
-#31 lands in two pull requests. This document describes what is built so far: the declarations, their validation and `Component.render()`. The second pull request adds what happens inside a component (its template, updates, slots, `this.tag()` and `this.stimulus`) and the matching sections of this document.
+#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `Component.render()` and the template, rendered once. Tools for templates, typed slots, a component re-rendering itself, generated ids and a component's own validations follow, each with its section here.
 
 ## Layers
 
@@ -28,11 +28,11 @@ component.js                                  Component: reads its definition an
 
 ## A component, start to finish
 
-A component is a class that extends `Component`. Everything about it is declared in a `static {}` block. The class body holds only its own methods, including one per action.
+A component is a class that extends `Component`. Everything about it is declared in a `static {}` block. The class body holds its `static template()`, what goes inside its element, and its own methods, including one per action.
 
 ```js
 // src/components/common/button_controller.js → identifier "yo-common--button" (#32)
-import { Component, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import { Component, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 
 export default class Button extends Component {
   static {
@@ -57,6 +57,10 @@ export default class Button extends Component {
     this.aria({ busy: ({ busy }) => busy })
 
     this.actions({ press: 'click' })
+  }
+
+  static template () {
+    return html`<span>${this.slots.default}</span>${this.count > 0 ? html`<span>${this.count}</span>` : nothing}`
   }
 
   press (event) {
@@ -86,6 +90,7 @@ Button.render({
         data-yo-common--button-variant-value="primary" data-yo-common--button-size-value="medium"
         data-yo-common--button-busy-value="false"
         data-action="click->yo-common--button#press click->yo-downloads--new-download#start">
+  <span>Download</span>
 </button>
 ```
 
@@ -106,7 +111,7 @@ Button.render({
 | `this.rendersMany(name, { required, component })` | A slot for a repeated part; with `required`, at least one. |
 | `this.actions({ name: event or [events] })` | The actions a caller may hook into, each triggered by one or more events. Each one is a method of the component with the same name, which runs before the caller's methods. |
 
-Functions in `attribute`, `aria` and `data` receive the component's render arguments (`ComponentRenderArguments`), which read every value, variant and prop by name (defaults filled in) and the rendered `tag`: `type: ({ tag }) => …`, `busy: ({ busy }) => busy`. There is no component instance yet when `render()` runs (it is static, and runs in the parent's template before the element exists), so the arguments are where the information is. Value, variant and prop names can't be the names the render arguments already use (`tag`, `classes`, `data`, …).
+Functions in `attribute`, `aria` and `data` receive the component's render arguments (`ComponentRenderArguments`), which read every value, variant and prop by name (defaults filled in) and the rendered `tag`: `type: ({ tag }) => …`, `busy: ({ busy }) => busy`. There is no component instance yet when `render()` runs (it is static, and runs in the parent's template before the element exists), so the arguments are where the information is. The template reads the same object (see "The template"). Value, variant and prop names can't be the names the render arguments already use (`tag`, `classes`, `data`, …).
 
 **Anything a component shows inside itself is a slot:** one part is `rendersOne`, a repeated part `rendersMany`, typed to its component when it is one. Values are for small settings of the component itself; props for data the parent hands down that is not rendered as content.
 
@@ -133,8 +138,33 @@ Arguments: `tag`, `id`, any declared variant by name (yes/no ones as booleans), 
 1. **Identity, always inferred, never declared.** The identifier comes from the file path (#32: `src/components/common/button_controller.js` → `yo-common--button`). It is kept in the class's own definition, so a subclass never inherits its parent's: until the registry gives it one, rendering it raises a `DeclarationError` instead of rendering it as its parent. From it come `data-component="common--button"` and `data-controller`. A caller can't pass either.
 2. **Declarations.** Base classes, the chosen variants' classes, conditional classes; attributes, ARIA and data; each variant's data attribute and value; the values the caller passed; the component's own actions.
 3. **The caller's arguments, last.** Classes are merged, so the caller can add a class or switch one off (`{ 'tw:shadow-hard': false }`); the id, attributes, ARIA and data are added or replace the declared ones.
+4. **The template, inside.** The element is rendered with the component's `template()` inside it (see "The template").
 
 Props and slots are handed over as JS properties on the element (`yoProps`, `yoSlots`), never as attributes.
+
+## The template
+
+`static template()` returns what goes inside the component's element. It runs with `this` set to the component's render arguments, the same object the declaration functions receive, so it reads by name everything a caller can pass:
+
+```js
+static template () {
+  return html`
+    <h3 id="${this.id}-heading">${this.slots.heading ?? this.download.title}</h3>
+    ${this.open ? html`<ul>${this.slots.details.map(detail => html`<li>${detail}</li>`)}</ul>` : nothing}`
+}
+```
+
+| In the template | What it is |
+|---|---|
+| `this.<name>` | a value, variant or prop by name, with its default when the caller left it out |
+| `this.slots` | every declared slot: what the caller passed, `undefined` for an unfilled `rendersOne`, `[]` for an unfilled `rendersMany` |
+| `this.id`, `this.tag` | the element's id (the caller's) and tag |
+
+A component without a template renders an empty element.
+
+**`this` is the render arguments, not the component.** A template is a function of the component's values, props and slots, and nothing else: it has no `this.element`, no targets and no `this.dispatch()`, which belong to the live component and its actions. State a template shows is a value, never a plain field, and a helper a template calls is a static method or a function of its module.
+
+**One pass.** `render()` calls `template()`, so rendering a parent renders every component inside it, all the way down, in one synchronous lit render and before Stimulus connects anything. The content is there without Stimulus (a plain lit `render()` in a test or a story shows it); Stimulus only adds the behaviour: values, targets and actions. When a parent renders again, its children render again in place: lit updates what changed and keeps the elements, so their Stimulus controllers stay connected.
 
 ### Actions
 
@@ -158,6 +188,7 @@ Validations run everywhere, production included, for now.
 ## Decisions
 
 - **The definition is apart from the rendering.** The DSL only declares (`ComponentDefinition`); `Component` reads the definition and renders itself. The rules a definition follows live with it, and the validations of a caller's arguments in `ComponentRenderArguments`, so `Component` stays about rendering.
+- **The template is a function of the render arguments.** It renders in the same pass as the element, so a whole tree shows at once and without Stimulus, and it reads what declarations read. The live component keeps the behaviour (actions, callbacks), never the rendering.
 - **No wrapper element.** The component lives on the element `render()` returns, so the DOM, the CSS and the accessibility tree have no extra boxes.
 - **No custom elements.** Stimulus controllers on plain elements, rendered with lit-html (design principle P7).
 - **Stimulus actions instead of event listeners.** Behaviour is wired in `data-action`, where it can be read, combined and validated; nothing is added in `connect()` that has to be removed in `disconnect()`.

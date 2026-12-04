@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
+import { nothing } from 'lit-html'
 import * as Attributes from '../attributes/index.js'
 import { ArgumentError, AttributeError } from '../errors.js'
 import { HtmlTag } from '../html/html_tag.js'
@@ -27,8 +28,10 @@ export class Component extends Controller {
   }
 
   /**
-   * The component's element, for a parent's template: the component lives on
-   * it, with no wrapper. Built in layers, the caller's arguments last:
+   * The component's element, for a parent's template, with its `template()`
+   * inside: the component lives on it, with no wrapper. Rendering a parent
+   * renders its children too, in one pass, before Stimulus connects them.
+   * The element is built in layers, the caller's arguments last:
    * 1. its identity, from the identifier: `data-component` and `data-controller`;
    * 2. its definition: classes, attributes, ARIA, data, variants and values,
    *    and its actions;
@@ -47,6 +50,7 @@ export class Component extends Controller {
   static render (passed) {
     const { definition, identifier } = this
     const renderArguments = new ComponentRenderArguments(this, passed)
+    const content = this.template.call(renderArguments)
     try {
       return HtmlTag.from({
         tag: renderArguments.tag,
@@ -69,12 +73,29 @@ export class Component extends Controller {
         attributes: renderArguments.attributes,
         aria: renderArguments.aria,
         data: renderArguments.data
-      }).render()
+      }).render(content)
     } catch (error) {
       // the attribute classes know the rules of each name and value, but not which component they are rendered for
       if (!(error instanceof AttributeError)) throw error
       throw new ArgumentError({ message: `${identifier}: ${error.message}`, component: identifier, cause: error })
     }
+  }
+
+  /**
+   * What goes inside the component's element: nothing by default. It runs
+   * with `this` set to the render arguments, not to a component instance,
+   * so it reads every value, variant and prop by name, the slots and the id:
+   *
+   * @example
+   * static template () {
+   *   return html`<span id="${this.id}-label">${this.slots.default}</span>${this.busy ? Spinner.render() : nothing}`
+   * }
+   *
+   * @this {ComponentRenderArguments}
+   * @returns {unknown} anything lit renders in a child position
+   */
+  static template () {
+    return nothing
   }
 
   /**

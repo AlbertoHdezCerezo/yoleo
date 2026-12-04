@@ -84,6 +84,24 @@ describe('ComponentRenderArguments', () => {
     })
   })
 
+  describe('#slots', () => {
+    const card = () => {
+      const definition = new ComponentDefinition(class Card {})
+      definition.declareSlot({ name: 'heading', many: false, required: false })
+      definition.declareSlot({ name: 'actions', many: true, required: false })
+      return { identifier: 'yo-common--card', definition }
+    }
+
+    test('has every declared slot, an unfilled one as undefined or an empty list', () => {
+      expect(new ComponentRenderArguments(card(), {}).slots).toEqual({ heading: undefined, actions: [] })
+    })
+
+    test('has what the caller passed in a filled slot', () => {
+      expect(new ComponentRenderArguments(card(), { slots: { heading: 'Recent', actions: ['Retry'] } }).slots)
+        .toEqual({ heading: 'Recent', actions: ['Retry'] })
+    })
+  })
+
   const passed = {
     id: 'start',
     props: { download: {} },

@@ -54,9 +54,10 @@ const FORBIDDEN = 403
  * A folder reached through the web app's API.
  *
  * The API creates a folder or a document inside any parent id, even one that
- * does not exist or is in the trash, where the user never sees it. So
- * `createFolder` and `upload` check first that this folder is still among the
- * library's folders.
+ * does not exist or is in the trash, where the user never sees it, and moves
+ * one there too. So `createFolder`, `upload` and `Document#moveTo` check first
+ * that the folder is still among the library's folders
+ * (`validateIsStillInTheCloud`).
  *
  * @example
  * const books = await account.fileSystem.findFolderByPath('/Books')
@@ -117,7 +118,7 @@ export class Folder extends BaseApi.Folder {
    */
   async createFolder (name) {
     this.#validateNameIsNotBlank(name, `create folder inside ${this.id}`)
-    if (this.id !== TOP_LEVEL_ID) await this.#validateFolderIsStillInTheCloud(`create folder inside ${this.id}`)
+    await this.validateIsStillInTheCloud(`create folder inside ${this.id}`)
 
     const created = await this.#graphqlClient.run(Operations.CreateFolder, { name, parentId: this.id })
     this.#validateAnswerIsTheNewFolder(created, name)
@@ -150,7 +151,7 @@ export class Folder extends BaseApi.Folder {
    *   own without its extension unless given); `onProgress`: called with 0
    *   before the file is sent and 1 once the document is made (how much of
    *   the file is sent is not reported yet)
-   * @returns {Promise<Document>} the new document
+   * @returns {Promise<Document>} the new document, able to act
    * @throws {FileTooLargeError} with `size` and `limit` when the file is over
    *   the cloud's limit; nothing is sent
    * @throws {BaseApi.ArgumentError} when the file is not a PDF or EPUB, is
@@ -172,7 +173,7 @@ export class Folder extends BaseApi.Folder {
     this.#validateFileIsWithinTheSizeLimit(file, action)
     this.#validateNameIsNotBlank(name, action)
     this.#logger.info(`${action}: ${file.size} bytes (${format.extension})`, LOG_CONTEXT)
-    if (this.id !== TOP_LEVEL_ID) await this.#validateFolderIsStillInTheCloud(action)
+    await this.validateIsStillInTheCloud(action)
 
     const contentType = file.type
     const { uploadUrl, gcsPath, uploadToken } = await this.#graphqlClient.run(Operations.GenerateUploadUrl, { contentType, contentLength: file.size })
@@ -187,7 +188,33 @@ export class Folder extends BaseApi.Folder {
     onProgress(1)
 
     this.#logger.info(`uploaded document ${id} into ${this.id}`, LOG_CONTEXT)
-    return new Document({ id, name, folderId: this.id === TOP_LEVEL_ID ? null : this.id, inTrash: false })
+    const folderId = this.id === TOP_LEVEL_ID ? null : this.id
+    return new Document({ id, name, folderId, inTrash: false, graphqlClient: this.#graphqlClient, logger: this.#logger })
+  }
+
+  /**
+   * Checks this folder is still among the library's folders (`listFolders`),
+   * so neither deleted nor in the trash, before anything is written into it:
+   * the API writes under any parent id, even a missing or trashed one, out of
+   * the user's sight. The top level is always there, so nothing is read for
+   * it. `createFolder`, `upload` and `Document#moveTo` call it first.
+   *
+   * @param {string} action what is about to be written, for the log, with
+   *   ids only (`'move document 9f1c… into c044…'`)
+   * @returns {Promise<void>}
+   * @throws {BaseApi.ArgumentError} when the folder is no longer in the cloud
+   * @throws {ProtocolError} when the list of folders is not what the API answers
+   * @throws {NetworkError} on no answer, a timeout or HTTP 5xx
+   * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
+   */
+  async validateIsStillInTheCloud (action) {
+    if (this.id === TOP_LEVEL_ID) return
+
+    const folders = await this.#fileSystem.listFolders()
+    if (folders.some(({ id }) => id === this.id)) return
+
+    this.#logger.warn(`${action}: the folder is no longer in the cloud`, LOG_CONTEXT)
+    throw new BaseApi.ArgumentError(`folder ${this.id} is no longer in the cloud`)
   }
 
   // Without the web session: the signed address, sent exactly as answered, is the only key storage needs.
@@ -243,14 +270,6 @@ export class Folder extends BaseApi.Folder {
 
     this.#logger.warn(`${action}: the name is blank`, LOG_CONTEXT)
     throw new BaseApi.ArgumentError(`${action}: the name is blank`)
-  }
-
-  async #validateFolderIsStillInTheCloud (action) {
-    const folders = await this.#fileSystem.listFolders()
-    if (folders.some(({ id }) => id === this.id)) return
-
-    this.#logger.warn(`${action}: the folder is no longer in the cloud`, LOG_CONTEXT)
-    throw new BaseApi.ArgumentError(`folder ${this.id} is no longer in the cloud`)
   }
 
   #validateAnswerIsTheNewFolder (created, name) {

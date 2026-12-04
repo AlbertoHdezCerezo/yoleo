@@ -20,16 +20,9 @@ const GRANTED_ORIGINS = GRANTED_PATTERNS.map((pattern) => new URL(pattern.replac
 const isGranted = (url) => GRANTED_PATTERNS.some((pattern) =>
   new RegExp(`^${pattern.split('*').map((part) => part.replace(/[.?+^$|()[\]{}\\/]/g, '\\$&')).join('.*')}$`).test(url))
 
-// The members later tickets implement; each removes its own (see
-// docs/design/remarkable-cloud.md, "WebApi").
-behavesLikeAnApi(WebApi, {
-  pending: [
-    'Document#rename',
-    'Document#moveTo',
-    'Document#trash',
-    'Document#delete'
-  ]
-})
+// Every member BaseApi declares is implemented: nothing is pending (see
+// docs/design/remarkable-cloud.md, "The contract suite").
+behavesLikeAnApi(WebApi)
 
 describe('WebApi', () => {
   describe('.name', () => {

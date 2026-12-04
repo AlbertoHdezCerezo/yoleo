@@ -139,6 +139,15 @@ describe('FileSystem', () => {
       expect(document).toMatchObject({ id: DUNE.id, name: 'Dune', folderId: NOVELS.id, inTrash: false })
     })
 
+    test('is a document that can act, in the same library', async () => {
+      const cloud = webCloudStub({ library: LIBRARY })
+      const document = await aFileSystemOf(cloud).fileSystem.findDocumentById(DUNE.id)
+
+      await document.rename('Dune (2021)')
+
+      expect(cloud.library).toContainEqual({ ...DUNE, name: 'Dune (2021)' })
+    })
+
     test('finds a document in the trash, without a folder', async () => {
       const { fileSystem } = aFileSystemOf(webCloudStub({ library: LIBRARY }))
 

@@ -117,16 +117,17 @@ web_api/
     operation.js            GraphqlOperation: the base class of every query or mutation
     operation_definition.js OperationDefinition: what an operation declares
     mixins/                 the DSLs of a static block: GraphqlOperationDefinitionDsl, GraphqlNodeDefinitionDsl
-    operations/             UserOperation, FoldersOperation, DocumentOperation, CreateFolderOperation
+    operations/             UserOperation, FoldersOperation, DocumentOperation, CreateFolderOperation,
+                            LibraryGenerationOperation, GenerateUploadUrlOperation, CompleteUploadOperation
     query_builder.js        writes an operation's text from its endpoint, arguments and node
     operations_registry.js  OperationsRegistry: the GraphQL address and every operation YoLeo uses
     client.js               GraphqlClient: runs an operation, renewing the session when signed out
     operation_response.js   OperationResponse: what an answer means, read into nodes
     nodes/                  BaseNode, NodeDefinition; PageInfoNode, PaginatedListNode,
-                            UserNode, FolderNode, DocumentNode
+                            UserNode, FolderNode, DocumentNode, LibraryGenerationNode, UploadUrlNode
 ```
 
-`WebApi.connect` wires them: one `HttpClient`, shared by the `Session` and the `GraphqlClient`; the account runs its operations through the `GraphqlClient`. The classes that mirror `BaseApi`'s carry `static name = 'WebApi.<Class>'`; the clients, the session and the GraphQL classes are not part of the interface and need no explicit name.
+`WebApi.connect` wires them: one `HttpClient`, shared by the `Session` and the `GraphqlClient`; the account runs its operations through the `GraphqlClient`, and its folders PUT files to storage through the `GraphqlClient`'s `HttpClient` (`graphqlClient.httpClient`), the one request that is not an operation. The classes that mirror `BaseApi`'s carry `static name = 'WebApi.<Class>'`; the clients, the session and the GraphQL classes are not part of the interface and need no explicit name.
 
 ### Connecting
 
@@ -143,9 +144,9 @@ There is no pairing code and no token to store. The user signs in at my.remarkab
 
 ### HttpClient
 
-`HttpClient#send({ label, url, method, body })` is the only code that calls `fetch`, but for the event stream (see "EventsApi"): always with `credentials: 'include'` and a timeout (30 seconds, redirects and body included), following the redirects. No answer, a timeout or HTTP 5xx is a `WebApi.NetworkError` (retryable); HTTP 404 a `WebApi.ProtocolError`; any other answer comes back as an `HttpResponse`, whose `json()` throws a `ProtocolError` when the body is not JSON.
+`HttpClient#send({ label, url, method, body, contentType, credentials, timeoutMs })` is the only code that calls `fetch`, but for the event stream (see "EventsApi"). It sends with `credentials: 'include'` and a timeout (30 seconds, redirects and body included) unless told otherwise, following the redirects; only the PUT of an uploaded file says otherwise (see "Uploading"). No answer, a timeout or HTTP 5xx is a `WebApi.NetworkError` (retryable); HTTP 404 a `WebApi.ProtocolError`; any other answer comes back as an `HttpResponse`, whose `json()` throws a `ProtocolError` when the body is not JSON.
 
-There is no list of hosts in the code: the manifest's host permissions are what let the browser attach the session, so they decide where YoLeo can go ([SE-6](../requirements/non-functional-requirements.md#se-6)). The one exception is the event stream's host, which the API hands out, so `EventsApi` refuses any other. A test checks that every request goes over HTTPS to a host the manifest grants. Each address is a constant next to its only user: the GraphQL address in the `OperationsRegistry`, the login's addresses in `session.js`.
+There is no list of hosts in the code: the manifest's host permissions are what let the browser attach the session, so they decide where YoLeo can go ([SE-6](../requirements/non-functional-requirements.md#se-6)). The exceptions are the hosts of the addresses the API hands out: the event stream's, so `EventsApi` refuses any other, and storage's, so `Folder#upload` refuses any other. A test checks that every request goes over HTTPS to a host the manifest grants. Each address is a constant next to its only user: the GraphQL address in the `OperationsRegistry`, the login's addresses in `session.js`.
 
 ### GraphQL
 
@@ -162,7 +163,7 @@ export class CreateFolderOperation extends GraphqlOperation {
 }
 ```
 
-`query` or `mutation` names the envelope and chooses the first word of the text; `endpoint` names the server's function the operation calls, which is what the server runs (in GraphQL terms, its root field: every call goes to the same address). The answer comes back under the endpoint's name. `this.returns(DocumentNode, { nullable: true })` makes null a valid answer (`Document` answers null for a document that is not in the cloud); without it null is a `ProtocolError`. `this.signedOutWhen(...)` says when data means signed out (`User` answers `{ user: null }`). The class's `operationName` is the declared name, used in the request and the logs.
+`query` or `mutation` names the envelope and chooses the first word of the text; `endpoint` names the server's function the operation calls, which is what the server runs (in GraphQL terms, its root field: every call goes to the same address). The answer comes back under the endpoint's name. `this.returns(String)` declares an endpoint that answers a plain value instead of a node (`completeUpload` answers the new document's id): its text has no selection, and the answer is read like a node's `String` field, so an empty or non-string value is a `ProtocolError`. The endpoint's answer is read with the same `NodeField` a node's fields are. `this.returns(DocumentNode, { nullable: true })` makes null a valid answer (`Document` answers null for a document that is not in the cloud); without it null is a `ProtocolError`. `this.signedOutWhen(...)` says when data means signed out (`User` answers `{ user: null }`). The class's `operationName` is the declared name, used in the request and the logs.
 
 **Generated text.** The text of an operation is generated from its declaration and the fields of its node (`query_builder.js`), on one line: `query Document($id: String!) { document(id: $id) { __typename id name parentId } }`. YoLeo asks only for the fields it reads, and only for fields seen in an answer recorded in `operations.json`; a test reads each recorded answer with the operation's node (`User`, recorded only signed out, is checked against the web app's recorded query). The server accepts our own text (PROTOCOL.md, "Signing in").
 
@@ -245,9 +246,45 @@ await fs.findDocumentById(id)                // the Document, or null when it is
 
 **Finding a document.** `findDocumentById` reads `Document`. An id the cloud does not know gives `null` ([DM-10](../requirements/functional-requirements.md#dm-10)); so does a folder's id, because the web API answers both the same way, and YoLeo only asks for documents it sent.
 
+### Uploading
+
+`WebApi.Folder#upload` ([#57](https://github.com/AlbertoHdezCerezo/yoleo/issues/57)) sends a PDF or an EPUB to a folder as a new document, the outcome the user asked for ([DL-10](../requirements/functional-requirements.md#dl-10), [UC8](../requirements/use-cases.md#uc8)):
+
+```js
+const document = await folder.upload(file, {
+  name: 'Dune',                                 // the file's own name without its extension unless given
+  onProgress: (fraction) => bar.set(fraction)   // 0 before the file is sent, 1 once the document is made
+})
+document   // WebApi.Document({ id, name: 'Dune', folderId: folder.id (null at the top level), inTrash: false })
+```
+
+reMarkable's server writes the document's files itself, so YoLeo never builds a cloud file and cannot undo another device's change ([SH-7](../requirements/functional-requirements.md#sh-7)). But the API checks almost nothing (PROTOCOL.md, "Writing"), so `upload`:
+
+1. **checks the file, before any request**, each rule a named `validate…` method: its `type` is `application/pdf` or `application/epub+zip` ([DL-3](../requirements/functional-requirements.md#dl-3)); it is not empty; its first bytes match its type (`%PDF-`, or a ZIP header `PK\x03\x04`), which only catches a caller that gave the wrong type; it is at most `WebApi.FILE_SIZE_LIMIT` (209,715,200 bytes, 200 MiB), otherwise `WebApi.FileTooLargeError` with `size` and `limit` so the user is told both ([DL-18](../requirements/functional-requirements.md#dl-18), [PE-3](../requirements/non-functional-requirements.md#pe-3)); and the name is not blank. Every other failure is `BaseApi.ArgumentError`;
+2. **checks the folder** is still in `listFolders()`, unless it is the top level, as `createFolder` does: the API would put the document under a missing or trashed parent, out of the user's sight;
+3. runs **`GenerateUploadUrl`** with the content type and size. The address must be HTTPS on `storage.googleapis.com`, otherwise `WebApi.ProtocolError` before anything is sent: a new host is noticed and granted on purpose, as the event stream's is;
+4. **PUTs** the file there through the `HttpClient` (below);
+5. runs **`CompleteUpload`** with `fileName: '<name>.pdf'` (or `.epub`), the content type and `parentId` (`'root'` at the top level). The answer is the new id: `returns(String)` makes an empty or non-string one a `ProtocolError`;
+6. returns the `Document` built from what was sent and the id. It is not read back: the id is the cloud's confirmation, and the document is only readable about a second later.
+
+Signed out during either operation, the `GraphqlClient` renews the session once and sends it again. Nothing is retried after a failed PUT: a new attempt starts again from step 1, with a new address.
+
+**The PUT** is the one request to the cloud that is not a GraphQL operation, so the folder sends it through the `HttpClient` its `GraphqlClient` sends with (`graphqlClient.httpClient.send`), rather than being handed an `HttpClient` of its own: no class in between carries a client it does not use. It goes with `method: 'PUT'`, the file as the body and its own content type, and:
+
+- **no credentials** (`credentials: 'omit'`): the signed address, sent exactly as answered, is the only key storage needs. The browser sets `content-length` from the file;
+- **its own timeout**, longer than the 30 seconds of every other request: 30 seconds plus 1 second per 256 KiB, as if the line sent at least 256 KiB a second (about 14 minutes for 200 MiB). `fetch` cannot tell how much of a body is sent, so a slow line cannot be told from a dead one;
+- the outcome: no answer, the timeout or 5xx → `NetworkError` and 404 → `ProtocolError`, from the `HttpClient`; then 403 → `NetworkError`, as the signed address expired after 300 seconds and starting again fixes it; any other status but 200 → `ProtocolError`;
+- the log line `storage PUT storage.googleapis.com: 200 in 2412 ms`: the host only, never the address ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+**Progress.** `onProgress` gets 0 before the PUT and 1 once the document is made. How much of the file is sent is not reported yet: only `XMLHttpRequest` can tell, and Chrome's service worker does not have it, so it is left for when the pipeline decides where the upload runs.
+
+**Hosts ([SE-6](../requirements/non-functional-requirements.md#se-6)).** The manifest grants only reMarkable's upload buckets, `https://storage.googleapis.com/rm-client-file-imports-*/*` (the recorded one is `rm-client-file-imports-eu-4667`), for Chromium and Firefox.
+
+**Where it runs.** The technical design's O4 split the upload so a device token could stay in the background. With the web API there is no token to hand around: every request carries the browser's login cookie, so O4 no longer applies and `upload` is one call that runs wherever the caller holds the file. Which extension context that is is decided by the ticket that wires the pipeline, which must also check that the cookie reaches `app.remarkable.com` and the PUT reaches `storage.googleapis.com` from there.
+
 ### Logs
 
-Every log of the web API has the context `{ area: 'cloud' }`, and holds operation names, statuses, codes, counts, ids and durations only: never a cookie, an e-mail address, a folder or document name, a variable or a body ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+Every log of the web API has the context `{ area: 'cloud' }`, and holds operation names, statuses, codes, counts, ids, sizes, formats, hosts and durations only: never a cookie, a signed address, an upload token, an e-mail address, a folder or document name, a variable or a body ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ```
 info   graphql User: 200 in 182 ms
@@ -255,6 +292,11 @@ info   listed 12 folders in 1 request
 warn   2 folders named the same at /; using c044…
 info   created folder c044… inside b7d2…
 warn   create folder inside c044…: the folder is no longer in the cloud
+info   upload into c044…: 48213 bytes (pdf)
+info   storage PUT storage.googleapis.com: 200 in 2412 ms
+info   uploaded document 9f1c… into c044…
+warn   upload into c044…: the file is 212000000 bytes; the cloud accepts up to 209715200
+warn   storage PUT storage.googleapis.com: HTTP 403
 info   document 9f1c…: not in the cloud
 info   signed out; renewing the web session
 info   web session renewed in 640 ms
@@ -266,7 +308,7 @@ error  graphql User: unexpected answer (no data, no errors)
 
 `web_api.test.js` runs `behavesLikeAnApi(WebApi, { pending })`. `pending` lists the members of `Folder` and `Document` that later tickets implement; each removes its own, and the milestone is done when the list is empty.
 
-The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`), a stand-in for the web API with a small library seeded per test (`{ id, type, name, parentId }` items). It answers each operation in the recorded shape (its own spec compares every answer with `operations.json`), with the web API's lack of checks (a `CreateFolder` under a missing parent succeeds), so the tests prove YoLeo checks first. `cloud.requests` holds what was sent and `cloud.library` the library after the test. Each ticket adds the operations it uses.
+The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`), a stand-in for the web API with a small library seeded per test (`{ id, type, name, parentId }` items). It answers each operation in the recorded shape (its own spec compares every answer with `operations.json`), with the web API's lack of checks (a `CreateFolder` under a missing parent succeeds), so the tests prove YoLeo checks first. `cloud.requests` holds what was sent and `cloud.library` the library after the test. It also stands in for storage: a PUT to an address it handed out is answered as Google Cloud Storage does (403 for another content type or size, or an address used before), and `answeringStorageWith(cloud, answer)` answers it otherwise (an error, a late answer, no answer). Each ticket adds the operations it uses.
 
 ## EventsApi
 

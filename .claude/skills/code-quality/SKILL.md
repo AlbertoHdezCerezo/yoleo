@@ -11,7 +11,7 @@ Each rule names the label the `code-reviewer` agent gives a breach: 🔴 blockin
 
 ## 1. Checks pass
 
-- `npm run lint` (StandardJS) and `npm test` pass. 🔴
+- `npm run lint` (StandardJS) and `npm test` pass. 🔴 StandardJS skips dot-directories, so code in one (`.storybook/`) is linted by naming it in the `lint` script. 🟡
 - Components, stories, styles or the theme changed: `npm run test:accessibility` passes. 🔴
 - Manifest or build config changed: `npm run build` passes, and `npm run build:firefox` when the change is browser-specific. 🔴
 - No `// eslint-disable` or `/* global */` without a one-line reason. 🟡
@@ -54,6 +54,13 @@ The component model is described in `docs/design/components.md`, written by #31;
 - Every option that changes the look is a variant writing `data-<name>`; a look that depends on a second option is written behind that option's data attribute, not in a loop or a conditional class. 🟡
 - Rendering goes through lit-html bindings. Never `unsafeHTML`, `innerHTML` or string-built markup with data that came from a page, a document title or the cloud. 🔴 `unsafeStatic` on a tag name the code has already checked against a fixed list is fine.
 - A component that is rendered gets a story next to it (`<name>.stories.js`) covering its variants and states, so they can be tried in the browser without the extension. A component state the change adds or alters with no story: 🟡 (🔴 when the ticket's Done when names it). Pages that are not components, such as the popup's `index.html`, are checked in the built extension.
+- Stories follow "Stories" in `docs/design/components.md`:
+  - `layout: 'fullscreen'`;
+  - **Overview** first, then a **Playground** built with `playground()`, with a control for every variant and value;
+  - one story per group of variants or states, built from `showcase()` sections that each have a heading and a sentence of description;
+  - every example labelled, and light and dark side by side where colour matters.
+
+  A component with no Playground, or a story with no headings or unlabelled examples: 🟡.
 
 ## 5. Tailwind 4
 

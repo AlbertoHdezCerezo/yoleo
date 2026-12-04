@@ -289,13 +289,8 @@ Components are never listed by hand. Every `src/components/<namespace>/<name>_co
 | Storybook (`.storybook/preview.js`) | Vite's `import.meta.glob`, one Stimulus application for every story |
 | Jest (`test/support/components.js`) | `allComponents()`, which reads `src/components/` with `node:fs` |
 
-A component's story sits next to it (`src/components/common/button.stories.js`), and its test mirrors the source tree under `test/` (`test/components/common/button.test.js`). Both place the component through `render()`, exactly as a parent's template does:
+A component's story sits next to it (`src/components/common/button.stories.js`), and its test mirrors the source tree under `test/` (`test/components/common/button.test.js`). Both place the component through `render()`, exactly as a parent's template does. Stories are built as "Stories" below says; a test mounts it:
 
-```js
-// a story: story() (.storybook/story.js) returns a container with the component rendered
-import { story } from '../../../.storybook/story.js'
-export const Primary = { render: () => story(Button, { variant: 'primary', slots: { default: 'Download' } }) }
-```
 ```js
 // a test: mount() (test/support/components.js) renders it in jsdom with every component registered,
 // and resolves once it has connected; what it mounted is removed after each test
@@ -305,6 +300,31 @@ component.countValue = 2   // the live component, for its values and actions
 ```
 
 `test/lib/ui_framework/registry.test.js` registers every component it finds, so a declaration mistake fails `npm test` even in a component no story renders yet.
+
+### Stories
+
+A component's stories are where it is tried and judged without the extension, so every component's file reads the same way:
+
+- **The default export** sets `parameters: { layout: 'fullscreen' }`. Each story draws its own padded page on the page colour, so nothing sits in a corner of the canvas.
+- **Overview** comes first, as the preview: every variant and the component's main uses at a glance, in light and dark, each kind under a `group()` title (Variants, Sizes, In use).
+- **Playground** comes next: `playground(Component, { args })` (`.storybook/playground.js`) gives a control for every variant and value. It reads them from the definition, with their defaults, so a new variant gets its control without touching the story. `args` sets starting values and other render arguments (`slots`, `classes`). `frame` shows the component on a surface of its own when it needs one (a count on an ink button).
+- **One story per group** of variants or states (Variants, Sizes, States, In use, …). Each is a `showcase()` of `section()`s with a heading and one sentence saying what it shows. Every example carries a label naming the option or state (`example('Small · 16px', …)`), and colour-dependent sections show light and dark side by side with `appearances()`.
+- **Composition** stories (the component inside a heading, on a rail icon) use the real components it sits with. Plain markup stands in only for a component not on `main` yet, with a comment naming its ticket.
+
+```js
+import { playground } from '../../../.storybook/playground.js'
+import { appearances, example, examples, section, showcase } from '../../../.storybook/showcase.js'
+
+export default { title: 'Common/Counter', parameters: { layout: 'fullscreen' } }
+
+export const Overview = { render: () => showcase(section({ title: 'Counter', description: '…' }, appearances(appearance => …))) }
+export const Playground = playground(Counter, { args: { count: 4 } })
+export const Sizes = {
+  render: () => showcase(section({ title: 'Sizes', description: 'Small for badges on icons, medium next to words.' },
+    examples(example('Small · 16px', Counter.render({ size: 'small', values: { count: 4 } })),
+      example('Medium · 20px', Counter.render({ values: { count: 4 } })))))
+}
+```
 
 ## Decisions
 

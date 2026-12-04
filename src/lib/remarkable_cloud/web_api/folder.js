@@ -95,9 +95,12 @@ export class Folder extends BaseApi.Folder {
     return Folder.fromNode(created, { fileSystem: this.#fileSystem, graphqlClient: this.#graphqlClient, logger: this.#logger })
   }
 
-  // The API answers an empty name with a generic server error.
+  // The API answers an empty name with a generic server error, and would show a blank one as is.
   #validateNameIsNotBlank (name) {
-    if (!name) throw new BaseApi.ArgumentError(`a folder inside ${this.id} needs a non-empty name`)
+    if (name.trim() !== '') return
+
+    this.#logger.warn(`create folder inside ${this.id}: the name is blank`, LOG_CONTEXT)
+    throw new BaseApi.ArgumentError(`a folder inside ${this.id} needs a name that is not blank`)
   }
 
   async #validateFolderIsStillInTheCloud () {

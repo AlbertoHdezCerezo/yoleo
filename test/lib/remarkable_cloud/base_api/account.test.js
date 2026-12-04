@@ -1,7 +1,8 @@
+import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
 import { BaseApi } from '../../../../src/lib/remarkable_cloud/base_api/base_api.js'
 
 describe('Account', () => {
-  const attributes = { id: 'auth0|account-fixture', email: 'reader@example.com', fileSystem: new BaseApi.FileSystem() }
+  const attributes = { id: 'auth0|account-fixture', email: 'reader@example.com', fileSystem: new BaseApi.FileSystem({ logger: new Logger({ store: new MemoryLogStore() }) }) }
 
   describe('constructor', () => {
     test('keeps its id, e-mail address and file system', () => {

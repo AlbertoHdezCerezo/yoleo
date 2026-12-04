@@ -1,0 +1,92 @@
+import { GRAPHQL_URL, RECORDED_OPERATIONS, webCloudStub } from './web_cloud_stub.js'
+
+const BOOKS = { id: 'b7d2c1a0-0000-4000-8000-000000000001', type: 'folder', name: 'Books', parentId: null }
+const DUNE = { id: '9f1c0d2e-0000-4000-8000-000000000003', type: 'document', name: 'Dune', parentId: BOOKS.id }
+
+// The keys of a value, all the way down: what makes two answers the same shape.
+const shapeOf = (value) => {
+  if (Array.isArray(value)) return value.length === 0 ? [] : [shapeOf(value[0])]
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, shapeOf(value[key])]))
+  }
+  return 'value'
+}
+
+// What the stub answers one operation with.
+async function resultOf (cloud, operationName, variables) {
+  const response = await cloud.fetch(GRAPHQL_URL, {
+    method: 'POST',
+    body: JSON.stringify([{ operationName, variables, query: RECORDED_OPERATIONS[operationName].query }])
+  })
+  const [result] = JSON.parse(await response.text())
+  return result
+}
+
+describe('webCloudStub', () => {
+  describe('answers in the recorded shapes', () => {
+    test.each([
+      ['Folders', 'Folders', { limit: 100, offset: 0 }, RECORDED_OPERATIONS.Folders.response],
+      ['Document, for a document', 'Document', { id: DUNE.id }, RECORDED_OPERATIONS.Document.response],
+      ['Document, for an unknown id', 'Document', { id: 'unknown' }, RECORDED_OPERATIONS.Document.answers.notFound],
+      ['CreateFolder', 'CreateFolder', { input: { name: 'Novels', parentId: BOOKS.id } }, RECORDED_OPERATIONS.CreateFolder.response]
+    ])('%s', async (_, operationName, variables, recorded) => {
+      const cloud = webCloudStub({ library: [BOOKS, DUNE] })
+
+      expect(shapeOf(await resultOf(cloud, operationName, variables))).toEqual(shapeOf(recorded))
+    })
+  })
+
+  describe('Folders', () => {
+    test('answers only folders, a page at a time', async () => {
+      const folders = [1, 2, 3].map((n) => ({ id: `folder-${n}`, type: 'folder', name: `Folder ${n}`, parentId: null }))
+      const cloud = webCloudStub({ library: [...folders, DUNE] })
+
+      const { data } = await resultOf(cloud, 'Folders', { limit: 2, offset: 2 })
+
+      expect(data.folders.nodes.map(({ id }) => id)).toEqual(['folder-3'])
+      expect(data.folders.pageInfo).toMatchObject({ hasNext: false, count: 3, offset: 2 })
+    })
+  })
+
+  describe('Document', () => {
+    test('answers null for a folder\'s id, as the web API does', async () => {
+      const result = await resultOf(webCloudStub({ library: [BOOKS] }), 'Document', { id: BOOKS.id })
+
+      expect(result).toEqual(RECORDED_OPERATIONS.Document.answers.notFound)
+    })
+  })
+
+  describe('CreateFolder', () => {
+    test('adds the folder to the library, at the top level for "root", echoing "root"', async () => {
+      const cloud = webCloudStub()
+
+      const { data } = await resultOf(cloud, 'CreateFolder', { input: { name: 'Books', parentId: 'root' } })
+
+      expect(data.createFolder.parentId).toBe('root')
+      expect(cloud.library).toEqual([{ id: data.createFolder.id, type: 'folder', name: 'Books', parentId: null }])
+    })
+
+    test('accepts a parent that does not exist, as the web API does', async () => {
+      const cloud = webCloudStub()
+
+      await resultOf(cloud, 'CreateFolder', { input: { name: 'Lost', parentId: 'missing-parent' } })
+
+      expect(cloud.library).toEqual([expect.objectContaining({ name: 'Lost', parentId: 'missing-parent' })])
+    })
+  })
+
+  describe('signed out', () => {
+    test('answers the operations other than User with the UNAUTHENTICATED error', async () => {
+      const result = await resultOf(webCloudStub({ signedIn: false, login: 'signed-out' }), 'Folders', { limit: 100, offset: 0 })
+
+      expect(result.errors[0].extensions.code).toBe('UNAUTHENTICATED')
+    })
+  })
+
+  test('does not change the library it was seeded with', async () => {
+    const library = [BOOKS]
+    await resultOf(webCloudStub({ library }), 'CreateFolder', { input: { name: 'Novels', parentId: BOOKS.id } })
+
+    expect(library).toEqual([BOOKS])
+  })
+})

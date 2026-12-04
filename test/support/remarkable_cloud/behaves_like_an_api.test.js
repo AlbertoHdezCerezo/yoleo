@@ -22,7 +22,6 @@ function anApi (name) {
     static name = `${name}.FileSystem`
     get topLevelFolder () { return new Folder({ id: 'root', name: 'My files', parentId: null }) }
     async listFolders () { return [] }
-    async findFolderByPath (path) { return null }
     async findDocumentById (id) { return null }
   }
 
@@ -120,6 +119,12 @@ describe('apiContract', () => {
     Object.defineProperty(api.FileSystem.prototype, 'topLevelFolder', { set (folder) {}, configurable: true })
 
     expect(failedChecks(api)).toEqual(['SetterOnlyApi.FileSystem implements topLevelFolder'])
+  })
+
+  test('does not ask for a member BaseApi implements itself', () => {
+    const titles = apiContract(anApi('PathApi')).map(([title]) => title)
+
+    expect(titles.filter((title) => title.includes('findFolderByPath'))).toEqual([])
   })
 
   test('fails a namespace without its own error kind', () => {

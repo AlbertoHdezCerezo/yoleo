@@ -13,8 +13,12 @@ const SHARED_ERRORS = ['CloudError', 'ArgumentError', 'NotImplementedError']
 const ERROR_KINDS = Object.keys(BaseApi)
   .filter((key) => isErrorKind(BaseApi[key]) && !SHARED_ERRORS.includes(key))
 
-const membersOf = (Class) => Object.getOwnPropertyNames(Class.prototype)
-  .filter((member) => member !== 'constructor')
+/** The members BaseApi implements itself, on top of the abstract ones: no API has to. */
+const IMPLEMENTED_BY_BASE_API = ['FileSystem#findFolderByPath']
+
+// The abstract members a BaseApi class declares, which every API implements.
+const membersOf = (className) => Object.getOwnPropertyNames(BaseApi[className].prototype)
+  .filter((member) => member !== 'constructor' && !IMPLEMENTED_BY_BASE_API.includes(`${className}#${member}`))
 
 // The function behind a member (a method or a getter), from the nearest
 // prototype that defines it, without calling a getter. A getter is looked up
@@ -33,9 +37,9 @@ const kindOf = (Base, member) => Object.getOwnPropertyDescriptor(Base.prototype,
  * The checks every API namespace passes, as `[title, check]` pairs; a check
  * throws when the namespace breaks it:
  * - every class BaseApi declares has the namespace's own subclass, named
- *   `<Namespace>.<Class>`, overriding every member the BaseApi class declares
- *   (all abstract for now; a member BaseApi later implements itself is
- *   left out of this check by the ticket that moves it there);
+ *   `<Namespace>.<Class>`, overriding every abstract member the BaseApi class
+ *   declares (a member BaseApi implements itself, such as
+ *   `FileSystem#findFolderByPath`, is left out);
  * - a member listed as `pending` (`'FileSystem#listFolders'`) is not
  *   implemented yet: it must still be BaseApi's, so a member implemented but
  *   left in the list fails, and so does an entry naming no member at all;
@@ -50,7 +54,7 @@ const kindOf = (Base, member) => Object.getOwnPropertyDescriptor(Base.prototype,
  */
 export function apiContract (namespace, { pending = [] } = {}) {
   const prefix = namespace.name
-  const declared = CLASSES.flatMap((className) => membersOf(BaseApi[className]).map((member) => `${className}#${member}`))
+  const declared = CLASSES.flatMap((className) => membersOf(className).map((member) => `${className}#${member}`))
 
   const classChecks = CLASSES.flatMap((className) => {
     const Base = BaseApi[className]
@@ -60,7 +64,7 @@ export function apiContract (namespace, { pending = [] } = {}) {
         expect(namespace[className].prototype).toBeInstanceOf(Base)
         expect(namespace[className].name).toBe(`${prefix}.${className}`)
       }],
-      ...membersOf(Base).map((member) => {
+      ...membersOf(className).map((member) => {
         const kind = kindOf(Base, member)
         const implementationIn = (Class) => implementationOf(Class.prototype, member, kind)
 

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
 import { GraphqlClient } from '../../../src/lib/remarkable_cloud/web_api/graphql/client.js'
@@ -59,23 +60,105 @@ export const UNAUTHENTICATED = {
 }
 
 /**
+ * @typedef {object} LibraryItem an item of the stub's library
+ * @property {string} id
+ * @property {'folder' | 'document'} type
+ * @property {string} name
+ * @property {string | null} parentId null at the top level, `'trash'` in the trash
+ */
+
+const TOP_LEVEL_ID = 'root'
+
+// The answers to each operation, in the recorded shapes. Like the web API, they
+// check nothing: a folder is created under any parent, even a missing one.
+const operationAnswers = {
+  User: () => ({ data: { user: FAKE_USER } }),
+
+  Folders: (library, { limit, offset }) => {
+    const folders = library.filter(({ type }) => type === 'folder')
+    const nodes = folders.slice(offset, offset + limit).map(({ id, name, parentId }) => (
+      { __typename: 'Folder', id, name, parentId, hash: `hash-${id}`, count: 0, updatedAt: '2026-12-04T08:36:14.953Z' }
+    ))
+    const pageInfo = { hasNext: offset + limit < folders.length, count: folders.length, offset, __typename: 'PageInfo' }
+    return { data: { folders: { nodes, pageInfo, __typename: 'PaginatedFolders' } } }
+  },
+
+  // An unknown id and a folder's id both answer null, with no error.
+  Document: (library, { id }) => {
+    const document = library.find((item) => item.id === id && item.type === 'document')
+    if (!document) return { data: { document: null } }
+
+    const { name, parentId } = document
+    return { data: { document: { __typename: 'Document', id, name, type: 'PDF', hash: `hash-${id}`, parentId } } }
+  },
+
+  CreateFolder: (library, { input: { name, parentId } }) => {
+    const id = randomUUID()
+    library.push({ id, type: 'folder', name, parentId: parentId === TOP_LEVEL_ID ? null : parentId })
+    return {
+      data: {
+        createFolder: { id, name, parentId, updatedAt: '2026-12-04T08:36:14.953Z', __typename: 'Folder', pinned: false }
+      }
+    }
+  }
+}
+
+/** The answer to an operation the stub does not know, as the API answers a query it cannot run. */
+const unknownOperation = (name) => ({
+  errors: [{ message: `webCloudStub does not answer ${name}`, extensions: { code: 'GRAPHQL_VALIDATION_FAILED' } }]
+})
+
+/**
+ * The result the stub answers one GraphQL operation with: the recorded
+ * signed-out answers while the session is not valid (`User`'s, and the
+ * `UNAUTHENTICATED` error for the others, whose signed-out reads were not
+ * recorded), and otherwise an answer from the library.
+ *
+ * @param {LibraryItem[]} library
+ * @param {{ operationName: string, variables: object }} operation
+ * @param {boolean} sessionValid
+ * @returns {object}
+ */
+function webCloudResult (library, { operationName, variables }, sessionValid) {
+  if (!sessionValid) return operationName === 'User' ? RECORDED_USER.signedOutResponse : UNAUTHENTICATED
+
+  const answerFor = operationAnswers[operationName]
+  return answerFor ? answerFor(library, variables) : unknownOperation(operationName)
+}
+
+/**
  * A stand-in for app.remarkable.com and its login, answering `fetch` as the
- * recorded web API does: the `User` query, and the login's redirects.
+ * recorded web API does: the `User`, `Folders`, `Document` and `CreateFolder`
+ * operations, from a small library seeded per test, and the login's
+ * redirects.
  *
  * - `signedIn`: whether the web session is valid at first;
  * - `login`: what the login does: `'renews'` (reMarkable's login remembers the
  *   user, so the session is renewed), `'signed-out'` (it ends at the sign-in
  *   page) or `'renews-without-signing-in'` (it ends at the web app, and the
- *   API still answers signed out).
+ *   API still answers signed out);
+ * - `library`: the items the account holds; the stub changes it as operations
+ *   create items, so a test reads it back as `cloud.library`.
  *
  * The login answers after a timer, like the real redirects take a moment, so
  * requests sent together all find YoLeo signed out before it is renewed.
  *
- * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in' }} [cloud]
- * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit> }}
+ * @example
+ * const cloud = webCloudStub({
+ *   library: [
+ *     { id: 'b7d2…', type: 'folder', name: 'Books', parentId: null },
+ *     { id: '9f1c…', type: 'document', name: 'Dune', parentId: 'b7d2…' }
+ *   ]
+ * })
+ * cloud.requests   // what was sent
+ * cloud.library    // the library after the test
+ *
+ * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in', library?: LibraryItem[] }} [cloud]
+ * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[] }}
  */
-export function webCloudStub ({ signedIn = true, login = 'renews' } = {}) {
+export function webCloudStub ({ signedIn = true, login = 'renews', library = [] } = {}) {
   const requests = []
+  const items = library.map((item) => ({ ...item }))
   let sessionValid = signedIn
 
   const answerTheLogin = async () => {
@@ -91,13 +174,36 @@ export function webCloudStub ({ signedIn = true, login = 'renews' } = {}) {
 
     if (url === LOGIN_URL) return answerTheLogin()
     if (url === GRAPHQL_URL) {
-      return graphqlAnswer(sessionValid ? { data: { user: FAKE_USER } } : RECORDED_USER.signedOutResponse)
+      return graphqlAnswer(...JSON.parse(init.body).map((operation) => webCloudResult(items, operation, sessionValid)))
     }
     return answer({ status: 404, url })
   }
 
-  return { fetch, requests }
+  return { fetch, requests, library: items }
 }
+
+/**
+ * The cloud, answering the operation `operationName` with `result` instead:
+ * for answers the web API should never give.
+ *
+ * @param {ReturnType<typeof webCloudStub>} cloud
+ * @param {string} operationName
+ * @param {object} result
+ */
+export function answeringWith (cloud, operationName, result) {
+  const fetch = async (url, init) => {
+    if (url !== GRAPHQL_URL || JSON.parse(init.body)[0].operationName !== operationName) return cloud.fetch(url, init)
+
+    cloud.requests.push({ url, ...init })
+    return graphqlAnswer(result)
+  }
+  return { ...cloud, fetch }
+}
+
+/** The names of the GraphQL operations sent, in order. */
+export const operationsSent = (requests) => requests
+  .filter(({ url }) => url === GRAPHQL_URL)
+  .flatMap(({ body }) => JSON.parse(body).map(({ operationName }) => operationName))
 
 /** A logger keeping its logs in memory, and its store to read them back. */
 export function memoryLogger () {
@@ -115,5 +221,5 @@ export function webApiClients ({ fetch, timeoutMs }) {
   const { logger, store } = memoryLogger()
   const httpClient = new HttpClient({ logger, fetch, timeoutMs })
   const session = new Session({ httpClient, logger })
-  return { httpClient, session, graphqlClient: new GraphqlClient({ httpClient, session, logger }), store }
+  return { httpClient, session, graphqlClient: new GraphqlClient({ httpClient, session, logger }), logger, store }
 }

@@ -66,6 +66,6 @@ export class WebApi extends BaseApi {
     const httpClient = new HttpClient({ logger, fetch })
     const session = new Session({ httpClient, logger })
 
-    return Account.fetchSignedIn({ graphqlClient: new GraphqlClient({ httpClient, session, logger }) })
+    return Account.fetchSignedIn({ graphqlClient: new GraphqlClient({ httpClient, session, logger }), logger })
   }
 }

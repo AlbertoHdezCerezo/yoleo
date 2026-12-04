@@ -90,7 +90,7 @@ Where the redirects end tells YoLeo what happened:
 
 Checked in Chrome and Firefox with the session cookies deleted by hand, and after a full sign-out. The extension needs `host_permissions` for `auth.remarkable.com` too.
 
-**Signed out.** A read answers **HTTP 200** with `data.user = null`; a write answers **HTTP 200** with an error `UNAUTHENTICATED`; `/api/events/url` answers **401**. So YoLeo must look inside the answer, not only at the status.
+**Signed out.** The `User` read answers **HTTP 200** with `data.user = null` (other reads were not recorded signed out); a write answers **HTTP 200** with an error `UNAUTHENTICATED`; `/api/events/url` answers **401**. So YoLeo must look inside the answer, not only at the status.
 
 **Signing out** (the web app's own): `POST app.remarkable.com/api/auth/logout`, which redirects to `auth.remarkable.com/v2/logout`. YoLeo has no reason to call it.
 
@@ -102,14 +102,24 @@ Checked in Chrome and Firefox with the session cookies deleted by hand, and afte
 
 ### Reading
 
-| Operation | What it gives |
-|---|---|
-| `User` | The signed-in user, or `null`. Fields include `connection` and `subscription`, probably the Connect status (values not recorded) |
-| `FolderDetails`, `FolderItems` | A folder and its items |
-| `Document` | One document |
-| `GetRecentDocuments` | The most recently used documents |
+Recorded on 2026-12-04 on test items; the exact texts and answers are in `operations.json`.
 
-Only `User` was recorded in full; the others were seen by name. Record them again when `WebApi` needs them.
+| What | Operation | Answer |
+|---|---|---|
+| Who is signed in | `User` | The signed-in user, or `null`. Fields include `connection` and `subscription`, probably the Connect status (values not recorded) |
+| Every folder | `Folders` = `folders(limit, offset) { nodes { id name parentId hash count updatedAt } pageInfo { hasNext count offset } }` | **Folders only**, paginated, trashed ones included (`parentId: "trash"`). Not sent by the web app: found by probing. No `filter` argument |
+| One folder | `FolderDetails` = `folder(id) { id name hash parent { id name } parents { id name } }` | `parents` is the path from the top, outermost first, without the folder itself. `null` for an unknown id or a document's id. **A trashed folder is still answered, with `parent: null` and `parents: []`, exactly like a top-level folder**, so it cannot tell the trash from the top level |
+| A folder's items | `FolderItems` = `folder(id).items(filter, sort, limit, offset)` | Folders **and documents**, names included (seen, not copied into `operations.json`) |
+| One document | `Document` = `document(id) { id name type hash parentId }` | `type` is `PDF` (also seen `NOTEBOOK`). `null` for an unknown id, a malformed id **or a folder's id**, with HTTP 200 and no error |
+| Recent documents | `GetRecentDocuments` | The most recently used documents (seen by name only) |
+
+- **The top level:** in every read, an item at the top level has `parentId: null`, folders and documents alike. Only writes name it `"root"` (`CreateFolder`, `CompleteUpload`, `MoveFiles`), and `CreateFolder`'s answer echoes `"root"`. `folder(id: "root")` answers a folder named `Root`.
+- **The trash:** an item in the trash has `parentId: "trash"`. A folder inside a trashed folder keeps its own parent, so a folder is in the trash when it or one of its ancestors has `parentId: "trash"`. `folder(id: "trash")` is `null`.
+- **Read after write:** a new item can take about a second to be readable (a document read right after `CompleteUpload` was `null`, and there a second later).
+- Introspection is disabled. An unknown field answers "Cannot query field …".
+- A signed-out `Folders` or `Document` was not recorded: whether it answers `UNAUTHENTICATED`, or `null` like `User`, is open.
+
+**In the code:** `WebApi.FileSystem` (`listFolders` with `Folders`, `findDocumentById` with `Document`) and `WebApi.Folder` (`createFolder`); see ["File system" in the library's design](../../../docs/design/remarkable-cloud.md#file-system). YoLeo lists folders only with `Folders`, so it never receives a document while listing (SH-6), and never sends `FolderItems` or `GetRecentDocuments`.
 
 ### Writing
 
@@ -122,6 +132,8 @@ Only `User` was recorded in full; the others were seen by name. Record them agai
 | Delete for good | `DeleteFilesRecursively(ids)` | ids (from the trash) | the number of items deleted; a folder takes its contents with it |
 
 The same operations serve folders and documents. The `hash` a rename returns is the item's index hash in the sync protocol.
+
+**What the API does not check.** `CreateFolder` accepts a parent that does not exist, and creates the folder there, where the user never sees it (recorded 2026-12-04). So YoLeo checks a folder is still listed, outside the trash, before creating a folder inside it. An empty name answers a generic `INTERNAL_SERVER_ERROR`, so YoLeo refuses it before sending.
 
 **Uploading** a PDF or EPUB takes three steps, and YoLeo never builds a cloud file itself:
 
@@ -140,7 +152,7 @@ reMarkable's backend then writes the whole document: index, `.metadata`, `.conte
 | File over 200 MiB (`GenerateUploadUrl`) | 400 | `errors[0].extensions.code = "VALIDATION_ERROR"`, message "File size N exceeds maximum allowed size of 209715200 bytes (200MB)" |
 | Size of about 2 GiB or more | 500 | `INTERNAL_SERVER_ERROR`, "Please try again by refreshing the page or contacting support." YoLeo checks the size first, so the user never sees this |
 | Write while signed out | 200 | `UNAUTHENTICATED`, "Access denied! You need to be authenticated to perform this action!" |
-| Read while signed out | 200 | `data.user = null`, no error |
+| `User` while signed out | 200 | `data.user = null`, no error |
 | Events address while signed out | 401 | |
 
 A server error other than the one above was not seen.
@@ -347,7 +359,7 @@ Every sync call during the spike succeeded. The status codes for an expired sess
 | 5 | Does a device removal exist as a call; does signing out remove the device | Desktop app sign-out | Its request never reached the cloud |
 | 6 | Do unreferenced blobs count against storage | — | Not observable from traffic |
 | 7 | Event stream: does it need the login cookie; does it end after `timeout`; can an address be reused; can an extension read it (`fetch` or `EventSource`) | Watching the web app | Not measured |
-| 8 | The web app's read operations in full (`FolderItems`, `Document`, …) | Seen by name | Recordings were lost before sanitising |
+| 8 | What a signed-out `Folders` or `Document` answers (`UNAUTHENTICATED`, or `null` like `User`) | — | Recorded only while signed in |
 | 9 | How the Internal API announces changes | Desktop app | Pinned |
 | 10 | Whether other regions use other hosts (`web.<region>.tectonic…`) | — | Only an EU account was observed; the events address comes from the API anyway |
 

@@ -118,13 +118,15 @@ web_api/
     operation_definition.js OperationDefinition: what an operation declares
     mixins/                 the DSLs of a static block: GraphqlOperationDefinitionDsl, GraphqlNodeDefinitionDsl
     operations/             UserOperation, FoldersOperation, DocumentOperation, CreateFolderOperation,
-                            LibraryGenerationOperation, GenerateUploadUrlOperation, CompleteUploadOperation
+                            LibraryGenerationOperation, GenerateUploadUrlOperation, CompleteUploadOperation,
+                            RenameFileOperation, MoveFilesOperation, DeleteFilesRecursivelyOperation
       index.js              the Operations registry, written by scripts/registries.js (not committed)
     query_builder.js        writes an operation's text from its endpoint, arguments and node
     client.js               GraphqlClient: runs an operation, renewing the session when signed out; the GraphQL address
     operation_response.js   OperationResponse: what an answer means, read into nodes
     nodes/                  BaseNode, NodeDefinition; PageInfoNode, PaginatedListNode,
-                            UserNode, FolderNode, DocumentNode, LibraryGenerationNode, UploadUrlNode
+                            UserNode, FolderNode, DocumentNode, LibraryGenerationNode, UploadUrlNode,
+                            RenamedDocumentNode, MovedDocumentNode
 ```
 
 `WebApi.connect` wires them: one `HttpClient`, shared by the `Session` and the `GraphqlClient`; the account runs its operations through the `GraphqlClient`, and its folders PUT files to storage through the `GraphqlClient`'s `HttpClient` (`graphqlClient.httpClient`), the one request that is not an operation. The classes that mirror `BaseApi`'s carry `static name = 'WebApi.<Class>'`; the clients, the session and the GraphQL classes are not part of the interface and need no explicit name.
@@ -166,6 +168,8 @@ export class CreateFolderOperation extends GraphqlOperation {
 `query` or `mutation` names the envelope and chooses the first word of the text; `endpoint` names the server's function the operation calls, which is what the server runs (in GraphQL terms, its root field: every call goes to the same address). The answer comes back under the endpoint's name. `this.returns(String)` declares an endpoint that answers a plain value instead of a node (`completeUpload` answers the new document's id): its text has no selection, and the answer is read like a node's `String` field, so an empty or non-string value is a `ProtocolError`. The endpoint's answer is read with the same `NodeField` a node's fields are. `this.returns(DocumentNode, { nullable: true })` makes null a valid answer (`Document` answers null for a document that is not in the cloud); without it null is a `ProtocolError`. `this.signedOutWhen(...)` says when data means signed out (`User` answers `{ user: null }`). The class's `operationName` is the declared name, used in the request and the logs.
 
 **Generated text.** The text of an operation is generated from its declaration and the fields of its node (`query_builder.js`), on one line: `query Document($id: String!) { document(id: $id) { __typename id name parentId } }`. YoLeo asks only for the fields it reads, and only for fields seen in an answer recorded in `operations.json`; a test reads each recorded answer with the operation's node (`User`, recorded only signed out, is checked against the web app's recorded query). The server accepts our own text (PROTOCOL.md, "Signing in").
+
+**Lists, unions and numbers.** What an endpoint answers is declared like a node's field, and read with the same `NodeField`. `this.returns([RenamedDocumentNode], { union: true })` declares a list answered through a union: `updateFiles` answers the files it changed, documents or folders, and only `__typename` can be asked of a union itself, so the node's fields go in an inline fragment on its typename, as the web app writes them: `updateFiles(ids: $ids, input: $input) { __typename ... on Document { id name } }`. An item of another kind (a `Folder`) is a `ProtocolError`, as for any node whose kind is checked. `this.returns(Number)` declares a plain whole number (`deleteFilesRecursively` answers how many items it deleted): no selection, and a value `Number.isSafeInteger` refuses is a `ProtocolError`.
 
 **Nodes.** A node declares the API's object YoLeo reads in its `static {}` block, with the `GraphqlNodeDefinitionDsl` mixin, the way a component declares itself (`docs/design/components.md`):
 
@@ -282,6 +286,34 @@ Signed out during either operation, the `GraphqlClient` renews the session once 
 
 **Where it runs.** The technical design's O4 split the upload so a device token could stay in the background. With the web API there is no token to hand around: every request carries the browser's login cookie, so O4 no longer applies and `upload` is one call that runs wherever the caller holds the file. Which extension context that is is decided by the ticket that wires the pipeline, which must also check that the cookie reaches `app.remarkable.com` and the PUT reaches `storage.googleapis.com` from there.
 
+### Document actions
+
+`WebApi.Document` ([#59](https://github.com/AlbertoHdezCerezo/yoleo/issues/59)) implements the four actions `BaseApi.Document` declares, so the user tidies the documents YoLeo sent without picking up the tablet ([UC27](../requirements/use-cases.md#uc27), [UC28](../requirements/use-cases.md#uc28), [UC30](../requirements/use-cases.md#uc30)):
+
+```js
+const document = await fs.findDocumentById(id)
+const renamed = await document.rename('Dune (2021)')    // DM-5
+const moved = await renamed.moveTo(novels)              // DM-3: folderId novels.id
+const atTop = await moved.moveTo(fs.topLevelFolder)     // folderId null
+const trashed = await atTop.trash()                     // DM-6: inTrash true, folderId null
+await trashed.delete()                                  // DM-8: gone for good
+```
+
+A `Document` is a value: each action returns a new one, able to act in turn, and leaves the old one unchanged. It holds only what it uses, the `GraphqlClient` and the `Logger`; `findDocumentById`, `Folder#upload` and each action build it with them, so a document from any of them can act. One document per call: a batch ([R2](../requirements/use-cases.md#r2)) is the caller running one call per document, so one failure never stops the others. reMarkable's server applies each change itself, so YoLeo cannot undo what the tablet changed at the same moment ([SH-7](../requirements/functional-requirements.md#sh-7)).
+
+Every action turns a `NOT_FOUND` answer ("Files not found: <id>") into `WebApi.DocumentGoneError`, with the `CloudRejectedError` as `cause` ([DM-10](../requirements/functional-requirements.md#dm-10)), and checks the answer is that one document with the change made, otherwise `WebApi.ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)). The API answers what it did instead of failing in more cases than these (PROTOCOL.md, "Writing"), so:
+
+- **`rename(name)`** refuses a blank name before any request (`BaseApi.ArgumentError`): the API answers an empty one with a 500. Then `RenameFile`; the answer must have the new name.
+- **`moveTo(folder)`** asks the folder to check it is still in `listFolders()` (`Folder#validateIsStillInTheCloud`, which `createFolder` and `upload` call too, and which reads nothing for the top level); otherwise `BaseApi.ArgumentError` and nothing is moved. The API would move the document under a missing or trashed parent, or under a document, out of the user's sight. Then `MoveFiles` with the folder's id, `"root"` at the top level; the answer's parent must be the folder (`"root"` or null at the top level). It also moves a document out of the trash.
+- **`trash()`** is `MoveFiles` into `"trash"`; the answer's parent must be `"trash"`.
+- **`delete()`**:
+  1. **reads the document first** with `Document`. Null means the id is not a document's: gone, or a folder's. Deleting a folder's id would delete the folder and everything in it, so nothing is written and `DocumentGoneError` is thrown;
+  2. moves it to the trash, unless it is there already: the API deletes only from the trash (any other item counts 0, with no error);
+  3. sends `DeleteFilesRecursively`, whose count is not trusted: right after a move to the trash, deleting may miss the item or count wrong;
+  4. **reads back** with `Document` until it answers null, after 1 s, 2 s, then 4 s. Still there, it sends `DeleteFilesRecursively` once more and reads back the same way. Still there after that → `WebApi.NetworkError` (retryable): the deletion is not confirmed, and the document is at worst still in the trash, never half-deleted.
+
+Logs carry the document's and folder's ids only, never a name ([SH-6](../requirements/functional-requirements.md#sh-6)). In the tests, `webCloudStub` answers the three operations as the recorded API does (no parent check, delete only from the trash, a folder deleted with its contents), and its `lagging` option makes the next delete miss the item (`'delete'`) or leave it readable once (`'read'`).
+
 ### Logs
 
 Every log of the web API has the context `{ area: 'cloud' }`, and holds operation names, statuses, codes, counts, ids, sizes, formats, hosts and durations only: never a cookie, a signed address, an upload token, an e-mail address, a folder or document name, a variable or a body ([SE-5](../requirements/non-functional-requirements.md#se-5)).
@@ -301,12 +333,19 @@ info   document 9f1c…: not in the cloud
 info   signed out; renewing the web session
 info   web session renewed in 640 ms
 warn   web session cannot be renewed: the user must sign in again
+info   renamed document 9f1c…
+info   moved document 9f1c… into c044…
+info   moved document 9f1c… to the trash
+info   deleted document 9f1c… (confirmed after 2 reads)
+warn   document 9f1c…: not in the cloud
+warn   move document 9f1c… into c044…: the folder is no longer in the cloud
+warn   delete document 9f1c…: still there after 2 attempts
 error  graphql User: unexpected answer (no data, no errors)
 ```
 
 ### The contract suite
 
-`web_api.test.js` runs `behavesLikeAnApi(WebApi, { pending })`. `pending` lists the members of `Folder` and `Document` that later tickets implement; each removes its own, and the milestone is done when the list is empty.
+`web_api.test.js` runs `behavesLikeAnApi(WebApi)`. WebApi implements every member `BaseApi` declares, so nothing is `pending`: the last of them were `Folder#upload` ([#57](https://github.com/AlbertoHdezCerezo/yoleo/issues/57)) and the four `Document` actions ([#59](https://github.com/AlbertoHdezCerezo/yoleo/issues/59)).
 
 The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`), a stand-in for the web API with a small library seeded per test (`{ id, type, name, parentId }` items). It answers each operation in the recorded shape (its own spec compares every answer with `operations.json`), with the web API's lack of checks (a `CreateFolder` under a missing parent succeeds), so the tests prove YoLeo checks first. `cloud.requests` holds what was sent and `cloud.library` the library after the test. It also stands in for storage: a PUT to an address it handed out is answered as Google Cloud Storage does (403 for another content type or size, or an address used before), and `answeringStorageWith(cloud, answer)` answers it otherwise (an error, a late answer, no answer). Each ticket adds the operations it uses.
 

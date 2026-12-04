@@ -136,6 +136,17 @@ The same operations serve folders and documents. The `hash` a rename returns is 
 
 **What the API does not check.** `CreateFolder` accepts a parent that does not exist, and creates the folder there, where the user never sees it (recorded 2026-12-04). So YoLeo checks a folder is still listed, outside the trash, before creating a folder inside it. An empty name answers a generic `INTERNAL_SERVER_ERROR`, so YoLeo refuses it before sending.
 
+The same goes for the other writes (recorded 2026-12-04):
+
+- `MoveFiles` accepts a parent that does not exist, or a document's id, and the item then disappears from the user's sight.
+- Renaming to an empty name answers HTTP 500, `SERVER_ERROR`.
+- Renaming or moving an id the cloud does not know answers `NOT_FOUND`, "Files not found: <id>".
+- `DeleteFilesRecursively` deletes only items in the trash: any other id, or an unknown one, counts 0, with no error. A folder's id deletes the folder and everything in it.
+- Deleting takes effect late. Right after a move to the trash, `DeleteFilesRecursively` may miss the item, or answer a count that does not match; the item disappeared a few seconds later in one case, and stayed until a second call in another.
+- `updateFiles` answers the items in its own order, not the order of `ids`.
+
+**In the code:** `WebApi.Document` (`rename`, `moveTo`, `trash`, `delete`) with `RenameFile`, `MoveFiles` and `DeleteFilesRecursively`. `rename` refuses a blank name and `moveTo` checks the folder is still listed, before sending; `delete` reads the document first, trashes it, deletes it, and reads back until it is gone; see ["Document actions" in the library's design](../../../docs/design/remarkable-cloud.md#document-actions).
+
 **Uploading** a PDF or EPUB takes three steps, and YoLeo never builds a cloud file itself:
 
 1. `GenerateUploadUrl({ contentType, contentLength })` returns `{ uploadUrl, gcsPath, uploadToken }`. `uploadUrl` is a Google Cloud Storage address, signed for that exact `content-type` and `content-length` and valid for **300 seconds**. The size limit is checked here.

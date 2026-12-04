@@ -1,6 +1,6 @@
 # Components
 
-How YoLeo's UI components are built: the `BaseComponent` base class and the declarations (the DSL) a component uses to say what it is. Ticket: [#31](https://github.com/AlbertoHdezCerezo/yoleo/issues/31). Discovery and registration are [#32](https://github.com/AlbertoHdezCerezo/yoleo/issues/32).
+How YoLeo's UI components are built: the `BaseComponent` base class and the declarations (the DSL) a component uses to say what it is. Ticket: [#31](https://github.com/AlbertoHdezCerezo/yoleo/issues/31). Discovery and registration are [#32](https://github.com/AlbertoHdezCerezo/yoleo/issues/32) (see "Registration, stories and tests").
 
 It covers the declarations and their validation, a component's own validations, `BaseComponent.render()`, the template with the tools it builds with and its slots, the id every component's element gets, and how a component keeps itself up to date.
 
@@ -278,6 +278,33 @@ busyValueChanged (busy, wasBusy) {
 | `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values, or breaks one of the component's own rules; or a component's template asks for something its definition doesn't have. | a rule the component declared with `this.validates()` that the arguments break · an unknown variant, value, prop, slot or action · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · a typed slot's options its component refuses · `this.boundMethodToChildComponent()` or `this.stimulus.action()` naming a method the component doesn't have · `this.stimulus.target()` naming a target it doesn't declare · an element from `this.htmlTag()` the attribute classes refuse |
 
 Validations run everywhere, production included, for now.
+
+## Registration, stories and tests
+
+Components are never listed by hand. Every `src/components/<namespace>/<name>_controller.js` is found, named from its path (`yo-<namespace>--<name>`, `_` written as `-`) and registered with Stimulus in the popup, in Storybook and in Jest. One function does it, `register()` in `src/lib/ui_framework/registry.js`: it sets the identifier, validates the definition (`definition.validate()`, a `DeclarationError` when it is wrong) and registers the component. Each toolchain only finds the files:
+
+| Where | How it finds the files |
+|---|---|
+| the popup (`src/popup/scripts.js`) | Rspack's `import.meta.webpackContext` |
+| Storybook (`.storybook/preview.js`) | Vite's `import.meta.glob`, one Stimulus application for every story |
+| Jest (`test/support/components.js`) | `allComponents()`, which reads `src/components/` with `node:fs` |
+
+A component's story sits next to it (`src/components/common/button.stories.js`), and its test mirrors the source tree under `test/` (`test/components/common/button.test.js`). Both place the component through `render()`, exactly as a parent's template does:
+
+```js
+// a story: story() (.storybook/story.js) returns a container with the component rendered
+import { story } from '../../../.storybook/story.js'
+export const Primary = { render: () => story(Button, { variant: 'primary', slots: { default: 'Download' } }) }
+```
+```js
+// a test: mount() (test/support/components.js) renders it in jsdom with every component registered,
+// and resolves once it has connected; what it mounted is removed after each test
+import { mount } from '../../support/components.js'
+const { element, component } = await mount(Button, { busy: true, slots: { default: 'Download' } })
+component.countValue = 2   // the live component, for its values and actions
+```
+
+`test/lib/ui_framework/registry.test.js` registers every component it finds, so a declaration mistake fails `npm test` even in a component no story renders yet.
 
 ## Decisions
 

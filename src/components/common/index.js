@@ -4,3 +4,4 @@
 // there are no import cycles.
 export { default as Counter } from './counter_controller.js'
 export { default as Icon } from './icon_controller.js'
+export { default as Tooltip } from './tooltip_controller.js'

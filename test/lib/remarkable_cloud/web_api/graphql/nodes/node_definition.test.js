@@ -16,13 +16,14 @@ function aShelfDefinition () {
   definition.declareField('id', String)
   definition.declareField('note', String, { nullable: true })
   definition.declareField('pinned', Boolean)
+  definition.declareField('count', Number)
   definition.declareField('tag', TagNode)
   definition.declareField('tags', [TagNode])
   return definition
 }
 
 const TAG = { __typename: 'Tag', label: 'novels' }
-const SHELF = { __typename: 'Shelf', id: 'shelf-1', note: null, pinned: false, tag: TAG, tags: [TAG, TAG] }
+const SHELF = { __typename: 'Shelf', id: 'shelf-1', note: null, pinned: false, count: 1796373422233542, tag: TAG, tags: [TAG, TAG] }
 
 // The values read from the shelf answer with `field` set to `value`.
 const shelfWith = (field, value) => () => aShelfDefinition().valuesFrom({ ...SHELF, [field]: value })
@@ -44,6 +45,7 @@ describe('NodeDefinition', () => {
         { name: 'id', nullable: false, nodeClass: null },
         { name: 'note', nullable: true, nodeClass: null },
         { name: 'pinned', nullable: false, nodeClass: null },
+        { name: 'count', nullable: false, nodeClass: null },
         { name: 'tag', nullable: false, nodeClass: TagNode },
         { name: 'tags', nullable: false, nodeClass: TagNode }
       ])
@@ -66,8 +68,8 @@ describe('NodeDefinition', () => {
     test('reads every declared field, and leaves out the rest', () => {
       const values = aShelfDefinition().valuesFrom({ ...SHELF, hash: 'not asked for' })
 
-      expect(Object.keys(values)).toEqual(['id', 'note', 'pinned', 'tag', 'tags'])
-      expect(values).toMatchObject({ id: 'shelf-1', note: null, pinned: false })
+      expect(Object.keys(values)).toEqual(['id', 'note', 'pinned', 'count', 'tag', 'tags'])
+      expect(values).toMatchObject({ id: 'shelf-1', note: null, pinned: false, count: 1796373422233542 })
     })
 
     test('reads a nested node and a list of nodes as nodes', () => {
@@ -83,6 +85,9 @@ describe('NodeDefinition', () => {
       ['a String that is a number', 'id', 1],
       ['a nullable String that is empty', 'note', ''],
       ['a Boolean that is a string', 'pinned', 'false'],
+      ['a Number that is a string', 'count', '1796373422233542'],
+      ['a Number that is a fraction', 'count', 1.5],
+      ['a Number too large to be exact', 'count', Number.MAX_SAFE_INTEGER + 1],
       ['a node that is null', 'tag', null],
       ['a node of another kind', 'tag', { ...TAG, __typename: 'Shelf' }],
       ['a list that is not a list', 'tags', TAG],

@@ -1,0 +1,343 @@
+/**
+ * @jest-environment jsdom
+ */
+import { jest } from '@jest/globals'
+import { Application } from '@hotwired/stimulus'
+import * as Common from '../../../src/components/common/index.js'
+import Tooltip from '../../../src/components/common/tooltip_controller.js'
+import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
+import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
+import { mount } from '../../support/components.js'
+
+// A component that offers a tooltip slot, as Button (#37) does: it is the trigger, and points its ARIA at the bubble.
+class Host extends BaseComponent {
+  static {
+    this.identifier = 'yo-test--host'
+    this.defaultTag('button')
+    this.rendersOne('tooltip', { component: Tooltip })
+    this.aria({ describedby: ({ id }) => `${id}-tooltip-bubble` })
+  }
+
+  static template () {
+    return html`Download${this.slots.tooltip?.render({ id: `${this.id}-tooltip` })}`
+  }
+}
+
+// jsdom has no popover API: the browser's part is stood in for, and records which bubbles are open.
+const openPopovers = new Set()
+beforeEach(() => {
+  window.HTMLElement.prototype.showPopover = function () { openPopovers.add(this) }
+  window.HTMLElement.prototype.hidePopover = function () { openPopovers.delete(this) }
+})
+afterEach(() => {
+  delete window.HTMLElement.prototype.showPopover
+  delete window.HTMLElement.prototype.hidePopover
+  openPopovers.clear()
+  jest.useRealTimers()
+  jest.restoreAllMocks()
+})
+
+const isOpen = bubble => openPopovers.has(bubble)
+const bubbleOf = element => element.querySelector('[role="tooltip"]')
+const pointer = (element, type) => element.dispatchEvent(new Event(type))
+const pressEscape = () => {
+  const event = new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  document.activeElement.dispatchEvent(event)
+  return event
+}
+
+const withButton = (args = {}) => ({
+  ...args,
+  slots: { trigger: html`<button type="button">Download</button>`, default: 'Up to 100 MB', ...args.slots }
+})
+
+describe('Tooltip', () => {
+  describe('.render', () => {
+    test('renders a span with no box of its own, holding the trigger and the bubble with the words', async () => {
+      const { element } = await mount(Tooltip, withButton({ id: 'size' }))
+      const bubble = bubbleOf(element)
+
+      expect(element.localName).toBe('span')
+      expect(element.classList).toContain('tw:contents')
+      expect(element.firstElementChild.localName).toBe('button')
+      expect(bubble.localName).toBe('span')
+      expect(bubble.id).toBe('size-bubble')
+      expect(bubble.getAttribute('popover')).toBe('manual')
+      expect(bubble.getAttribute('aria-hidden')).toBe('true')
+      expect(bubble.textContent).toBe('Up to 100 MB')
+    })
+
+    test('in a host\'s tooltip slot, the text shorthand renders the same as the default slot', async () => {
+      const { element: shorthand } = await mount(Host, { id: 'download', slots: { tooltip: 'Up to 100 MB' } })
+      const { element: full } = await mount(Host, { id: 'download', slots: { tooltip: { slots: { default: 'Up to 100 MB' } } } })
+
+      expect(shorthand.outerHTML).toBe(full.outerHTML)
+      expect(bubbleOf(shorthand).id).toBe('download-tooltip-bubble')
+    })
+
+    test.each([
+      ['type', 'hint'],
+      ['direction', 'north'],
+      ['delay', 'instant']
+    ])('refuses a %s outside its list', async (name, value) => {
+      await mount(Tooltip, withButton()) // registers the component
+
+      expect(() => Tooltip.render(withButton({ values: { [name]: value } }))).toThrow(ArgumentError)
+    })
+  })
+
+  describe('#connect', () => {
+    test('describes the trigger with the bubble, keeping the ids already there', async () => {
+      const { element } = await mount(Tooltip, withButton({
+        id: 'size',
+        slots: { trigger: html`<button type="button" aria-describedby="size-hint">Download</button>` }
+      }))
+
+      expect(element.querySelector('button').getAttribute('aria-describedby')).toBe('size-hint size-bubble')
+    })
+
+    test('labels the trigger with the bubble for type label', async () => {
+      const { element } = await mount(Tooltip, withButton({ id: 'add', values: { type: 'label' } }))
+      const trigger = element.querySelector('button')
+
+      expect(trigger.getAttribute('aria-labelledby')).toBe('add-bubble')
+      expect(trigger.hasAttribute('aria-describedby')).toBe(false)
+    })
+
+    test('uses the first focusable element of the trigger slot', async () => {
+      const { element } = await mount(Tooltip, withButton({
+        id: 'policy',
+        slots: { trigger: html`<p>Read the <a href="https://example.com/privacy">privacy policy</a></p>` }
+      }))
+
+      expect(element.querySelector('a').getAttribute('aria-describedby')).toBe('policy-bubble')
+      expect(element.querySelector('p').hasAttribute('aria-describedby')).toBe(false)
+    })
+
+    test('without a trigger slot, belongs to the closest focusable ancestor and leaves its ARIA to it', async () => {
+      const { element: host } = await mount(Host, { id: 'download', slots: { tooltip: 'Up to 100 MB' } })
+      host.focus()
+
+      expect(isOpen(bubbleOf(host))).toBe(true)
+      expect(host.getAttribute('aria-describedby')).toBe('download-tooltip-bubble')
+      expect(host.hasAttribute('aria-labelledby')).toBe(false)
+    })
+
+    test('reports nothing focusable to belong to through Stimulus\'s error handler', async () => {
+      const reported = []
+      jest.spyOn(Application.prototype, 'handleError').mockImplementation(error => reported.push(error))
+
+      await mount(Tooltip, withButton({ slots: { trigger: html`<span>Download</span>` } }))
+
+      expect(reported).toEqual([expect.any(ArgumentError)])
+      expect(reported[0].component).toBe('yo-common--tooltip')
+    })
+
+    test('opens at once on keyboard focus of the trigger, and closes on blur', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+
+      trigger.focus()
+      expect(isOpen(bubbleOf(element))).toBe(true)
+
+      trigger.blur()
+      expect(isOpen(bubbleOf(element))).toBe(false)
+    })
+
+    test('does not open when the trigger gets focus from a click', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+      // jsdom matches :focus-visible on any focus; a browser doesn't after a click
+      jest.spyOn(trigger, 'matches').mockImplementation(selector => selector !== ':focus-visible')
+
+      trigger.focus()
+
+      expect(isOpen(bubbleOf(element))).toBe(false)
+    })
+
+    test('follows the trigger when the page scrolls', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+      trigger.focus()
+      // jsdom has no layout: the viewport and the trigger's box are stood in for, as if the page scrolled it up
+      jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(800)
+      jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(600)
+      jest.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new window.DOMRect(100, 60, 80, 36))
+
+      document.dispatchEvent(new Event('scroll'))
+
+      expect(bubbleOf(element).style.top).toBe(`${60 + 36 + 4}px`)
+    })
+
+    test('closes when the page scrolls its trigger out of the viewport', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+      trigger.focus()
+      // jsdom has no layout: the viewport and the trigger's box are stood in for, the trigger scrolled above the top
+      jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(800)
+      jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(600)
+      jest.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new window.DOMRect(100, -316, 80, 36))
+
+      document.dispatchEvent(new Event('scroll'))
+
+      expect(isOpen(bubbleOf(element))).toBe(false)
+    })
+
+    test('opens after its delay when the pointer enters the trigger, and closes once it leaves', async () => {
+      const { element } = await mount(Tooltip, withButton({ values: { delay: 'medium' } }))
+      const trigger = element.querySelector('button')
+      jest.useFakeTimers()
+
+      pointer(trigger, 'pointerenter')
+      jest.advanceTimersByTime(399)
+      expect(isOpen(bubbleOf(element))).toBe(false)
+      jest.advanceTimersByTime(1)
+      expect(isOpen(bubbleOf(element))).toBe(true)
+
+      pointer(trigger, 'pointerleave')
+      jest.runAllTimers()
+      expect(isOpen(bubbleOf(element))).toBe(false)
+    })
+
+    test('stays open while focused, when the pointer leaves the trigger', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+      jest.useFakeTimers()
+
+      trigger.focus()
+      pointer(trigger, 'pointerenter')
+      pointer(trigger, 'pointerleave')
+      jest.runAllTimers()
+
+      expect(isOpen(bubbleOf(element))).toBe(true)
+    })
+
+    test('closes on Escape, consuming it, and leaves focus on the trigger', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+      trigger.focus()
+
+      const escape = pressEscape()
+
+      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(escape.defaultPrevented).toBe(true)
+      expect(document.activeElement).toBe(trigger)
+    })
+
+    test('closes on Escape when the pointer opened it', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      jest.useFakeTimers()
+      pointer(element.querySelector('button'), 'pointerenter')
+      jest.runAllTimers()
+
+      pressEscape()
+
+      expect(isOpen(bubbleOf(element))).toBe(false)
+    })
+
+    test('leaves Escape alone when it is closed, so a surrounding dialog still gets it', async () => {
+      await mount(Tooltip, withButton())
+      const seen = jest.fn()
+      document.addEventListener('keydown', seen)
+
+      const escape = pressEscape()
+      document.removeEventListener('keydown', seen)
+
+      expect(escape.defaultPrevented).toBe(false)
+      expect(seen).toHaveBeenCalled()
+    })
+
+    test('opening a second tooltip closes the first', async () => {
+      const { element: first } = await mount(Tooltip, withButton())
+      const { element: second } = await mount(Tooltip, withButton())
+      jest.useFakeTimers()
+
+      pointer(first.querySelector('button'), 'pointerenter')
+      jest.runAllTimers()
+      second.querySelector('button').focus()
+
+      expect(isOpen(bubbleOf(first))).toBe(false)
+      expect(isOpen(bubbleOf(second))).toBe(true)
+    })
+  })
+
+  describe('#enterBubble', () => {
+    test('keeps it open while the pointer is over the bubble', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+      const bubble = bubbleOf(element)
+      jest.useFakeTimers()
+      pointer(trigger, 'pointerenter')
+      jest.runAllTimers()
+
+      pointer(trigger, 'pointerleave')
+      pointer(bubble, 'pointerenter')
+      jest.runAllTimers()
+
+      expect(isOpen(bubble)).toBe(true)
+    })
+
+    test('keeps it open while the pointer is over the bubble, when the trigger loses focus', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+      const bubble = bubbleOf(element)
+      trigger.focus()
+
+      pointer(bubble, 'pointerenter')
+      trigger.blur()
+
+      expect(isOpen(bubble)).toBe(true)
+    })
+  })
+
+  describe('#leaveBubble', () => {
+    test('closes it once the pointer leaves the bubble', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+      const bubble = bubbleOf(element)
+      jest.useFakeTimers()
+      pointer(trigger, 'pointerenter')
+      jest.runAllTimers()
+      pointer(trigger, 'pointerleave')
+      pointer(bubble, 'pointerenter')
+
+      pointer(bubble, 'pointerleave')
+      jest.runAllTimers()
+
+      expect(isOpen(bubble)).toBe(false)
+    })
+  })
+
+  describe('#disconnect', () => {
+    test('stops listening to the trigger', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      const trigger = element.querySelector('button')
+      const bubble = bubbleOf(element)
+      element.remove()
+      await Promise.resolve() // Stimulus disconnects from a MutationObserver
+
+      jest.useFakeTimers()
+      pointer(trigger, 'pointerenter')
+      jest.runAllTimers()
+
+      expect(isOpen(bubble)).toBe(false)
+    })
+
+    test('closes it when removed while open, so the next Escape goes to the page', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      element.querySelector('button').focus()
+      element.remove()
+      await Promise.resolve() // Stimulus disconnects from a MutationObserver
+
+      const escape = pressEscape()
+
+      expect(escape.defaultPrevented).toBe(false)
+    })
+  })
+})
+
+describe('Common', () => {
+  test('exports Tooltip', () => {
+    expect(Common.Tooltip).toBe(Tooltip)
+  })
+})

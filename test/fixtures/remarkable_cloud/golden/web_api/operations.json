@@ -1,5 +1,5 @@
 {
-  "_about": "GraphQL operations the reMarkable web app (app.remarkable.com) sent on 2026-12-03, observed with mitmproxy; Folders, FolderDetails and Document were recorded on 2026-12-04 in a browser, on test items only. Request: POST https://app.remarkable.com/api/graphql, content-type application/json, body a JSON array of {operationName, variables, query}; the answer is a JSON array in the same order. Authentication is the web login cookie (appSession.0/.1). Ids are the spike's own items in /YoLeo-test; tokens and signatures are placeholders.",
+  "_about": "GraphQL operations the reMarkable web app (app.remarkable.com) sent on 2026-12-03, observed with mitmproxy; Folders, FolderDetails, Document and LibraryGeneration were recorded on 2026-12-04 in a browser, on test items only. Request: POST https://app.remarkable.com/api/graphql, content-type application/json, body a JSON array of {operationName, variables, query}; the answer is a JSON array in the same order. Authentication is the web login cookie (appSession.0/.1). Ids are the spike's own items in /YoLeo-test; tokens and signatures are placeholders.",
   "User": {
     "query": "query User {\n  user {\n    name\n    email\n    familyName\n    givenName\n    organization\n    connection\n    organizationDisplayName\n    subscription\n    emailVerified\n    tectonic\n    sub\n    roles\n    __typename\n  }\n}",
     "variables": {},
@@ -375,6 +375,39 @@
       ]
     },
     "notes": "In the trash, parentId is \"trash\"; at the top level, null. An unknown id, a malformed id or a folder's id answers document null, with HTTP 200 and no error. Signed out (recorded 2026-12-04 without the cookie): HTTP 200, data { document: null } and an UNAUTHENTICATED error together, so the error must win over the data."
+  },
+  "LibraryGeneration": {
+    "query": "query LibraryGeneration {\n  files(limit: 1) {\n    generation\n    __typename\n  }\n}",
+    "variables": {},
+    "response": {
+      "data": {
+        "files": {
+          "generation": 1796373422233542,
+          "__typename": "PaginatedFiles"
+        }
+      }
+    },
+    "signedOutResponse": {
+      "data": null,
+      "errors": [
+        {
+          "extensions": {
+            "code": "UNAUTHENTICATED"
+          },
+          "locations": [
+            {
+              "column": 3,
+              "line": 2
+            }
+          ],
+          "message": "Access denied! You need to be authenticated to perform this action!",
+          "path": [
+            "files"
+          ]
+        }
+      ]
+    },
+    "notes": "The library's generation: one number for the whole library, which grows with every change from any client (the same number the events report as latestGeneration). The web app asks for one item (limit: 1) only to reach the field; no item is asked for. Signed out (recorded 2026-12-04 without the cookie): HTTP 200, data null and an UNAUTHENTICATED error."
   },
   "_seenButNotRecordedInFull": [
     "FolderItems",

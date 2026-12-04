@@ -1,4 +1,4 @@
-import { GRAPHQL_URL, RECORDED_OPERATIONS, webCloudStub } from './web_cloud_stub.js'
+import { GRAPHQL_URL, RECORDED_GENERATION, RECORDED_OPERATIONS, webCloudStub } from './web_cloud_stub.js'
 
 const BOOKS = { id: 'b7d2c1a0-0000-4000-8000-000000000001', type: 'folder', name: 'Books', parentId: null }
 const DUNE = { id: '9f1c0d2e-0000-4000-8000-000000000003', type: 'document', name: 'Dune', parentId: BOOKS.id }
@@ -28,7 +28,8 @@ describe('webCloudStub', () => {
       ['Folders', 'Folders', { limit: 100, offset: 0 }, RECORDED_OPERATIONS.Folders.response],
       ['Document, for a document', 'Document', { id: DUNE.id }, RECORDED_OPERATIONS.Document.response],
       ['Document, for an unknown id', 'Document', { id: 'unknown' }, RECORDED_OPERATIONS.Document.answers.notFound],
-      ['CreateFolder', 'CreateFolder', { input: { name: 'Novels', parentId: BOOKS.id } }, RECORDED_OPERATIONS.CreateFolder.response]
+      ['CreateFolder', 'CreateFolder', { input: { name: 'Novels', parentId: BOOKS.id } }, RECORDED_OPERATIONS.CreateFolder.response],
+      ['LibraryGeneration', 'LibraryGeneration', { limit: 1 }, RECORDED_OPERATIONS.LibraryGeneration.response]
     ])('%s', async (_, operationName, variables, recorded) => {
       const cloud = webCloudStub({ library: [BOOKS, DUNE] })
 
@@ -75,11 +76,29 @@ describe('webCloudStub', () => {
     })
   })
 
+  describe('LibraryGeneration', () => {
+    test('answers the recorded generation unless given another', async () => {
+      const { data } = await resultOf(webCloudStub(), 'LibraryGeneration', { limit: 1 })
+
+      expect(data.files.generation).toBe(RECORDED_GENERATION)
+    })
+
+    test('answers the generation the test set', async () => {
+      const cloud = webCloudStub({ generation: 1 })
+      cloud.generation = 2
+
+      const { data } = await resultOf(cloud, 'LibraryGeneration', { limit: 1 })
+
+      expect(data.files.generation).toBe(2)
+    })
+  })
+
   describe('signed out', () => {
     test.each([
       ['User', {}],
       ['Folders', { limit: 100, offset: 0 }],
-      ['Document', { id: DUNE.id }]
+      ['Document', { id: DUNE.id }],
+      ['LibraryGeneration', { limit: 1 }]
     ])('answers %s exactly as recorded', async (operationName, variables) => {
       const result = await resultOf(webCloudStub({ signedIn: false, library: [DUNE] }), operationName, variables)
 

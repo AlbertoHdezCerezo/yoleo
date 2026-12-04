@@ -69,12 +69,16 @@ export const UNAUTHENTICATED = {
 
 const TOP_LEVEL_ID = 'root'
 
-// The answers to each operation, in the recorded shapes. Like the web API, they
-// check nothing: a folder is created under any parent, even a missing one.
+/** The library's generation the stub starts from: the recorded one. */
+export const RECORDED_GENERATION = OPERATIONS.LibraryGeneration.response.data.files.generation
+
+// The answers to each operation, in the recorded shapes, from the cloud's
+// state. Like the web API, they check nothing: a folder is created under any
+// parent, even a missing one.
 const operationAnswers = {
   User: () => ({ data: { user: FAKE_USER } }),
 
-  Folders: (library, { limit, offset }) => {
+  Folders: ({ library }, { limit, offset }) => {
     const folders = library.filter(({ type }) => type === 'folder')
     const nodes = folders.slice(offset, offset + limit).map(({ id, name, parentId }) => (
       { __typename: 'Folder', id, name, parentId, hash: `hash-${id}`, count: 0, updatedAt: '2026-12-04T08:36:14.953Z' }
@@ -84,7 +88,7 @@ const operationAnswers = {
   },
 
   // An unknown id and a folder's id both answer null, with no error.
-  Document: (library, { id }) => {
+  Document: ({ library }, { id }) => {
     const document = library.find((item) => item.id === id && item.type === 'document')
     if (!document) return { data: { document: null } }
 
@@ -92,7 +96,7 @@ const operationAnswers = {
     return { data: { document: { __typename: 'Document', id, name, type: 'PDF', hash: `hash-${id}`, parentId } } }
   },
 
-  CreateFolder: (library, { input: { name, parentId } }) => {
+  CreateFolder: ({ library }, { input: { name, parentId } }) => {
     const id = randomUUID()
     library.push({ id, type: 'folder', name, parentId: parentId === TOP_LEVEL_ID ? null : parentId })
     return {
@@ -100,7 +104,9 @@ const operationAnswers = {
         createFolder: { id, name, parentId, updatedAt: '2026-12-04T08:36:14.953Z', __typename: 'Folder', pinned: false }
       }
     }
-  }
+  },
+
+  LibraryGeneration: ({ generation }) => ({ data: { files: { generation, __typename: 'PaginatedFiles' } } })
 }
 
 /** The answer to an operation the stub does not know, as the API answers a query it cannot run. */
@@ -115,23 +121,23 @@ const unknownOperation = (name) => ({
  * or the `UNAUTHENTICATED` error for an operation recorded only signed in;
  * otherwise an answer from the library.
  *
- * @param {LibraryItem[]} library
+ * @param {{ library: LibraryItem[], generation: number }} cloud the cloud's state
  * @param {{ operationName: string, variables: object }} operation
  * @param {boolean} sessionValid
  * @returns {object}
  */
-function webCloudResult (library, { operationName, variables }, sessionValid) {
+function webCloudResult (cloud, { operationName, variables }, sessionValid) {
   if (!sessionValid) return RECORDED_OPERATIONS[operationName]?.signedOutResponse ?? UNAUTHENTICATED
 
   const answerFor = operationAnswers[operationName]
-  return answerFor ? answerFor(library, variables) : unknownOperation(operationName)
+  return answerFor ? answerFor(cloud, variables) : unknownOperation(operationName)
 }
 
 /**
  * A stand-in for app.remarkable.com and its login, answering `fetch` as the
- * recorded web API does: the `User`, `Folders`, `Document` and `CreateFolder`
- * operations, from a small library seeded per test, and the login's
- * redirects.
+ * recorded web API does: the `User`, `Folders`, `Document`, `CreateFolder`
+ * and `LibraryGeneration` operations, from a small library seeded per test,
+ * and the login's redirects.
  *
  * - `signedIn`: whether the web session is valid at first;
  * - `login`: what the login does: `'renews'` (reMarkable's login remembers the
@@ -139,7 +145,9 @@ function webCloudResult (library, { operationName, variables }, sessionValid) {
  *   page) or `'renews-without-signing-in'` (it ends at the web app, and the
  *   API still answers signed out);
  * - `library`: the items the account holds; the stub changes it as operations
- *   create items, so a test reads it back as `cloud.library`.
+ *   create items, so a test reads it back as `cloud.library`;
+ * - `generation`: the library's generation (the recorded one unless given);
+ *   a test changes it as `cloud.generation`.
  *
  * The login answers after a timer, like the real redirects take a moment, so
  * requests sent together all find YoLeo signed out before it is renewed.
@@ -154,12 +162,11 @@ function webCloudResult (library, { operationName, variables }, sessionValid) {
  * cloud.requests   // what was sent
  * cloud.library    // the library after the test
  *
- * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in', library?: LibraryItem[] }} [cloud]
- * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[] }}
+ * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in', library?: LibraryItem[], generation?: number }} [cloud]
+ * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[], generation: number }}
  */
-export function webCloudStub ({ signedIn = true, login = 'renews', library = [] } = {}) {
+export function webCloudStub ({ signedIn = true, login = 'renews', library = [], generation = RECORDED_GENERATION } = {}) {
   const requests = []
-  const items = library.map((item) => ({ ...item }))
   let sessionValid = signedIn
 
   const answerTheLogin = async () => {
@@ -175,12 +182,13 @@ export function webCloudStub ({ signedIn = true, login = 'renews', library = [] 
 
     if (url === LOGIN_URL) return answerTheLogin()
     if (url === GRAPHQL_URL) {
-      return graphqlAnswer(...JSON.parse(init.body).map((operation) => webCloudResult(items, operation, sessionValid)))
+      return graphqlAnswer(...JSON.parse(init.body).map((operation) => webCloudResult(cloud, operation, sessionValid)))
     }
     return answer({ status: 404, url })
   }
 
-  return { fetch, requests, library: items }
+  const cloud = { fetch, requests, library: library.map((item) => ({ ...item })), generation }
+  return cloud
 }
 
 /**

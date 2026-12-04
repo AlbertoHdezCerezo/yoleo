@@ -1,5 +1,6 @@
 import { GraphqlOperationDefinitionDsl } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/mixins/graphql_operation_definition_dsl.js'
 import { OperationDefinition } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_definition.js'
+import { DocumentNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
 import { FolderNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import { UserNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
 
@@ -33,6 +34,22 @@ class CompleteUpload extends DeclaringOperation {
     this.mutation('CompleteUpload')
     this.endpoint('completeUpload', { input: 'CompleteUploadInput!' })
     this.returns(String)
+  }
+}
+
+class RenameFile extends DeclaringOperation {
+  static {
+    this.mutation('RenameFile')
+    this.endpoint('updateFiles', { ids: '[String!]!', input: 'UpdateFileInput!' })
+    this.returns([DocumentNode], { union: true })
+  }
+}
+
+class DeleteFilesRecursively extends DeclaringOperation {
+  static {
+    this.mutation('DeleteFilesRecursively')
+    this.endpoint('deleteFilesRecursively', { ids: '[String!]!' })
+    this.returns(Number)
   }
 }
 
@@ -91,6 +108,12 @@ describe('GraphqlOperationDefinitionDsl', () => {
 
     test('declares a plain value it returns', () => {
       expect(CompleteUpload.definition).toMatchObject({ returns: String, nullable: false })
+      expect(DeleteFilesRecursively.definition).toMatchObject({ returns: Number, nullable: false })
+    })
+
+    test('declares a list it returns, answered through a union, not a union unless told', () => {
+      expect(RenameFile.definition).toMatchObject({ returns: [DocumentNode], union: true })
+      expect(CreateFolder.definition.union).toBe(false)
     })
   })
 

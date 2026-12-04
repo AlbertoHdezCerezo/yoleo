@@ -38,8 +38,8 @@ export class GraphqlOperation {
 
   /** @type {string} its text, generated from its endpoint, arguments and what it returns */
   static get text () {
-    const { type, name, endpoint, arguments: endpointArguments, returns } = this.definition
-    return queryText({ type, name, endpoint, arguments: endpointArguments, returns })
+    const { type, name, endpoint, arguments: endpointArguments, returns, union } = this.definition
+    return queryText({ type, name, endpoint, arguments: endpointArguments, returns, union })
   }
 
   /**

@@ -86,6 +86,30 @@ export const UNAUTHENTICATED = {
  */
 
 const TOP_LEVEL_ID = 'root'
+const TRASH_ID = 'trash'
+
+/** Per cloud, the items a lagging delete removed that the next read of each still answers. */
+const lingeringItems = new WeakMap()
+
+/** The answer to an update of ids the library does not hold, as recorded in the notes of 4 Dec 2026. */
+const filesNotFound = (ids) => ({
+  errors: [{ message: `Files not found: ${ids.join(', ')}`, extensions: { code: 'NOT_FOUND' } }],
+  data: null
+})
+
+/** The items of the library with these ids, or null when one is missing. */
+function itemsWithIds (library, ids) {
+  const items = ids.map((id) => library.find((item) => item.id === id))
+  return items.includes(undefined) ? null : items
+}
+
+/** The items inside the item with this id, all the way down. */
+const contentsOf = (library, id) => library
+  .filter(({ parentId }) => parentId === id)
+  .flatMap((child) => [child, ...contentsOf(library, child.id)])
+
+/** The `__typename` of a library item. */
+const typenameOf = ({ type }) => type === 'folder' ? 'Folder' : 'Document'
 
 const FORBIDDEN = 403
 
@@ -93,8 +117,8 @@ const FORBIDDEN = 403
 export const RECORDED_GENERATION = OPERATIONS.LibraryGeneration.response.data.files.generation
 
 // The answers to each operation, in the recorded shapes, from the cloud's
-// state. Like the web API, they check nothing: a folder is created under any
-// parent, even a missing one.
+// state. Like the web API, they check nothing: a folder is created, or an
+// item moved, under any parent, even a missing one.
 const operationAnswers = {
   User: () => ({ data: { user: FAKE_USER } }),
 
@@ -107,9 +131,12 @@ const operationAnswers = {
     return { data: { folders: { nodes, pageInfo, __typename: 'PaginatedFolders' } } }
   },
 
-  // An unknown id and a folder's id both answer null, with no error.
-  Document: ({ library }, { id }) => {
-    const document = library.find((item) => item.id === id && item.type === 'document')
+  // An unknown id and a folder's id both answer null, with no error. An item a
+  // lagging delete removed is still answered, once.
+  Document: (cloud, { id }) => {
+    const lingering = lingeringItems.get(cloud)
+    const document = lingering?.get(id) ?? cloud.library.find((item) => item.id === id && item.type === 'document')
+    lingering?.delete(id)
     if (!document) return { data: { document: null } }
 
     const { name, parentId } = document
@@ -124,6 +151,41 @@ const operationAnswers = {
         createFolder: { id, name, parentId, updatedAt: '2026-12-04T08:36:14.953Z', __typename: 'Folder', pinned: false }
       }
     }
+  },
+
+  // A file of any kind, as the same operation renames folders too.
+  RenameFile: ({ library }, { ids, input: { name } }) => {
+    const items = itemsWithIds(library, ids)
+    if (!items) return filesNotFound(ids)
+
+    items.forEach((item) => { item.name = name })
+    return { data: { updateFiles: items.map((item) => ({ __typename: typenameOf(item), id: item.id, name, hash: `hash-${item.id}` })) } }
+  },
+
+  // Into any parent, "trash" included, echoing the new parent as sent.
+  MoveFiles: ({ library }, { ids, input: { parent } }) => {
+    const items = itemsWithIds(library, ids)
+    if (!items) return filesNotFound(ids)
+
+    items.forEach((item) => { item.parentId = parent === TOP_LEVEL_ID ? null : parent })
+    return { data: { updateFiles: items.map((item) => ({ __typename: typenameOf(item), id: item.id, parentId: parent })) } }
+  },
+
+  // Only items in the trash, each with everything inside it; any other id
+  // counts 0, with no error. A lagging delete misses, or leaves what it
+  // removed readable once, and the next one does not lag.
+  DeleteFilesRecursively: (cloud, { ids }) => {
+    const { library, lagging } = cloud
+    cloud.lagging = null
+    if (lagging === 'delete') return { data: { deleteFilesRecursively: 0 } }
+
+    const deleted = library
+      .filter(({ id, parentId }) => ids.includes(id) && parentId === TRASH_ID)
+      .flatMap((item) => [item, ...contentsOf(library, item.id)])
+    deleted.forEach((item) => library.splice(library.indexOf(item), 1))
+    if (lagging === 'read') lingeringItems.set(cloud, new Map(deleted.map((item) => [item.id, item])))
+
+    return { data: { deleteFilesRecursively: deleted.length } }
   },
 
   LibraryGeneration: ({ generation }) => ({ data: { files: { generation, __typename: 'PaginatedFiles' } } }),
@@ -222,8 +284,9 @@ function anEventStream (url, signal) {
 /**
  * A stand-in for app.remarkable.com, its login, its event stream and the
  * storage files are uploaded to, answering `fetch` as the recorded web API
- * does: the `User`, `Folders`, `Document`, `CreateFolder`,
- * `LibraryGeneration`, `GenerateUploadUrl` and `CompleteUpload` operations,
+ * does: the `User`, `Folders`, `Document`, `CreateFolder`, `RenameFile`,
+ * `MoveFiles`, `DeleteFilesRecursively`, `LibraryGeneration`,
+ * `GenerateUploadUrl` and `CompleteUpload` operations,
  * from a small library seeded per test; the login's redirects; the events
  * address, which hands out a new stream address each time, each opening
  * once (a used or unknown one answers 403, as recorded); and the PUT of a
@@ -239,7 +302,11 @@ function anEventStream (url, signal) {
  * - `library`: the items the account holds; the stub changes it as operations
  *   create items, so a test reads it back as `cloud.library`;
  * - `generation`: the library's generation (the recorded one unless given);
- *   a test changes it as `cloud.generation`.
+ *   a test changes it as `cloud.generation`;
+ * - `lagging`: how the next `DeleteFilesRecursively` lags, as deleting does
+ *   right after a move to the trash: `'delete'` (it misses, answering 0) or
+ *   `'read'` (it deletes, but the next `Document` read of each item still
+ *   answers it). Only that one lags; a test sets it again as `cloud.lagging`.
  *
  * The login answers after a timer, like the real redirects take a moment, so
  * requests sent together all find YoLeo signed out before it is renewed. A
@@ -259,10 +326,10 @@ function anEventStream (url, signal) {
  * const stream = await cloud.openedStream(0)   // the first stream opened
  * stream.write(RECORDED_EVENTS)
  *
- * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in', library?: LibraryItem[], generation?: number }} [cloud]
- * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[], generation: number, uploads: Map<string, object>, streams: StubEventStream[], openedStream: (index: number) => Promise<StubEventStream> }}
+ * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in', library?: LibraryItem[], generation?: number, lagging?: 'delete' | 'read' | null }} [cloud]
+ * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[], generation: number, lagging: 'delete' | 'read' | null, uploads: Map<string, object>, streams: StubEventStream[], openedStream: (index: number) => Promise<StubEventStream> }}
  */
-export function webCloudStub ({ signedIn = true, login = 'renews', library = [], generation = RECORDED_GENERATION } = {}) {
+export function webCloudStub ({ signedIn = true, login = 'renews', library = [], generation = RECORDED_GENERATION, lagging = null } = {}) {
   const requests = []
   const issuedAddresses = new Set()
   const usedAddresses = new Set()
@@ -337,6 +404,7 @@ export function webCloudStub ({ signedIn = true, login = 'renews', library = [],
     requests,
     library: library.map((item) => ({ ...item })),
     generation,
+    lagging,
     uploads,
     streams: [],
     openedStream

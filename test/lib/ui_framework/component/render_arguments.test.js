@@ -1,13 +1,8 @@
-/**
- * @jest-environment jsdom
- */
-import { render } from 'lit-html'
 import { Component } from '../../../../src/lib/ui_framework/component/component.js'
 import { ComponentDefinition } from '../../../../src/lib/ui_framework/component/definition.js'
 import { ComponentRenderArguments } from '../../../../src/lib/ui_framework/component/render_arguments.js'
 import { VariantDefinition } from '../../../../src/lib/ui_framework/component/variant_definition.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
-import { HtmlTag } from '../../../../src/lib/ui_framework/html/html_tag.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
 const start = { identifier: 'yo-downloads--new-download', method: 'start' }
@@ -125,50 +120,24 @@ describe('ComponentRenderArguments', () => {
     })
   })
 
-  describe('with the tools a template builds with', () => {
-    class Form extends Component {
-      static {
-        this.identifier = 'yo-downloads--form'
-        this.target('list')
+  describe('#identifier and #definition', () => {
+    test('are the component\'s', () => {
+      const component = button()
+      const renderArguments = new ComponentRenderArguments(component, { slots })
+
+      expect(renderArguments.identifier).toBe('yo-common--button')
+      expect(renderArguments.definition).toBe(component.definition)
+    })
+  })
+
+  describe('with ComponentTemplateTools', () => {
+    test('a template builds with the tools', () => {
+      class Form extends Component {
+        static { this.identifier = 'yo-downloads--form' }
+        start () {}
       }
 
-      start () {}
-    }
-
-    const form = () => new ComponentRenderArguments(Form, {})
-
-    describe('#htmlTag', () => {
-      test('builds an element for the template', () => {
-        const tag = form().htmlTag('p', { id: 'hint', aria: { live: 'polite' } })
-        const container = document.createElement('div')
-        render(tag.render('Up to 100 MB'), container)
-        const element = container.firstElementChild
-
-        expect(element.id).toBe('hint')
-        expect(element.getAttribute('aria-live')).toBe('polite')
-        expect(tag).toBeInstanceOf(HtmlTag)
-        expect(element.textContent).toBe('Up to 100 MB')
-      })
-
-      test('refuses an attribute the attribute classes refuse', () => {
-        expect(() => form().htmlTag('p', { attributes: { onclick: 'alert(1)' } })).toThrow(ArgumentError)
-      })
-    })
-
-    describe('#stimulus', () => {
-      test('builds Stimulus attributes with the component\'s identifier', () => {
-        expect(form().stimulus.target('list').domAttributeName).toBe('data-yo-downloads--form-target')
-      })
-    })
-
-    describe('#boundMethodToChildComponent', () => {
-      test('names one of the component\'s methods with its identifier', () => {
-        expect(form().boundMethodToChildComponent('start')).toEqual({ identifier: 'yo-downloads--form', method: 'start' })
-      })
-
-      test.each(['strat', 'connect', 'constructor', 'identifier'])('refuses %j, which the component does not define', (name) => {
-        expect(() => form().boundMethodToChildComponent(name)).toThrow(ArgumentError)
-      })
+      expect(new ComponentRenderArguments(Form, {}).boundMethodToChildComponent('start')).toEqual({ identifier: 'yo-downloads--form', method: 'start' })
     })
   })
 })

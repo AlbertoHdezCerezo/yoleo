@@ -18,10 +18,12 @@ A layer uses only the layers below it.
 
 ```
 mixins/stimulus_controller_definition_dsl.js  the DSL, a mixin: this.value(), this.variants(), … each write into the class's definition
+mixins/component_template_tools.js            what a template builds with, a mixin: this.htmlTag(), this.stimulus, this.boundMethodToChildComponent()
 definition.js                                 ComponentDefinition: what a component declares, and the rules a definition follows
 variant_definition.js                         one variant: its keys, their classes and its default
-render_arguments.js                           ComponentRenderArguments: a caller's render() arguments, validated against the definition
+render_arguments.js                           ComponentRenderArguments: a caller's render() arguments, validated against the definition; a template's `this`
 slots.js                                      slotsFor(): the slots a template reads, typed ones rendered as their component
+stimulus_attributes.js                        ComponentStimulusAttributes: this.stimulus, a template's Stimulus attributes
 component.js                                  Component: reads its definition and renders itself
 ```
 
@@ -172,7 +174,7 @@ static template () {
 | `this.stimulus.target(name)` · `.action(event, method)` · `.param(name, value)` | single Stimulus attributes for an element of the template, with this component's identifier, validated against its definition: a declared target, one of its methods |
 | `this.boundMethodToChildComponent(name)` | one of the component's methods, for a child's `actions` (see "Actions") |
 
-The tools build what the template writes and validate it like everything else: an element or attribute the attribute classes refuse, a target the component doesn't declare or a method it doesn't have raise an `ArgumentError` naming the component. Their names are reserved: no value, variant or prop can use them.
+The tools come from a mixin, `ComponentTemplateTools`, attached to the render arguments, as the DSL is attached to `Component`. They build what the template writes and validate it like everything else: an element or attribute the attribute classes refuse, a target the component doesn't declare or a method it doesn't have raise an `ArgumentError` naming the component. Their names are reserved, and so are `identifier` and `definition`, which the render arguments expose for them: no value, variant or prop can use them.
 
 ```js
 static template () {
@@ -204,7 +206,7 @@ A typed slot is rendered when its component's `render()` runs, so options its co
 
 | Error | When | Examples |
 |---|---|---|
-| `DeclarationError` | A component's definition is wrong. The registry (#32) validates it when the component is registered, once its identifier is set: `Button.definition.validate()`. | a value, variant or prop declared twice · a variant default that is not one of its keys · a value default of the wrong type · an action with no method of its name · reserved names: a value, variant or prop named after a render argument (`tag`, `classes`, …), a variant named after a framework data attribute (`component`, `controller`, `action`), an action named after a member of the framework (`element`, `connect`, `dispatch`), a value, variant or prop named after a template tool (`htmlTag`, `stimulus`, `boundMethodToChildComponent`), a `data` key the framework writes (those three and the variants') · a default tag outside its allowed tags · an attribute, ARIA, data, target or event name the attribute classes refuse · a component rendered or validated before it is registered (it has no identifier yet) |
+| `DeclarationError` | A component's definition is wrong. The registry (#32) validates it when the component is registered, once its identifier is set: `Button.definition.validate()`. | a value, variant or prop declared twice · a variant default that is not one of its keys · a value default of the wrong type · an action with no method of its name · reserved names: a value, variant or prop named after a render argument (`tag`, `classes`, …), a variant named after a framework data attribute (`component`, `controller`, `action`), an action named after a member of the framework (`element`, `connect`, `dispatch`), a value, variant or prop named after a member a template reads (`identifier`, `definition`, `htmlTag`, `stimulus`, `boundMethodToChildComponent`), a `data` key the framework writes (those three and the variants') · a default tag outside its allowed tags · an attribute, ARIA, data, target or event name the attribute classes refuse · a component rendered or validated before it is registered (it has no identifier yet) |
 | `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values; or a component's template asks for something its definition doesn't have. | an unknown variant, value, prop, slot or action · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · a typed slot's options its component refuses · `this.boundMethodToChildComponent()` or `this.stimulus.action()` naming a method the component doesn't have · `this.stimulus.target()` naming a target it doesn't declare · an element from `this.htmlTag()` the attribute classes refuse |
 
 Validations run everywhere, production included, for now.

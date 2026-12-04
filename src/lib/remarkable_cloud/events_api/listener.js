@@ -12,11 +12,13 @@ import { LibraryChange } from './library_change.js'
 /** The generation comes with any page of the files list; the web app asks for one item. */
 const GENERATION_INPUT = { limit: 1 }
 
-/** The wait before subscribing again after a stream ends. */
+/** The wait before subscribing again after a stream that lasted ends. */
 const RECONNECT_WAIT_MS = 1000
 /** The first and the longest wait between failed attempts; it doubles in between. */
 const FIRST_RETRY_WAIT_MS = 1000
 const LONGEST_RETRY_WAIT_MS = 60_000
+/** A stream that ends sooner than this counts as a failed attempt, so the waits grow. */
+const SHORTEST_STREAM_MS = 10_000
 
 const seconds = (ms) => Math.round(ms / 1000)
 
@@ -29,8 +31,10 @@ const seconds = (ms) => Math.round(ms / 1000)
  * generation: the first time, it is where listening starts; after a
  * reconnection, a generation that grew while YoLeo was not listening is
  * reported as a change that is not complete. Then it listens to the stream's
- * events until the stream ends. A failed attempt is tried again after 1 s,
- * 2 s, 4 s… up to 60 s; a stream that ends is subscribed to again after 1 s.
+ * events until the stream ends. A stream that ends is subscribed to again
+ * after 1 s; a failed attempt, or a stream that ends within 10 s, after 1 s,
+ * 2 s, 4 s… up to 60 s, so a stream that keeps ending at once is not opened
+ * again every second.
  * Only what retrying cannot fix (signed out for good, an answer YoLeo does not
  * understand) stops it and reaches `onError`.
  *
@@ -61,7 +65,7 @@ export class EventsListener {
   #closing = new AbortController()
   /** @type {number | null} the library's generation seen last; null before the first subscription (private: #39) */
   #generation = null
-  /** @type {number} attempts that failed since the last subscription */
+  /** @type {number} attempts that failed (or streams that ended within 10 s) since the last stream that lasted */
   #failedAttempts = 0
 
   /**
@@ -126,7 +130,6 @@ export class EventsListener {
       return
     }
 
-    this.#failedAttempts = 0
     const openedAt = Date.now()
     try {
       await this.#listenToEvents(stream)
@@ -136,6 +139,8 @@ export class EventsListener {
       await stream.close()
     }
 
+    // A stream that ends soon after opening counts as a failed attempt, so the waits grow.
+    this.#failedAttempts = this.#streamLastedLongEnough(openedAt) ? 0 : this.#failedAttempts + 1
     if (!this.#closed) {
       this.#logger.warn(`events: stream ended after ${seconds(Date.now() - openedAt)} s; reconnecting in ${seconds(this.#nextWaitMs())} s`, LOG_CONTEXT)
     }
@@ -167,7 +172,11 @@ export class EventsListener {
     return this.#closed || eventsApiErrorFrom(error).retryable
   }
 
-  // After a stream that ended, a short pause; after failed attempts, a longer one each time.
+  #streamLastedLongEnough (openedAt) {
+    return Date.now() - openedAt >= SHORTEST_STREAM_MS
+  }
+
+  // After a stream that lasted, a short pause; after failed attempts, a longer one each time.
   #nextWaitMs () {
     if (this.#failedAttempts === 0) return RECONNECT_WAIT_MS
     return Math.min(FIRST_RETRY_WAIT_MS * 2 ** (this.#failedAttempts - 1), LONGEST_RETRY_WAIT_MS)

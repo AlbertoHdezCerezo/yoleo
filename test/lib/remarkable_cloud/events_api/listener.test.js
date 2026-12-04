@@ -47,6 +47,9 @@ async function advance (ms) {
 const untilLogged = (store, level, content) => until(() => logged(store, level).includes(content))
 
 const STREAM_ENDED = 'events: stream ended after 0 s; reconnecting in 1 s'
+// A stream lasting this long is healthy: the next one waits 1 s again.
+const LASTING_MS = 10_000
+const STREAM_LASTED = 'events: stream ended after 10 s; reconnecting in 1 s'
 
 // A started listener on `cloud`, with what it reported.
 function aListener (cloud = webCloudStub()) {
@@ -148,12 +151,13 @@ describe('EventsListener', () => {
       expect(errors).toEqual([])
     })
 
-    test('waits 1 s, 2 s, 4 s… up to 60 s between failed attempts, and 1 s again after connecting', async () => {
+    test('waits 1 s, 2 s, 4 s… up to 60 s between failed attempts, and 1 s again after a stream that lasted', async () => {
       const { cloud, failing } = aFailingCloud(503)
       const { store, errors } = await aListeningListener(cloud)
       failing.now = true
+      await advance(LASTING_MS)
       ;(await cloud.openedStream(0)).end()
-      await untilLogged(store, 'warn', STREAM_ENDED)
+      await untilLogged(store, 'warn', STREAM_LASTED)
 
       const waits = [1, 2, 4, 8, 16, 32, 60, 60]
       await waits.reduce(async (previous, wait, attempt) => {
@@ -168,8 +172,28 @@ describe('EventsListener', () => {
 
       failing.now = false
       await advance(1)
+      const lasting = await cloud.openedStream(1)
+      await advance(LASTING_MS)
+      lasting.end()
+      await until(() => logged(store, 'warn').filter((content) => content === STREAM_LASTED).length === 2)
+
+      expect(errors).toEqual([])
+    })
+
+    test('waits longer each time a stream ends within 10 s of opening', async () => {
+      const { cloud, store, errors } = await aListeningListener()
+
+      ;(await cloud.openedStream(0)).end()
+      await untilLogged(store, 'warn', STREAM_ENDED)
+      await advance(1000)
       ;(await cloud.openedStream(1)).end()
-      await until(() => logged(store, 'warn').filter((content) => content.endsWith('reconnecting in 1 s')).length === 2)
+      await untilLogged(store, 'warn', 'events: stream ended after 0 s; reconnecting in 2 s')
+      await advance(1999)
+      expect(cloud.streams).toHaveLength(2)
+
+      await advance(1)
+      ;(await cloud.openedStream(2)).end()
+      await untilLogged(store, 'warn', 'events: stream ended after 0 s; reconnecting in 4 s')
 
       expect(errors).toEqual([])
     })

@@ -63,6 +63,14 @@ const RECORDED_DOCUMENT_NOT_FOUND = RECORDED_OPERATIONS.Document.answers.notFoun
 const signedOutOnce = (signedOut, data) => (_, count) => count === 1 ? signedOut : graphqlAnswer({ data })
 
 describe('GraphqlClient', () => {
+  describe('#httpClient', () => {
+    test('is the HttpClient it sends with', () => {
+      const { httpClient, graphqlClient } = webApiClients({ fetch: webCloudStub().fetch })
+
+      expect(graphqlClient.httpClient).toBe(httpClient)
+    })
+  })
+
   describe('#run', () => {
     test('returns the operation\'s result, read into its node', async () => {
       const { graphqlClient } = aClient(() => graphqlAnswer({ data: FOLDER }))

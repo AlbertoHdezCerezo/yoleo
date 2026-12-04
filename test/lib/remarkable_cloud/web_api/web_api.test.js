@@ -10,15 +10,20 @@ import {
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../../../../src/manifest.json', import.meta.url), 'utf8'))
 
-// The origins the manifest lets the extension reach, on every browser.
-const GRANTED_ORIGINS = [...MANIFEST['chromium:host_permissions'], ...MANIFEST['firefox:permissions']]
-  .map((pattern) => new URL(pattern.replace('*', '')).origin)
+// The match patterns the manifest grants, on every browser.
+const GRANTED_PATTERNS = [...MANIFEST['chromium:host_permissions'], ...MANIFEST['firefox:permissions']]
+
+// The origins the manifest lets the extension reach.
+const GRANTED_ORIGINS = GRANTED_PATTERNS.map((pattern) => new URL(pattern.replace('*', '')).origin)
+
+// Whether an address matches a granted pattern, `*` standing for anything.
+const isGranted = (url) => GRANTED_PATTERNS.some((pattern) =>
+  new RegExp(`^${pattern.split('*').map((part) => part.replace(/[.?+^$|()[\]{}\\/]/g, '\\$&')).join('.*')}$`).test(url))
 
 // The members later tickets implement; each removes its own (see
 // docs/design/remarkable-cloud.md, "WebApi").
 behavesLikeAnApi(WebApi, {
   pending: [
-    'Folder#upload',
     'Document#rename',
     'Document#moveTo',
     'Document#trash',
@@ -30,6 +35,12 @@ describe('WebApi', () => {
   describe('.name', () => {
     test('is WebApi', () => {
       expect(WebApi.name).toBe('WebApi')
+    })
+  })
+
+  describe('.FILE_SIZE_LIMIT', () => {
+    test('is 200 MiB, the largest file the cloud accepts', () => {
+      expect(WebApi.FILE_SIZE_LIMIT).toBe(209_715_200)
     })
   })
 
@@ -79,6 +90,18 @@ describe('WebApi', () => {
         expect(GRANTED_ORIGINS).toContain(new URL(url).origin)
         expect(credentials).toBe('include')
       })
+    })
+
+    test('sends an upload\'s file only to the storage buckets the manifest grants, without the web session', async () => {
+      const cloud = webCloudStub()
+      const { logger } = memoryLogger()
+      const account = await WebApi.connect({ logger, fetch: cloud.fetch })
+
+      await account.fileSystem.topLevelFolder.upload(new File(['%PDF-1.7 fixture'], 'Dune.pdf', { type: 'application/pdf' }))
+
+      const [put] = cloud.requests.filter(({ method }) => method === 'PUT')
+      expect(isGranted(put.url)).toBe(true)
+      expect(put.credentials).toBe('omit')
     })
 
     test('logs neither the e-mail address nor a cookie', async () => {

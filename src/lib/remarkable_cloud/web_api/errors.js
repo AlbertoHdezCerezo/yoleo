@@ -42,8 +42,24 @@ export class CloudRejectedError extends BaseApi.CloudRejectedError {
 }
 CloudRejectedError.prototype.name = 'WebApi.CloudRejectedError'
 
-/** The file is over the cloud's size limit (DL-18). */
-export class FileTooLargeError extends BaseApi.FileTooLargeError {}
+/**
+ * The file is over the cloud's size limit (DL-18): `size` and `limit`, in
+ * bytes, so the user is told both (PE-3).
+ */
+export class FileTooLargeError extends BaseApi.FileTooLargeError {
+  /**
+   * @param {string} message what was refused
+   * @param {{ size?: number, limit?: number, cause?: unknown }} [options]
+   *   the file's size and the cloud's limit, in bytes
+   */
+  constructor (message, { size, limit, cause } = {}) {
+    super(message, { cause })
+    /** @type {number | undefined} the file's size, in bytes */
+    this.size = size
+    /** @type {number | undefined} the largest file the cloud accepts, in bytes */
+    this.limit = limit
+  }
+}
 FileTooLargeError.prototype.name = 'WebApi.FileTooLargeError'
 
 /** The document is no longer in the cloud (DM-10). */

@@ -8,11 +8,10 @@ import { BaseNode } from './base_node.js'
  * list.pageInfo.hasNext   // false on the last page
  */
 export class PageInfoNode extends BaseNode {
-  static typename = 'PageInfo'
-
-  static fields = {
-    hasNext: BaseNode.boolean(),
-    count: BaseNode.number(),
-    offset: BaseNode.number()
+  static {
+    this.typename('PageInfo')
+    this.field('hasNext', Boolean)
+    this.field('count', Number)
+    this.field('offset', Number)
   }
 }

@@ -9,10 +9,9 @@ import { BaseNode } from './base_node.js'
  * user.sub   // 'auth0|…'
  */
 export class UserNode extends BaseNode {
-  static typename = 'User'
-
-  static fields = {
-    sub: BaseNode.string(),
-    email: BaseNode.string()
+  static {
+    this.typename('User')
+    this.field('sub', String)
+    this.field('email', String)
   }
 }

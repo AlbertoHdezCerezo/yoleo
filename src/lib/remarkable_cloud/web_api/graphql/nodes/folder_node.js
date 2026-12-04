@@ -16,12 +16,11 @@ export const TRASH_ID = 'trash'
  * folders[0].isAtTopLevel
  */
 export class FolderNode extends BaseNode {
-  static typename = 'Folder'
-
-  static fields = {
-    id: BaseNode.string(),
-    name: BaseNode.string(),
-    parentId: BaseNode.string({ nullable: true })
+  static {
+    this.typename('Folder')
+    this.field('id', String)
+    this.field('name', String)
+    this.field('parentId', String, { nullable: true })
   }
 
   /**

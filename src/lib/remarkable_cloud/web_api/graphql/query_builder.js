@@ -8,8 +8,9 @@
  * @returns {string} `{ __typename id name parentId }`
  */
 function selectionOf (Node) {
-  const fields = Object.entries(Node.fields).map(([name, { Node: Nested }]) => Nested ? `${name} ${selectionOf(Nested)}` : name)
-  return `{ ${[...(Node.typename ? ['__typename'] : []), ...fields].join(' ')} }`
+  const { typename, fields } = Node.definition
+  const selections = fields.map(({ name, nodeClass }) => nodeClass ? `${name} ${selectionOf(nodeClass)}` : name)
+  return `{ ${[...(typename ? ['__typename'] : []), ...selections].join(' ')} }`
 }
 
 /**

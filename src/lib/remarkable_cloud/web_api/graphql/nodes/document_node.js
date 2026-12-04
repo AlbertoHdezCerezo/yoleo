@@ -10,12 +10,11 @@ import { TRASH_ID } from './folder_node.js'
  * node?.inTrash
  */
 export class DocumentNode extends BaseNode {
-  static typename = 'Document'
-
-  static fields = {
-    id: BaseNode.string(),
-    name: BaseNode.string(),
-    parentId: BaseNode.string({ nullable: true })
+  static {
+    this.typename('Document')
+    this.field('id', String)
+    this.field('name', String)
+    this.field('parentId', String, { nullable: true })
   }
 
   /** @type {boolean} whether it is in the trash */

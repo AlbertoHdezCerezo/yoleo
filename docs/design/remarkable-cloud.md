@@ -119,8 +119,8 @@ web_api/
     operations_registry.js  OperationsRegistry: the GraphQL address and every operation YoLeo uses
     client.js               GraphqlClient: runs an operation, renewing the session when signed out
     operation_response.js   OperationResponse: what an answer means, read into nodes
-    nodes/                  BaseNode and its field DSL; PageInfoNode, PaginatedListNode,
-                            UserNode, FolderNode, DocumentNode
+    nodes/                  BaseNode, NodeDefinition and the GraphqlNodeDefinitionDsl mixin;
+                            PageInfoNode, PaginatedListNode, UserNode, FolderNode, DocumentNode
     validations/            validatesPresenceOf, validatesExistingFolder, validatesResultMatches
 ```
 
@@ -164,7 +164,20 @@ static CREATE_FOLDER = GraphqlOperation.mutation('CreateFolder', {
 
 **Generated text.** The text of an operation is generated from its declaration and the fields of its node (`query_builder.js`), on one line: `query Document($id: String!) { document(id: $id) { __typename id name parentId } }`. YoLeo asks only for the fields it reads, and only for fields seen in an answer recorded in `operations.json`; a test reads each recorded answer with the operation's node (`User`, recorded only signed out, is checked against the web app's recorded query). The server accepts our own text (PROTOCOL.md, "Signing in").
 
-**Nodes.** A node declares the API's object YoLeo reads: its `typename`, checked against `__typename`, and its fields with a small DSL: `BaseNode.string()` (never empty, unless `{ nullable: true }`), `number()`, `boolean()`, `node(Node)` (a nested selection) and `list(Node)`. `Node.fromGraphql(json)` reads an answer into a frozen instance and throws a `WebApi.ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)) on a missing field, a field of another kind or another `__typename`. Nodes carry the API's own meanings (`FolderNode#isAtTopLevel` for a parent `null` or `"root"`, `isInTrash`, `FolderNode.outsideTrash(nodes)`, `DocumentNode#folderId`), so the domain classes never read JSON nor know `'root'` or `'trash'`.
+**Nodes.** A node declares the API's object YoLeo reads in its `static {}` block, with the `GraphqlNodeDefinitionDsl` mixin, the way a component declares itself (`docs/design/components.md`):
+
+```js
+export class FolderNode extends BaseNode {
+  static {
+    this.typename('Folder')                             // checked against __typename
+    this.field('id', String)                            // String (never empty), Number, Boolean,
+    this.field('name', String)                          // a node class for a nested node,
+    this.field('parentId', String, { nullable: true })  // or [NodeClass] for a list
+  }
+}
+```
+
+The declarations go into the class's `NodeDefinition` (`FolderNode.definition`), which a subclass starts as a copy of its parent's. `Node.fromGraphql(json)` reads an answer into a frozen instance and throws a `WebApi.ProtocolError` ([SH-8](../requirements/functional-requirements.md#sh-8)) on a missing field, a field of another type or another `__typename`; a field is never null unless `nullable`. Nodes carry the API's own meanings (`FolderNode#isAtTopLevel` for a parent `null` or `"root"`, `isInTrash`, `FolderNode.outsideTrash(nodes)`, `DocumentNode#folderId`), so the domain classes never read JSON nor know `'root'` or `'trash'`.
 
 **Pagination** is a node like any other: `PaginatedListNode.of(FolderNode)` reads `{ nodes, pageInfo: { hasNext, count, offset } }` (one class per item kind, its own typename unchecked). `list.nodes`, `list.hasNext` and `list.next(limit)` (the variables of the next page) are all a caller uses.
 

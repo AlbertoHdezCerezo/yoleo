@@ -25,7 +25,10 @@ export class PaginatedListNode extends BaseNode {
   static of (Item) {
     if (!listClasses.has(Item)) {
       listClasses.set(Item, class extends PaginatedListNode {
-        static fields = { nodes: BaseNode.list(Item), pageInfo: BaseNode.node(PageInfoNode) }
+        static {
+          this.field('nodes', [Item])
+          this.field('pageInfo', PageInfoNode)
+        }
       })
     }
     return listClasses.get(Item)

@@ -119,7 +119,7 @@ Recorded on 2026-12-04 on test items; the exact texts and answers are in `operat
 - Introspection is disabled. An unknown field answers "Cannot query field …".
 - **Signed out** (recorded 2026-12-04 without the cookie): `Folders` answers `data: null` with `UNAUTHENTICATED`; `Document` answers `data: { document: null }` **with** `UNAUTHENTICATED`. YoLeo reads the error first, so it renews the session instead of taking the document for gone.
 
-**In the code:** `WebApi.FileSystem` (`listFolders` with `Folders`, `findDocumentById` with `Document`) and `WebApi.Folder` (`createFolder`), with the operations declared in `web_api/graphql/operations_registry.js`; see ["File system" in the library's design](../../../docs/design/remarkable-cloud.md#file-system). YoLeo lists folders only with `Folders`, so it never receives a document while listing (SH-6), and never sends `FolderItems` or `GetRecentDocuments`.
+**In the code:** `WebApi.FileSystem` (`listFolders` with `Folders`, `findDocumentById` with `Document`) and `WebApi.Folder` (`createFolder`), with each operation declared as a class in `web_api/graphql/operations/` and listed in `operations_registry.js`; see ["File system" in the library's design](../../../docs/design/remarkable-cloud.md#file-system). YoLeo lists folders only with `Folders`, so it never receives a document while listing (SH-6), and never sends `FolderItems` or `GetRecentDocuments`.
 
 ### Writing
 

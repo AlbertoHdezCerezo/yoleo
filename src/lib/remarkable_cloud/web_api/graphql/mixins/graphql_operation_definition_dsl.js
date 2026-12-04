@@ -1,0 +1,129 @@
+import { OperationDefinition } from '../operation_definition.js'
+import { validatesExistingFolder } from '../validations/validates_existing_folder.js'
+import { validatesPresenceOf } from '../validations/validates_presence_of.js'
+import { validatesResultMatches } from '../validations/validates_result_matches.js'
+
+/** @type {WeakMap<Function, OperationDefinition>} */
+const definitions = new WeakMap()
+
+/**
+ * The DSL, as a mixin of static members for an operation class: the
+ * declarations an operation makes in its `static {}` block, each written into
+ * the class's definition (`this.definition`). A class's definition starts as
+ * a copy of its parent's.
+ *
+ * Attach it to a class with `Object.defineProperties(Class,
+ * Object.getOwnPropertyDescriptors(GraphqlOperationDefinitionDsl))`, which
+ * keeps its getter as a getter.
+ *
+ * @example
+ * class CreateFolderOperation extends GraphqlOperation {
+ *   static {
+ *     this.mutation('CreateFolder')
+ *     this.field('createFolder', { input: 'CreateFolderInput!' })
+ *     this.variables(({ name, parentId }) => ({ input: { name, parentId } }))
+ *     this.returns(FolderNode)
+ *     this.validatesPresenceOf('name')
+ *     this.validatesResultMatches('name', 'parentId')
+ *   }
+ * }
+ */
+export const GraphqlOperationDefinitionDsl = {
+  /** @returns {OperationDefinition} what this class declares, its parent's declarations included */
+  get definition () {
+    if (!definitions.has(this)) {
+      // the first class with the mixin starts empty; its subclasses from their parent's
+      const inherited = Object.getPrototypeOf(this).definition
+      definitions.set(this, inherited ? inherited.copy() : new OperationDefinition())
+    }
+    return definitions.get(this)
+  },
+
+  /**
+   * A query: an operation that reads.
+   *
+   * @param {string} name its name (`'Folders'`)
+   */
+  query (name) {
+    this.definition.declareOperation('query', name)
+  },
+
+  /**
+   * A mutation: an operation whose field belongs to GraphQL's `Mutation` type.
+   *
+   * @param {string} name its name (`'CreateFolder'`)
+   */
+  mutation (name) {
+    this.definition.declareOperation('mutation', name)
+  },
+
+  /**
+   * The root field it asks for, and the field's arguments with their GraphQL
+   * types; each argument is passed a variable of the same name.
+   *
+   * @param {string} field (`'folders'`)
+   * @param {Record<string, string>} [fieldArguments] (`{ limit: 'Int!', offset: 'Int!' }`)
+   */
+  field (field, fieldArguments) {
+    this.definition.declareField(field, fieldArguments)
+  },
+
+  /**
+   * How its input becomes its variables, when they are shaped differently;
+   * otherwise the input is sent as is.
+   *
+   * @param {(input: object) => object} variables
+   */
+  variables (variables) {
+    this.definition.declareVariables(variables)
+  },
+
+  /**
+   * The node the field answers. Null is a `ProtocolError`, unless `nullable`.
+   *
+   * @param {typeof import('../nodes/base_node.js').BaseNode} Node
+   * @param {{ nullable?: boolean }} [options]
+   */
+  returns (Node, options) {
+    this.definition.declareReturns(Node, options)
+  },
+
+  /**
+   * When its data means YoLeo is signed out, for an operation that answers
+   * as if nothing were there instead of with an `UNAUTHENTICATED` error.
+   *
+   * @param {(data: object) => boolean} signedOutWhen
+   */
+  signedOutWhen (signedOutWhen) {
+    this.definition.declareSignedOutWhen(signedOutWhen)
+  },
+
+  /**
+   * That an input value is not empty; nothing is sent otherwise.
+   *
+   * @param {string} key
+   */
+  validatesPresenceOf (key) {
+    this.definition.declareValidation(validatesPresenceOf(key))
+  },
+
+  /**
+   * That an input value is the top level or a folder outside the trash;
+   * nothing is sent otherwise. It sends `Folders` first (one request per 100
+   * folders).
+   *
+   * @param {string} key
+   */
+  validatesExistingFolder (key) {
+    this.definition.declareValidation(validatesExistingFolder(key))
+  },
+
+  /**
+   * That the result holds these input values as they were sent.
+   *
+   * @param {...string} keys
+   */
+  validatesResultMatches (...keys) {
+    this.definition.declareResultValidation(validatesResultMatches(...keys))
+  }
+}

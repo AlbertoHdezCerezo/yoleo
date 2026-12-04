@@ -1,7 +1,7 @@
 import { CloudRejectedError, ProtocolError } from '../errors.js'
 
 /** @typedef {import('../http/response.js').HttpResponse} HttpResponse */
-/** @typedef {import('./operation.js').GraphqlOperation} GraphqlOperation */
+/** @typedef {typeof import('./operation.js').GraphqlOperation} GraphqlOperation */
 /** @typedef {import('./nodes/base_node.js').BaseNode} BaseNode */
 
 const UNAUTHORIZED = 401
@@ -60,7 +60,7 @@ export class OperationResponse {
 
     const results = await httpResponse.json()
     if (!Array.isArray(results) || results.length !== 1) {
-      throw new ProtocolError(`graphql ${operation.name}: unexpected answer (not one result)`)
+      throw new ProtocolError(`graphql ${operation.operationName}: unexpected answer (not one result)`)
     }
 
     return new OperationResponse({ operation, status, answer: results[0] })
@@ -91,15 +91,15 @@ export class OperationResponse {
     const codes = this.#codes
     if (codes.length > 0) {
       const [code] = codes
-      throw new CloudRejectedError(`graphql ${this.#operation.name}: rejected with ${code ?? 'no code'}`, { code })
+      throw new CloudRejectedError(`graphql ${this.#operation.operationName}: rejected with ${code ?? 'no code'}`, { code })
     }
-    if (!this.#hasData) throw new ProtocolError(`graphql ${this.#operation.name}: unexpected answer (no data, no errors)`)
+    if (!this.#hasData) throw new ProtocolError(`graphql ${this.#operation.operationName}: unexpected answer (no data, no errors)`)
 
-    const { field, nullable, returns } = this.#operation
+    const { field, nullable, returns } = this.#operation.definition
     const value = this.#answer.data[field]
     if (value === null && nullable) return null
     if (value === null || value === undefined) {
-      throw new ProtocolError(`graphql ${this.#operation.name}: unexpected answer (no ${field})`)
+      throw new ProtocolError(`graphql ${this.#operation.operationName}: unexpected answer (no ${field})`)
     }
     return returns.fromGraphql(value)
   }

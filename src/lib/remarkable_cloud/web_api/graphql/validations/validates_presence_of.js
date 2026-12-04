@@ -5,10 +5,10 @@ import { BaseApi } from '../../../base_api/base_api.js'
  * answer with a generic server error.
  *
  * @example
- * validations: [validatesPresenceOf('name')]
+ * this.validatesPresenceOf('name')   // in an operation's static block
  *
  * @param {string} key the input value it checks (`'name'`)
- * @returns {import('../operation.js').InputValidation}
+ * @returns {import('../operation_definition.js').InputValidation}
  */
 export function validatesPresenceOf (key) {
   return {

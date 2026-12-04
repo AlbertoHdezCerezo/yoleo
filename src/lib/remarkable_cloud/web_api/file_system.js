@@ -3,7 +3,7 @@ import { Document } from './document.js'
 import { Folder } from './folder.js'
 import { LOG_CONTEXT } from './http/client.js'
 import { FolderNode, TOP_LEVEL_ID } from './graphql/nodes/folder_node.js'
-import { FOLDERS_PAGE_SIZE, OperationsRegistry } from './graphql/operations_registry.js'
+import { OperationsRegistry } from './graphql/operations_registry.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
 /** @typedef {import('./graphql/client.js').GraphqlClient} GraphqlClient */
@@ -77,7 +77,7 @@ export class FileSystem extends BaseApi.FileSystem {
    * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
    */
   async listFolders () {
-    const lists = await this.#graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: FOLDERS_PAGE_SIZE })
+    const lists = await this.#graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: OperationsRegistry.FOLDERS.PAGE_SIZE })
     const folders = FolderNode.outsideTrash(lists.flatMap((list) => list.nodes))
       .map((node) => Folder.fromNode(node, this.#folderDependencies))
 

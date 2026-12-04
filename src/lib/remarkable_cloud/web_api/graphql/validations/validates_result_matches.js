@@ -5,10 +5,10 @@ import { ProtocolError } from '../../errors.js'
  * echoes its input: otherwise the API did something else (SH-8).
  *
  * @example
- * resultValidations: [validatesResultMatches('name', 'parentId')]
+ * this.validatesResultMatches('name', 'parentId')   // in an operation's static block
  *
  * @param {...string} keys the values the result must hold as they were sent
- * @returns {import('../operation.js').ResultValidation}
+ * @returns {import('../operation_definition.js').ResultValidation}
  */
 export function validatesResultMatches (...keys) {
   return {

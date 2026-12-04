@@ -1,5 +1,6 @@
 import { WebApi } from '../../../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { validatesExistingFolder } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/validations/validates_existing_folder.js'
+import { OperationsRegistry } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
 import { operationsSent, webApiClients, webCloudStub } from '../../../../../support/remarkable_cloud/web_cloud_stub.js'
 
 const BOOKS = { id: 'b7d2c1a0-0000-4000-8000-000000000001', type: 'folder', name: 'Books', parentId: null }
@@ -10,7 +11,7 @@ const LIBRARY = [BOOKS, NOVELS, OLD, INSIDE_OLD]
 
 // Validates that `parentId` is an existing folder of the cloud's library; the cloud keeps the requests.
 const validateParentOf = (cloud, parentId) =>
-  validatesExistingFolder('parentId').validate({ parentId }, { graphqlClient: webApiClients({ fetch: cloud.fetch }).graphqlClient })
+  validatesExistingFolder('parentId').validate({ parentId }, { graphqlClient: webApiClients({ fetch: cloud.fetch }).graphqlClient, operations: OperationsRegistry })
 
 describe('validatesExistingFolder', () => {
   test('passes for the top level, sending nothing', async () => {

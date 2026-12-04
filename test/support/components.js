@@ -19,7 +19,9 @@ const mounted = []
  */
 export const allComponents = async () => {
   const paths = (await readdir(COMPONENTS, { recursive: true })).filter(path => CONTROLLER.test(path))
-  return Promise.all(paths.map(async path => ({ path, module: await import(join(COMPONENTS, path)) })))
+  // One at a time: on Node 22, Jest's ESM loader fails with "module not been linked" when two imports
+  // link the same dependency (the ui_framework) at once.
+  return paths.reduce(async (entries, path) => [...await entries, { path, module: await import(join(COMPONENTS, path)) }], [])
 }
 
 /**

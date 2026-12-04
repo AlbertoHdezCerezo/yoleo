@@ -2,8 +2,8 @@ import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/
 
 /**
  * An example component, the smallest one the framework runs: it greets a
- * reader by name. It gives the registration, `story()` and `mount()` a real
- * component until the base components arrive (#34), which remove it.
+ * reader by name. It gives the registration, the story helpers and `mount()`
+ * a real component until the base components arrive (#34), which remove it.
  *
  * @example
  * Greeting.render({ values: { name: 'Ada' } })   // <p …>Hello, Ada!</p>

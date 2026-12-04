@@ -1,13 +1,17 @@
+import { BaseApi } from '../../base_api/base_api.js'
+import { ProtocolError } from '../errors.js'
 import { GraphqlOperationDefinitionDsl } from './mixins/graphql_operation_definition_dsl.js'
 import { queryText } from './query_builder.js'
+import { BEFORE_OPERATION_STARTS } from './validators/base_validator.js'
 
 /**
  * The base class of every GraphQL query or mutation of the web app's API.
  * An operation is a subclass that declares itself in its `static {}` block
- * (with the GraphqlOperationDefinitionDsl mixin): the endpoint it calls, its arguments,
- * what it returns, and the rules its input and its result must meet. Its text
- * is generated from them. Operations are never instantiated: the
- * `GraphqlClient` runs the classes, and every one YoLeo uses is in the
+ * (with the GraphqlOperationDefinitionDsl mixin): the endpoint it calls, its
+ * arguments, what it returns, and its validators, which run before the
+ * operation starts or after it ends. Its text is generated from them.
+ * Operations are never instantiated: the `GraphqlClient` runs the classes,
+ * and every one YoLeo uses is in the
  * `OperationsRegistry`.
  *
  * Most operations show that YoLeo is signed out with an `UNAUTHENTICATED`
@@ -53,29 +57,27 @@ export class GraphqlOperation {
   }
 
   /**
-   * Runs its input validations in order, and stops at the first that fails.
+   * Runs the validators of one moment, in the order declared, and stops at
+   * the first that finds something wrong. What the failure means depends on
+   * the moment: before the operation starts, the caller asked for something
+   * invalid (`BaseApi.ArgumentError`, and nothing is sent); after it ends, the
+   * server did something else (`WebApi.ProtocolError`, SH-8).
    *
-   * @param {object} input
-   * @param {import('./operation_definition.js').ValidationContext} context what a rule may need to check
+   * @param {'beforeOperationStarts' | 'afterOperationEnds'} moment `BEFORE_OPERATION_STARTS` or
+   *   `AFTER_OPERATION_ENDS`, from `validators/base_validator.js`
+   * @param {import('./run_context.js').RunContext} context the run being checked
    * @returns {Promise<void>}
-   * @throws {import('../../base_api/errors.js').ArgumentError} when the input breaks a rule
+   * @throws {BaseApi.ArgumentError} when a validator fails before the operation starts
+   * @throws {ProtocolError} when a validator fails after it ends
    */
-  static async validateInput (input, context) {
-    await this.definition.validations.reduce(async (previous, rule) => {
-      await previous
-      await rule.validate(input, context)
-    }, undefined)
-  }
+  static async validate (moment, context) {
+    const failure = await this.definition.validators
+      .filter((validator) => validator.constructor.on === moment)
+      .reduce(async (found, validator) => (await found) ?? validator.validate(context), undefined)
+    if (!failure) return
 
-  /**
-   * Runs its result validations.
-   *
-   * @param {object} result what the operation answered, read
-   * @param {object} input what was sent
-   * @throws {import('../errors.js').ProtocolError} when the result breaks a rule
-   */
-  static validateResult (result, input) {
-    this.definition.resultValidations.forEach((rule) => rule.validate(result, input))
+    const Failure = moment === BEFORE_OPERATION_STARTS ? BaseApi.ArgumentError : ProtocolError
+    throw new Failure(`graphql ${this.operationName}: ${failure}`)
   }
 
   /**

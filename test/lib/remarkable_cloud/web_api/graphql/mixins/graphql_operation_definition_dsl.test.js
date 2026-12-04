@@ -1,10 +1,10 @@
-import { WebApi } from '../../../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { GraphqlOperationDefinitionDsl } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/mixins/graphql_operation_definition_dsl.js'
 import { OperationDefinition } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_definition.js'
 import { FolderNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import { UserNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
-import { OperationsRegistry } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
-import { webApiClients, webCloudStub } from '../../../../../support/remarkable_cloud/web_cloud_stub.js'
+import { ExistingFolderValidator } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/validators/existing_folder_validator.js'
+import { PresenceValidator } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/validators/presence_validator.js'
+import { ResultMatchesValidator } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/validators/result_matches_validator.js'
 
 // A class with the mixin attached, as GraphqlOperation attaches it.
 class DeclaringOperation {
@@ -40,11 +40,8 @@ class CreateNamedFolder extends CreateFolder {
   }
 }
 
-// What the input rules of `Operation` make of `input`, with a client answering from `library`.
-const validating = (Operation, input, library = []) => Operation.definition.validations.reduce(async (previous, rule) => {
-  await previous
-  await rule.validate(input, { graphqlClient: webApiClients({ fetch: webCloudStub({ library }).fetch }).graphqlClient, operations: OperationsRegistry })
-}, undefined)
+// The validators `Operation` declared, as the classes they are, with their options.
+const declared = (Operation) => Operation.definition.validators.map((validator) => [validator.constructor, { ...validator }])
 
 describe('GraphqlOperationDefinitionDsl', () => {
   describe('.definition', () => {
@@ -55,8 +52,8 @@ describe('GraphqlOperationDefinitionDsl', () => {
 
     test('starts a subclass from its parent\'s, which it adds to without changing', () => {
       expect(CreateNamedFolder.definition).toMatchObject({ type: 'mutation', name: 'CreateFolder', endpoint: 'createFolder' })
-      expect(CreateNamedFolder.definition.validations).toHaveLength(3)
-      expect(CreateFolder.definition.validations).toHaveLength(2)
+      expect(CreateNamedFolder.definition.validators).toHaveLength(4)
+      expect(CreateFolder.definition.validators).toHaveLength(3)
     })
   })
 
@@ -102,23 +99,20 @@ describe('GraphqlOperationDefinitionDsl', () => {
   })
 
   describe('.validatesPresenceOf', () => {
-    test('declares that the value must not be empty', async () => {
-      await expect(validating(CreateFolder, { name: '', parentId: 'root' })).rejects.toThrow(WebApi.ArgumentError)
+    test('declares a PresenceValidator for the value', () => {
+      expect(declared(CreateFolder)[0]).toEqual([PresenceValidator, { key: 'name' }])
     })
   })
 
   describe('.validatesExistingFolder', () => {
-    test('declares that the value must be the top level or a folder outside the trash', async () => {
-      await expect(validating(CreateFolder, { name: 'Books', parentId: 'root' })).resolves.toBeUndefined()
-      await expect(validating(CreateFolder, { name: 'Books', parentId: 'missing' })).rejects.toThrow(WebApi.ArgumentError)
+    test('declares an ExistingFolderValidator for the value', () => {
+      expect(declared(CreateFolder)[1]).toEqual([ExistingFolderValidator, { key: 'parentId' }])
     })
   })
 
   describe('.validatesResultMatches', () => {
-    test('declares that the result must hold the values sent', () => {
-      const [rule] = CreateFolder.definition.resultValidations
-
-      expect(() => rule.validate({ name: 'Other', parentId: 'root' }, { name: 'Books', parentId: 'root' })).toThrow(WebApi.ProtocolError)
+    test('declares a ResultMatchesValidator for the values', () => {
+      expect(declared(CreateFolder)[2]).toEqual([ResultMatchesValidator, { keys: ['name', 'parentId'] }])
     })
   })
 })

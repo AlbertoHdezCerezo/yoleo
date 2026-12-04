@@ -30,8 +30,10 @@ const DEFAULT_TAG = 'div'
 export const FRAMEWORK_DATA = ['component', 'controller', 'action']
 
 // The arguments render() takes, which ComponentRenderArguments reads under
-// these names; no value, variant or prop can use them.
+// these names, and the tools a template builds with; no value, variant or
+// prop can use them, since templates read those by name on the same object.
 const RENDER_ARGUMENTS = ['tag', 'id', 'values', 'props', 'classes', 'attributes', 'aria', 'data', 'slots', 'actions']
+const TEMPLATE_TOOLS = ['htmlTag', 'stimulus', 'boundMethodToChildComponent']
 
 /**
  * A value or a variant: a variant is a value limited to its keys.
@@ -296,6 +298,15 @@ export class ComponentDefinition {
   }
 
   /**
+   * @param {string} name
+   * @returns {boolean} whether the component defines an instance method of that name, not one of the framework's
+   */
+  definesMethod (name) {
+    return !(name in frameworkClassOf(this.#component).prototype) &&
+      typeof propertyDescriptorOf(this.#component.prototype, name)?.value === 'function'
+  }
+
+  /**
    * Validates the definition against the rules a definition must follow.
    * Called when the component is registered, once its identifier is set.
    *
@@ -309,6 +320,7 @@ export class ComponentDefinition {
     this.#targetNamesMustBeUnique()
     this.#slotNamesMustBeUnique()
     this.#valueVariantAndPropNamesCannotBeRenderArguments()
+    this.#valueVariantAndPropNamesCannotBeTemplateTools()
     this.#dataCannotOverwriteWhatTheFrameworkWrites()
     this.#defaultsMustBeOneOfTheAllowedValues()
     this.#actionsCannotBeFrameworkMembers()
@@ -342,6 +354,12 @@ export class ComponentDefinition {
       .forEach(name => this.#fail(`"${name}" is reserved: render() takes an argument of that name`))
   }
 
+  #valueVariantAndPropNamesCannotBeTemplateTools () {
+    this.#valueVariantAndPropNames
+      .filter(name => TEMPLATE_TOOLS.includes(name))
+      .forEach(name => this.#fail(`"${name}" is reserved: templates build with a tool of that name`))
+  }
+
   // The framework writes data-component, data-controller and data-action, and
   // each variant writes its own data attribute.
   #dataCannotOverwriteWhatTheFrameworkWrites () {
@@ -368,7 +386,7 @@ export class ComponentDefinition {
 
   #actionsMustBeMethodsOfTheComponent () {
     Object.keys(this.#actions)
-      .filter(name => typeof this.#component.prototype[name] !== 'function')
+      .filter(name => typeof propertyDescriptorOf(this.#component.prototype, name)?.value !== 'function')
       .forEach(name => this.#fail(`action "${name}" has no method of that name`))
   }
 
@@ -419,6 +437,19 @@ export class ComponentDefinition {
 function resolve (declared, renderArguments) {
   return Object.fromEntries(Object.entries(declared)
     .map(([name, value]) => [name, typeof value === 'function' ? value(renderArguments) : value]))
+}
+
+/**
+ * Looks a property up the prototype chain without reading it, so a getter
+ * (Stimulus's `identifier`, a component's own) is never called on a prototype.
+ *
+ * @param {object | null} object
+ * @param {string} name
+ * @returns {PropertyDescriptor | undefined}
+ */
+function propertyDescriptorOf (object, name) {
+  if (object === null) return undefined
+  return Object.getOwnPropertyDescriptor(object, name) ?? propertyDescriptorOf(Object.getPrototypeOf(object), name)
 }
 
 /**

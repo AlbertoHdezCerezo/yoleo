@@ -2,7 +2,7 @@
 
 How YoLeo's UI components are built: the `Component` base class and the declarations (the DSL) a component uses to say what it is. Ticket: [#31](https://github.com/AlbertoHdezCerezo/yoleo/issues/31). Discovery and registration are [#32](https://github.com/AlbertoHdezCerezo/yoleo/issues/32).
 
-#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `Component.render()` and the template, rendered once, with the tools it builds with and its slots, typed ones included. A component re-rendering itself, generated ids and a component's own validations follow, each with its section here.
+#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `Component.render()` and the template with the tools it builds with and its slots, typed ones included, and how a component keeps itself up to date. Generated ids and a component's own validations follow, each with its section here.
 
 ## Layers
 
@@ -23,8 +23,10 @@ definition.js                                 ComponentDefinition: what a compon
 variant_definition.js                         one variant: its keys, their classes and its default
 render_arguments.js                           ComponentRenderArguments: a caller's render() arguments, validated against the definition; a template's `this`
 slots.js                                      slotsFor(): the slots a template reads, typed ones rendered as their component
+component_html_tag.js                         componentHtmlTagFor(): a component's HtmlTag, built in layers from its definition and arguments
+component_directive.js                        the directive that writes a component's element, and writes it again when it changes
 stimulus_attributes.js                        ComponentStimulusAttributes: this.stimulus, a template's Stimulus attributes
-component.js                                  Component: reads its definition and renders itself
+component.js                                  Component: render() for a parent's template, and the live controller
 ```
 
 `Component` extends Stimulus's `Controller`, with the DSL attached as a mixin of static members (`StimulusControllerDefinitionDsl`). Each class has its own definition, which starts as a copy of its parent's. The DSL only writes the definition; `Component.render()` reads it, together with the caller's validated render arguments, to build the element. Stimulus reads the values and targets from the definition too. A component never writes an attribute string by hand: it declares attributes, and `render()` builds them through the attribute classes, which validate every name and value.
@@ -136,10 +138,10 @@ No loops or conditions build the look, so a component's whole appearance reads a
 
 Arguments: `tag`, `id`, any declared variant by name (yes/no ones as booleans), `values`, `props`, `classes`, `attributes`, `aria`, `data`, `slots` and `actions`.
 
-`render()` builds one `HtmlTag` in layers and returns its lit-html template, so the component lives on that element and there is no wrapper:
+`render()` builds one `HtmlTag` in layers and returns its lit-html template, so the component lives on that element and there is no wrapper. The parent's template only places that element, empty, with the component's directive on it; the directive writes its attributes and the template inside, and keeps them up to date (see "Updates"):
 
 1. **Identity, always inferred, never declared.** The identifier comes from the file path (#32: `src/components/common/button_controller.js` → `yo-common--button`). It is kept in the class's own definition, so a subclass never inherits its parent's: until the registry gives it one, rendering it raises a `DeclarationError` instead of rendering it as its parent. From it come `data-component="common--button"` and `data-controller`. A caller can't pass either.
-2. **Declarations.** Base classes, the chosen variants' classes, conditional classes; attributes, ARIA and data; each variant's data attribute and value; the values the caller passed; the component's own actions.
+2. **Declarations.** Base classes, the chosen variants' classes; attributes, ARIA and data; each variant's data attribute and value; the values the caller passed; the component's own actions.
 3. **The caller's arguments, last.** Classes are merged, so the caller can add a class or switch one off (`{ 'tw:shadow-hard': false }`); the id, attributes, ARIA and data are added or replace the declared ones.
 4. **The template, inside.** The element is rendered with the component's `template()` inside it (see "The template").
 
@@ -200,6 +202,50 @@ A component without a template renders an empty element.
 
 A typed slot is rendered when its component's `render()` runs, so options its component refuses raise an `ArgumentError` there, whether or not the template places it.
 
+## Updates
+
+A component's element is written by one directive, which `render()` places on it (a tag with nothing but that `directive`) and lit keeps for as long as the element is in its parent's template. The directive writes the element's attributes and renders the template inside it, and does so again in two cases:
+
+- **The parent renders again** and passes new arguments: new props, slots, classes, values.
+- **One of the component's values changes.** The component sets it in an action (`this.openValue = true`), Stimulus writes the attribute and calls `openValueChanged`, and the framework has wrapped that callback (every value's, whether the component defines it or not) so the directive renders first. Then the component's own callback runs, with the element and the template already up to date.
+
+lit changes only what changed, inside and on the element, and keeps the elements, so the Stimulus controllers of the component and of its children stay connected.
+
+**The parent's changes win; its unchanged arguments keep the component's own state.** The directive keeps the current value of every value and variant:
+
+- a value the parent changed since its previous render wins, and the directive writes its attribute;
+- a value the parent passes as before keeps whatever the component set itself.
+
+So a menu the user opened stays open when its parent renders again for another reason. Data flows down through arguments, and events flow up through actions: a child's event runs the parent's method, the parent changes a value of its own, renders again, and passes the child new arguments.
+
+```js
+class NewDownload extends Component {
+  static {
+    this.value('downloading', StimulusValueTypes.Boolean)
+  }
+
+  static template () {
+    return Button.render({ busy: this.downloading, slots: { default: 'Download' }, actions: { press: this.boundMethodToChildComponent('start') } })
+  }
+
+  start () {
+    this.downloadingValue = true   // NewDownload renders again: the button gets busy: true
+  }
+}
+```
+
+A component reacts to its own changes with Stimulus's `<name>ValueChanged(value, previousValue)`, and with `propsChanged(props, previousProps)` for props, which runs when the parent passes a prop that was added, removed or replaced by another object. A changed item is passed as a new object; editing an object in place is not noticed.
+
+```js
+busyValueChanged (busy, wasBusy) {
+  if (wasBusy && !busy) this.element.focus()   // give focus back once it is no longer busy
+}
+```
+
+**Only values re-render.** State a template shows is a value: changing a plain field of the component renders nothing. Stimulus calls a value's callback only when it changes, and once on connect, when nothing renders again (the element is already up to date).
+
+**What starts over.** An element lit removes takes its component with it: a component inside a condition (`${this.open ? Details.render() : nothing}`) starts from its defaults when it comes back, and so does one whose tag or component changes in the same place. A list of components uses lit's `repeat()` with a key, so each element, and its state, follows its item when the list changes order.
+
 ## Errors
 
 `src/lib/ui_framework/errors.js` has the framework's errors. Messages always name the component.
@@ -215,6 +261,7 @@ Validations run everywhere, production included, for now.
 
 - **The definition is apart from the rendering.** The DSL only declares (`ComponentDefinition`); `Component` reads the definition and renders itself. The rules a definition follows live with it, and the validations of a caller's arguments in `ComponentRenderArguments`, so `Component` stays about rendering.
 - **The template is a function of the render arguments.** It renders in the same pass as the element, so a whole tree shows at once and without Stimulus, and it reads what declarations read. The live component keeps the behaviour (actions, callbacks), never the rendering.
+- **One writer per element.** A component's element is written only by its directive: the parent's re-renders and the component's own changes go through it, so they never undo each other.
 - **No wrapper element.** The component lives on the element `render()` returns, so the DOM, the CSS and the accessibility tree have no extra boxes.
 - **No custom elements.** Stimulus controllers on plain elements, rendered with lit-html (design principle P7).
 - **Stimulus actions instead of event listeners.** Behaviour is wired in `data-action`, where it can be read, combined and validated; nothing is added in `connect()` that has to be removed in `disconnect()`.

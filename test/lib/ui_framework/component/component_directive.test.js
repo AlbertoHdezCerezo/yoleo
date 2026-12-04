@@ -1,0 +1,166 @@
+/**
+ * @jest-environment jsdom
+ */
+import { html, nothing, render } from 'lit-html'
+import { Component } from '../../../../src/lib/ui_framework/component/component.js'
+import { componentDirectiveOf } from '../../../../src/lib/ui_framework/component/component_directive.js'
+import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
+
+class Options extends Component {
+  static {
+    this.identifier = 'yo-common--options'
+    this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
+    this.value('count', StimulusValueTypes.Number)
+    this.prop('download')
+    this.classes('tw:block')
+    this.aria({ expanded: ({ open }) => open })
+  }
+
+  static template () {
+    return html`<h3>${this.download?.title}</h3>${this.open ? html`<p>${this.count} files</p>` : nothing}`
+  }
+}
+
+class Panel extends Component {
+  static {
+    this.identifier = 'yo-common--panel'
+    this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
+  }
+}
+
+const paper = { title: 'A paper' }
+const book = { title: 'A book' }
+
+describe('componentDirective', () => {
+  let container
+
+  beforeEach(() => {
+    container = document.createElement('div')
+  })
+
+  // Renders into the same container, as a parent rendering again does.
+  const parentRenders = template => {
+    render(template, container)
+    return container.firstElementChild
+  }
+
+  const openValue = element => element.getAttribute('data-yo-common--options-open-value')
+
+  describe('#update, when the parent renders', () => {
+    test('writes the element, its variants\' values and the values passed, and renders the template inside', () => {
+      const element = parentRenders(Options.render({ props: { download: paper } }))
+
+      expect(element.className).toBe('tw:block')
+      expect(element.getAttribute('aria-expanded')).toBe('false')
+      expect(openValue(element)).toBe('false')
+      expect(element.hasAttribute('data-yo-common--options-count-value')).toBe(false)
+      expect(element.querySelector('h3').textContent).toBe('A paper')
+    })
+
+    test('renders again in place with the new arguments', () => {
+      const element = parentRenders(Options.render({ props: { download: paper } }))
+
+      parentRenders(Options.render({ open: true, values: { count: 2 }, props: { download: book } }))
+
+      expect(container.firstElementChild).toBe(element)
+      expect(element.className).toBe('tw:block tw:ring')
+      expect(openValue(element)).toBe('true')
+      expect(element.getAttribute('data-yo-common--options-count-value')).toBe('2')
+      expect(element.querySelector('p').textContent).toBe('2 files')
+    })
+
+    test('removes a value\'s attribute when the parent stops passing it', () => {
+      const element = parentRenders(Options.render({ values: { count: 2 } }))
+
+      parentRenders(Options.render())
+
+      expect(element.hasAttribute('data-yo-common--options-count-value')).toBe(false)
+    })
+
+    test('keeps a value the component set when the parent passes the same one as before', () => {
+      const element = parentRenders(Options.render({ props: { download: paper } }))
+      componentDirectiveOf(element).refresh({ open: true, count: 0 })
+
+      parentRenders(Options.render({ classes: 'tw:w-full', props: { download: book } }))
+
+      expect(element.className).toBe('tw:block tw:ring tw:w-full')
+      expect(element.getAttribute('aria-expanded')).toBe('true')
+      expect(element.querySelector('h3').textContent).toBe('A book')
+      expect(element.querySelector('p')).not.toBeNull()
+    })
+
+    test('lets a value the parent changed win over the one the component set', () => {
+      const element = parentRenders(Options.render({ open: true, values: { count: 1 } }))
+      componentDirectiveOf(element).refresh({ open: true, count: 5 })
+
+      parentRenders(Options.render({ open: true, values: { count: 2 } }))
+
+      expect(element.getAttribute('data-yo-common--options-count-value')).toBe('2')
+      expect(element.querySelector('p').textContent).toBe('2 files')
+    })
+
+    test('tells the component\'s controller when a prop is replaced, and only then', () => {
+      const changes = []
+      const element = parentRenders(Options.render({ props: { download: paper } }))
+      componentDirectiveOf(element).attach({ propsChanged: (props, previous) => changes.push([props, previous]) })
+
+      parentRenders(Options.render({ classes: 'tw:w-full', props: { download: paper } }))
+      parentRenders(Options.render({ props: { download: book } }))
+
+      expect(changes).toEqual([[{ download: book }, { download: paper }]])
+    })
+
+    test('starts over when another component takes the same place', () => {
+      const element = parentRenders(Options.render({ open: true }))
+
+      parentRenders(Panel.render())
+
+      expect(element.dataset.controller).toBe('yo-common--panel')
+      expect(element.className).toBe('')
+      expect(element.getAttribute('data-yo-common--panel-open-value')).toBe('false')
+      expect(element.hasAttribute('aria-expanded')).toBe(false)
+    })
+  })
+
+  describe('#refresh', () => {
+    test('renders the element and the template again with the component\'s new values', () => {
+      const element = parentRenders(Options.render())
+
+      componentDirectiveOf(element).refresh({ open: true, count: 3 })
+
+      expect(element.className).toBe('tw:block tw:ring')
+      expect(element.getAttribute('aria-expanded')).toBe('true')
+      expect(element.querySelector('p').textContent).toBe('3 files')
+    })
+
+    test('leaves the Stimulus values to Stimulus', () => {
+      const element = parentRenders(Options.render())
+
+      componentDirectiveOf(element).refresh({ open: true, count: 3 })
+
+      expect(openValue(element)).toBe('false')
+    })
+
+    test('renders nothing again when the values are the ones it rendered', () => {
+      const element = parentRenders(Options.render())
+      const heading = element.querySelector('h3')
+      heading.textContent = 'changed outside'
+
+      componentDirectiveOf(element).refresh({ open: false, count: 0 })
+
+      expect(heading.textContent).toBe('changed outside')
+    })
+  })
+
+  describe('#valueNames', () => {
+    test('are the component\'s values and variants', () => {
+      expect(componentDirectiveOf(parentRenders(Options.render())).valueNames).toEqual(['count', 'open'])
+    })
+  })
+})
+
+describe('componentDirectiveOf', () => {
+  test('is undefined for an element no component\'s render() placed', () => {
+    expect(componentDirectiveOf(document.createElement('div'))).toBeUndefined()
+  })
+})

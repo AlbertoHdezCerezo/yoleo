@@ -3,7 +3,7 @@ export default {
   framework: '@storybook/html-vite',
   stories: [
     '../stories/**/*.stories.js',
-    '../components/**/*.stories.js'
+    '../src/components/**/*.stories.js'
   ],
   addons: [
     '@storybook/addon-a11y',

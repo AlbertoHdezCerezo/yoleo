@@ -168,12 +168,53 @@ The session lasts one hour, and API requests never extend it. Only a pass throug
 - An operation is sent again at most once after a renewal, so a renewal that "succeeds" without signing in cannot loop.
 - Only `GraphqlClient` renews today. The events address answers 401 when signed out; the ticket that reads it decides whether that renewal moves into a place both share.
 
+### File system
+
+`WebApi.FileSystem` and `WebApi.Folder` ([#54](https://github.com/AlbertoHdezCerezo/yoleo/issues/54)) are how YoLeo offers the user their folders, creates the missing ones ([UC8](../requirements/use-cases.md#uc8), [UC25](../requirements/use-cases.md#uc25)) and finds a document it sent again ([UC23](../requirements/use-cases.md#uc23), [DM-1](../requirements/functional-requirements.md#dm-1)):
+
+```js
+const fs = account.fileSystem
+await fs.listFolders()                       // WebApi.Folder[]: every folder not in the trash
+fs.topLevelFolder                            // the top level, as a folder
+await fs.findFolderByPath('/Books/Novels')   // the Folder at that path, or null
+const novels = await books.createFolder('Novels')
+await fs.findDocumentById(id)                // the Document, or null when it is not in the cloud
+```
+
+**The privacy boundary ([SH-6](../requirements/functional-requirements.md#sh-6)).** YoLeo may list and create folders, but never reads, keeps or shows a document it did not create, not even its name. `listFolders` reads the `Folders` query, which answers folders only, so no document is ever requested or received; a document is only read by an id YoLeo already holds (`Document`). There is no way to list documents.
+
+**The top level.** `topLevelFolder` is `WebApi.Folder({ id: 'root', name: 'My files', parentId: null })`: `'root'` is the web API's id for it in writes, and "My files" what the web app calls it. Items at the top level have `parentId` (folders) or `folderId` (documents) null, as the web API reads them and as `BaseApi` says.
+
+**The trash.** An item in the trash has `parentId: "trash"`; a folder inside a trashed folder keeps its own parent. `listFolders` leaves out every folder that is in the trash or under a trashed folder. A document in the trash is found, with `inTrash: true` and `folderId: null`.
+
+**Listing.** `Folders` is read 100 at a time, until `hasNext` is false: one request per 100 folders.
+
+**Finding by path.** Written once in `BaseApi.FileSystem`, on top of `listFolders()`, so every API has it (the contract suite does not ask an API for it):
+
+- the path is folder names from the top, separated by `/` (`'/Books/Novels'`; `'/'` is the top level);
+- names match exactly, level by level;
+- when a level has two folders with the same name, the one with the smallest id is used and a warning is logged, so the answer is always the same;
+- a missing level gives `null`. Creating the missing folders of a path (UC8) is decided above the library, with `findFolderByPath` and `createFolder`.
+
+**Creating a folder.** The web API creates a folder under any parent id, even one that does not exist or is in the trash, where the user would never see it. So `createFolder`:
+
+1. refuses an empty name before any request (`BaseApi.ArgumentError`): the API answers it with a generic server error;
+2. unless it is the top level, checks that the folder it is called on is still in `listFolders()`, so neither deleted nor in the trash; otherwise `BaseApi.ArgumentError` and nothing is created. `FolderDetails` cannot do this check: it answers a trashed folder exactly like a top-level one;
+3. sends `CreateFolder` with `parentId` (`'root'` at the top level) and checks the answer is a folder with that name and parent, or throws `WebApi.ProtocolError`.
+
+**Finding a document.** `findDocumentById` reads `Document`. An id the cloud does not know gives `null` ([DM-10](../requirements/functional-requirements.md#dm-10)); so does a folder's id, because the web API answers both the same way, and YoLeo only asks for documents it sent.
+
 ### Logs
 
-Every log of the web API has the context `{ area: 'cloud' }`, and holds operation names, statuses, codes and durations only: never a cookie, an e-mail address, a variable or a body ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+Every log of the web API has the context `{ area: 'cloud' }`, and holds operation names, statuses, codes, counts, ids and durations only: never a cookie, an e-mail address, a folder or document name, a variable or a body ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ```
 info   graphql User: 200 in 182 ms
+info   listed 12 folders in 1 request
+warn   2 folders named the same at /; using c044…
+info   created folder c044… inside b7d2…
+warn   create folder inside c044…: the folder is no longer in the cloud
+info   document 9f1c…: not in the cloud
 info   signed out; renewing the web session
 info   web session renewed in 640 ms
 warn   web session cannot be renewed: the user must sign in again
@@ -182,7 +223,9 @@ error  graphql User: unexpected answer (no data, no errors)
 
 ### The contract suite
 
-`web_api.test.js` runs `behavesLikeAnApi(WebApi, { pending })`. `pending` lists the members of `FileSystem`, `Folder` and `Document` that later tickets implement; each removes its own, and the milestone is done when the list is empty. `WebApi.FileSystem`, `WebApi.Folder` and `WebApi.Document` exist with their names until then.
+`web_api.test.js` runs `behavesLikeAnApi(WebApi, { pending })`. `pending` lists the members of `Folder` and `Document` that later tickets implement; each removes its own, and the milestone is done when the list is empty.
+
+The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`), a stand-in for the web API with a small library seeded per test (`{ id, type, name, parentId }` items). It answers each operation in the recorded shape (its own spec compares every answer with `operations.json`), with the web API's lack of checks (a `CreateFolder` under a missing parent succeeds), so the tests prove YoLeo checks first. `cloud.requests` holds what was sent and `cloud.library` the library after the test. Each ticket adds the operations it uses.
 
 ## Conventions
 

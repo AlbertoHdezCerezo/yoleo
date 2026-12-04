@@ -1,18 +1,17 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, section, showcase } from '../../../.storybook/showcase.js'
+import Counter from './counter_controller.js'
 import Eyebrow from './eyebrow_controller.js'
 import Heading from './heading_controller.js'
-import Text from './text_controller.js'
 
 export default { title: 'Common/Eyebrow', parameters: { layout: 'fullscreen' } }
 
-// As on Cp01: the eyebrow names the section from inside its heading, a count
-// at the end (drawn with Text until Counter #49 is on main).
+// As on Cp01: the eyebrow names the section from inside its heading, a count at the end.
 const inASectionHeading = () => html`
   <h3 class="tw:m-0 tw:flex tw:items-center tw:gap-2 tw:w-64">
     ${Eyebrow.render({ slots: { default: 'Sites' } })}
-    ${Text.render({ font: 'ui', size: 'small', tone: 'muted', tabular: true, classes: 'tw:ml-auto', slots: { default: '4' } })}
+    ${Counter.render({ classes: 'tw:ml-auto', values: { count: 4 } })}
   </h3>`
 
 const aboveAHeading = () => Heading.render({

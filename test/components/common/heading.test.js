@@ -7,11 +7,11 @@ import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
 const SIZE_CLASSES = {
-  display: ['tw:text-4xl', 'tw:font-semibold', 'tw:tracking-[-0.02em]'],
-  large: ['tw:text-3xl', 'tw:font-semibold', 'tw:tracking-[-0.015em]'],
-  medium: ['tw:text-2xl', 'tw:font-medium', 'tw:tracking-[-0.01em]'],
-  small: ['tw:text-xl', 'tw:font-medium'],
-  xsmall: ['tw:text-base', 'tw:leading-[22px]', 'tw:font-semibold']
+  display: ['tw:text-4xl', 'tw:font-semibold', 'tw:tracking-[-0.02em]', 'tw:[&>svg]:size-8'],
+  large: ['tw:text-3xl', 'tw:font-semibold', 'tw:tracking-[-0.015em]', 'tw:[&>svg]:size-7'],
+  medium: ['tw:text-2xl', 'tw:font-medium', 'tw:tracking-[-0.01em]', 'tw:[&>svg]:size-6'],
+  small: ['tw:text-xl', 'tw:font-medium', 'tw:[&>svg]:size-5'],
+  xsmall: ['tw:text-base', 'tw:leading-[22px]', 'tw:font-semibold', 'tw:[&>svg]:size-4', 'tw:[&>svg]:mt-0.75']
 }
 
 describe('Heading', () => {
@@ -47,6 +47,38 @@ describe('Heading', () => {
       const { element } = await mount(Heading, { tag: 'h1', slots: { default: Common.Eyebrow.render({ slots: { default: 'Step 2 of 4' } }) } })
 
       expect(element.querySelector('[data-controller="yo-common--eyebrow"]').textContent).toBe('Step 2 of 4')
+    })
+
+    test('with a leading visual, places a decorative icon before the title', async () => {
+      const { element } = await mount(Heading, { slots: { default: 'Papers', leadingVisual: { values: { name: 'folder' } } } })
+      const [icon, title] = element.children
+
+      expect(icon.dataset.controller).toBe('yo-common--icon')
+      expect(icon.getAttribute('data-yo-common--icon-name-value')).toBe('folder')
+      expect(icon.getAttribute('aria-hidden')).toBe('true')
+      expect(title.textContent).toBe('Papers')
+      expect(element.textContent).toBe('Papers')
+    })
+
+    test('with a trailing visual, places the icon after the title', async () => {
+      const { element } = await mount(Heading, { slots: { default: 'arxiv.org', trailingVisual: { values: { name: 'external' } } } })
+      const [title, icon] = element.children
+
+      expect(title.textContent).toBe('arxiv.org')
+      expect(icon.dataset.controller).toBe('yo-common--icon')
+    })
+
+    test('without a visual, places the title alone', async () => {
+      const { element } = await mount(Heading, { slots: { default: 'Downloads' } })
+
+      expect(element.children).toHaveLength(0)
+    })
+
+    test.each([
+      ['text', 'folder'],
+      ['an icon name outside the set', { values: { name: 'rocket' } }]
+    ])('refuses %s as a visual', async (_, leadingVisual) => {
+      await expect(mount(Heading, { slots: { default: 'Papers', leadingVisual } })).rejects.toThrow(ArgumentError)
     })
 
     test.each(['div', 'p'])('refuses the %s tag', async (tag) => {

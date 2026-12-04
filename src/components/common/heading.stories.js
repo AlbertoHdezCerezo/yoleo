@@ -1,6 +1,6 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
-import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
+import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import Eyebrow from './eyebrow_controller.js'
 import Heading from './heading_controller.js'
 
@@ -24,15 +24,29 @@ const LONG_TITLES = [
 const sizes = () => column(SIZES.map(([size, measures, title]) =>
   example(`${size} · ${measures}`, Heading.render({ size, slots: { default: title } }))))
 
+const folder = { values: { name: 'folder' } }
+
+// Each size scales its icon to the title and lines it up with the first line.
+const sizesWithIcons = () => column(SIZES.map(([size, , title]) =>
+  example(`${size} · leading icon`, Heading.render({ size, slots: { default: title, leadingVisual: folder } }))))
+
+const leadingAndTrailing = () => examples(
+  example('Leading · folder', Heading.render({ size: 'small', slots: { default: 'Papers', leadingVisual: folder } })),
+  example('Trailing · external', Heading.render({ size: 'small', slots: { default: 'arxiv.org', trailingVisual: { values: { name: 'external' } } } })),
+  example('Both', Heading.render({
+    size: 'small',
+    slots: { default: 'Your reMarkable', leadingVisual: { values: { name: 'tablet' } }, trailingVisual: { values: { name: 'check', label: 'Paired' } } }
+  })))
+
 export const Overview = {
   render: () => showcase(
     section({
       title: 'Heading',
       description: 'A title in Literata, in five sizes. The level (h1–h6) follows the page’s outline; the size only the look.'
-    }, appearances(sizes)))
+    }, appearances(() => html`${group('Sizes', sizes())}${group('With icons', leadingAndTrailing())}`)))
 }
 
-export const Playground = playground(Heading, { args: { slots: { default: 'Attention Is All You Need' } } })
+export const Playground = playground(Heading, { args: { slots: { default: 'Attention Is All You Need', leadingVisual: { values: { name: 'file' } } } } })
 
 export const Sizes = {
   render: () => showcase(
@@ -68,4 +82,18 @@ export const LongTitlesInFourLanguages = {
     section({ title: 'Long titles in four languages', description: 'Titles wrap; they are never cut.' },
       examples(...LONG_TITLES.map(([language, title]) =>
         example(`${language} · small`, html`<div class="tw:w-64">${Heading.render({ size: 'small', slots: { default: title } })}</div>`)))))
+}
+
+export const WithIcons = {
+  render: () => showcase(
+    section({
+      title: 'Leading and trailing icons',
+      description: 'An Icon before or after the title. Decorative unless it has a label, which is then part of the heading’s name.'
+    }, leadingAndTrailing()),
+    section({ title: 'Sizes', description: 'The icon grows with the title: 32, 28, 24, 20 and 16px.' }, sizesWithIcons()),
+    section({ title: 'A long title', description: 'The title wraps beside the icon, never under it.' },
+      example('small · leading icon, 256px wide', html`<div class="tw:w-64">${Heading.render({
+        size: 'small',
+        slots: { default: 'Website-Konfiguration für proceedings.mlr.press', leadingVisual: { values: { name: 'globe' } } }
+      })}</div>`)))
 }

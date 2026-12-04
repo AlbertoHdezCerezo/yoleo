@@ -1,11 +1,9 @@
+import { LOG_CONTEXT } from '../log_context.js'
 import { notImplemented } from './errors.js'
 
 /** @typedef {import('./folder.js').Folder} Folder */
 /** @typedef {import('./document.js').Document} Document */
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
-
-/** The context of every log of the cloud library. */
-const LOG_CONTEXT = Object.freeze({ area: 'cloud' })
 
 const PATH_SEPARATOR = '/'
 

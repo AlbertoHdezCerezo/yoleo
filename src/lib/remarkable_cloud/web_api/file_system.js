@@ -1,7 +1,7 @@
 import { BaseApi } from '../base_api/base_api.js'
 import { Document } from './document.js'
 import { Folder, TOP_LEVEL_ID, TRASH_ID } from './folder.js'
-import { LOG_CONTEXT } from './http/client.js'
+import { LOG_CONTEXT } from '../log_context.js'
 import { OperationsRegistry } from './graphql/operations_registry.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */

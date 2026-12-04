@@ -1,5 +1,5 @@
 import { AccessLostError, ProtocolError, SIGNED_OUT } from './errors.js'
-import { LOG_CONTEXT } from './http/client.js'
+import { LOG_CONTEXT } from '../log_context.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
 /** @typedef {import('./http/client.js').HttpClient} HttpClient */

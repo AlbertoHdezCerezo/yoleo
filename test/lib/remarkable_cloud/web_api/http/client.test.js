@@ -50,6 +50,20 @@ describe('HttpClient', () => {
       })])
     })
 
+    test('sends a body of its own content type, without the web session, when told', async () => {
+      const { http, requests } = aClient(async () => answer())
+      const file = new Blob(['%PDF-1.7 fixture'])
+
+      await http.send({ label: 'storage PUT', url: GRAPHQL_URL, method: 'PUT', body: file, contentType: 'application/pdf', credentials: 'omit' })
+
+      expect(requests).toEqual([expect.objectContaining({
+        method: 'PUT',
+        credentials: 'omit',
+        headers: { 'content-type': 'application/pdf' },
+        body: file
+      })])
+    })
+
     test('fails with a NetworkError when there is no answer', async () => {
       const { http } = aClient(async () => { throw new TypeError('Failed to fetch') })
 
@@ -63,6 +77,22 @@ describe('HttpClient', () => {
       const { http } = aClient(waitForTheTimeout, { timeoutMs: 10 })
 
       await expect(http.send(LOGIN)).rejects.toThrow(WebApi.NetworkError)
+    })
+
+    test('fails with a NetworkError when the answer takes longer than the request\'s own timeout', async () => {
+      const waitForTheTimeout = (_, init) => new Promise((resolve, reject) => {
+        init.signal.addEventListener('abort', () => reject(init.signal.reason))
+      })
+      const { http } = aClient(waitForTheTimeout)
+
+      await expect(http.send({ ...LOGIN, timeoutMs: 10 })).rejects.toThrow(WebApi.NetworkError)
+    })
+
+    test('waits as long as the request\'s own timeout, beyond the client\'s', async () => {
+      const answerLate = () => new Promise((resolve) => setTimeout(() => resolve(answer({ url: RENEWED_URL })), 50))
+      const { http } = aClient(answerLate, { timeoutMs: 10 })
+
+      await expect(http.send({ ...LOGIN, timeoutMs: 1_000 })).resolves.toEqual(expect.objectContaining({ status: 200 }))
     })
 
     test.each([500, 502, 503])('fails with a NetworkError on HTTP %i', async (status) => {

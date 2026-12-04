@@ -5,6 +5,7 @@ import {
   RECORDED_EVENTS_ADDRESS,
   RECORDED_GENERATION,
   RECORDED_OPERATIONS,
+  STORAGE_ADDRESS_PREFIX,
   STREAM_ADDRESS_PREFIX,
   webCloudStub
 } from './web_cloud_stub.js'
@@ -38,7 +39,8 @@ describe('webCloudStub', () => {
       ['Document, for a document', 'Document', { id: DUNE.id }, RECORDED_OPERATIONS.Document.response],
       ['Document, for an unknown id', 'Document', { id: 'unknown' }, RECORDED_OPERATIONS.Document.answers.notFound],
       ['CreateFolder', 'CreateFolder', { input: { name: 'Novels', parentId: BOOKS.id } }, RECORDED_OPERATIONS.CreateFolder.response],
-      ['LibraryGeneration', 'LibraryGeneration', { limit: 1 }, RECORDED_OPERATIONS.LibraryGeneration.response]
+      ['LibraryGeneration', 'LibraryGeneration', { limit: 1 }, RECORDED_OPERATIONS.LibraryGeneration.response],
+      ['GenerateUploadUrl', 'GenerateUploadUrl', RECORDED_OPERATIONS.GenerateUploadUrl.variables, RECORDED_OPERATIONS.GenerateUploadUrl.response]
     ])('%s', async (_, operationName, variables, recorded) => {
       const cloud = webCloudStub({ library: [BOOKS, DUNE] })
 
@@ -99,6 +101,98 @@ describe('webCloudStub', () => {
       const { data } = await resultOf(cloud, 'LibraryGeneration', { limit: 1 })
 
       expect(data.files.generation).toBe(2)
+    })
+  })
+
+  describe('uploading', () => {
+    const PDF = new Blob(['%PDF-1.7 fixture'], { type: 'application/pdf' })
+
+    // Where the stub says to PUT a file of this type and size.
+    const anUploadUrl = async (cloud, contentType = 'application/pdf', contentLength = PDF.size) =>
+      (await resultOf(cloud, 'GenerateUploadUrl', { input: { contentType, contentLength } })).data.generateUploadUrl
+
+    // PUTs `blob` to `url` as HttpClient sends it; resolves with the status storage answered.
+    const put = async (cloud, url, blob = PDF, contentType = 'application/pdf') =>
+      (await cloud.fetch(url, { method: 'PUT', credentials: 'omit', headers: { 'content-type': contentType }, body: blob })).status
+
+    const complete = (cloud, { gcsPath, uploadToken }, parentId = BOOKS.id) =>
+      resultOf(cloud, 'CompleteUpload', { input: { gcsPath, uploadToken, fileName: 'Dune.pdf', contentType: 'application/pdf', parentId } })
+
+    test('hands out a signed address on the storage host, a new one each time, accepting any content type', async () => {
+      const cloud = webCloudStub()
+
+      const first = await anUploadUrl(cloud, 'text/plain')
+      const second = await anUploadUrl(cloud)
+
+      expect(first.uploadUrl.startsWith(STORAGE_ADDRESS_PREFIX)).toBe(true)
+      expect(new URL(first.uploadUrl).host).toBe(new URL(RECORDED_OPERATIONS.GenerateUploadUrl.response.data.generateUploadUrl.uploadUrl).host)
+      expect(second.uploadUrl).not.toBe(first.uploadUrl)
+    })
+
+    test('stores a file PUT as signed, and keeps the PUT among the requests', async () => {
+      const cloud = webCloudStub()
+      const { uploadUrl } = await anUploadUrl(cloud)
+
+      expect(await put(cloud, uploadUrl)).toBe(200)
+      expect(cloud.requests.at(-1)).toMatchObject({ url: uploadUrl, method: 'PUT', body: PDF })
+      expect([...cloud.uploads.values()][0].stored).toBe(true)
+    })
+
+    test.each([
+      ['an address it did not hand out', async () => `${STORAGE_ADDRESS_PREFIX}uploads%2Funknown`, PDF, 'application/pdf'],
+      ['another content type', async (cloud) => (await anUploadUrl(cloud)).uploadUrl, PDF, 'application/epub+zip'],
+      ['another size', async (cloud) => (await anUploadUrl(cloud)).uploadUrl, new Blob(['%PDF-']), 'application/pdf'],
+      ['an address used before', async (cloud) => {
+        const { uploadUrl } = await anUploadUrl(cloud)
+        await put(cloud, uploadUrl)
+        return uploadUrl
+      }, PDF, 'application/pdf']
+    ])('answers 403 to a PUT to %s', async (_, addressFor, blob, contentType) => {
+      const cloud = webCloudStub()
+
+      expect(await put(cloud, await addressFor(cloud), blob, contentType)).toBe(403)
+    })
+
+    test('adds the document once its file is stored, under a missing parent too, as the web API does', async () => {
+      const cloud = webCloudStub()
+      const upload = await anUploadUrl(cloud)
+      await put(cloud, upload.uploadUrl)
+
+      const result = await complete(cloud, upload, 'missing-parent')
+
+      expect(shapeOf(result)).toEqual(shapeOf(RECORDED_OPERATIONS.CompleteUpload.response))
+      expect(cloud.library).toEqual([{ id: result.data.completeUpload, type: 'document', name: 'Dune', parentId: 'missing-parent' }])
+    })
+
+    test('puts the document at the top level for "root"', async () => {
+      const cloud = webCloudStub()
+      const upload = await anUploadUrl(cloud)
+      await put(cloud, upload.uploadUrl)
+
+      await complete(cloud, upload, 'root')
+
+      expect(cloud.library[0].parentId).toBeNull()
+    })
+
+    test('refuses CompleteUpload before the file is stored, adding nothing', async () => {
+      const cloud = webCloudStub()
+
+      const result = await complete(cloud, await anUploadUrl(cloud))
+
+      expect(result.errors[0].extensions.code).toBe('SERVER_ERROR')
+      expect(cloud.library).toEqual([])
+    })
+
+    test('refuses CompleteUpload a second time with the same token, adding nothing', async () => {
+      const cloud = webCloudStub()
+      const upload = await anUploadUrl(cloud)
+      await put(cloud, upload.uploadUrl)
+      await complete(cloud, upload)
+
+      const result = await complete(cloud, upload)
+
+      expect(result.errors[0].extensions.code).toBe('SERVER_ERROR')
+      expect(cloud.library).toHaveLength(1)
     })
   })
 

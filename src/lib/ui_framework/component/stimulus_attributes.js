@@ -50,9 +50,9 @@ export class ComponentStimulusAttributes {
    * @throws {ArgumentError} when the component has no method of that name, or the event is invalid
    */
   action (event, method) {
-    this.#methodMustBeTheComponents(method)
+    const bound = boundMethodOf({ identifier: this.#identifier, definition: this.#definition }, method)
     try {
-      return new Attributes.Stimulus.Action({ event, identifier: this.#identifier, method })
+      return new Attributes.Stimulus.Action({ event, ...bound })
     } catch (error) {
       if (!(error instanceof AttributeError)) throw error
       throw new ArgumentError({ message: `${this.#identifier}: ${error.message}`, component: this.#identifier, cause: error })
@@ -81,11 +81,24 @@ export class ComponentStimulusAttributes {
     }
   }
 
-  #methodMustBeTheComponents (name) {
-    if (!this.#definition.definesMethod(name)) this.#fail(`has no method "${name}"`)
-  }
-
   #fail (message) {
     throw new ArgumentError({ message: `${this.#identifier}: ${message}`, component: this.#identifier })
   }
+}
+
+/**
+ * One of a component's methods, with the component's identifier: what a
+ * Stimulus action names, in `this.stimulus.action()` and in a child's
+ * `actions` (`this.boundMethodToChildComponent()`).
+ *
+ * @param {{ identifier: string, definition: import('./definition.js').ComponentDefinition }} component
+ * @param {string} name
+ * @returns {import('./render_arguments.js').BoundMethod}
+ * @throws {ArgumentError} when the component has no method of that name
+ */
+export function boundMethodOf ({ identifier, definition }, name) {
+  if (!definition.definesMethod(name)) {
+    throw new ArgumentError({ message: `${identifier}: has no method "${name}"`, component: identifier })
+  }
+  return { identifier, method: name }
 }

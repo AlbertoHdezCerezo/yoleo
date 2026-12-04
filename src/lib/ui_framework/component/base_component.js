@@ -9,8 +9,9 @@ import { StimulusControllerDefinitionDsl } from './mixins/stimulus_controller_de
 /**
  * The base class of every YoLeo component: a Stimulus controller that reads
  * the definition its `static {}` block declares (with the
- * StimulusControllerDefinitionDsl mixin) and renders itself from it. A parent places
- * it in its template with `render()`. See docs/design/components.md.
+ * StimulusControllerDefinitionDsl mixin) and renders itself from it. A
+ * parent places it in its template with `render()`. See
+ * docs/design/components.md.
  *
  * Its identifier comes from its file path and is set when it is registered
  * (#32), which then validates its definition: `Button.definition.validate()`.

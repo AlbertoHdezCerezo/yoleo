@@ -1,4 +1,13 @@
-import { GRAPHQL_URL, RECORDED_GENERATION, RECORDED_OPERATIONS, webCloudStub } from './web_cloud_stub.js'
+import {
+  EVENTS_ADDRESS_URL,
+  GRAPHQL_URL,
+  RECORDED_EVENTS,
+  RECORDED_EVENTS_ADDRESS,
+  RECORDED_GENERATION,
+  RECORDED_OPERATIONS,
+  STREAM_ADDRESS_PREFIX,
+  webCloudStub
+} from './web_cloud_stub.js'
 
 const BOOKS = { id: 'b7d2c1a0-0000-4000-8000-000000000001', type: 'folder', name: 'Books', parentId: null }
 const DUNE = { id: '9f1c0d2e-0000-4000-8000-000000000003', type: 'document', name: 'Dune', parentId: BOOKS.id }
@@ -109,6 +118,75 @@ describe('webCloudStub', () => {
       const result = await resultOf(webCloudStub({ signedIn: false }), 'CreateFolder', { input: { name: 'Books', parentId: 'root' } })
 
       expect(result.errors[0].extensions.code).toBe('UNAUTHENTICATED')
+    })
+  })
+
+  describe('the events address', () => {
+    test('answers in the recorded shape, a new stream address each time', async () => {
+      const cloud = webCloudStub()
+
+      const first = JSON.parse(await (await cloud.fetch(EVENTS_ADDRESS_URL)).text())
+      const second = JSON.parse(await (await cloud.fetch(EVENTS_ADDRESS_URL)).text())
+
+      expect(shapeOf(first)).toEqual(shapeOf(RECORDED_EVENTS_ADDRESS.response))
+      expect(new URL(first.sseUrl).host).toBe(new URL(RECORDED_EVENTS_ADDRESS.response.sseUrl).host)
+      expect(second.sseUrl).not.toBe(first.sseUrl)
+    })
+
+    test('answers 401 signed out, as recorded', async () => {
+      const response = await webCloudStub({ signedIn: false }).fetch(EVENTS_ADDRESS_URL)
+
+      expect(response.status).toBe(401)
+    })
+  })
+
+  describe('the event stream', () => {
+    // The address the stub hands out next.
+    const anAddress = async (cloud) => JSON.parse(await (await cloud.fetch(EVENTS_ADDRESS_URL)).text()).sseUrl
+
+    // Everything a stream body holds until it ends.
+    const textOf = (body) => new Response(body).text()
+
+    test('serves what the test writes, until it ends', async () => {
+      const cloud = webCloudStub()
+      const response = await cloud.fetch(await anAddress(cloud))
+      const stream = await cloud.openedStream(0)
+
+      stream.write(RECORDED_EVENTS)
+      stream.end()
+
+      expect(response.status).toBe(200)
+      expect(await textOf(response.body)).toBe(RECORDED_EVENTS)
+      expect(stream.open).toBe(false)
+    })
+
+    test.each([
+      ['used before', async (cloud) => {
+        const address = await anAddress(cloud)
+        await cloud.fetch(address)
+        return address
+      }],
+      ['never handed out', async () => `${STREAM_ADDRESS_PREFIX}unknown`]
+    ])('answers 403 to an address %s, as recorded', async (_, addressFor) => {
+      const cloud = webCloudStub()
+
+      const response = await cloud.fetch(await addressFor(cloud))
+
+      expect(response.status).toBe(403)
+    })
+
+    test('aborts the stream when its signal aborts, and refuses a request already aborted', async () => {
+      const cloud = webCloudStub()
+      const controller = new AbortController()
+      const response = await cloud.fetch(await anAddress(cloud), { signal: controller.signal })
+      const sent = cloud.requests.length
+
+      controller.abort()
+
+      await expect(textOf(response.body)).rejects.toThrow()
+      await expect(cloud.fetch(await anAddress(cloud), { signal: controller.signal })).rejects.toThrow()
+      expect(cloud.requests).toHaveLength(sent + 1)
+      expect(cloud.streams[0].open).toBe(false)
     })
   })
 

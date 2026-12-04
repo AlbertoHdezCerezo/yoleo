@@ -1,6 +1,6 @@
 import { WebApi } from '../../../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { BaseNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/base_node.js'
-import { NodeDefinition } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/node_definition.js'
+import { NodeDefinition, NodeField } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/node_definition.js'
 
 class TagNode extends BaseNode {
   static {
@@ -119,6 +119,45 @@ describe('NodeDefinition', () => {
       definition.declareField('pinned', Boolean)
 
       expect(definition.valuesFrom({ __typename: 'PaginatedFolders', pinned: true })).toEqual({ pinned: true })
+    })
+  })
+})
+
+describe('NodeField', () => {
+  describe('constructor', () => {
+    test('keeps its name and whether it may be null', () => {
+      expect(new NodeField('note', String, { nullable: true })).toMatchObject({ name: 'note', nullable: true })
+      expect(new NodeField('id', String).nullable).toBe(false)
+    })
+  })
+
+  describe('#nodeClass', () => {
+    test.each([
+      ['a nested node', TagNode, TagNode],
+      ['a list of nodes', [TagNode], TagNode],
+      ['a plain value', String, null]
+    ])('is what %s selects', (_, type, nodeClass) => {
+      expect(new NodeField('field', type).nodeClass).toBe(nodeClass)
+    })
+  })
+
+  describe('#read', () => {
+    test('reads a plain value as is, and a node into its node', () => {
+      expect(new NodeField('id', String).read('aab7d732', 'Upload.id')).toBe('aab7d732')
+      expect(new NodeField('tag', TagNode).read(TAG, 'Shelf.tag')).toBeInstanceOf(TagNode)
+    })
+
+    test('reads null only when the field may be null', () => {
+      expect(new NodeField('note', String, { nullable: true }).read(null, 'Shelf.note')).toBeNull()
+      expect(() => new NodeField('id', String).read(null, 'Shelf.id')).toThrow(WebApi.ProtocolError)
+    })
+
+    test.each([
+      ['missing', undefined],
+      ['empty', ''],
+      ['not a string', 7]
+    ])('fails with a ProtocolError on a String that is %s', (_, value) => {
+      expect(() => new NodeField('id', String).read(value, 'Shelf.id')).toThrow(WebApi.ProtocolError)
     })
   })
 })

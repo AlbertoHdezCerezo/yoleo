@@ -34,4 +34,9 @@ describe('queryText', () => {
     expect(queryText({ type: 'mutation', name: 'CreateFolder', endpoint: 'createFolder', arguments: { input: 'CreateFolderInput!' }, returns: FolderNode }))
       .toBe('mutation CreateFolder($input: CreateFolderInput!) { createFolder(input: $input) { __typename id name parentId } }')
   })
+
+  test('writes no selection for an endpoint that answers a plain value', () => {
+    expect(queryText({ type: 'mutation', name: 'CompleteUpload', endpoint: 'completeUpload', arguments: { input: 'CompleteUploadInput!' }, returns: String }))
+      .toBe('mutation CompleteUpload($input: CompleteUploadInput!) { completeUpload(input: $input) }')
+  })
 })

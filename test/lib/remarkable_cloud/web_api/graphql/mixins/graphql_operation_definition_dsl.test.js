@@ -28,6 +28,14 @@ class User extends DeclaringOperation {
   }
 }
 
+class CompleteUpload extends DeclaringOperation {
+  static {
+    this.mutation('CompleteUpload')
+    this.endpoint('completeUpload', { input: 'CompleteUploadInput!' })
+    this.returns(String)
+  }
+}
+
 class CreateFolderOrNothing extends CreateFolder {
   static {
     this.returns(FolderNode, { nullable: true })
@@ -79,6 +87,10 @@ describe('GraphqlOperationDefinitionDsl', () => {
     test('declares the node it returns, not nullable unless told', () => {
       expect(CreateFolder.definition).toMatchObject({ returns: FolderNode, nullable: false })
       expect(User.definition).toMatchObject({ returns: UserNode, nullable: true })
+    })
+
+    test('declares a plain value it returns', () => {
+      expect(CompleteUpload.definition).toMatchObject({ returns: String, nullable: false })
     })
   })
 

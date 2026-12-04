@@ -46,6 +46,16 @@ const pressEscape = () => {
   return event
 }
 
+// jsdom has no layout, so every box measures 0: the window's size and the trigger's and bubble's boxes are
+// stood in for. The bubble is 100×24 and the window 800×600 unless a test says otherwise.
+const standInLayout = (element, { trigger: [left, top, width = 80, height = 36], viewport: [vw, vh] = [800, 600] }) => {
+  jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(vw)
+  jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(vh)
+  jest.spyOn(element.querySelector('button'), 'getBoundingClientRect').mockReturnValue(new window.DOMRect(left, top, width, height))
+  jest.spyOn(bubbleOf(element), 'getBoundingClientRect').mockReturnValue(new window.DOMRect(0, 0, 100, 24))
+}
+const positionOf = bubble => ({ left: parseFloat(bubble.style.left), top: parseFloat(bubble.style.top) })
+
 const withButton = (args = {}) => ({
   ...args,
   slots: { trigger: html`<button type="button">Download</button>`, default: 'Up to 100 MB', ...args.slots }
@@ -157,30 +167,67 @@ describe('Tooltip', () => {
 
     test('follows the trigger when the page scrolls', async () => {
       const { element } = await mount(Tooltip, withButton())
-      const trigger = element.querySelector('button')
-      trigger.focus()
-      // jsdom has no layout: the viewport and the trigger's box are stood in for, as if the page scrolled it up
-      jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(800)
-      jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(600)
-      jest.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new window.DOMRect(100, 60, 80, 36))
+      standInLayout(element, { trigger: [300, 300] })
+      element.querySelector('button').focus()
 
+      standInLayout(element, { trigger: [300, 60] }) // the page scrolled the trigger up
       document.dispatchEvent(new Event('scroll'))
 
-      expect(bubbleOf(element).style.top).toBe(`${60 + 36 + 4}px`)
+      expect(positionOf(bubbleOf(element))).toEqual({ left: 290, top: 60 + 36 + 4 })
     })
 
     test('closes when the page scrolls its trigger out of the viewport', async () => {
       const { element } = await mount(Tooltip, withButton())
-      const trigger = element.querySelector('button')
-      trigger.focus()
-      // jsdom has no layout: the viewport and the trigger's box are stood in for, the trigger scrolled above the top
-      jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(800)
-      jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(600)
-      jest.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new window.DOMRect(100, -316, 80, 36))
+      standInLayout(element, { trigger: [300, 300] })
+      element.querySelector('button').focus()
 
+      standInLayout(element, { trigger: [300, -316] }) // scrolled above the top
       document.dispatchEvent(new Event('scroll'))
 
       expect(isOpen(bubbleOf(element))).toBe(false)
+    })
+
+    describe('placing the bubble', () => {
+      // The trigger is 80×36 at (300, 300) unless a test says otherwise; the bubble is 4px away.
+      const openAt = async (direction, trigger, viewport) => {
+        const { element } = await mount(Tooltip, withButton({ values: { direction } }))
+        standInLayout(element, { trigger, viewport })
+        element.querySelector('button').focus()
+        return positionOf(bubbleOf(element))
+      }
+
+      test.each([
+        ['s', 'below, centred', { left: 290, top: 340 }],
+        ['n', 'above, centred', { left: 290, top: 272 }],
+        ['e', 'to the right, centred', { left: 384, top: 306 }],
+        ['w', 'to the left, centred', { left: 196, top: 306 }],
+        ['ne', 'above, from the trigger\'s left edge', { left: 300, top: 272 }],
+        ['nw', 'above, from the trigger\'s right edge', { left: 280, top: 272 }],
+        ['se', 'below, from the trigger\'s left edge', { left: 300, top: 340 }],
+        ['sw', 'below, from the trigger\'s right edge', { left: 280, top: 340 }]
+      ])('opens %s %s', async (direction, _where, position) => {
+        expect(await openAt(direction, [300, 300])).toEqual(position)
+      })
+
+      test('flips above when there is no room below', async () => {
+        expect(await openAt('s', [300, 560])).toEqual({ left: 290, top: 560 - 4 - 24 })
+      })
+
+      test('flips to the left when there is no room on the right', async () => {
+        expect(await openAt('e', [700, 300])).toEqual({ left: 700 - 4 - 100, top: 306 })
+      })
+
+      test('keeps its own side, shifted inside, when neither side has room', async () => {
+        expect(await openAt('s', [300, 12], [800, 60])).toEqual({ left: 290, top: 60 - 24 - 4 })
+      })
+
+      test('shifts inside the left edge of the window', async () => {
+        expect(await openAt('s', [0, 300])).toEqual({ left: 4, top: 340 })
+      })
+
+      test('shifts inside the right edge of the window', async () => {
+        expect(await openAt('s', [720, 300])).toEqual({ left: 800 - 100 - 4, top: 340 })
+      })
     })
 
     test('opens after its delay when the pointer enters the trigger, and closes once it leaves', async () => {

@@ -76,8 +76,18 @@ describe('webCloudStub', () => {
   })
 
   describe('signed out', () => {
-    test('answers the operations other than User with the UNAUTHENTICATED error', async () => {
-      const result = await resultOf(webCloudStub({ signedIn: false, login: 'signed-out' }), 'Folders', { limit: 100, offset: 0 })
+    test.each([
+      ['User', {}],
+      ['Folders', { limit: 100, offset: 0 }],
+      ['Document', { id: DUNE.id }]
+    ])('answers %s exactly as recorded', async (operationName, variables) => {
+      const result = await resultOf(webCloudStub({ signedIn: false, library: [DUNE] }), operationName, variables)
+
+      expect(result).toEqual(RECORDED_OPERATIONS[operationName].signedOutResponse)
+    })
+
+    test('answers an operation recorded only signed in with the UNAUTHENTICATED error', async () => {
+      const result = await resultOf(webCloudStub({ signedIn: false }), 'CreateFolder', { input: { name: 'Books', parentId: 'root' } })
 
       expect(result.errors[0].extensions.code).toBe('UNAUTHENTICATED')
     })

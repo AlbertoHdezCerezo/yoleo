@@ -1,5 +1,4 @@
 import { BaseApi } from '../base_api/base_api.js'
-import { ProtocolError } from './errors.js'
 import { FileSystem } from './file_system.js'
 import { OperationsRegistry } from './graphql/operations_registry.js'
 
@@ -45,11 +44,10 @@ export class Account extends BaseApi.Account {
    * @returns {Promise<Account>}
    * @throws {import('./errors.js').AccessLostError} when nobody is signed in, even after renewing
    * @throws {import('./errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
-   * @throws {ProtocolError} when the answer has no user id or e-mail address
+   * @throws {import('./errors.js').ProtocolError} when the answer has no user id or e-mail address
    */
   static async fetchSignedIn ({ graphqlClient, logger }) {
-    const { user } = await graphqlClient.run(OperationsRegistry.USER)
-    if (!user?.sub || !user?.email) throw new ProtocolError('graphql User: the user has no sub or no email')
+    const user = await graphqlClient.run(OperationsRegistry.USER)
 
     return new Account({ id: user.sub, email: user.email, fileSystem: new FileSystem({ graphqlClient, logger }), graphqlClient })
   }
@@ -61,7 +59,7 @@ export class Account extends BaseApi.Account {
    * @returns {Promise<void>}
    * @throws {import('./errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
    * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
-   * @throws {ProtocolError} on an answer YoLeo does not understand
+   * @throws {import('./errors.js').ProtocolError} on an answer YoLeo does not understand
    */
   async checkConnectivity () {
     await this.#graphqlClient.run(OperationsRegistry.USER)

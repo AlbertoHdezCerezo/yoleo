@@ -1,29 +1,53 @@
 import { WebApi } from '../../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { GraphqlOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation.js'
+import { OperationsRegistry } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import { FolderNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
+import { PaginatedListNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/paginated_list_node.js'
+import { UserNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
 import {
   answer,
+  FAKE_USER,
   graphqlAnswer,
   GRAPHQL_URL,
   jsonAnswer,
   LOGIN_URL,
+  operationsSent,
+  RECORDED_OPERATIONS,
   UNAUTHENTICATED,
   webApiClients,
   webCloudStub
 } from '../../../../support/remarkable_cloud/web_cloud_stub.js'
 
-const CREATE_FOLDER = new GraphqlOperation({
-  name: 'CreateFolder',
-  query: 'mutation CreateFolder($input: CreateFolderInput!) {\n  createFolder(input: $input) {\n    id\n  }\n}'
+const CREATE_FOLDER = GraphqlOperation.mutation('CreateFolder', {
+  field: 'createFolder',
+  arguments: { input: 'CreateFolderInput!' },
+  returns: FolderNode
 })
 
-const USER = new GraphqlOperation({
-  name: 'User',
-  query: 'query User {\n  user {\n    sub\n  }\n}',
+const USER = GraphqlOperation.query('User', {
+  field: 'user',
+  returns: UserNode,
   signedOutWhen: (data) => data.user === null
 })
 
-const FOLDER = { createFolder: { id: 'bff16977-eb6a-44a2-adc3-9593b4796421' } }
+const FOLDER = { createFolder: { __typename: 'Folder', id: 'bff16977-eb6a-44a2-adc3-9593b4796421', name: 'Books', parentId: 'root' } }
 const VARIABLES = { input: { name: 'Books', parentId: 'root' } }
+
+// The operation CREATE_FOLDER, with these validations.
+const createFolderValidating = (validations) => GraphqlOperation.mutation('CreateFolder', {
+  field: 'createFolder',
+  arguments: { input: 'CreateFolderInput!' },
+  returns: FolderNode,
+  ...validations
+})
+
+// A rule that records its calls in `calls`, and fails when `fails`.
+const aRule = (name, calls, { fails = false } = {}) => ({
+  async validate () {
+    calls.push(name)
+    if (fails) throw new WebApi.ArgumentError(`folder ${name} is no longer in the cloud`)
+  }
+})
 
 const loginRequests = (requests) => requests.filter(({ url }) => url === LOGIN_URL)
 const graphqlRequests = (requests) => requests.filter(({ url }) => url === GRAPHQL_URL)
@@ -45,15 +69,68 @@ function aClient (answerGraphql, { login = 'renews' } = {}) {
   return { graphqlClient, store, requests: cloud.requests }
 }
 
+const RECORDED_DOCUMENT_NOT_FOUND = RECORDED_OPERATIONS.Document.answers.notFound
+
 // Answers the first request signed out (as `signedOut`), and the next ones with `data`.
 const signedOutOnce = (signedOut, data) => (_, count) => count === 1 ? signedOut : graphqlAnswer({ data })
 
 describe('GraphqlClient', () => {
   describe('#run', () => {
-    test('returns the operation\'s data', async () => {
+    test('returns the operation\'s result, read into its node', async () => {
       const { graphqlClient } = aClient(() => graphqlAnswer({ data: FOLDER }))
 
-      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES)).resolves.toEqual(FOLDER)
+      const folder = await graphqlClient.run(CREATE_FOLDER, VARIABLES)
+
+      expect(folder).toBeInstanceOf(FolderNode)
+      expect(folder.id).toBe(FOLDER.createFolder.id)
+    })
+
+    test('returns null when the operation is nullable and the API answers null', async () => {
+      const { graphqlClient } = aClient(() => graphqlAnswer(RECORDED_DOCUMENT_NOT_FOUND))
+
+      await expect(graphqlClient.run(OperationsRegistry.DOCUMENT, { id: 'unknown' })).resolves.toBeNull()
+    })
+
+    test('runs the input validations in order before sending the operation', async () => {
+      const calls = []
+      const operation = createFolderValidating({ validations: [aRule('first', calls), aRule('second', calls)] })
+      const { graphqlClient, requests } = aClient(() => graphqlAnswer({ data: FOLDER }))
+
+      await graphqlClient.run(operation, VARIABLES)
+
+      expect(calls).toEqual(['first', 'second'])
+      expect(graphqlRequests(requests)).toHaveLength(1)
+    })
+
+    test('stops at the first validation that fails, with its error, logged, and sends nothing', async () => {
+      const calls = []
+      const operation = createFolderValidating({ validations: [aRule('first', calls, { fails: true }), aRule('second', calls)] })
+      const { graphqlClient, requests, store } = aClient(() => graphqlAnswer({ data: FOLDER }))
+
+      await expect(graphqlClient.run(operation, VARIABLES)).rejects.toThrow(WebApi.ArgumentError)
+      expect(calls).toEqual(['first'])
+      expect(requests).toEqual([])
+      expect(store.list().at(-1)).toEqual(expect.objectContaining({ level: 'warn', context: { area: 'cloud' } }))
+    })
+
+    test('gives a validation its client, to send the operations it needs', async () => {
+      const listsFolders = { validate: (_, { graphqlClient }) => graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 }) }
+      const cloud = webCloudStub()
+      const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
+
+      await graphqlClient.run(createFolderValidating({ validations: [listsFolders] }), VARIABLES)
+
+      expect(operationsSent(cloud.requests)).toEqual(['Folders', 'CreateFolder'])
+    })
+
+    test('runs the result validations on the result, with the input, and throws what they throw, logged', async () => {
+      const calls = []
+      const rule = { validate: (result, input) => { calls.push({ id: result.id, input }); throw new WebApi.ProtocolError('graphql: unexpected answer') } }
+      const { graphqlClient, store } = aClient(() => graphqlAnswer({ data: FOLDER }))
+
+      await expect(graphqlClient.run(createFolderValidating({ resultValidations: [rule] }), VARIABLES)).rejects.toThrow(WebApi.ProtocolError)
+      expect(calls).toEqual([{ id: FOLDER.createFolder.id, input: VARIABLES }])
+      expect(store.list().at(-1)).toEqual(expect.objectContaining({ level: 'error', content: 'graphql: unexpected answer' }))
     })
 
     test('posts the operation alone in a JSON array, with the browser\'s web session', async () => {
@@ -87,15 +164,15 @@ describe('GraphqlClient', () => {
     ])('renews the web session on %s and sends the operation again', async (_, signedOut) => {
       const { graphqlClient, requests } = aClient(signedOutOnce(signedOut, FOLDER))
 
-      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES)).resolves.toEqual(FOLDER)
+      await expect(graphqlClient.run(CREATE_FOLDER, VARIABLES)).resolves.toMatchObject({ id: FOLDER.createFolder.id })
       expect(loginRequests(requests)).toHaveLength(1)
       expect(graphqlRequests(requests)).toHaveLength(2)
     })
 
     test('renews the web session when the operation\'s data says it is signed out', async () => {
-      const { graphqlClient, requests } = aClient(signedOutOnce(graphqlAnswer({ data: { user: null } }), { user: { sub: 'auth0|account-fixture' } }))
+      const { graphqlClient, requests } = aClient(signedOutOnce(graphqlAnswer({ data: { user: null } }), { user: FAKE_USER }))
 
-      await expect(graphqlClient.run(USER)).resolves.toEqual({ user: { sub: 'auth0|account-fixture' } })
+      await expect(graphqlClient.run(USER)).resolves.toMatchObject({ sub: FAKE_USER.sub })
       expect(loginRequests(requests)).toHaveLength(1)
     })
 
@@ -137,7 +214,8 @@ describe('GraphqlClient', () => {
     test.each([
       ['HTTP 404', answer({ status: 404, body: 'Not found' })],
       ['an answer that is not JSON', answer({ body: '<html></html>' })],
-      ['an answer with no data and no errors', graphqlAnswer({})]
+      ['an answer with no data and no errors', graphqlAnswer({})],
+      ['an answer that is not the node the operation returns', graphqlAnswer({ data: { createFolder: { id: 'no typename' } } })]
     ])('fails with a ProtocolError on %s', async (_, unexpected) => {
       const { graphqlClient } = aClient(() => unexpected)
 
@@ -181,7 +259,7 @@ describe('GraphqlClient', () => {
       }))
     })
 
-    test('logs neither the variables nor the body of the answer', async () => {
+    test('logs neither the input nor the body of the answer', async () => {
       const { graphqlClient, store } = aClient(() => graphqlAnswer({ errors: [{ message: 'Books is taken', extensions: { code: 'VALIDATION_ERROR' } }] }))
 
       await graphqlClient.run(CREATE_FOLDER, VARIABLES).catch(() => {})
@@ -190,6 +268,38 @@ describe('GraphqlClient', () => {
         expect(content).not.toContain('Books')
         expect(content).not.toContain('root')
       })
+    })
+  })
+
+  describe('#runAllPages', () => {
+    const library = Array.from({ length: 250 }, (_, n) => ({ id: `folder-${n}`, type: 'folder', name: `Folder ${n}`, parentId: null }))
+
+    test('runs the operation page after page until the last, and returns every page', async () => {
+      const cloud = webCloudStub({ library })
+      const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
+
+      const lists = await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })
+
+      lists.forEach((list) => expect(list).toBeInstanceOf(PaginatedListNode))
+      expect(lists.map(({ nodes }) => nodes.length)).toEqual([100, 100, 50])
+      expect(cloud.requests.map(({ body }) => JSON.parse(body)[0].variables)).toEqual([
+        { limit: 100, offset: 0 },
+        { limit: 100, offset: 100 },
+        { limit: 100, offset: 200 }
+      ])
+    })
+
+    test('is one page when the first is the last', async () => {
+      const cloud = webCloudStub({ library: library.slice(0, 3) })
+      const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
+
+      expect(await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })).toHaveLength(1)
+    })
+
+    test('fails with what a page fails with', async () => {
+      const { graphqlClient } = aClient(() => graphqlAnswer({ data: { folders: null } }))
+
+      await expect(graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })).rejects.toThrow(WebApi.ProtocolError)
     })
   })
 })

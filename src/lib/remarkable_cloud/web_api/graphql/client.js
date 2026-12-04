@@ -1,17 +1,21 @@
+import { BaseApi } from '../../base_api/base_api.js'
 import { AccessLostError, ProtocolError, SIGNED_OUT } from '../errors.js'
 import { LOG_CONTEXT } from '../http/client.js'
 import { OperationsRegistry } from './operations_registry.js'
-import { GraphqlResponse } from './response.js'
+import { OperationResponse } from './operation_response.js'
 
 /** @typedef {import('../../../logging/logger.js').Logger} Logger */
 /** @typedef {import('../http/client.js').HttpClient} HttpClient */
 /** @typedef {import('../session.js').Session} Session */
 /** @typedef {import('./operation.js').GraphqlOperation} GraphqlOperation */
+/** @typedef {import('./nodes/base_node.js').BaseNode} BaseNode */
+/** @typedef {import('./nodes/paginated_list_node.js').PaginatedListNode} PaginatedListNode */
 
 /**
- * Runs the operations of the web app's GraphQL API through the HttpClient,
- * and returns their data. What an answer means is the GraphqlResponse's to
- * say.
+ * Runs the operations of the web app's GraphQL API through the HttpClient:
+ * checks the input against the operation's validations, sends it, and
+ * returns its result, read into the operation's node and checked against its
+ * result validations. What an answer means is the OperationResponse's to say.
  *
  * The web session lasts one hour, and the API then answers as if nobody were
  * signed in: an operation that finds YoLeo signed out has the Session
@@ -19,7 +23,7 @@ import { GraphqlResponse } from './response.js'
  *
  * @example
  * const graphqlClient = new GraphqlClient({ httpClient, session, logger })
- * const { user } = await graphqlClient.run(OperationsRegistry.USER)
+ * const user = await graphqlClient.run(OperationsRegistry.USER)
  */
 export class GraphqlClient {
   /** @type {HttpClient} */
@@ -42,26 +46,65 @@ export class GraphqlClient {
   }
 
   /**
-   * Sends an operation, alone in a JSON array as the web app does, and returns
-   * its `data`. Signed out, it has the web session renewed and sends the
-   * operation again, once.
+   * Runs an operation: its input validations in order, stopping at the first
+   * failure with nothing sent; then the operation, alone in a JSON array as
+   * the web app sends it; then its result validations. Signed out, it has
+   * the web session renewed and sends the operation again, once.
    *
    * @param {GraphqlOperation} operation
-   * @param {object} [variables] the operation's variables
-   * @returns {Promise<object>} the operation's `data`
+   * @param {object} [input] the operation's input
+   * @returns {Promise<BaseNode | null>} its result: null only when the operation is nullable
+   * @throws {BaseApi.ArgumentError} when the input breaks one of its validations; nothing is sent
    * @throws {import('../errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
    * @throws {AccessLostError} when still signed out after renewing, or the session cannot be renewed
    * @throws {import('../errors.js').CloudRejectedError} on a GraphQL error other than `UNAUTHENTICATED`
    * @throws {ProtocolError} on HTTP 404 or an answer YoLeo does not understand
    */
-  async run (operation, variables = {}) {
-    const response = await this.#send(operation, variables)
-    if (!response.signedOut) return this.#logFailures(() => response.data)
+  async run (operation, input = {}) {
+    await this.#validateInput(operation, input)
+    const result = await this.#send(operation, input)
+    await this.#logFailures(() => operation.validateResult(result, input))
+    return result
+  }
+
+  /**
+   * Runs a paginated operation page after page, from the first, until the
+   * last.
+   *
+   * @param {GraphqlOperation} operation an operation returning a `PaginatedListNode`
+   * @param {{ limit: number }} page how many items each request asks for
+   * @returns {Promise<PaginatedListNode[]>} every page, in order
+   * @throws what `run` throws
+   */
+  async runAllPages (operation, { limit }) {
+    return this.#pagesFrom(operation, { limit, offset: 0 })
+  }
+
+  async #pagesFrom (operation, page) {
+    const list = await this.run(operation, page)
+    if (!list.hasNext) return [list]
+
+    return [list, ...await this.#pagesFrom(operation, list.next(page.limit))]
+  }
+
+  // A rule's own failure is logged here; one from a request it sent was logged by that request.
+  async #validateInput (operation, input) {
+    try {
+      await operation.validateInput(input, { graphqlClient: this })
+    } catch (error) {
+      if (error instanceof BaseApi.ArgumentError) this.#logger.warn(`graphql ${operation.name}: ${error.message}`, LOG_CONTEXT)
+      throw error
+    }
+  }
+
+  async #send (operation, input) {
+    const response = await this.#post(operation, input)
+    if (!response.signedOut) return this.#logFailures(() => response.result)
 
     await this.#session.renew()
 
-    const responseAfterRenewal = await this.#send(operation, variables)
-    if (!responseAfterRenewal.signedOut) return this.#logFailures(() => responseAfterRenewal.data)
+    const responseAfterRenewal = await this.#post(operation, input)
+    if (!responseAfterRenewal.signedOut) return this.#logFailures(() => responseAfterRenewal.result)
 
     // Sent again only once, so a renewal that "succeeds" without signing in cannot loop.
     const message = `graphql ${operation.name}: still signed out after renewing the web session`
@@ -69,19 +112,19 @@ export class GraphqlClient {
     throw new AccessLostError(message, { reason: SIGNED_OUT })
   }
 
-  async #send (operation, variables) {
+  async #post (operation, input) {
     const httpResponse = await this.#httpClient.send({
       label: `graphql ${operation.name}`,
       url: OperationsRegistry.URL,
       method: 'POST',
-      body: operation.bodyFor(variables)
+      body: operation.bodyFor(input)
     })
 
-    return this.#logFailures(() => GraphqlResponse.fromHttpResponse(operation, httpResponse))
+    return this.#logFailures(() => OperationResponse.fromHttpResponse(operation, httpResponse))
   }
 
-  // Logs what reading the answer threw; the HttpClient logs its own failures.
-  // The messages hold the operation, statuses and codes only (SE-5).
+  // Logs what reading or checking the answer threw; the HttpClient logs its own failures.
+  // The messages hold the operation, statuses, codes and ids only (SE-5).
   async #logFailures (read) {
     try {
       return await read()

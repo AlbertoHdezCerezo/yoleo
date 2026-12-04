@@ -16,7 +16,7 @@ export const RECORDED_OPERATIONS = OPERATIONS
 /** The `User` operation as the web app sent it: `query`, `variables` and `signedOutResponse`. */
 export const RECORDED_USER = OPERATIONS.User
 
-/** A made-up signed-in user, with the fields the `User` query asks for; never a real account (SE-5). */
+/** A made-up signed-in user, with the fields the web app's recorded `User` query asks for; never a real account (SE-5). */
 export const FAKE_USER = {
   name: 'reader@example.com',
   email: 'reader@example.com',

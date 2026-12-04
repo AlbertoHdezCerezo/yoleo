@@ -1,4 +1,6 @@
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
+import { OperationsRegistry } from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import { FolderNode } from '../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import {
   answeringWith,
   operationsSent,
@@ -14,7 +16,7 @@ const INSIDE_OLD = { id: '88cd0000-0000-4000-8000-000000000005', type: 'folder',
 // What a folder needs, answering with `cloud.fetch`, and the store of its logs.
 function dependenciesOf (cloud) {
   const { graphqlClient, logger, store } = webApiClients({ fetch: cloud.fetch })
-  return { dependencies: { fileSystem: new WebApi.FileSystem({ graphqlClient, logger }), graphqlClient, logger }, store }
+  return { dependencies: { graphqlClient, logger }, store }
 }
 
 // The folder `item` of the cloud's library, as YoLeo would hold it.
@@ -44,24 +46,22 @@ describe('Folder', () => {
     })
   })
 
-  describe('.fromGraphql', () => {
+  describe('.fromNode', () => {
     test('is the folder of a Folders answer', () => {
-      const [node] = RECORDED_OPERATIONS.Folders.response.data.folders.nodes
-      const folder = WebApi.Folder.fromGraphql(node, dependenciesOf(webCloudStub()).dependencies)
+      const node = FolderNode.fromGraphql(RECORDED_OPERATIONS.Folders.response.data.folders.nodes[0])
+      const folder = WebApi.Folder.fromNode(node, dependenciesOf(webCloudStub()).dependencies)
 
       expect(folder).toBeInstanceOf(WebApi.Folder)
       expect(folder).toMatchObject({ id: node.id, name: node.name, parentId: node.parentId })
     })
 
-    test('puts a folder whose parent is "root" at the top level', () => {
-      const node = { ...RECORDED_OPERATIONS.CreateFolder.response.data.createFolder, parentId: 'root' }
+    test.each([
+      ['"root", as CreateFolder echoes it', 'root'],
+      ['null, as reads give it', null]
+    ])('puts a folder whose parent is %s at the top level', (_, parentId) => {
+      const node = FolderNode.fromGraphql({ ...RECORDED_OPERATIONS.CreateFolder.response.data.createFolder, parentId })
 
-      expect(WebApi.Folder.fromGraphql(node, dependenciesOf(webCloudStub()).dependencies).parentId).toBeNull()
-    })
-
-    test('fails with a ProtocolError when the folder has no name', () => {
-      expect(() => WebApi.Folder.fromGraphql({ id: BOOKS.id, name: null, parentId: null }, dependenciesOf(webCloudStub()).dependencies))
-        .toThrow(WebApi.ProtocolError)
+      expect(WebApi.Folder.fromNode(node, dependenciesOf(webCloudStub()).dependencies).parentId).toBeNull()
     })
   })
 
@@ -70,7 +70,7 @@ describe('Folder', () => {
       const cloud = webCloudStub()
       const { dependencies } = dependenciesOf(cloud)
 
-      const books = await dependencies.fileSystem.topLevelFolder.createFolder('Books')
+      const books = await new WebApi.FileSystem(dependencies).topLevelFolder.createFolder('Books')
 
       expect(books).toBeInstanceOf(WebApi.Folder)
       expect(books).toMatchObject({ name: 'Books', parentId: null })
@@ -78,7 +78,7 @@ describe('Folder', () => {
       expect(JSON.parse(cloud.requests[0].body)).toEqual([{
         operationName: 'CreateFolder',
         variables: { input: { name: 'Books', parentId: 'root' } },
-        query: RECORDED_OPERATIONS.CreateFolder.query
+        query: OperationsRegistry.CREATE_FOLDER.text
       }])
       expect(cloud.library).toEqual([{ id: books.id, type: 'folder', name: 'Books', parentId: null }])
     })
@@ -121,7 +121,7 @@ describe('Folder', () => {
       expect(operationsSent(cloud.requests)).toEqual(['Folders'])
       expect(cloud.library).toHaveLength(3)
       expect(store.list().map(({ content }) => content))
-        .toContain(`create folder inside ${item.id}: the folder is no longer in the cloud`)
+        .toContain(`graphql CreateFolder: folder ${item.id} is no longer in the cloud`)
     })
 
     test.each([

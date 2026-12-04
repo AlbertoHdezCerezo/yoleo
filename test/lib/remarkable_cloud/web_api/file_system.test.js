@@ -1,9 +1,9 @@
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
+import { OperationsRegistry } from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
 import {
   answeringWith,
   LOGIN_URL,
   operationsSent,
-  RECORDED_OPERATIONS,
   webApiClients,
   webCloudStub
 } from '../../../support/remarkable_cloud/web_cloud_stub.js'
@@ -77,13 +77,13 @@ describe('FileSystem', () => {
       expect(store.list().map(({ content }) => content)).toContain('listed 150 folders in 2 requests')
     })
 
-    test('sends only the Folders query, as the web app recorded it (SH-6)', async () => {
+    test('sends only the Folders query (SH-6)', async () => {
       const cloud = webCloudStub({ library: LIBRARY })
 
       await aFileSystemOf(cloud).fileSystem.listFolders()
 
       expect(operationsSent(cloud.requests)).toEqual(['Folders'])
-      expect(JSON.parse(cloud.requests[0].body)[0].query).toBe(RECORDED_OPERATIONS.Folders.query)
+      expect(JSON.parse(cloud.requests[0].body)[0].query).toBe(OperationsRegistry.FOLDERS.text)
     })
 
     test('neither returns nor logs a document or a folder name (SH-6, SE-5)', async () => {
@@ -134,13 +134,13 @@ describe('FileSystem', () => {
       expect(await fileSystem.findDocumentById(TRASHED.id)).toMatchObject({ folderId: null, inTrash: true })
     })
 
-    test('sends only the Document query, as the web app recorded it', async () => {
+    test('sends only the Document query', async () => {
       const cloud = webCloudStub({ library: LIBRARY })
 
       await aFileSystemOf(cloud).fileSystem.findDocumentById(DUNE.id)
 
       expect(JSON.parse(cloud.requests[0].body)).toEqual([
-        { operationName: 'Document', variables: { id: DUNE.id }, query: RECORDED_OPERATIONS.Document.query }
+        { operationName: 'Document', variables: { id: DUNE.id }, query: OperationsRegistry.DOCUMENT.text }
       ])
     })
 

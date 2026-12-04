@@ -79,7 +79,7 @@ export class OperationResponse {
   }
 
   /**
-   * The operation's field, read into its node: null only when the operation
+   * What the operation's endpoint answered, read into its node: null only when the operation
    * is `nullable` and the API answered null.
    *
    * @type {BaseNode | null}
@@ -95,11 +95,11 @@ export class OperationResponse {
     }
     if (!this.#hasData) throw new ProtocolError(`graphql ${this.#operation.operationName}: unexpected answer (no data, no errors)`)
 
-    const { field, nullable, returns } = this.#operation.definition
-    const value = this.#answer.data[field]
+    const { endpoint, nullable, returns } = this.#operation.definition
+    const value = this.#answer.data[endpoint]
     if (value === null && nullable) return null
     if (value === null || value === undefined) {
-      throw new ProtocolError(`graphql ${this.#operation.operationName}: unexpected answer (no ${field})`)
+      throw new ProtocolError(`graphql ${this.#operation.operationName}: unexpected answer (no ${endpoint})`)
     }
     return returns.fromGraphql(value)
   }

@@ -13,7 +13,7 @@ export class FoldersOperation extends GraphqlOperation {
 
   static {
     this.query('Folders')
-    this.field('folders', { limit: 'Int!', offset: 'Int!' })
+    this.endpoint('folders', { limit: 'Int!', offset: 'Int!' })
     this.returns(PaginatedListNode.of(FolderNode))
   }
 }

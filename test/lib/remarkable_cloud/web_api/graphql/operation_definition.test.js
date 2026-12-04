@@ -23,12 +23,12 @@ describe('OperationDefinition', () => {
     })
   })
 
-  describe('#declareField', () => {
-    test('keeps the root field and its arguments', () => {
+  describe('#declareEndpoint', () => {
+    test('keeps the endpoint and its arguments', () => {
       const definition = new OperationDefinition()
-      definition.declareField('document', { id: 'String!' })
+      definition.declareEndpoint('document', { id: 'String!' })
 
-      expect(definition).toMatchObject({ field: 'document', arguments: { id: 'String!' } })
+      expect(definition).toMatchObject({ endpoint: 'document', arguments: { id: 'String!' } })
     })
   })
 
@@ -81,7 +81,7 @@ describe('OperationDefinition', () => {
     test('has the same declarations, and is added to without changing the original', () => {
       const definition = new OperationDefinition()
       definition.declareOperation('query', 'Document')
-      definition.declareField('document', { id: 'String!' })
+      definition.declareEndpoint('document', { id: 'String!' })
       definition.declareValidation(RULE)
 
       const copy = definition.copy()
@@ -89,7 +89,7 @@ describe('OperationDefinition', () => {
       copy.declareResultValidation(RULE)
       copy.arguments.extra = 'Int'
 
-      expect(copy).toMatchObject({ type: 'query', name: 'Document', field: 'document' })
+      expect(copy).toMatchObject({ type: 'query', name: 'Document', endpoint: 'document' })
       expect(copy.validations).toHaveLength(2)
       expect(definition.validations).toHaveLength(1)
       expect(definition.resultValidations).toEqual([])

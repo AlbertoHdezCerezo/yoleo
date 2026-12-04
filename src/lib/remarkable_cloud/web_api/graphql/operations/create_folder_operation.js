@@ -8,7 +8,7 @@ import { FolderNode } from '../nodes/folder_node.js'
 export class CreateFolderOperation extends GraphqlOperation {
   static {
     this.mutation('CreateFolder')
-    this.field('createFolder', { input: 'CreateFolderInput!' })
+    this.endpoint('createFolder', { input: 'CreateFolderInput!' })
     this.variables(({ name, parentId }) => ({ input: { name, parentId } }))
     this.returns(FolderNode)
     // The API answers an empty name with a generic server error.

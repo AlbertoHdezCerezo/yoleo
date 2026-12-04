@@ -6,12 +6,12 @@ import { UserNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphq
 
 describe('queryText', () => {
   test('writes a query without arguments, selecting the node\'s __typename and fields', () => {
-    expect(queryText({ type: 'query', name: 'User', field: 'user', arguments: {}, returns: UserNode }))
+    expect(queryText({ type: 'query', name: 'User', endpoint: 'user', arguments: {}, returns: UserNode }))
       .toBe('query User { user { __typename sub email } }')
   })
 
-  test('writes the variables and passes them to the field', () => {
-    expect(queryText({ type: 'query', name: 'Document', field: 'document', arguments: { id: 'String!' }, returns: DocumentNode }))
+  test('writes the variables and passes them to the endpoint', () => {
+    expect(queryText({ type: 'query', name: 'Document', endpoint: 'document', arguments: { id: 'String!' }, returns: DocumentNode }))
       .toBe('query Document($id: String!) { document(id: $id) { __typename id name parentId } }')
   })
 
@@ -19,7 +19,7 @@ describe('queryText', () => {
     const text = queryText({
       type: 'query',
       name: 'Folders',
-      field: 'folders',
+      endpoint: 'folders',
       arguments: { limit: 'Int!', offset: 'Int!' },
       returns: PaginatedListNode.of(FolderNode)
     })
@@ -31,7 +31,7 @@ describe('queryText', () => {
   })
 
   test('writes a mutation', () => {
-    expect(queryText({ type: 'mutation', name: 'CreateFolder', field: 'createFolder', arguments: { input: 'CreateFolderInput!' }, returns: FolderNode }))
+    expect(queryText({ type: 'mutation', name: 'CreateFolder', endpoint: 'createFolder', arguments: { input: 'CreateFolderInput!' }, returns: FolderNode }))
       .toBe('mutation CreateFolder($input: CreateFolderInput!) { createFolder(input: $input) { __typename id name parentId } }')
   })
 })

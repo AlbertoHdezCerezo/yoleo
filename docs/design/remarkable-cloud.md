@@ -118,7 +118,7 @@ web_api/
     operation_definition.js OperationDefinition: what an operation declares
     mixins/                 the DSLs of a static block: GraphqlOperationDefinitionDsl, GraphqlNodeDefinitionDsl
     operations/             UserOperation, FoldersOperation, DocumentOperation, CreateFolderOperation
-    query_builder.js        writes an operation's text from its field, arguments and node
+    query_builder.js        writes an operation's text from its endpoint, arguments and node
     operations_registry.js  OperationsRegistry: the GraphQL address and every operation YoLeo uses
     client.js               GraphqlClient: runs an operation, renewing the session when signed out
     operation_response.js   OperationResponse: what an answer means, read into nodes
@@ -156,7 +156,7 @@ An operation is a short declaration; everything generic lives once in `graphql/`
 export class CreateFolderOperation extends GraphqlOperation {
   static {
     this.mutation('CreateFolder')                                          // or this.query(name)
-    this.field('createFolder', { input: 'CreateFolderInput!' })            // the root field and its arguments' types
+    this.endpoint('createFolder', { input: 'CreateFolderInput!' })         // the server's function and its arguments' types
     this.variables(({ name, parentId }) => ({ input: { name, parentId } })) // only when the input is shaped differently
     this.returns(FolderNode)                                               // the node it answers
     this.validatesPresenceOf('name')                                       // input rules, in order, before sending
@@ -166,7 +166,7 @@ export class CreateFolderOperation extends GraphqlOperation {
 }
 ```
 
-`query` or `mutation` only chooses the first word of the text. `this.returns(DocumentNode, { nullable: true })` makes null a valid answer (`Document` answers null for a document that is not in the cloud); without it null is a `ProtocolError`. `this.signedOutWhen(...)` says when data means signed out (`User` answers `{ user: null }`). The class's `operationName` is the declared name, used in the request and the logs.
+`query` or `mutation` names the envelope and chooses the first word of the text; `endpoint` names the server's function the operation calls, which is what the server runs (in GraphQL terms, its root field: every call goes to the same address). The answer comes back under the endpoint's name. `this.returns(DocumentNode, { nullable: true })` makes null a valid answer (`Document` answers null for a document that is not in the cloud); without it null is a `ProtocolError`. `this.signedOutWhen(...)` says when data means signed out (`User` answers `{ user: null }`). The class's `operationName` is the declared name, used in the request and the logs.
 
 **Generated text.** The text of an operation is generated from its declaration and the fields of its node (`query_builder.js`), on one line: `query Document($id: String!) { document(id: $id) { __typename id name parentId } }`. YoLeo asks only for the fields it reads, and only for fields seen in an answer recorded in `operations.json`; a test reads each recorded answer with the operation's node (`User`, recorded only signed out, is checked against the web app's recorded query). The server accepts our own text (PROTOCOL.md, "Signing in").
 
@@ -194,8 +194,8 @@ The declarations go into the class's `NodeDefinition` (`FolderNode.definition`),
 | no answer, a timeout, HTTP 5xx | `WebApi.NetworkError` (retryable), from the `HttpClient` |
 | HTTP 401, a GraphQL error `UNAUTHENTICATED` (even when it comes with data: a signed-out `Document` answers `{ document: null }` and the error together, and the error wins), or data the operation says means signed out (`User` answers `{ user: null }`) | signed out: renew the session once and send again; still signed out → `WebApi.AccessLostError`, `reason: 'signed-out'` |
 | a GraphQL error with another code (`VALIDATION_ERROR`) | `WebApi.CloudRejectedError`, with the `code` (later tickets turn some into a more precise kind, like `FileTooLargeError`) |
-| the field null, for a `nullable` operation | `null` |
-| HTTP 404, a body that is not JSON, not one result, neither `data` nor `errors`, the field missing or null, or not the operation's node | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
+| the endpoint's answer null, for a `nullable` operation | `null` |
+| HTTP 404, a body that is not JSON, not one result, neither `data` nor `errors`, the endpoint's answer missing or null, or not the operation's node | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
 
 **Validations.** Each DSL method adds a rule made by the factory of the same name in `validations/`. A rule is `{ validate(input, { graphqlClient, operations }) }` for the input, or `{ validate(result, input) }` for the result. The client passes the `OperationsRegistry` as `operations`: a rule that sends an operation cannot import it, since every operation imports the rules through the DSL:
 

@@ -4,7 +4,7 @@ import { queryText } from './query_builder.js'
 /**
  * The base class of every GraphQL query or mutation of the web app's API.
  * An operation is a subclass that declares itself in its `static {}` block
- * (with the GraphqlOperationDefinitionDsl mixin): its root field, arguments,
+ * (with the GraphqlOperationDefinitionDsl mixin): the endpoint it calls, its arguments,
  * what it returns, and the rules its input and its result must meet. Its text
  * is generated from them. Operations are never instantiated: the
  * `GraphqlClient` runs the classes, and every one YoLeo uses is in the
@@ -19,7 +19,7 @@ import { queryText } from './query_builder.js'
  * export class DocumentOperation extends GraphqlOperation {
  *   static {
  *     this.query('Document')
- *     this.field('document', { id: 'String!' })
+ *     this.endpoint('document', { id: 'String!' })
  *     this.returns(DocumentNode, { nullable: true })
  *   }
  * }
@@ -35,10 +35,10 @@ export class GraphqlOperation {
     return this.definition.name
   }
 
-  /** @type {string} its text, generated from its field, arguments and what it returns */
+  /** @type {string} its text, generated from its endpoint, arguments and what it returns */
   static get text () {
-    const { type, name, field, arguments: fieldArguments, returns } = this.definition
-    return queryText({ type, name, field, arguments: fieldArguments, returns })
+    const { type, name, endpoint, arguments: endpointArguments, returns } = this.definition
+    return queryText({ type, name, endpoint, arguments: endpointArguments, returns })
   }
 
   /**

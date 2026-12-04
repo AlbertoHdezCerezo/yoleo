@@ -16,7 +16,7 @@ class DeclaringOperation {
 class CreateFolder extends DeclaringOperation {
   static {
     this.mutation('CreateFolder')
-    this.field('createFolder', { input: 'CreateFolderInput!' })
+    this.endpoint('createFolder', { input: 'CreateFolderInput!' })
     this.variables(({ name, parentId }) => ({ input: { name, parentId } }))
     this.returns(FolderNode)
     this.validatesPresenceOf('name')
@@ -28,7 +28,7 @@ class CreateFolder extends DeclaringOperation {
 class User extends DeclaringOperation {
   static {
     this.query('User')
-    this.field('user')
+    this.endpoint('user')
     this.returns(UserNode, { nullable: true })
     this.signedOutWhen((data) => data.user === null)
   }
@@ -54,7 +54,7 @@ describe('GraphqlOperationDefinitionDsl', () => {
     })
 
     test('starts a subclass from its parent\'s, which it adds to without changing', () => {
-      expect(CreateNamedFolder.definition).toMatchObject({ type: 'mutation', name: 'CreateFolder', field: 'createFolder' })
+      expect(CreateNamedFolder.definition).toMatchObject({ type: 'mutation', name: 'CreateFolder', endpoint: 'createFolder' })
       expect(CreateNamedFolder.definition.validations).toHaveLength(3)
       expect(CreateFolder.definition.validations).toHaveLength(2)
     })
@@ -72,9 +72,9 @@ describe('GraphqlOperationDefinitionDsl', () => {
     })
   })
 
-  describe('.field', () => {
-    test('declares the root field and its arguments', () => {
-      expect(CreateFolder.definition).toMatchObject({ field: 'createFolder', arguments: { input: 'CreateFolderInput!' } })
+  describe('.endpoint', () => {
+    test('declares the endpoint and its arguments', () => {
+      expect(CreateFolder.definition).toMatchObject({ endpoint: 'createFolder', arguments: { input: 'CreateFolderInput!' } })
     })
 
     test('declares no arguments unless given', () => {

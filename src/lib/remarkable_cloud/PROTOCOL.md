@@ -94,6 +94,8 @@ Checked in Chrome and Firefox with the session cookies deleted by hand, and afte
 
 **Signing out** (the web app's own): `POST app.remarkable.com/api/auth/logout`, which redirects to `auth.remarkable.com/v2/logout`. YoLeo has no reason to call it.
 
+**In the code:** `WebApi.connect` and `WebApi.Account` (`web_api/`), `HttpClient` (`web_api/http/client.js`), `GraphqlClient` (`web_api/graphql/`) and `Session` (`web_api/session.js`); see ["WebApi" in the library's design](../../../docs/design/remarkable-cloud.md#webapi).
+
 ### Requests
 
 `POST https://app.remarkable.com/api/graphql`, `content-type: application/json`, the body a **JSON array** of operations, each `{ operationName, variables, query }`. The answer is a JSON array in the same order, each `{ data }` or `{ errors }`. The exact operations, answers and errors are in [`test/fixtures/remarkable_cloud/golden/web_api/operations.json`](../../../test/fixtures/remarkable_cloud/golden/web_api/operations.json).

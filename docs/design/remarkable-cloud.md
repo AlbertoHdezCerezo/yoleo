@@ -45,12 +45,12 @@ BaseApi.NotImplementedError: WebApi.Document does not implement rename()
 
 | Class | Data | Methods |
 |---|---|---|
-| `Account` | `fileSystem` | `checkConnectivity()` |
+| `Account` | `id` (stable across reconnections, [PA-7](../requirements/functional-requirements.md#pa-7)), `email` (to show which account YoLeo uses, [PA-2](../requirements/functional-requirements.md#pa-2); never logged), `fileSystem` | `checkConnectivity()` |
 | `FileSystem` | | `topLevelFolder`, `listFolders()`, `findFolderByPath(path)`, `findDocumentById(id)` |
 | `Folder` | `id`, `name`, `parentId` | `createFolder(name)`, `upload(file, options)` |
 | `Document` | `id`, `name`, `folderId` (null at the top level and in the trash), `inTrash` | `rename(name)`, `moveTo(folder)`, `trash()`, `delete()` |
 
-The constructors check the domain rules only (an id and a name are not empty), never argument types; a broken rule is a `BaseApi.ArgumentError`. `topLevelFolder` is a getter, and an API overrides it as one. An API may move logic shared by every API into a base class (like `findFolderByPath` on top of `listFolders`).
+The constructors check the domain rules only (an id, a name and an e-mail address are not empty), never argument types; a broken rule is a `BaseApi.ArgumentError`. `topLevelFolder` is a getter, and an API overrides it as one. An API may move logic shared by every API into a base class (like `findFolderByPath` on top of `listFolders`).
 
 ### Rules
 
@@ -65,7 +65,7 @@ The constructors check the domain rules only (an id and a name are not empty), n
 - **Connecting is not part of the interface**, because each API connects differently: `WebApi.connect` uses the browser's web login, `InternalApi.pair` will use a pairing code. Live changes are not part of it either: `EventsApi` only exists next to `WebApi`.
 - **Each API throws only its own errors**, one per kind of `BaseApi`, plus the shared `ArgumentError` and `NotImplementedError` (see below).
 - **Every class and error of a namespace is named `<Namespace>.<Class>` explicitly**, so the name survives minified builds: `static name = 'WebApi.Document'` on a class, `NetworkError.prototype.name = 'WebApi.NetworkError'` on an error.
-- **Each API is proven by the contract suite**, `behavesLikeAnApi(namespace)` in `test/support/remarkable_cloud/`: it checks that every class of the namespace extends the matching `BaseApi` class and overrides every abstract member it declares, and that the namespace has its own error of every kind but the shared ones, all named after the namespace. Each later ticket adds its scenarios to it (download a PDF and find it in its folder, rename it, …), so `InternalApi` will be proven against exactly the same behaviour as `WebApi`.
+- **Each API is proven by the contract suite**, `behavesLikeAnApi(namespace, { pending })` in `test/support/remarkable_cloud/`: it checks that every class of the namespace extends the matching `BaseApi` class and overrides every abstract member it declares, and that the namespace has its own error of every kind but the shared ones, all named after the namespace. While an API is being built, `pending` lists the members it does not implement yet (`'FileSystem#listFolders'`); a pending member that is implemented, or an entry naming no member, fails the suite, so the list cannot go stale. Each later ticket adds its scenarios to it (download a PDF and find it in its folder, rename it, …), so `InternalApi` will be proven against exactly the same behaviour as `WebApi`.
 
 ## Errors
 
@@ -98,6 +98,91 @@ error.cause       // the original error, when there is one
 - Messages carry ids, counts and status codes only, never a token, cookie, address or name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 - An API adds an error of its own only for a failure only it can have (e.g. a write conflict in `InternalApi`), still extending a base kind when one fits.
 - `EventsApi` follows the same rule when it comes: its errors extend `BaseApi`'s kinds.
+
+## WebApi
+
+`web_api/` reaches a library through the API behind reMarkable's web app ([#41](https://github.com/AlbertoHdezCerezo/yoleo/issues/41)). How that API behaves is in [`PROTOCOL.md`](../../src/lib/remarkable_cloud/PROTOCOL.md), "Web API".
+
+```
+web_api/
+  web_api.js                WebApi: the namespace, connect
+  errors.js                 WebApi's errors
+  account.js                WebApi.Account
+  file_system.js  folder.js  document.js
+  session.js                Session: the web session and its silent renewal
+  http/
+    client.js               HttpClient: the only code that sends requests
+    response.js             HttpResponse: status, final address, JSON body
+  graphql/
+    operation.js            GraphqlOperation: one query or mutation
+    operations_registry.js  OperationsRegistry: the GraphQL address and every operation YoLeo uses
+    client.js               GraphqlClient: runs an operation, renewing the session when signed out
+    response.js             GraphqlResponse: what an answer means
+```
+
+`WebApi.connect` wires them: one `HttpClient`, shared by the `Session` and the `GraphqlClient`; the account runs its operations through the `GraphqlClient`. The classes that mirror `BaseApi`'s carry `static name = 'WebApi.<Class>'`; the clients, the session and the GraphQL classes are not part of the interface and need no explicit name.
+
+### Connecting
+
+```js
+const account = await WebApi.connect({ logger })   // fetch: only for tests
+account.id                                         // the user's `sub`
+account.email
+await account.checkConnectivity()                  // or NetworkError / AccessLostError / ProtocolError
+```
+
+There is no pairing code and no token to store. The user signs in at my.remarkable.com once, and the browser keeps a **web session** for app.remarkable.com (the `appSession` cookies). Every request YoLeo sends with `credentials: 'include'` carries it; YoLeo never reads, stores or logs it, and cannot even read it (HttpOnly) ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+`connect` asks who is signed in with the `User` operation. Signed out, it renews the session once and asks again; still signed out, it throws `WebApi.AccessLostError` with `reason: 'signed-out'`, and the user signs in at my.remarkable.com again ([PA-5](../requirements/functional-requirements.md#pa-5), [F3](../requirements/use-cases.md#f3)).
+
+### HttpClient
+
+`HttpClient#send({ label, url, method, body })` is the only code that calls `fetch`: always with `credentials: 'include'` and a timeout (30 seconds, redirects and body included), following the redirects. No answer, a timeout or HTTP 5xx is a `WebApi.NetworkError` (retryable); HTTP 404 a `WebApi.ProtocolError`; any other answer comes back as an `HttpResponse`, whose `json()` throws a `ProtocolError` when the body is not JSON.
+
+There is no list of hosts in the code: the manifest's host permissions are what let the browser attach the session, so they decide where YoLeo can go ([SE-6](../requirements/non-functional-requirements.md#se-6)). A test checks that every request goes over HTTPS to a host the manifest grants. Each address is a constant next to its only user: the GraphQL address in the `OperationsRegistry`, the login's addresses in `session.js`.
+
+### GraphQL
+
+Every operation YoLeo sends is a static field of the `OperationsRegistry` (`OperationsRegistry.USER`, …), with the exact text recorded in `operations.json`; a test compares every one of them. Each ticket adds the operations it uses, and only those.
+
+`GraphqlClient#run(operation, variables)` posts a JSON array holding the operation alone, as the web app does, and returns its `data`. What an answer means is the `GraphqlResponse`'s to say: `signedOut`, and otherwise `data`, which throws the error the answer means:
+
+| Answer | Becomes |
+|---|---|
+| no answer, a timeout, HTTP 5xx | `WebApi.NetworkError` (retryable), from the `HttpClient` |
+| HTTP 401, a GraphQL error `UNAUTHENTICATED`, or data the operation says means signed out (`User` answers `{ user: null }`) | signed out: renew the session once and send again; still signed out → `WebApi.AccessLostError`, `reason: 'signed-out'` |
+| a GraphQL error with another code (`VALIDATION_ERROR`) | `WebApi.CloudRejectedError`, with the `code` (later tickets turn some into a more precise kind, like `FileTooLargeError`) |
+| HTTP 404, a body that is not JSON, not one result, or neither `data` nor `errors` | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
+
+### Session
+
+The session lasts one hour, and API requests never extend it. Only a pass through reMarkable's login renews it, and that login remembers the user for three days after its last use. `Session#renew` requests `app.remarkable.com/api/auth/login?returnTo=%2F` through the `HttpClient` and lets the browser follow the redirects:
+
+| The redirects end at | Then |
+|---|---|
+| `https://app.remarkable.com/` | renewed: the operation is sent again |
+| `https://auth.remarkable.com/u/login/…` | `WebApi.AccessLostError`, `reason: 'signed-out'`: the three days are over or the user signed out |
+| anywhere else | `WebApi.ProtocolError` |
+
+- Operations that find YoLeo signed out at the same moment share one renewal.
+- An operation is sent again at most once after a renewal, so a renewal that "succeeds" without signing in cannot loop.
+- Only `GraphqlClient` renews today. The events address answers 401 when signed out; the ticket that reads it decides whether that renewal moves into a place both share.
+
+### Logs
+
+Every log of the web API has the context `{ area: 'cloud' }`, and holds operation names, statuses, codes and durations only: never a cookie, an e-mail address, a variable or a body ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+```
+info   graphql User: 200 in 182 ms
+info   signed out; renewing the web session
+info   web session renewed in 640 ms
+warn   web session cannot be renewed: the user must sign in again
+error  graphql User: unexpected answer (no data, no errors)
+```
+
+### The contract suite
+
+`web_api.test.js` runs `behavesLikeAnApi(WebApi, { pending })`. `pending` lists the members of `FileSystem`, `Folder` and `Document` that later tickets implement; each removes its own, and the milestone is done when the list is empty. `WebApi.FileSystem`, `WebApi.Folder` and `WebApi.Document` exist with their names until then.
 
 ## Conventions
 

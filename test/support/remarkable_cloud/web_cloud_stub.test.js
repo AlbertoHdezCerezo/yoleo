@@ -12,6 +12,10 @@ import {
 
 const BOOKS = { id: 'b7d2c1a0-0000-4000-8000-000000000001', type: 'folder', name: 'Books', parentId: null }
 const DUNE = { id: '9f1c0d2e-0000-4000-8000-000000000003', type: 'document', name: 'Dune', parentId: BOOKS.id }
+const OLD = { id: '77ab0000-0000-4000-8000-000000000004', type: 'folder', name: 'Old', parentId: 'trash' }
+const INSIDE_OLD = { id: '88cd0000-0000-4000-8000-000000000005', type: 'folder', name: 'Inside old', parentId: OLD.id }
+const IN_INSIDE_OLD = { id: 'adad0000-0000-4000-8000-000000000006', type: 'document', name: 'Kept', parentId: INSIDE_OLD.id }
+const TRASHED = { id: 'beef0000-0000-4000-8000-000000000007', type: 'document', name: 'Trashed', parentId: 'trash' }
 
 // The keys of a value, all the way down: what makes two answers the same shape.
 const shapeOf = (value) => {
@@ -39,6 +43,9 @@ describe('webCloudStub', () => {
       ['Document, for a document', 'Document', { id: DUNE.id }, RECORDED_OPERATIONS.Document.response],
       ['Document, for an unknown id', 'Document', { id: 'unknown' }, RECORDED_OPERATIONS.Document.answers.notFound],
       ['CreateFolder', 'CreateFolder', { input: { name: 'Novels', parentId: BOOKS.id } }, RECORDED_OPERATIONS.CreateFolder.response],
+      ['RenameFile', 'RenameFile', { ids: [DUNE.id], input: { name: 'Dune (2021)' } }, RECORDED_OPERATIONS.RenameFile.response],
+      ['MoveFiles', 'MoveFiles', { ids: [DUNE.id], input: { parent: 'root' } }, RECORDED_OPERATIONS.MoveFiles.response],
+      ['DeleteFilesRecursively', 'DeleteFilesRecursively', { ids: [DUNE.id] }, RECORDED_OPERATIONS.DeleteFilesRecursively.response],
       ['LibraryGeneration', 'LibraryGeneration', { limit: 1 }, RECORDED_OPERATIONS.LibraryGeneration.response],
       ['GenerateUploadUrl', 'GenerateUploadUrl', RECORDED_OPERATIONS.GenerateUploadUrl.variables, RECORDED_OPERATIONS.GenerateUploadUrl.response]
     ])('%s', async (_, operationName, variables, recorded) => {
@@ -84,6 +91,102 @@ describe('webCloudStub', () => {
       await resultOf(cloud, 'CreateFolder', { input: { name: 'Lost', parentId: 'missing-parent' } })
 
       expect(cloud.library).toEqual([expect.objectContaining({ name: 'Lost', parentId: 'missing-parent' })])
+    })
+  })
+
+  describe('RenameFile', () => {
+    test('renames the item in the library', async () => {
+      const cloud = webCloudStub({ library: [BOOKS, DUNE] })
+
+      const { data } = await resultOf(cloud, 'RenameFile', { ids: [DUNE.id], input: { name: 'Dune (2021)' } })
+
+      expect(data.updateFiles).toEqual([expect.objectContaining({ __typename: 'Document', id: DUNE.id, name: 'Dune (2021)' })])
+      expect(cloud.library).toContainEqual({ ...DUNE, name: 'Dune (2021)' })
+    })
+
+    test('answers NOT_FOUND for an id the library does not hold, changing nothing', async () => {
+      const cloud = webCloudStub({ library: [DUNE] })
+
+      const { errors } = await resultOf(cloud, 'RenameFile', { ids: ['unknown'], input: { name: 'Other' } })
+
+      expect(errors[0].extensions.code).toBe('NOT_FOUND')
+      expect(cloud.library).toEqual([DUNE])
+    })
+  })
+
+  describe('MoveFiles', () => {
+    test('moves the item, to the top level for "root", echoing the parent as sent', async () => {
+      const cloud = webCloudStub({ library: [BOOKS, DUNE] })
+
+      const { data } = await resultOf(cloud, 'MoveFiles', { ids: [DUNE.id], input: { parent: 'root' } })
+
+      expect(data.updateFiles).toEqual([{ __typename: 'Document', id: DUNE.id, parentId: 'root' }])
+      expect(cloud.library).toContainEqual({ ...DUNE, parentId: null })
+    })
+
+    test('accepts a parent that does not exist, as the web API does', async () => {
+      const cloud = webCloudStub({ library: [DUNE] })
+
+      await resultOf(cloud, 'MoveFiles', { ids: [DUNE.id], input: { parent: 'missing-parent' } })
+
+      expect(cloud.library).toEqual([{ ...DUNE, parentId: 'missing-parent' }])
+    })
+
+    test('answers NOT_FOUND for an id the library does not hold', async () => {
+      const { errors } = await resultOf(webCloudStub(), 'MoveFiles', { ids: ['unknown'], input: { parent: 'trash' } })
+
+      expect(errors[0].extensions.code).toBe('NOT_FOUND')
+    })
+  })
+
+  describe('DeleteFilesRecursively', () => {
+    test('deletes an item in the trash, counting it', async () => {
+      const cloud = webCloudStub({ library: [BOOKS, TRASHED] })
+
+      const { data } = await resultOf(cloud, 'DeleteFilesRecursively', { ids: [TRASHED.id] })
+
+      expect(data.deleteFilesRecursively).toBe(1)
+      expect(cloud.library).toEqual([BOOKS])
+    })
+
+    test('deletes a trashed folder with everything inside it, as the web API does', async () => {
+      const cloud = webCloudStub({ library: [BOOKS, OLD, INSIDE_OLD, IN_INSIDE_OLD] })
+
+      const { data } = await resultOf(cloud, 'DeleteFilesRecursively', { ids: [OLD.id] })
+
+      expect(data.deleteFilesRecursively).toBe(3)
+      expect(cloud.library).toEqual([BOOKS])
+    })
+
+    test.each([
+      ['not in the trash', DUNE.id],
+      ['unknown', 'unknown']
+    ])('deletes nothing, answering 0, for an item %s', async (_, id) => {
+      const cloud = webCloudStub({ library: [BOOKS, DUNE] })
+
+      const { data } = await resultOf(cloud, 'DeleteFilesRecursively', { ids: [id] })
+
+      expect(data.deleteFilesRecursively).toBe(0)
+      expect(cloud.library).toEqual([BOOKS, DUNE])
+    })
+
+    test('lagging on delete, misses the item once, answering 0', async () => {
+      const cloud = webCloudStub({ library: [TRASHED], lagging: 'delete' })
+
+      expect((await resultOf(cloud, 'DeleteFilesRecursively', { ids: [TRASHED.id] })).data.deleteFilesRecursively).toBe(0)
+      expect(cloud.library).toEqual([TRASHED])
+      expect((await resultOf(cloud, 'DeleteFilesRecursively', { ids: [TRASHED.id] })).data.deleteFilesRecursively).toBe(1)
+      expect(cloud.library).toEqual([])
+    })
+
+    test('lagging on read, deletes the item, which the next read still answers, once', async () => {
+      const cloud = webCloudStub({ library: [TRASHED], lagging: 'read' })
+
+      await resultOf(cloud, 'DeleteFilesRecursively', { ids: [TRASHED.id] })
+
+      expect(cloud.library).toEqual([])
+      expect((await resultOf(cloud, 'Document', { id: TRASHED.id })).data.document).toMatchObject({ id: TRASHED.id })
+      expect((await resultOf(cloud, 'Document', { id: TRASHED.id })).data.document).toBeNull()
     })
   })
 

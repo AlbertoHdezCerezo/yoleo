@@ -85,22 +85,22 @@ export class Folder extends BaseApi.Folder {
    * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
    */
   async createFolder (name) {
-    this.#validateName(name)
-    if (this.id !== TOP_LEVEL_ID) await this.#validateStillInTheCloud()
+    this.#validateNameIsNotBlank(name)
+    if (this.id !== TOP_LEVEL_ID) await this.#validateFolderIsStillInTheCloud()
 
     const created = await this.#graphqlClient.run(OperationsRegistry.CREATE_FOLDER, { name, parentId: this.id })
-    this.#validateCreated(created, name)
+    this.#validateAnswerIsTheNewFolder(created, name)
 
     this.#logger.info(`created folder ${created.id} inside ${this.id}`, LOG_CONTEXT)
     return Folder.fromNode(created, { fileSystem: this.#fileSystem, graphqlClient: this.#graphqlClient, logger: this.#logger })
   }
 
   // The API answers an empty name with a generic server error.
-  #validateName (name) {
+  #validateNameIsNotBlank (name) {
     if (!name) throw new BaseApi.ArgumentError(`a folder inside ${this.id} needs a non-empty name`)
   }
 
-  async #validateStillInTheCloud () {
+  async #validateFolderIsStillInTheCloud () {
     const folders = await this.#fileSystem.listFolders()
     if (folders.some(({ id }) => id === this.id)) return
 
@@ -108,7 +108,7 @@ export class Folder extends BaseApi.Folder {
     throw new BaseApi.ArgumentError(`folder ${this.id} is no longer in the cloud`)
   }
 
-  #validateCreated (created, name) {
+  #validateAnswerIsTheNewFolder (created, name) {
     if (created.name === name && created.parentId === this.id) return
 
     const message = `graphql CreateFolder: the answer is not the new folder inside ${this.id}`

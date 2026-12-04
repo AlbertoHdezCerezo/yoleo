@@ -46,12 +46,6 @@ const useStimulus = (...components) => {
 
 const calls = []
 
-class Form extends Component {
-  static { this.identifier = 'yo-downloads--form' }
-  start () { calls.push('form#start') }
-  cancel () {}
-}
-
 class Button extends Component {
   static {
     this.identifier = 'yo-common--button'
@@ -409,25 +403,39 @@ describe('Component', () => {
             this.defaultTag('button')
             this.variants('busy', { false: '', true: 'tw:opacity-60' }, { default: false })
             this.value('count', StimulusValueTypes.Number)
+            this.target('label')
             this.actions({ press: 'click' })
           }
 
+          static template () {
+            return this.htmlTag('span', { stimulus: [this.stimulus.target('label')] }).render(`${this.count} files`)
+          }
+
           press () { calls.push('send#press') }
+        }
+
+        class Form extends Component {
+          static { this.identifier = 'yo-downloads--form' }
+
+          static template () {
+            return Send.render({ busy: true, values: { count: 2 }, actions: { press: this.boundMethodToChildComponent('start') } })
+          }
+
+          start () { calls.push('form#start') }
         }
 
         const stimulus = useStimulus(Form, Send)
 
         beforeEach(() => { calls.length = 0 })
 
-        test('a child reads its values, and runs its own method and then the parent\'s on the action\'s event', async () => {
-          const { element: formElement, controller: form } = await stimulus.mount(Form.render())
-          const { element: sendElement, controller: send } = await stimulus.mount(
-            Send.render({ busy: true, values: { count: 2 }, actions: { press: form.boundMethodToChildComponent('start') } }),
-            formElement
-          )
+        test('a child in its parent\'s template reads its values and targets, and runs its own method and then the parent\'s', async () => {
+          const { element } = await stimulus.mount(Form.render())
+          const sendElement = element.firstElementChild
+          const send = stimulus.application.getControllerForElementAndIdentifier(sendElement, 'yo-common--send')
 
           expect(send.busyValue).toBe(true)
           expect(send.countValue).toBe(2)
+          expect(send.labelTarget.textContent).toBe('2 files')
 
           sendElement.click()
 
@@ -548,22 +556,6 @@ describe('Component', () => {
         expect(stimulus.application.getControllerForElementAndIdentifier(element.firstElementChild, 'yo-downloads--summary')).toBe(summary)
         expect(element.querySelector('h3').textContent).toBe('A book')
       })
-    })
-  })
-
-  describe('#boundMethodToChildComponent', () => {
-    const stimulus = useStimulus(Form)
-
-    test('names one of the component\'s methods', async () => {
-      const { controller: form } = await stimulus.mount(Form.render())
-
-      expect(form.boundMethodToChildComponent('start')).toEqual({ identifier: 'yo-downloads--form', method: 'start' })
-    })
-
-    test.each(['strat', 'connect', 'boundMethodToChildComponent', 'constructor', 'identifier'])('refuses %j, which the class does not define', async (name) => {
-      const { controller: form } = await stimulus.mount(Form.render())
-
-      expect(() => form.boundMethodToChildComponent(name)).toThrow(ArgumentError)
     })
   })
 })

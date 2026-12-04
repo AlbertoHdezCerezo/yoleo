@@ -2,7 +2,7 @@
 
 How YoLeo's UI components are built: the `Component` base class and the declarations (the DSL) a component uses to say what it is. Ticket: [#31](https://github.com/AlbertoHdezCerezo/yoleo/issues/31). Discovery and registration are [#32](https://github.com/AlbertoHdezCerezo/yoleo/issues/32).
 
-#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `Component.render()` and the template, rendered once. Tools for templates, typed slots, a component re-rendering itself, generated ids and a component's own validations follow, each with its section here.
+#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `Component.render()` and the template, rendered once, with the tools it builds with. Typed slots, a component re-rendering itself, generated ids and a component's own validations follow, each with its section here.
 
 ## Layers
 
@@ -142,6 +142,14 @@ Arguments: `tag`, `id`, any declared variant by name (yes/no ones as booleans), 
 
 Props and slots are handed over as JS properties on the element (`yoProps`, `yoSlots`), never as attributes.
 
+### Actions
+
+A caller hooks a method of its own into an action, in its template: `actions: { press: this.boundMethodToChildComponent('start') }`. `this.boundMethodToChildComponent(name)` names one of the calling component's methods, validated to exist, together with its identifier; the method runs on the live component when the event fires. An action can run several methods, in order: `actions: { press: [this.boundMethodToChildComponent('validate'), this.boundMethodToChildComponent('start')] }`.
+
+Every declared action is a method of the component with the same name (`press()` for `press`), and validating the definition refuses an action without one. That method is wired first, so the component acts before the caller (ignores a click while inactive, closes a menu), and the actions a component declares are always the ones it can run. Nothing more is declared for that: the framework infers it.
+
+All actions end up in one `data-action`: each action's events in declared order, and on each event the component's own method first, then the caller's methods in the order passed.
+
 ## The template
 
 `static template()` returns what goes inside the component's element. It runs with `this` set to the component's render arguments, the same object the declaration functions receive, so it reads by name everything a caller can pass:
@@ -159,6 +167,18 @@ static template () {
 | `this.<name>` | a value, variant or prop by name, with its default when the caller left it out |
 | `this.slots` | every declared slot: what the caller passed, `undefined` for an unfilled `rendersOne`, `[]` for an unfilled `rendersMany` |
 | `this.id`, `this.tag` | the element's id (the caller's) and tag |
+| `this.htmlTag(name, options)` | an `HtmlTag` for an element inside the template, with the options of `HtmlTag.from` (`id`, `classes`, `attributes`, `aria`, `data`, `stimulus`) |
+| `this.stimulus.target(name)` · `.action(event, method)` · `.param(name, value)` | single Stimulus attributes for an element of the template, with this component's identifier, validated against its definition: a declared target, one of its methods |
+| `this.boundMethodToChildComponent(name)` | one of the component's methods, for a child's `actions` (see "Actions") |
+
+The tools build what the template writes and validate it like everything else: an element or attribute the attribute classes refuse, a target the component doesn't declare or a method it doesn't have raise an `ArgumentError` naming the component. Their names are reserved: no value, variant or prop can use them.
+
+```js
+static template () {
+  const list = this.htmlTag('ul', { stimulus: [this.stimulus.target('list'), this.stimulus.action('keydown', 'move')] })
+  return list.render(this.slots.items.map(item => html`<li>${item}</li>`))
+}
+```
 
 A component without a template renders an empty element.
 
@@ -166,22 +186,14 @@ A component without a template renders an empty element.
 
 **One pass.** `render()` calls `template()`, so rendering a parent renders every component inside it, all the way down, in one synchronous lit render and before Stimulus connects anything. The content is there without Stimulus (a plain lit `render()` in a test or a story shows it); Stimulus only adds the behaviour: values, targets and actions. When a parent renders again, its children render again in place: lit updates what changed and keeps the elements, so their Stimulus controllers stay connected.
 
-### Actions
-
-A caller hooks a method of its own into an action: `actions: { press: this.boundMethodToChildComponent('start') }`. `this.boundMethodToChildComponent(name)` names one of the calling component's methods, validated to exist, together with its identifier. An action can run several methods, in order: `actions: { press: [this.boundMethodToChildComponent('validate'), this.boundMethodToChildComponent('start')] }`.
-
-Every declared action is a method of the component with the same name (`press()` for `press`), and validating the definition refuses an action without one. That method is wired first, so the component acts before the caller (ignores a click while inactive, closes a menu), and the actions a component declares are always the ones it can run. Nothing more is declared for that: the framework infers it.
-
-All actions end up in one `data-action`: each action's events in declared order, and on each event the component's own method first, then the caller's methods in the order passed.
-
 ## Errors
 
 `src/lib/ui_framework/errors.js` has the framework's errors. Messages always name the component.
 
 | Error | When | Examples |
 |---|---|---|
-| `DeclarationError` | A component's definition is wrong. The registry (#32) validates it when the component is registered, once its identifier is set: `Button.definition.validate()`. | a value, variant or prop declared twice · a variant default that is not one of its keys · a value default of the wrong type · an action with no method of its name · reserved names: a value, variant or prop named after a render argument (`tag`, `classes`, …), a variant named after a framework data attribute (`component`, `controller`, `action`), an action named after a member of the framework (`element`, `connect`, `boundMethodToChildComponent`), a `data` key the framework writes (those three and the variants') · a default tag outside its allowed tags · an attribute, ARIA, data, target or event name the attribute classes refuse · a component rendered or validated before it is registered (it has no identifier yet) |
-| `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values. | an unknown variant, value, prop, slot or action · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · `this.boundMethodToChildComponent()` naming a method the component doesn't have |
+| `DeclarationError` | A component's definition is wrong. The registry (#32) validates it when the component is registered, once its identifier is set: `Button.definition.validate()`. | a value, variant or prop declared twice · a variant default that is not one of its keys · a value default of the wrong type · an action with no method of its name · reserved names: a value, variant or prop named after a render argument (`tag`, `classes`, …), a variant named after a framework data attribute (`component`, `controller`, `action`), an action named after a member of the framework (`element`, `connect`, `dispatch`), a value, variant or prop named after a template tool (`htmlTag`, `stimulus`, `boundMethodToChildComponent`), a `data` key the framework writes (those three and the variants') · a default tag outside its allowed tags · an attribute, ARIA, data, target or event name the attribute classes refuse · a component rendered or validated before it is registered (it has no identifier yet) |
+| `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values; or a component's template asks for something its definition doesn't have. | an unknown variant, value, prop, slot or action · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · `this.boundMethodToChildComponent()` or `this.stimulus.action()` naming a method the component doesn't have · `this.stimulus.target()` naming a target it doesn't declare · an element from `this.htmlTag()` the attribute classes refuse |
 
 Validations run everywhere, production included, for now.
 

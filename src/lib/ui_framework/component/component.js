@@ -114,19 +114,4 @@ export class Component extends Controller {
       return events.flatMap(event => methods.map(bound => new Attributes.Stimulus.Action({ event, ...bound })))
     })
   }
-
-  /**
-   * Names one of this component's methods for a child's `actions`:
-   * `Button.render({ actions: { press: this.boundMethodToChildComponent('start') } })`.
-   *
-   * @param {string} name
-   * @returns {import('./render_arguments.js').BoundMethod}
-   * @throws {ArgumentError} when the component has no method of that name
-   */
-  boundMethodToChildComponent (name) {
-    if (name in Component.prototype || typeof this[name] !== 'function') {
-      throw new ArgumentError({ message: `${this.identifier} has no method "${name}"`, component: this.identifier, method: name })
-    }
-    return { identifier: this.identifier, method: name }
-  }
 }

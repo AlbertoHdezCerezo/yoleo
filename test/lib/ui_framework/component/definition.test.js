@@ -210,6 +210,21 @@ describe('ComponentDefinition', () => {
     })
   })
 
+  describe('#definesMethod', () => {
+    class Form extends Component {
+      start () {}
+      get label () { return this.element.title }
+    }
+
+    test('is true for an instance method of the component', () => {
+      expect(Form.definition.definesMethod('start')).toBe(true)
+    })
+
+    test.each(['strat', 'connect', 'dispatch', 'constructor', 'identifier', 'label'])('is false for %j, which is not a method of the component', (name) => {
+      expect(Form.definition.definesMethod(name)).toBe(false)
+    })
+  })
+
   describe('#validate', () => {
     // A component whose static block runs `declare`.
     const component = (declare, identifier = 'yo-common--example') => class extends Component {
@@ -259,7 +274,6 @@ describe('ComponentDefinition', () => {
       ['a yes/no variant with a string default', (c) => c.variants('busy', { false: '', true: '' }, { default: 'true' })],
       ['a value default outside its in list', (c) => c.value('align', StimulusValueTypes.String, { default: 'middle', in: ['start', 'end'] })],
       ['an action named after a Stimulus member', (c) => c.actions({ connect: 'click' })],
-      ['an action named after a Component member', (c) => c.actions({ boundMethodToChildComponent: 'click' })],
       ['an action with no method of its name', (c) => c.actions({ close: 'click' })],
       ['a default tag outside its allowed tags', (c) => c.defaultTag('span', { allowed: ['button', 'a'] })],
       ['a tag that is not a plain tag name', (c) => c.defaultTag('<button onclick>')],

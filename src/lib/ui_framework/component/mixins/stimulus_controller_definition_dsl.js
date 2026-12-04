@@ -194,5 +194,23 @@ export const StimulusControllerDefinitionDsl = {
    */
   actions (actions) {
     this.definition.declareActions(actions)
+  },
+
+  /**
+   * Rules of the component's own about its render arguments, beyond what each
+   * declaration says, each a static method of that name. It receives the
+   * render arguments (as the functions in `attribute()` do) and returns false
+   * when they break the rule. The rules run whenever the component renders;
+   * a broken one raises an ArgumentError naming the component and the rule.
+   * Calling it again adds rules.
+   *
+   * @example
+   * static { this.validates('linkMustHaveAnHref') }
+   * static linkMustHaveAnHref ({ tag, attributes }) { return tag !== 'a' || Boolean(attributes?.href) }
+   *
+   * @param {...string} names
+   */
+  validates (...names) {
+    this.definition.declareValidations(names)
   }
 }

@@ -4,6 +4,7 @@
 import { html, nothing, render } from 'lit-html'
 import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
 import { componentDirectiveOf } from '../../../../src/lib/ui_framework/component/directive.js'
+import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
 class Options extends BaseComponent {
@@ -173,6 +174,22 @@ describe('componentDirective', () => {
   })
 
   describe('#refresh', () => {
+    test('validates the component\'s own rules again with the new values', () => {
+      class Counter extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--counter'
+          this.value('count', StimulusValueTypes.Number)
+          this.validates('countCannotBeNegative')
+        }
+
+        static countCannotBeNegative ({ count }) { return count >= 0 }
+      }
+
+      const directive = componentDirectiveOf(parentRenders(Counter.render({ values: { count: 1 } })))
+
+      expect(() => directive.refresh({ count: -1 })).toThrow(ArgumentError)
+    })
+
     test('renders the element and the template again with the component\'s new values', () => {
       const element = parentRenders(Options.render())
 

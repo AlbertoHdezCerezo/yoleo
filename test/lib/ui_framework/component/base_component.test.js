@@ -170,6 +170,27 @@ describe('BaseComponent', () => {
       })
     })
 
+    describe('with .validates', () => {
+      class Link extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--link'
+          this.defaultTag('a', { allowed: ['a', 'span'] })
+          this.validates('linkMustHaveAnHref')
+        }
+
+        static linkMustHaveAnHref ({ tag, attributes }) { return tag !== 'a' || Boolean(attributes?.href) }
+      }
+
+      test('renders arguments every validation passes', () => {
+        expect(renderInto(Link.render({ attributes: { href: '/downloads' } })).getAttribute('href')).toBe('/downloads')
+        expect(renderInto(Link.render({ tag: 'span' })).localName).toBe('span')
+      })
+
+      test('refuses arguments a validation fails', () => {
+        expect(() => Link.render()).toThrow(ArgumentError)
+      })
+    })
+
     describe('with .defaultTag', () => {
       test('renders a div without a declaration', () => {
         class Panel extends BaseComponent {

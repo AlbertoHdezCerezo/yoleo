@@ -21,6 +21,25 @@ class Badge extends BaseComponent {
   }
 }
 
+class Title extends BaseComponent {
+  static {
+    this.identifier = 'yo-test--title'
+    this.defaultTag('h2', { allowed: ['h2', 'h3'] })
+    this.value('text', StimulusValueTypes.String)
+  }
+
+  static template () {
+    return html`${this.text}`
+  }
+}
+
+class Mark extends BaseComponent {
+  static {
+    this.identifier = 'yo-test--mark'
+    this.defaultTag('span', { allowed: ['span'] })
+  }
+}
+
 describe('playground', () => {
   test('starts every variant and value from its default, unless args says otherwise', () => {
     const { args } = playground(Badge, { args: { count: 4, slots: { default: 'more' } } })
@@ -58,5 +77,27 @@ describe('playground', () => {
 
     expect(container.querySelector('.frame').dataset.for).toBe('plain')
     expect(container.querySelector('.frame [data-component="test--badge"]')).not.toBeNull()
+  })
+
+  test('gives the tag a control when the component may render as more than one', () => {
+    const { args, argTypes, render } = playground(Title, { args: { text: 'Sites' } })
+
+    expect(args.tag).toBe('h2')
+    expect(argTypes.tag).toEqual({ control: 'inline-radio', options: ['h2', 'h3'], table: { category: 'Element' } })
+    expect(render({ ...args, tag: 'h3' }).querySelector('[data-component="test--title"]').localName).toBe('h3')
+  })
+
+  test('gives the tag no control when it is the only one allowed', () => {
+    const { args, argTypes } = playground(Mark)
+
+    expect(args).not.toHaveProperty('tag')
+    expect(argTypes).not.toHaveProperty('tag')
+  })
+
+  test('merges an override into the inferred control, keeping what it leaves out', () => {
+    const { argTypes } = playground(Badge, { argTypes: { label: { control: 'select', options: ['items', 'files'] } } })
+
+    expect(argTypes.label).toEqual({ control: 'select', options: ['items', 'files'], table: { category: 'Values' } })
+    expect(argTypes.count).toEqual({ control: 'number', table: { category: 'Values' } })
   })
 })

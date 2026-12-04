@@ -72,6 +72,15 @@ export const group = (title, ...content) => html`
 export const examples = (...items) => html`<div class="tw:flex tw:flex-wrap tw:items-end tw:gap-x-8 tw:gap-y-6">${items}</div>`
 
 /**
+ * A stack of labelled examples, one under the other, for examples too wide
+ * to sit side by side (headings, paragraphs).
+ *
+ * @param {...unknown} items what example() returns
+ * @returns {import('lit-html').TemplateResult}
+ */
+export const column = (...items) => html`<div class="tw:flex tw:flex-col tw:gap-6">${items}</div>`
+
+/**
  * One example with its label underneath: the option or state it shows.
  *
  * @param {string} label

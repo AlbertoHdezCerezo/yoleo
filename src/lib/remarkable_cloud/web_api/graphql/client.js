@@ -73,22 +73,31 @@ export class GraphqlClient {
 
   /**
    * Runs a paginated operation page after page, from the first, until the
-   * last.
+   * last: until a page says none comes after it, or holds no items. Each
+   * page's offset is the previous one's plus `limit`, counted here rather
+   * than read from the answer, so the offset always moves on.
    *
    * @param {GraphqlOperation} operation an operation returning a `PaginatedListNode`
    * @param {{ limit: number }} page how many items each request asks for
    * @returns {Promise<PaginatedListNode[]>} every page, in order
-   * @throws what `run` throws
+   * @throws {ProtocolError} when a page holds the same items as the one before
+   *   (the API ignored the offset), and what `run` throws
    */
   async runAllPages (operation, { limit }) {
-    return this.#pagesFrom(operation, { limit, offset: 0 })
+    return this.#pagesFrom(operation, { limit, offset: 0 }, null)
   }
 
-  async #pagesFrom (operation, page) {
+  async #pagesFrom (operation, page, previous) {
     const list = await this.run(operation, page)
-    if (!list.hasNext) return [list]
+    // Otherwise an API that ignores the offset would be asked for the same page forever.
+    if (previous && JSON.stringify(list.nodes) === JSON.stringify(previous.nodes)) {
+      const message = `graphql ${operation.operationName}: unexpected answer (the page at offset ${page.offset} repeats the one before)`
+      this.#logger.error(message, LOG_CONTEXT)
+      throw new ProtocolError(message)
+    }
+    if (!list.hasNext || list.nodes.length === 0) return [list]
 
-    return [list, ...await this.#pagesFrom(operation, list.next(page.limit))]
+    return [list, ...await this.#pagesFrom(operation, { ...page, offset: page.offset + page.limit }, list)]
   }
 
   async #post (operation, input) {

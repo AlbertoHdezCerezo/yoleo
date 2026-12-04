@@ -12,8 +12,8 @@ const listClasses = new Map()
  *
  * @example
  * this.returns(PaginatedListNode.of(FolderNode))   // in FoldersOperation's static block
- * const list = await graphqlClient.run(OperationsRegistry.FOLDERS, { limit: 100, offset: 0 })
- * if (list.hasNext) await graphqlClient.run(OperationsRegistry.FOLDERS, list.next(100))
+ * const lists = await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })
+ * lists.flatMap((list) => list.nodes)
  */
 export class PaginatedListNode extends BaseNode {
   /**
@@ -37,15 +37,5 @@ export class PaginatedListNode extends BaseNode {
   /** @type {boolean} whether more pages come after this one */
   get hasNext () {
     return this.pageInfo.hasNext
-  }
-
-  /**
-   * The variables that ask for the page after this one.
-   *
-   * @param {number} limit how many items a page holds
-   * @returns {{ limit: number, offset: number }}
-   */
-  next (limit) {
-    return { limit, offset: this.pageInfo.offset + limit }
   }
 }

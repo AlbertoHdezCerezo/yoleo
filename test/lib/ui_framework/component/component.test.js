@@ -242,13 +242,12 @@ describe('Component', () => {
         }
       }
 
-      test('hands props over as the element\'s yoProps, never as attributes', () => {
-        const download = { title: 'A paper', state: 'running' }
-        const element = renderInto(Row.render({ props: { download } }))
+      test('never writes the props as attributes', () => {
+        const element = renderInto(Row.render({ props: { download: { title: 'A paper', state: 'running' } } }))
+        const values = element.getAttributeNames().map(name => element.getAttribute(name))
 
-        expect(element.yoProps).toEqual({ download })
-        expect(element.yoProps.download).toBe(download)
-        expect(element.getAttributeNames()).not.toContain('download')
+        expect(element.getAttributeNames().filter(name => name.includes('download'))).toEqual([])
+        expect(values).not.toContain('A paper')
       })
 
       test('passes the props to declaration functions', () => {
@@ -341,13 +340,23 @@ describe('Component', () => {
     })
 
     describe('with .rendersOne', () => {
-      test('hands the slots over as the element\'s yoSlots', () => {
-        expect(renderInto(Button.render(label)).yoSlots).toEqual({ default: 'Download' })
-      })
-
       test('requires a required slot', () => {
         expect(() => Button.render()).toThrow(ArgumentError)
         expect(() => Button.render({ slots: { default: null } })).toThrow(ArgumentError)
+      })
+
+      test('refuses options a typed slot\'s component refuses, even when the template does not place it', () => {
+        class Hint extends Component {
+          static { this.identifier = 'yo-common--hint' }
+        }
+        class Field extends Component {
+          static {
+            this.identifier = 'yo-common--field'
+            this.rendersOne('hint', { component: Hint })
+          }
+        }
+
+        expect(() => Field.render({ slots: { hint: { colour: 'red' } } })).toThrow(ArgumentError)
       })
     })
 
@@ -358,10 +367,6 @@ describe('Component', () => {
           this.rendersMany('items', { required: true })
         }
       }
-
-      test('hands the parts over as an array', () => {
-        expect(renderInto(List.render({ slots: { items: ['One', 'Two'] } })).yoSlots).toEqual({ items: ['One', 'Two'] })
-      })
 
       test('requires at least one part in a required slot', () => {
         expect(() => List.render({ slots: { items: [] } })).toThrow(ArgumentError)
@@ -494,6 +499,37 @@ describe('Component', () => {
 
       expect(element.children).toHaveLength(0)
       expect(element.textContent).toBe('')
+    })
+
+    test('places a typed slot as its component, or renders it with extra options', () => {
+      class Hint extends Component {
+        static {
+          this.identifier = 'yo-common--hint'
+          this.rendersOne('default')
+        }
+
+        static template () {
+          return this.slots.default
+        }
+      }
+
+      class Field extends Component {
+        static {
+          this.identifier = 'yo-common--field'
+          this.rendersOne('hint', { component: Hint })
+        }
+
+        static template () {
+          return this.slots.hint?.render({ id: `${this.id}-hint` })
+        }
+      }
+
+      const hint = renderInto(Field.render({ id: 'name', slots: { hint: 'Up to 100 characters' } })).firstElementChild
+
+      expect(hint.dataset.controller).toBe('yo-common--hint')
+      expect(hint.id).toBe('name-hint')
+      expect(hint.textContent).toBe('Up to 100 characters')
+      expect(renderInto(Field.render({ id: 'name' })).children).toHaveLength(0)
     })
 
     test('renders a child component inside its parent, in the same pass', () => {

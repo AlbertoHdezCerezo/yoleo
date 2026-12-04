@@ -2,7 +2,7 @@
 
 How YoLeo's UI components are built: the `Component` base class and the declarations (the DSL) a component uses to say what it is. Ticket: [#31](https://github.com/AlbertoHdezCerezo/yoleo/issues/31). Discovery and registration are [#32](https://github.com/AlbertoHdezCerezo/yoleo/issues/32).
 
-#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `Component.render()` and the template, rendered once, with the tools it builds with. Typed slots, a component re-rendering itself, generated ids and a component's own validations follow, each with its section here.
+#31 lands in several pull requests. This document describes what is built so far: the declarations, their validation, `Component.render()` and the template, rendered once, with the tools it builds with and its slots, typed ones included. A component re-rendering itself, generated ids and a component's own validations follow, each with its section here.
 
 ## Layers
 
@@ -21,6 +21,7 @@ mixins/stimulus_controller_definition_dsl.js  the DSL, a mixin: this.value(), th
 definition.js                                 ComponentDefinition: what a component declares, and the rules a definition follows
 variant_definition.js                         one variant: its keys, their classes and its default
 render_arguments.js                           ComponentRenderArguments: a caller's render() arguments, validated against the definition
+slots.js                                      slotsFor(): the slots a template reads, typed ones rendered as their component
 component.js                                  Component: reads its definition and renders itself
 ```
 
@@ -140,7 +141,7 @@ Arguments: `tag`, `id`, any declared variant by name (yes/no ones as booleans), 
 3. **The caller's arguments, last.** Classes are merged, so the caller can add a class or switch one off (`{ 'tw:shadow-hard': false }`); the id, attributes, ARIA and data are added or replace the declared ones.
 4. **The template, inside.** The element is rendered with the component's `template()` inside it (see "The template").
 
-Props and slots are handed over as JS properties on the element (`yoProps`, `yoSlots`), never as attributes.
+Props and slots are never written as attributes: the template reads them.
 
 ### Actions
 
@@ -165,7 +166,7 @@ static template () {
 | In the template | What it is |
 |---|---|
 | `this.<name>` | a value, variant or prop by name, with its default when the caller left it out |
-| `this.slots` | every declared slot: what the caller passed, `undefined` for an unfilled `rendersOne`, `[]` for an unfilled `rendersMany` |
+| `this.slots` | every declared slot by name (see "Slots") |
 | `this.id`, `this.tag` | the element's id (the caller's) and tag |
 | `this.htmlTag(name, options)` | an `HtmlTag` for an element inside the template, with the options of `HtmlTag.from` (`id`, `classes`, `attributes`, `aria`, `data`, `stimulus`) |
 | `this.stimulus.target(name)` · `.action(event, method)` · `.param(name, value)` | single Stimulus attributes for an element of the template, with this component's identifier, validated against its definition: a declared target, one of its methods |
@@ -186,6 +187,17 @@ A component without a template renders an empty element.
 
 **One pass.** `render()` calls `template()`, so rendering a parent renders every component inside it, all the way down, in one synchronous lit render and before Stimulus connects anything. The content is there without Stimulus (a plain lit `render()` in a test or a story shows it); Stimulus only adds the behaviour: values, targets and actions. When a parent renders again, its children render again in place: lit updates what changed and keeps the elements, so their Stimulus controllers stay connected.
 
+### Slots
+
+`this.slots` has every declared slot by name, so a template never has to check whether one exists:
+
+- an unfilled `rendersOne` is `undefined`, an unfilled `rendersMany` is `[]`;
+- an untyped slot is what the caller passed: text, a template, anything lit renders;
+- a slot typed to a component comes rendered as that component, with the caller's options, ready to place as is: `${this.slots.leadingVisual}`. The caller passes that component's options, or, as a shorthand, just text or a template, which becomes its `default` slot: `tooltip: 'Up to 100 MB'` is `tooltip: { slots: { default: 'Up to 100 MB' } }`;
+- a typed slot also renders again with extra options on top of the caller's, for what the component decides about its child: `` this.slots.tooltip?.render({ id: `${this.id}-tooltip` }) ``, `item.render({ values: { selection: this.selection } })`. Classes are merged (the extra ones last, so they can switch one off); values, props, attributes, ARIA, data and slots are merged by key; each action's methods are joined, the caller's first; the rest is replaced.
+
+A typed slot is rendered when its component's `render()` runs, so options its component refuses raise an `ArgumentError` there, whether or not the template places it.
+
 ## Errors
 
 `src/lib/ui_framework/errors.js` has the framework's errors. Messages always name the component.
@@ -193,7 +205,7 @@ A component without a template renders an empty element.
 | Error | When | Examples |
 |---|---|---|
 | `DeclarationError` | A component's definition is wrong. The registry (#32) validates it when the component is registered, once its identifier is set: `Button.definition.validate()`. | a value, variant or prop declared twice · a variant default that is not one of its keys · a value default of the wrong type · an action with no method of its name · reserved names: a value, variant or prop named after a render argument (`tag`, `classes`, …), a variant named after a framework data attribute (`component`, `controller`, `action`), an action named after a member of the framework (`element`, `connect`, `dispatch`), a value, variant or prop named after a template tool (`htmlTag`, `stimulus`, `boundMethodToChildComponent`), a `data` key the framework writes (those three and the variants') · a default tag outside its allowed tags · an attribute, ARIA, data, target or event name the attribute classes refuse · a component rendered or validated before it is registered (it has no identifier yet) |
-| `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values; or a component's template asks for something its definition doesn't have. | an unknown variant, value, prop, slot or action · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · `this.boundMethodToChildComponent()` or `this.stimulus.action()` naming a method the component doesn't have · `this.stimulus.target()` naming a target it doesn't declare · an element from `this.htmlTag()` the attribute classes refuse |
+| `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values; or a component's template asks for something its definition doesn't have. | an unknown variant, value, prop, slot or action · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · a typed slot's options its component refuses · `this.boundMethodToChildComponent()` or `this.stimulus.action()` naming a method the component doesn't have · `this.stimulus.target()` naming a target it doesn't declare · an element from `this.htmlTag()` the attribute classes refuse |
 
 Validations run everywhere, production included, for now.
 

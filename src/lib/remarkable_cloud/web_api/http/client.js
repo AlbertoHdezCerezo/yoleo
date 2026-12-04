@@ -11,8 +11,9 @@ const NOT_FOUND = 404
 const FIRST_SERVER_ERROR = 500
 
 /**
- * The only code that sends requests to reMarkable: the GraphQL client and the
- * web session both send through it.
+ * The only code that sends requests to reMarkable, but for the event stream
+ * (`EventsApi`, which must not send the cookie nor time out): the GraphQL
+ * client, the web session and the events address all send through it.
  *
  * Every request is sent with `credentials: 'include'`, so the browser attaches
  * the web session the user got by signing in at my.remarkable.com: the

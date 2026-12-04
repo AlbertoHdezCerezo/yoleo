@@ -33,10 +33,22 @@ export const FAKE_USER = {
   __typename: 'User'
 }
 
+const EVENTS_GOLDEN = new URL('../../fixtures/remarkable_cloud/golden/events/', import.meta.url)
+
+/** The recorded answer that gives the address of the event stream: `{ response: { sseUrl } }`, its id a placeholder. */
+export const RECORDED_EVENTS_ADDRESS = JSON.parse(readFileSync(new URL('events_url.json', EVENTS_GOLDEN), 'utf8'))
+
+/** A recorded stream of server-sent events: a keep-alive, then `libUpdate` and `libUpdateV2` for four changes. */
+export const RECORDED_EVENTS = readFileSync(new URL('library_events.txt', EVENTS_GOLDEN), 'utf8')
+
 export const GRAPHQL_URL = 'https://app.remarkable.com/api/graphql'
+export const EVENTS_ADDRESS_URL = 'https://app.remarkable.com/api/events/url'
 export const LOGIN_URL = 'https://app.remarkable.com/api/auth/login?returnTo=%2F'
 export const RENEWED_URL = 'https://app.remarkable.com/'
 export const SIGN_IN_URL = 'https://auth.remarkable.com/u/login/identifier?state=state-fixture'
+
+/** Where the stub's stream addresses start; each ends with a made-up id (`events-id-fixture-1`), never a real one (SE-5). */
+export const STREAM_ADDRESS_PREFIX = 'https://web.eu.tectonic.remarkable.com/doc/v2/events/'
 
 /**
  * An answer as `fetch` resolves with it, reduced to what HttpClient reads.
@@ -134,10 +146,55 @@ function webCloudResult (cloud, { operationName, variables }, sessionValid) {
 }
 
 /**
- * A stand-in for app.remarkable.com and its login, answering `fetch` as the
- * recorded web API does: the `User`, `Folders`, `Document`, `CreateFolder`
- * and `LibraryGeneration` operations, from a small library seeded per test,
- * and the login's redirects.
+ * @typedef {object} StubEventStream a stream of server-sent events the stub
+ *   serves, which the test writes to
+ * @property {(text: string) => void} write sends text down the stream, as it would arrive
+ * @property {() => void} end ends the stream, as the server may at any time
+ * @property {() => void} breakOff breaks the connection off
+ * @property {boolean} open whether it is still open: not ended, broken off, cancelled or aborted
+ */
+
+/**
+ * A stream the test writes to, served as `fetch` answers it.
+ *
+ * @param {string} url its address
+ * @param {AbortSignal} [signal] aborts it, as it aborts a real stream
+ * @returns {{ stream: StubEventStream, response: { status: number, url: string, body: ReadableStream<Uint8Array> } }}
+ */
+function anEventStream (url, signal) {
+  const encoder = new TextEncoder()
+  let controller
+  const stream = {
+    open: true,
+    write: (text) => controller.enqueue(encoder.encode(text)),
+    end: () => {
+      stream.open = false
+      controller.close()
+    },
+    breakOff: () => {
+      stream.open = false
+      controller.error(new TypeError('network error'))
+    }
+  }
+  const body = new ReadableStream({
+    start: (streamController) => { controller = streamController },
+    cancel: () => { stream.open = false }
+  })
+  signal?.addEventListener('abort', () => {
+    if (stream.open) controller.error(signal.reason)
+    stream.open = false
+  }, { once: true })
+
+  return { stream, response: { status: 200, url, body } }
+}
+
+/**
+ * A stand-in for app.remarkable.com, its login and its event stream,
+ * answering `fetch` as the recorded web API does: the `User`, `Folders`,
+ * `Document`, `CreateFolder` and `LibraryGeneration` operations, from a
+ * small library seeded per test; the login's redirects; and the events
+ * address, which hands out a new stream address each time, each opening
+ * once (a used or unknown one answers 403, as recorded).
  *
  * - `signedIn`: whether the web session is valid at first;
  * - `login`: what the login does: `'renews'` (reMarkable's login remembers the
@@ -150,7 +207,9 @@ function webCloudResult (cloud, { operationName, variables }, sessionValid) {
  *   a test changes it as `cloud.generation`.
  *
  * The login answers after a timer, like the real redirects take a moment, so
- * requests sent together all find YoLeo signed out before it is renewed.
+ * requests sent together all find YoLeo signed out before it is renewed. A
+ * request whose signal is already aborted is refused and not kept, as
+ * `fetch` refuses it without sending it.
  *
  * @example
  * const cloud = webCloudStub({
@@ -161,12 +220,17 @@ function webCloudResult (cloud, { operationName, variables }, sessionValid) {
  * })
  * cloud.requests   // what was sent
  * cloud.library    // the library after the test
+ * const stream = await cloud.openedStream(0)   // the first stream opened
+ * stream.write(RECORDED_EVENTS)
  *
  * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in', library?: LibraryItem[], generation?: number }} [cloud]
- * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[], generation: number }}
+ * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[], generation: number, streams: StubEventStream[], openedStream: (index: number) => Promise<StubEventStream> }}
  */
 export function webCloudStub ({ signedIn = true, login = 'renews', library = [], generation = RECORDED_GENERATION } = {}) {
   const requests = []
+  const issuedAddresses = new Set()
+  const usedAddresses = new Set()
+  const streamWaiters = []
   let sessionValid = signedIn
 
   const answerTheLogin = async () => {
@@ -177,17 +241,49 @@ export function webCloudStub ({ signedIn = true, login = 'renews', library = [],
     return answer({ url: RENEWED_URL, body: '<html></html>' })
   }
 
-  const fetch = async (url, init) => {
+  const answerTheEventsAddress = () => {
+    if (!sessionValid) return answer({ status: 401, url: EVENTS_ADDRESS_URL, body: 'Unauthorized' })
+
+    const sseUrl = `${STREAM_ADDRESS_PREFIX}events-id-fixture-${issuedAddresses.size + 1}`
+    issuedAddresses.add(sseUrl)
+    return jsonAnswer({ sseUrl }, { url: EVENTS_ADDRESS_URL })
+  }
+
+  const openTheStream = (url, signal) => {
+    if (!issuedAddresses.has(url) || usedAddresses.has(url)) return jsonAnswer({ message: 'Forbidden' }, { status: 403, url })
+
+    usedAddresses.add(url)
+    const { stream, response } = anEventStream(url, signal)
+    cloud.streams.push(stream)
+    streamWaiters
+      .filter(({ index }) => index < cloud.streams.length)
+      .forEach((waiter) => {
+        streamWaiters.splice(streamWaiters.indexOf(waiter), 1)
+        waiter.resolve(cloud.streams[waiter.index])
+      })
+    return response
+  }
+
+  const fetch = async (url, init = {}) => {
+    if (init.signal?.aborted) throw init.signal.reason
     requests.push({ url, ...init })
 
     if (url === LOGIN_URL) return answerTheLogin()
+    if (url === EVENTS_ADDRESS_URL) return answerTheEventsAddress()
+    if (url.startsWith(STREAM_ADDRESS_PREFIX)) return openTheStream(url, init.signal)
     if (url === GRAPHQL_URL) {
       return graphqlAnswer(...JSON.parse(init.body).map((operation) => webCloudResult(cloud, operation, sessionValid)))
     }
     return answer({ status: 404, url })
   }
 
-  const cloud = { fetch, requests, library: library.map((item) => ({ ...item })), generation }
+  // The stream opened `index`-th (from 0), once it is.
+  const openedStream = (index) => new Promise((resolve) => {
+    if (index < cloud.streams.length) resolve(cloud.streams[index])
+    else streamWaiters.push({ index, resolve })
+  })
+
+  const cloud = { fetch, requests, library: library.map((item) => ({ ...item })), generation, streams: [], openedStream }
   return cloud
 }
 

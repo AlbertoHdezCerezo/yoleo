@@ -14,11 +14,13 @@
   },
   "chromium:host_permissions": [
     "https://app.remarkable.com/*",
-    "https://auth.remarkable.com/*"
+    "https://auth.remarkable.com/*",
+    "https://web.eu.tectonic.remarkable.com/*"
   ],
   "firefox:permissions": [
     "https://app.remarkable.com/*",
-    "https://auth.remarkable.com/*"
+    "https://auth.remarkable.com/*",
+    "https://web.eu.tectonic.remarkable.com/*"
   ],
   "name": "yoleo",
   "description": "Yoleo — a browser extension for reading.",

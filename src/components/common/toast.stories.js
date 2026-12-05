@@ -111,8 +111,9 @@ export const Playground = playground(Toast, {
 export const Variants = {
   render: () => showcase(section({
     title: 'Variants',
-    description: 'The variant picks the icon and its colour: info, check, alert or no-access. The box itself is the ' +
-      'same in all of them. Shown with duration none, so they stay and carry the dismiss button.'
+    description: 'The variant picks the icon and its colour: info, check, alert or no-access. Success, attention ' +
+      'and danger also colour the edge, so the toast stands out from the view under it. Shown with duration none, ' +
+      'so they stay and carry the dismiss button.'
   }, appearances(variants)))
 }
 

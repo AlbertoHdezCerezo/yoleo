@@ -36,10 +36,31 @@ export class ValidationError extends ModelError {
    */
   constructor ({ model, attribute = null, rule }) {
     super(attribute === null ? `${model}: ${rule}` : `${model} ${attribute}: ${rule}`)
+    /** @type {string} */
+    this.model = model
     /** @type {string | null} */
     this.attribute = attribute
     /** @type {string} */
     this.rule = rule
+  }
+
+  /**
+   * Builds the error back from what `toObject()` returned, on the other side
+   * of the browser.
+   *
+   * @param {{ model: string, attribute: string | null, rule: string }} object
+   * @returns {ValidationError}
+   */
+  static fromObject ({ model, attribute, rule }) {
+    return new ValidationError({ model, attribute, rule })
+  }
+
+  /**
+   * @returns {{ model: string, attribute: string | null, rule: string }} the error as plain data, to cross the
+   *   browser: an error's own fields do not survive a structured clone
+   */
+  toObject () {
+    return { model: this.model, attribute: this.attribute, rule: this.rule }
   }
 }
 ValidationError.prototype.name = 'ValidationError'

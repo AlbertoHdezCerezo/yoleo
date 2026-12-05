@@ -8,6 +8,7 @@ import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_fra
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { isPopoverOpen, restorePopoverMethods, stubPopoverMethods } from '../../support/popover.js'
 import * as Components from '../../../src/components/index.js'
 
 const MORE_ACTIONS = { variant: 'invisible', size: 'small', values: { label: 'More actions' }, slots: { icon: { values: { name: 'more' } } } }
@@ -26,46 +27,21 @@ const errorFrom = (render) => {
   }
 }
 
-// jsdom has no popover API: the browser's part is stood in for. A popover toggles in a task of its own, as in the
-// browser, and a click on a popovertarget that nothing cancelled toggles its popover.
-const openPopovers = new Set()
-const toggle = (popover, newState) => {
-  if (newState === 'open') openPopovers.add(popover)
-  else openPopovers.delete(popover)
-  setTimeout(() => popover.dispatchEvent(Object.assign(new window.Event('toggle'), { newState })))
-}
-const invoke = (event) => {
-  const invoker = event.target.closest('[popovertarget]')
-  if (event.defaultPrevented || !invoker) return
-  const popover = document.getElementById(invoker.getAttribute('popovertarget'))
-  toggle(popover, openPopovers.has(popover) ? 'closed' : 'open')
-}
 const setWindowSize = (width, height) => {
   Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width })
   Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: height })
 }
 
 // jsdom has no layout: an 800 × 600 window, with every box at its top-left corner unless a spec says otherwise.
-beforeAll(() => {
-  setWindowSize(800, 600)
-  window.HTMLElement.prototype.showPopover = function () { if (!openPopovers.has(this)) toggle(this, 'open') }
-  window.HTMLElement.prototype.hidePopover = function () { if (openPopovers.has(this)) toggle(this, 'closed') }
-})
-afterAll(() => {
-  delete window.HTMLElement.prototype.showPopover
-  delete window.HTMLElement.prototype.hidePopover
-})
-beforeEach(() => document.addEventListener('click', invoke))
-afterEach(() => {
-  document.removeEventListener('click', invoke)
-  openPopovers.clear()
-})
+beforeAll(() => setWindowSize(800, 600))
+beforeEach(stubPopoverMethods)
+afterEach(restorePopoverMethods)
 
 const triggerOf = element => element.querySelector(':scope > [popovertarget]')
 const listOf = element => element.querySelector('[role="menu"]')
 const itemsOf = element => [...listOf(element).querySelectorAll('[role^="menuitem"]')]
 const labelsOf = element => itemsOf(element).map(item => document.getElementById(`${item.id}-label`).textContent)
-const isOpen = element => openPopovers.has(listOf(element))
+const isOpen = element => isPopoverOpen(listOf(element))
 const press = (target, key, options = {}) =>
   target.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }))
 
@@ -131,7 +107,7 @@ class Header extends BaseComponent {
   record (event) {
     const { state } = event.currentTarget.dataset
     const menu = event.currentTarget.closest('[data-controller="yo-common--menu"]')
-    chosen.push({ state, open: openPopovers.has(listOf(menu)), focus: document.activeElement })
+    chosen.push({ state, open: isPopoverOpen(listOf(menu)), focus: document.activeElement })
     if (state === 'failed') this.failedValue = !this.failedValue
   }
 }

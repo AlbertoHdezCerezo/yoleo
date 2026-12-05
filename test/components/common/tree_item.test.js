@@ -6,6 +6,7 @@ import TreeItem from '../../../src/components/common/tree_item_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { openPopovers, restorePopoverMethods, stubPopoverMethods } from '../../support/popover.js'
 import { FakeResizeObserver } from '../../support/resize_observer.js'
 import * as Components from '../../../src/components/index.js'
 
@@ -38,10 +39,10 @@ const listenTo = element => ['select', 'expand', 'collapse', 'announce'].forEach
   element.addEventListener(`yo-common--tree-item:${name}`, event => dispatched.push([name, event.detail.id ?? event.detail.text])))
 const press = (target, key) => target.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
 
+beforeEach(stubPopoverMethods)
+afterEach(restorePopoverMethods)
 afterEach(() => {
   dispatched.length = 0
-  delete window.HTMLElement.prototype.showPopover
-  delete window.HTMLElement.prototype.hidePopover
   delete window.HTMLSpanElement.prototype.scrollWidth
   delete window.HTMLSpanElement.prototype.clientWidth
 })
@@ -178,9 +179,6 @@ describe('TreeItem', () => {
     })
 
     test('with a cut name, shows it in full in a tooltip when the item gets keyboard focus', async () => {
-      const openPopovers = new Set()
-      window.HTMLElement.prototype.showPopover = function () { openPopovers.add(this) }
-      window.HTMLElement.prototype.hidePopover = function () { openPopovers.delete(this) }
       const { element } = await mount(TreeItem, item('folder-papers', 'Attention Is All You Need and the papers that followed it'))
       // jsdom has no layout: the name, rendered again inside the tooltip, is 300px wide in 120px
       Object.defineProperty(window.HTMLSpanElement.prototype, 'scrollWidth', { configurable: true, get: () => 300 })
@@ -191,7 +189,7 @@ describe('TreeItem', () => {
 
       element.focus()
 
-      expect([...openPopovers].map(bubble => bubble.textContent)).toEqual(['Attention Is All You Need and the papers that followed it'])
+      expect(openPopovers().map(bubble => bubble.textContent)).toEqual(['Attention Is All You Need and the papers that followed it'])
       expect(element.getAttribute('aria-labelledby')).toBe('folder-papers-label')
     })
   })

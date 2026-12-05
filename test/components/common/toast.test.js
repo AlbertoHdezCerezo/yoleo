@@ -9,6 +9,7 @@ import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_fra
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { restorePopoverMethods, stubPopoverMethods } from '../../support/popover.js'
 import * as Components from '../../../src/components/index.js'
 
 const REGION = ['tw:group/toast', 'tw:absolute', 'tw:inset-x-0', 'tw:bottom-5', 'tw:z-10', 'tw:flex', 'tw:justify-center', 'tw:pointer-events-none']
@@ -84,15 +85,9 @@ const mountNotices = async () => {
   }
 }
 
-// jsdom has no popovers; the dismiss button's tooltip opens one when the button gets focus.
-beforeAll(() => {
-  window.HTMLElement.prototype.showPopover = () => {}
-  window.HTMLElement.prototype.hidePopover = () => {}
-})
-afterAll(() => {
-  delete window.HTMLElement.prototype.showPopover
-  delete window.HTMLElement.prototype.hidePopover
-})
+// the dismiss button's tooltip opens a popover when the button gets focus
+beforeEach(stubPopoverMethods)
+afterEach(restorePopoverMethods)
 beforeEach(() => jest.useFakeTimers())
 afterEach(() => {
   views.splice(0).forEach(({ application, container }) => {

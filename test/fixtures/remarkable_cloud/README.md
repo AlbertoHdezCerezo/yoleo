@@ -32,10 +32,10 @@ The folder's `visibleName` is `YoleTest`: the name it had when the web app wrote
 - `events_url.json`: the answer that gives the address of the event stream.
 - `library_events.txt`: a server-sent-events stream as it arrives: a keep-alive (`timeout`), then `libUpdate` and `libUpdateV2` for a created folder, an upload, a move to the trash and a recursive delete.
 
-## `recordings/`: not made yet
+## `recordings/`: YoLeo's own requests, recorded
 
-The spike captured every scenario of the web app and the sync-level reads and writes of an open client, but the raw captures were deleted before they were sanitised, so no recording could be made from them. Record them again with [`scripts/sanitise_capture.js`](../../../scripts/sanitise_capture.js) and the steps in PROTOCOL.md ("Observing the cloud") when the WebApi lands, one file per scenario:
+One `<scenario>.json` per scenario of `test/support/remarkable_cloud/scenarios/` ([#63](https://github.com/AlbertoHdezCerezo/yoleo/issues/63)): every request the library sent to the real cloud while it ran, and the answer, in order; for the event stream, its pieces with the time between them. The recorder (`npm run record:cloud`) made them on the owner's account, each inside a workspace it created in `/YoLeo-test` and deleted afterwards, and sanitised them before saving: the account is `FAKE`'s, every secret a placeholder, and every item the run did not create has a fake id (`00000000-0000-4000-8000-…`) and a fake name (`Folder 1`). Only the ids of the workspace and of what the run created are real, and those items are gone.
 
-`pair`, `session`, `read-tree`, `create-folder`, `upload-pdf`, `upload-epub`, `rename`, `move`, `trash`, `delete`, `too-large`, `signed-out`, `events`.
+`npm run test:integration` replays them with no network (`scenarios.test.js`), and `promises.test.js` checks each one again for anything shaped like a secret (SE-5), a host PROTOCOL.md does not name (SE-6), or an item the run did not create (SH-6). How to record them again: ["Recorded scenarios" in the library's design](../../../docs/design/remarkable-cloud.md#recorded-scenarios). Read the diff before committing a new recording.
 
-Scenarios that could not be captured at all, and why, are listed in PROTOCOL.md ("Open questions").
+`scripts/sanitise_capture.js` still turns a mitmproxy capture of another client into a recording of its own (PROTOCOL.md, "Observing the cloud"), to answer an open question; such captures are not committed here.

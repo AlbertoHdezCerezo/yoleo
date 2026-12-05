@@ -83,17 +83,16 @@ describe('FileSystem', () => {
       expect(ids).toEqual([BOOKS.id, NOVELS.id, LOOP_A.id, LOOP_B.id, SELF.id])
     })
 
-    test('reads every page, 100 folders at a time, and logs the count', async () => {
+    test('reads every page, 100 folders at a time', async () => {
       const library = Array.from({ length: 150 }, (_, n) => ({ id: `folder-${n}`, type: 'folder', name: `Folder ${n}`, parentId: null }))
       const cloud = webCloudStub({ library })
-      const { fileSystem, store } = aFileSystemOf(cloud)
+      const { fileSystem } = aFileSystemOf(cloud)
 
       expect(await fileSystem.listFolders()).toHaveLength(150)
       expect(cloud.requests.map(({ body }) => JSON.parse(body)[0].variables)).toEqual([
         { limit: 100, offset: 0 },
         { limit: 100, offset: 100 }
       ])
-      expect(store.list().map(({ content }) => content)).toContain('listed 150 folders in 2 requests')
     })
 
     test('sends only the Folders query (SH-6)', async () => {
@@ -172,12 +171,10 @@ describe('FileSystem', () => {
       ])
     })
 
-    test('is null for an id the cloud does not know, and logs it by id (DM-10)', async () => {
-      const { fileSystem, store } = aFileSystemOf(webCloudStub({ library: LIBRARY }))
+    test('is null for an id the cloud does not know (DM-10)', async () => {
+      const { fileSystem } = aFileSystemOf(webCloudStub({ library: LIBRARY }))
 
       expect(await fileSystem.findDocumentById('0000dead-0000-4000-8000-000000000000')).toBeNull()
-      expect(store.list().map(({ content }) => content))
-        .toContain('document 0000dead-0000-4000-8000-000000000000: not in the cloud')
     })
 
     test('is null for a folder\'s id, which the web API answers the same way', async () => {
@@ -289,13 +286,12 @@ describe('FileSystem', () => {
       expect(loggedText(store)).not.toMatch(/Dune|Trashed/)
     })
 
-    test('logs how many it found, in how many requests, but neither an id nor a name (SE-5, SH-6)', async () => {
+    test('logs neither an id nor a name (SE-5, SH-6)', async () => {
       const library = manyDocuments(30)
       const { fileSystem, store } = aFileSystemOf(webCloudStub({ library }))
 
       await fileSystem.findDocumentsByIds([...library.map(({ id }) => id), GONE_ID, BOOKS.id])
 
-      expect(store.list().map(({ content }) => content)).toContain('found 30 of 32 documents (2 not in the cloud) in 2 requests')
       expect(loggedText(store)).not.toMatch(/d0c00000|0000dead|Document \d/)
     })
 

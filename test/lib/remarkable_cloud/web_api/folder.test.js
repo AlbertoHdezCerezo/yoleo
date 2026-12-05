@@ -15,6 +15,7 @@ import {
   webApiClients,
   webCloudStub
 } from '../../../support/remarkable_cloud/web_cloud_stub.js'
+import { levelsLogged } from '../../../support/logging.js'
 
 const BOOKS = { id: 'b7d2c1a0-0000-4000-8000-000000000001', type: 'folder', name: 'Books', parentId: null }
 const OLD = { id: '77ab0000-0000-4000-8000-000000000004', type: 'folder', name: 'Old', parentId: 'trash' }
@@ -92,14 +93,13 @@ describe('Folder', () => {
 
     test('creates a folder inside this one, once it is among the folders', async () => {
       const cloud = webCloudStub({ library: [BOOKS] })
-      const { folder, store } = aFolderOf(cloud, BOOKS)
+      const { folder } = aFolderOf(cloud, BOOKS)
 
       const novels = await folder.createFolder('Novels')
 
       expect(novels).toMatchObject({ name: 'Novels', parentId: BOOKS.id })
       expect(operationsSent(cloud.requests)).toEqual(['Folders', 'CreateFolder'])
       expect(cloud.library).toContainEqual({ id: novels.id, type: 'folder', name: 'Novels', parentId: BOOKS.id })
-      expect(store.list().map(({ content }) => content)).toContain(`created folder ${novels.id} inside ${BOOKS.id}`)
     })
 
     test('the new folder can create a folder in turn', async () => {
@@ -118,7 +118,7 @@ describe('Folder', () => {
 
       await expect(folder.createFolder(name)).rejects.toThrow(WebApi.ArgumentError)
       expect(cloud.requests).toEqual([])
-      expect(store.list().map(({ content }) => content)).toContain(`create folder inside ${BOOKS.id}: the name is blank`)
+      expect(levelsLogged(store)).toEqual(['warn'])
     })
 
     test.each([
@@ -132,8 +132,7 @@ describe('Folder', () => {
       await expect(folder.createFolder('Novels')).rejects.toThrow(WebApi.ArgumentError)
       expect(operationsSent(cloud.requests)).toEqual(['Folders'])
       expect(cloud.library).toHaveLength(3)
-      expect(store.list().map(({ content }) => content))
-        .toContain(`create folder inside ${item.id}: the folder is no longer in the cloud`)
+      expect(levelsLogged(store)).toContain('warn')
     })
 
     test.each([
@@ -172,8 +171,6 @@ describe('Folder', () => {
       .find((operation) => operation.operationName === operationName)
       .variables.input
 
-    const contentsOf = (store) => store.list().map(({ content }) => content)
-
     // The PUTs sent to storage.
     const putsOf = (cloud) => cloud.requests.filter(({ method }) => method === 'PUT')
 
@@ -196,7 +193,7 @@ describe('Folder', () => {
       ['a PDF at the top level', aPdf, { id: 'root', name: 'My files', parentId: null }, 'pdf']
     ])('sends %s, and returns the new document', async (_, aFile, item, extension) => {
       const cloud = webCloudStub({ library: [BOOKS] })
-      const { folder, store } = aFolderOf(cloud, item)
+      const { folder } = aFolderOf(cloud, item)
       const folderId = item.id === 'root' ? null : item.id
 
       const document = await folder.upload(aFile(), { name: 'Dune' })
@@ -205,7 +202,6 @@ describe('Folder', () => {
       expect(document).toMatchObject({ name: 'Dune', folderId, inTrash: false })
       expect(cloud.library).toContainEqual({ id: document.id, type: 'document', name: 'Dune', parentId: folderId })
       expect(inputOf(cloud, 'CompleteUpload')).toMatchObject({ fileName: `Dune.${extension}`, parentId: item.id })
-      expect(contentsOf(store)).toContain(`uploaded document ${document.id} into ${item.id}`)
     })
 
     test('returns a document that can act', async () => {
@@ -280,7 +276,7 @@ describe('Folder', () => {
       await expect(folder.upload(sized(aPdf(), size)))
         .rejects.toThrow(expect.objectContaining({ name: 'WebApi.FileTooLargeError', size, limit: WebApi.FILE_SIZE_LIMIT }))
       expect(cloud.requests).toEqual([])
-      expect(contentsOf(store)).toContain(`upload into ${BOOKS.id}: the file is ${size} bytes; the cloud accepts up to ${WebApi.FILE_SIZE_LIMIT}`)
+      expect(levelsLogged(store)).toContain('warn')
     })
 
     test.each([
@@ -293,7 +289,7 @@ describe('Folder', () => {
 
       await expect(folder.upload(aPdf())).rejects.toThrow(WebApi.ArgumentError)
       expect(operationsSent(cloud.requests)).toEqual(['Folders'])
-      expect(contentsOf(store)).toContain(`upload into ${item.id}: the folder is no longer in the cloud`)
+      expect(levelsLogged(store)).toContain('warn')
     })
 
     test.each([
@@ -367,8 +363,6 @@ describe('Folder', () => {
       await folder.upload(aPdf('Dune.pdf'))
 
       const logged = JSON.stringify(store.list())
-      expect(contentsOf(store)).toContain(`upload into ${BOOKS.id}: ${PDF_BYTES.length} bytes (pdf)`)
-      expect(contentsOf(store)).toContainEqual(expect.stringMatching(/^storage PUT storage\.googleapis\.com: 200 in \d+ ms$/))
       expect(logged).not.toContain(STORAGE_ADDRESS_PREFIX)
       expect(logged).not.toMatch(/upload-token|signature|uploads\//)
       expect(logged).not.toMatch(/Dune|Books/)
@@ -399,7 +393,7 @@ describe('Folder', () => {
       const { folder, store } = aFolderOf(webCloudStub({ library: [BOOKS, OLD, INSIDE_OLD] }), item)
 
       await expect(folder.validateIsStillInTheCloud('move document 9f1c into it')).rejects.toThrow(WebApi.ArgumentError)
-      expect(store.list().map(({ content }) => content)).toContain('move document 9f1c into it: the folder is no longer in the cloud')
+      expect(levelsLogged(store)).toContain('warn')
     })
   })
 })

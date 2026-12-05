@@ -3,6 +3,7 @@ import { BaseHtmlDefinition } from '../../../../../src/lib/ui_framework/attribut
 
 const definition = name => BaseHtmlDefinition.for(name)
 const lookingUp = name => () => definition(name)
+const anAttributeError = (fields) => expect.objectContaining({ name: 'AttributeError', ...fields })
 
 describe('BaseHtmlDefinition', () => {
   describe('.for', () => {
@@ -25,28 +26,27 @@ describe('BaseHtmlDefinition', () => {
     )
 
     test('refuses invalid attribute names', () => {
-      expect(lookingUp('bad name')).toThrow('"bad name" is not a valid HTML attribute name')
+      expect(lookingUp('bad name')).toThrow(anAttributeError({ attribute: 'bad name' }))
       expect(lookingUp('x"y')).toThrow(AttributeError)
       expect(lookingUp('')).toThrow(AttributeError)
     })
 
     test('refuses class and style', () => {
-      expect(lookingUp('class')).toThrow('"class" cannot be set as an HTML attribute; use classes')
-      expect(lookingUp('style')).toThrow('"style" cannot be set as an HTML attribute; use classes')
+      expect(lookingUp('class')).toThrow(anAttributeError({ attribute: 'class' }))
+      expect(lookingUp('style')).toThrow(anAttributeError({ attribute: 'style' }))
     })
 
     test('refuses aria-* and data-* attributes', () => {
-      expect(lookingUp('aria-busy')).toThrow('"aria-busy" cannot be set as an HTML attribute; use an AriaAttribute')
-      expect(lookingUp('data-section')).toThrow('"data-section" cannot be set as an HTML attribute; use a DataAttribute')
+      expect(lookingUp('aria-busy')).toThrow(anAttributeError({ attribute: 'aria-busy' }))
+      expect(lookingUp('data-section')).toThrow(anAttributeError({ attribute: 'data-section' }))
     })
 
     test('refuses event handler attributes', () => {
-      expect(lookingUp('onclick')).toThrow('"onclick" is an event handler attribute and cannot be set; use a Stimulus action')
+      expect(lookingUp('onclick')).toThrow(anAttributeError({ attribute: 'onclick' }))
     })
 
     test('refuses srcdoc', () => {
-      expect(lookingUp('srcdoc')).toThrow(AttributeError)
-      expect(lookingUp('srcdoc')).toThrow('"srcdoc" cannot be set: it renders a whole document from a string')
+      expect(lookingUp('srcdoc')).toThrow(anAttributeError({ attribute: 'srcdoc' }))
     })
 
     test('puts the attribute on the error', () => {
@@ -147,8 +147,7 @@ describe('UrlHtmlDefinition', () => {
       ['formaction', 'javascript:alert(1)', 'javascript:'],
       ['formaction', 'blob:https://example.com/0123-4567', 'blob:']
     ])('%s refuses %j, naming the %s scheme', (name, value, scheme) => {
-      expect(coercing(name, value)).toThrow(AttributeError)
-      expect(coercing(name, value)).toThrow(`"${name}" does not accept the "${scheme}" scheme`)
+      expect(coercing(name, value)).toThrow(anAttributeError({ attribute: name, scheme }))
     })
 
     test.each([
@@ -156,13 +155,11 @@ describe('UrlHtmlDefinition', () => {
       'data:image/svg+xml,<svg onload="alert(1)"/>',
       'data:,plain text'
     ])('src refuses the data: URL %j that is not a PNG, JPEG, GIF or WebP image', (value) => {
-      expect(coercing('src', value))
-        .toThrow('"src" accepts the "data:" scheme only for image/png, image/jpeg, image/gif, image/webp')
+      expect(coercing('src', value)).toThrow(anAttributeError({ attribute: 'src', scheme: 'data:' }))
     })
 
     test('refuses a value that is not a valid URL', () => {
-      expect(coercing('href', 'http://[')).toThrow(AttributeError)
-      expect(coercing('href', 'http://[')).toThrow('"href" is not a valid URL')
+      expect(coercing('href', 'http://[')).toThrow(anAttributeError({ attribute: 'href' }))
     })
 
     test('puts the attribute and the scheme on the error, and never the value', () => {

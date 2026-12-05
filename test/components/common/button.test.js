@@ -61,7 +61,8 @@ class Downloads extends BaseComponent {
     return html`${Button.render({
       inactive: this.inactive,
       loading: this.loading,
-      slots: { default: 'Download', ...(this.tooltip && { tooltip: this.tooltip }) },
+      values: { loadingAnnouncement: 'Sending to your reMarkable' },
+      slots: { default: 'Download', leadingVisual: { values: { name: 'download' } }, ...(this.tooltip && { tooltip: this.tooltip }) },
       actions: { press: this.boundMethodToChildComponent('start') }
     })}`
   }
@@ -315,8 +316,10 @@ describe('Button', () => {
     test('with a tooltip, places it inside and is described by its bubble, from the caller\'s id', async () => {
       const { element } = await mount(Button, { id: 'raise-limit', slots: { default: 'Raise the limit', tooltip: 'Up to 100 MB' } })
       const bubble = element.querySelector('[role="tooltip"]')
+      const tooltip = element.querySelector('[data-controller="yo-common--tooltip"]')
 
-      expect(element.querySelector('[data-controller="yo-common--tooltip"]').id).toBe('raise-limit-tooltip')
+      expect(tooltip.id).toBe('raise-limit-tooltip')
+      expect(tooltip.classList).toContain('tw:cursor-default')
       expect(bubble.id).toBe('raise-limit-tooltip-bubble')
       expect(bubble.textContent).toBe('Up to 100 MB')
       expect(element.getAttribute('aria-describedby')).toBe('raise-limit-tooltip-bubble')
@@ -348,6 +351,18 @@ describe('Button', () => {
       expect(pressed).toEqual(['start'])
     })
 
+    // A pointer click lands on what is under it: the label or the icon, not the button itself.
+    test.each([
+      ['its label', labelOf],
+      ['its icon', element => iconsOf(element)[0]]
+    ])('a click on %s reaches the caller\'s method', async (_, partOf) => {
+      const { element } = await mountDownloads()
+
+      partOf(element).dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+
+      expect(pressed).toEqual(['start'])
+    })
+
     test.each([
       ['inactive', { inactive: true }],
       ['loading', { loading: true }]
@@ -365,6 +380,20 @@ describe('Button', () => {
       element.querySelector('[role="tooltip"]').click()
 
       expect(pressed).toEqual([])
+    })
+  })
+
+  describe('#loadingValue', () => {
+    test('when the caller starts loading, the live region already there gets the announcement', async () => {
+      const { element, view } = await mountDownloads()
+      const liveRegion = liveRegionOf(element)
+
+      view.loadingValue = true
+      await nextTick()
+
+      expect(liveRegionOf(element)).toBe(liveRegion)
+      expect(liveRegion.textContent).toBe('Sending to your reMarkable')
+      expect(element.firstElementChild.dataset.controller).toBe('yo-common--spinner')
     })
   })
 

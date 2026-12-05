@@ -4,6 +4,9 @@ import Icon from './icon_controller.js'
 import Spinner from './spinner_controller.js'
 import Tooltip from './tooltip_controller.js'
 
+/** The bubble sits inside the button, so it would inherit its pointer cursor, though a click on it does nothing. */
+const TOOLTIP_CURSOR = 'tw:cursor-default'
+
 /**
  * The button that starts an action: a real `<button type="button">`, or an
  * `<a>` that looks like one when it goes somewhere. A label, with an icon
@@ -134,7 +137,7 @@ export default class Button extends BaseComponent {
       ${count || nothing}
       ${action ? action.render(Icon.render({ values: { name: 'chevron-down' } })) : nothing}
       <span class="tw:sr-only" aria-live="polite">${this.loading ? this.loadingAnnouncement : nothing}</span>
-      ${this.slots.tooltip?.render({ id: `${this.id}-tooltip` }) ?? nothing}`
+      ${this.slots.tooltip?.render({ id: `${this.id}-tooltip`, classes: TOOLTIP_CURSOR }) ?? nothing}`
   }
 
   /**
@@ -145,7 +148,7 @@ export default class Button extends BaseComponent {
    * @param {MouseEvent} event
    */
   press (event) {
-    if (this.inactiveValue || this.loadingValue || event.target.closest('[role="tooltip"]')) {
+    if (this.inactiveValue || this.loadingValue || this.element.contains(event.target.closest('[role="tooltip"]'))) {
       event.preventDefault()
       event.stopImmediatePropagation()
     }

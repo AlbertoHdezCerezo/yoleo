@@ -19,7 +19,8 @@ const VARIANT_LOOK = {
   default: ['tw:bg-surface', 'tw:text-ink', 'tw:border-edge'],
   primary: ['tw:bg-ink', 'tw:text-on-ink', 'tw:border-edge'],
   danger: ['tw:bg-danger', 'tw:text-danger-on', 'tw:border-danger', 'tw:focus-visible:outline-danger'],
-  invisible: ['tw:bg-transparent', 'tw:text-ink', 'tw:border-transparent', 'tw:not-data-[inactive=true]:hover:bg-sunk']
+  invisible: ['tw:bg-transparent', 'tw:text-ink', 'tw:border-transparent', 'tw:not-data-[inactive=true]:hover:not-active:bg-sunk',
+    'tw:not-data-[inactive=true]:active:bg-track']
 }
 // [height, minimum width] first: the button is never narrower than it is tall
 const SIZE_LOOK = {

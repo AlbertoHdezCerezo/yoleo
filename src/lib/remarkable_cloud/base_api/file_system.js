@@ -14,6 +14,7 @@ const PATH_SEPARATOR = '/'
  * @example
  * const folder = await account.fileSystem.findFolderByPath('/Books')
  * const document = await account.fileSystem.findDocumentById(id)
+ * const documents = await account.fileSystem.findDocumentsByIds(ids)   // same order as ids
  */
 export class FileSystem {
   static name = 'BaseApi.FileSystem'
@@ -93,5 +94,24 @@ export class FileSystem {
    */
   async findDocumentById (id) {
     throw notImplemented(this, 'findDocumentById()')
+  }
+
+  /**
+   * YoLeo's own documents, read again from the cloud, so the Documents
+   * manager sees which were renamed, moved, trashed or deleted on another
+   * device (DM-11, UC32). It calls this when YoLeo opens and when EventsApi
+   * reports a change, with the ids changed, or with every id it holds when
+   * the change is incomplete. Comparing with what it last knew is its job:
+   * the library keeps no state for this, and takes no cursor.
+   *
+   * Only these ids are read (SH-6). The same id twice is read once.
+   *
+   * @param {string[]} ids ids of documents YoLeo holds
+   * @returns {Promise<Array<Document | null>>} in the order of `ids`, each
+   *   document as it is now, in the trash or not, or null when it is no
+   *   longer in the cloud (DM-10)
+   */
+  async findDocumentsByIds (ids) {
+    throw notImplemented(this, 'findDocumentsByIds()')
   }
 }

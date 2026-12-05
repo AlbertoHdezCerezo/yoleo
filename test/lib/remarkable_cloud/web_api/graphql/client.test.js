@@ -225,6 +225,69 @@ describe('GraphqlClient', () => {
     })
   })
 
+  describe('#runEach', () => {
+    const { response: FOUND, answers: { notFound: NOT_FOUND }, signedOutResponse: DOCUMENT_SIGNED_OUT } = RECORDED_OPERATIONS.Document
+    const FOUND_ID = FOUND.data.document.id
+    const INPUTS = [{ id: FOUND_ID }, { id: 'unknown' }, { id: FOUND_ID }]
+
+    test('returns one result per input, in the order of the inputs, null where the nullable operation answers null', async () => {
+      const { graphqlClient } = aClient(() => graphqlAnswer(FOUND, NOT_FOUND, FOUND))
+
+      const nodes = await graphqlClient.runEach(Operations.Document, INPUTS)
+
+      expect(nodes.map((node) => node?.id ?? null)).toEqual([FOUND_ID, null, FOUND_ID])
+    })
+
+    test('sends the operation once per input, all in one request', async () => {
+      const { graphqlClient, requests } = aClient(() => graphqlAnswer(FOUND, NOT_FOUND, FOUND))
+
+      await graphqlClient.runEach(Operations.Document, INPUTS)
+
+      expect(requests).toEqual([expect.objectContaining({ url: GRAPHQL_URL, method: 'POST', body: Operations.Document.bodyFor(...INPUTS) })])
+    })
+
+    test('fails with a CloudRejectedError when any answer is a GraphQL error', async () => {
+      const { graphqlClient } = aClient(() => graphqlAnswer(FOUND, { errors: [{ extensions: { code: 'VALIDATION_ERROR' } }] }, FOUND))
+
+      await expect(graphqlClient.runEach(Operations.Document, INPUTS))
+        .rejects.toThrow(expect.objectContaining({ name: 'WebApi.CloudRejectedError', code: 'VALIDATION_ERROR' }))
+    })
+
+    test('fails with a ProtocolError when an answer is null and the operation is not nullable', async () => {
+      const { graphqlClient } = aClient(() => graphqlAnswer({ data: FOLDER }, { data: { createFolder: null } }))
+
+      await expect(graphqlClient.runEach(CreateFolder, [VARIABLES, VARIABLES])).rejects.toThrow(WebApi.ProtocolError)
+    })
+
+    test('fails with a ProtocolError when there is not one answer per input', async () => {
+      const { graphqlClient } = aClient(() => graphqlAnswer(FOUND, FOUND))
+
+      await expect(graphqlClient.runEach(Operations.Document, INPUTS)).rejects.toThrow(WebApi.ProtocolError)
+    })
+
+    test('renews the web session when any answer is signed out, though it comes with data, and sends the whole request again', async () => {
+      const { graphqlClient, requests } = aClient((_, count) => count === 1
+        ? graphqlAnswer(FOUND, DOCUMENT_SIGNED_OUT, FOUND)
+        : graphqlAnswer(FOUND, NOT_FOUND, FOUND))
+
+      const nodes = await graphqlClient.runEach(Operations.Document, INPUTS)
+
+      expect(nodes.map((node) => node?.id ?? null)).toEqual([FOUND_ID, null, FOUND_ID])
+      expect(loginRequests(requests)).toHaveLength(1)
+      expect(graphqlRequests(requests).map(({ body }) => body))
+        .toEqual([Operations.Document.bodyFor(...INPUTS), Operations.Document.bodyFor(...INPUTS)])
+    })
+
+    test('fails with an AccessLostError, sending the request only once more, when still signed out after renewing', async () => {
+      const { graphqlClient, requests } = aClient(() => graphqlAnswer(FOUND, DOCUMENT_SIGNED_OUT, FOUND), { login: 'renews-without-signing-in' })
+
+      await expect(graphqlClient.runEach(Operations.Document, INPUTS))
+        .rejects.toThrow(expect.objectContaining({ name: 'WebApi.AccessLostError', reason: 'signed-out' }))
+      expect(loginRequests(requests)).toHaveLength(1)
+      expect(graphqlRequests(requests)).toHaveLength(2)
+    })
+  })
+
   describe('#runAllPages', () => {
     const library = Array.from({ length: 250 }, (_, n) => ({ id: `folder-${n}`, type: 'folder', name: `Folder ${n}`, parentId: null }))
 

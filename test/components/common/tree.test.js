@@ -9,6 +9,7 @@ import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { FakeResizeObserver } from '../../support/resize_observer.js'
 import * as Components from '../../../src/components/index.js'
 
 const FOLDER = { values: { name: 'folder' } }
@@ -127,7 +128,10 @@ afterEach(() => {
 })
 
 describe('Tree', () => {
-  beforeAll(() => register(new Application(), Components))
+  beforeAll(() => {
+    window.ResizeObserver = FakeResizeObserver
+    register(new Application(), Components)
+  })
 
   describe('.render', () => {
     test('renders a named tree ul with one treeitem per item, and groups for open items only', async () => {

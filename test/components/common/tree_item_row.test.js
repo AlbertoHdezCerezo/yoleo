@@ -8,11 +8,32 @@ import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { FakeResizeObserver } from '../../support/resize_observer.js'
 import * as Components from '../../../src/components/index.js'
 
 const NAME = { slots: { default: 'Papers' } }
 const UNSELECTED_LOOK = ['tw:text-ink', 'tw:hover:bg-sunk', 'tw:[li:focus-visible>&]:outline-edge']
 const SELECTED_LOOK = ['tw:bg-ink', 'tw:text-on-ink', 'tw:font-semibold', 'tw:[li:focus-visible>&]:outline-on-ink']
+
+// Stimulus reports value changes from a MutationObserver; the row measures its name on the next frame.
+const nextTick = () => new Promise(resolve => setTimeout(resolve))
+const nextFrame = () => new Promise(resolve => window.requestAnimationFrame(resolve))
+
+/**
+ * Stands in for the layout: a name's content is `content` px wide in `room` px, for every span (the label is
+ * rendered again when the tooltip wraps it), and its row is told so.
+ *
+ * @param {Element} row
+ * @param {{ content: number, room: number }} widths
+ */
+const measureName = async (row, { content, room }) => {
+  Object.defineProperty(window.HTMLSpanElement.prototype, 'scrollWidth', { configurable: true, get: () => content })
+  Object.defineProperty(window.HTMLSpanElement.prototype, 'clientWidth', { configurable: true, get: () => room })
+  FakeResizeObserver.resize(labelOf(row))
+  await nextFrame()
+  await nextTick()
+}
+const tooltipOf = element => element.querySelector('[data-controller="yo-common--tooltip"]')
 
 const errorFrom = (render) => {
   try {
@@ -24,19 +45,21 @@ const errorFrom = (render) => {
 
 const disclosureOf = element => element.firstElementChild
 const chevronNameOf = element => disclosureOf(element).querySelector('svg')?.getAttribute('data-yo-common--icon-name-value')
-const labelOf = element => element.lastElementChild
+const labelOf = element => element.querySelector('[data-yo-common--tree-item-row-target="label"]')
 
-// The row's item, as TreeItem is: it records what the row reports.
+// The row's item, as TreeItem is: a treeitem of a roving tabindex, which records what the row reports.
 const reported = []
 class Item extends BaseComponent {
   static {
     this.identifier = 'yo-test--item'
+    this.defaultTag('li')
+    this.attribute({ role: 'treeitem', tabindex: '-1' })
   }
 
   static template () {
     return TreeItemRow.render({
       ...NAME,
-      values: { hasChildren: true },
+      values: { hasChildren: true, labelId: 'folder-papers-label' },
       actions: { choose: this.boundMethodToChildComponent('choose'), toggle: this.boundMethodToChildComponent('toggle') }
     })
   }
@@ -69,10 +92,15 @@ afterEach(() => {
     container.remove()
   })
   reported.length = 0
+  delete window.HTMLSpanElement.prototype.scrollWidth
+  delete window.HTMLSpanElement.prototype.clientWidth
 })
 
 describe('TreeItemRow', () => {
-  beforeAll(() => register(new Application(), Components))
+  beforeAll(() => {
+    window.ResizeObserver = FakeResizeObserver
+    register(new Application(), Components)
+  })
 
   describe('.render', () => {
     test('renders a div, not chosen by default, with the unchosen look', async () => {
@@ -151,6 +179,57 @@ describe('TreeItemRow', () => {
       labelOf(element).click()
 
       expect(reported).toEqual(['choose'])
+    })
+
+    test('a click on the name\'s tooltip never reaches its item\'s method', async () => {
+      const element = await mountItem()
+      await measureName(element, { content: 200, room: 120 })
+
+      element.querySelector('[role="tooltip"]').click()
+
+      expect(reported).toEqual([])
+    })
+  })
+
+  describe('#labelTargetConnected', () => {
+    test('a name that fits has no tooltip', async () => {
+      const element = await mountItem()
+      await measureName(element, { content: 80, room: 120 })
+
+      expect(tooltipOf(element)).toBeNull()
+    })
+
+    test('a cut name shows in full in a tooltip on the label, which keeps its id', async () => {
+      const element = await mountItem()
+
+      await measureName(element, { content: 200, room: 120 })
+
+      expect(tooltipOf(element).contains(labelOf(element))).toBe(true)
+      expect(element.querySelector('[role="tooltip"]').textContent).toBe('Papers')
+      expect(labelOf(element).id).toBe('folder-papers-label')
+      expect(labelOf(element).hasAttribute('aria-describedby')).toBe(false)
+    })
+
+    test('the tooltip goes once the name fits again', async () => {
+      const element = await mountItem()
+      await measureName(element, { content: 200, room: 120 })
+
+      await measureName(element, { content: 200, room: 240 })
+
+      expect(tooltipOf(element)).toBeNull()
+      expect(labelOf(element).textContent).toBe('Papers')
+    })
+  })
+
+  describe('#disconnect', () => {
+    test('stops watching its name\'s room', async () => {
+      const { element } = await mount(TreeItemRow, NAME)
+      const before = FakeResizeObserver.observers.size
+
+      element.remove()
+      await nextTick()
+
+      expect(FakeResizeObserver.observers.size).toBe(before - 1)
     })
   })
 

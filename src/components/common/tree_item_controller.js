@@ -80,6 +80,10 @@ export default class TreeItem extends BaseComponent {
 
   /** @type {boolean} whether it has connected, so the rows already there when it does are not announced */
   #connected = false
+  /** @type {Element | null} its tree, kept so it can still reach it once it has left the page */
+  #tree = null
+  /** @type {Element[]} the items it is inside, nearest first, kept for the same reason */
+  #ancestorItems = []
 
   /**
    * The events report the item's id: the caller's, never a generated one.
@@ -176,10 +180,17 @@ export default class TreeItem extends BaseComponent {
 
   connect () {
     this.#connected = true
+    this.#tree = this.element.closest('[role="tree"]')
+    this.#ancestorItems = ancestorItemsOf(this.element)
   }
 
+  // A re-render removed the item that held the Tab stop, or closed an item above it: the nearest item above it still
+  // in the page takes it (the closed one), or, at the top level, the item now last there, where the removed one was.
   disconnect () {
     this.#connected = false
+    if (this.element.tabIndex === 0 && this.#tree?.isConnected) {
+      this.#takeTheTabStop(this.#ancestorItems.find(item => item.isConnected) ?? lastTopLevelItemOf(this.#tree))
+    }
   }
 
   /** The select action's own method, before the caller's: the item has already acted. */
@@ -320,13 +331,13 @@ export default class TreeItem extends BaseComponent {
   }
 
   /**
-   * The row that held the Tab stop left the page: the item gives it to
-   * another one, and focus too when focus left with the row.
+   * The row or item that held the Tab stop left the page: the item gives it
+   * to another one, and focus too when focus left with it.
    *
-   * @param {HTMLElement} item
+   * @param {HTMLElement | null} item
    */
   #takeTheTabStop (item) {
-    if (this.element.closest('[role="tree"]')?.querySelector('[role="treeitem"][tabindex="0"]')) return
+    if (!item || this.#tree?.querySelector('[role="treeitem"][tabindex="0"]')) return
     item.tabIndex = 0
     if (!document.activeElement || document.activeElement === document.body) item.focus()
   }
@@ -344,10 +355,9 @@ export default class TreeItem extends BaseComponent {
     return this.hasGroupTarget ? this.groupTarget.querySelector('[role="treeitem"]') : null
   }
 
-  /** @returns {HTMLElement | null} the item its group is in, or nothing at the top level */
+  /** @returns {HTMLElement | undefined} the item its group is in, or nothing at the top level */
   get #parent () {
-    const above = this.element.parentElement.closest('[role="treeitem"], [role="tree"]')
-    return above?.getAttribute('role') === 'treeitem' ? above : null
+    return ancestorItemsOf(this.element)[0]
   }
 }
 
@@ -357,4 +367,21 @@ export default class TreeItem extends BaseComponent {
  */
 function textOf (row) {
   return row.textContent.replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * @param {Element} item a tree item
+ * @returns {Element[]} the items it is inside, nearest first: none at the top level
+ */
+function ancestorItemsOf (item) {
+  const above = item.parentElement.closest('[role="treeitem"], [role="tree"]')
+  return above?.getAttribute('role') === 'treeitem' ? [above, ...ancestorItemsOf(above)] : []
+}
+
+/**
+ * @param {Element} tree
+ * @returns {Element | undefined} its last top-level item
+ */
+function lastTopLevelItemOf (tree) {
+  return [...tree.children].filter(child => child.getAttribute('role') === 'treeitem').at(-1)
 }

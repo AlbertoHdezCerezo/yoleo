@@ -242,6 +242,47 @@ describe('Tree', () => {
       expect(document.activeElement).toBe(papers)
     })
 
+    test('rendered again without the focused top-level item, gives the Tab stop and the focus to the item now last there', async () => {
+      const { element, renderAgain } = await mountPicker()
+      itemById('folder-work').focus()
+      const withoutWork = folders()
+      withoutWork.slots.items = withoutWork.slots.items.slice(0, 1)
+
+      await renderAgain(withoutWork)
+
+      expect(itemById('folder-work')).toBeNull()
+      expect(tabStopsOf(element)).toEqual([itemById('folder-root')])
+      expect(document.activeElement.id).toBe('folder-root')
+    })
+
+    test('rendered again with an item closed over a focused grandchild, gives the Tab stop and the focus to that item', async () => {
+      const grandchild = item('folder-sonnets', 'Sonnets')
+      const books = expanded => ({
+        'folder-books': { values: { expanded }, slots: { items: [item('folder-poetry', 'Poetry', { hasChildren: true, expanded: true }, { items: [grandchild] })] } }
+      })
+      const { element, renderAgain } = await mountPicker(folders(books(true)))
+      itemById('folder-sonnets').focus()
+
+      await renderAgain(folders(books(false)))
+
+      expect(tabStopsOf(element)).toEqual([itemById('folder-books')])
+      expect(document.activeElement.id).toBe('folder-books')
+    })
+
+    test('rendered again without the focused child, gives the Tab stop and the focus to its parent', async () => {
+      const { element, renderAgain } = await mountPicker()
+      itemById('folder-yoleo').focus()
+      const withoutYoleo = folders()
+      const root = withoutYoleo.slots.items[0]
+      root.slots.items = root.slots.items.slice(0, 2)
+
+      await renderAgain(withoutYoleo)
+
+      expect(itemById('folder-yoleo')).toBeNull()
+      expect(tabStopsOf(element)).toEqual([itemById('folder-root')])
+      expect(document.activeElement.id).toBe('folder-root')
+    })
+
     test('rendered again with the focused item\'s parent closed, moves focus to the parent', async () => {
       const { element, renderAgain } = await mountPicker()
       itemById('folder-papers').focus()

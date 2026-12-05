@@ -170,11 +170,44 @@ describe('Tooltip', () => {
       expect(isOpen(bubbleOf(item))).toBe(true)
     })
 
-    test('reports nothing focusable to belong to through Stimulus\'s error handler', async () => {
+    test('with a trigger and nothing focusable around it, opens on hover only, and points no ARIA at the bubble', async () => {
+      jest.useFakeTimers()
+      const reported = []
+      jest.spyOn(Application.prototype, 'handleError').mockImplementation(error => reported.push(error))
+      const { element } = await mount(Tooltip, {
+        slots: { trigger: html`<span>Attention Is All You Need</span>`, default: 'Attention Is All You Need' }
+      })
+      const name = element.querySelector('span')
+
+      pointer(name, 'pointerenter')
+      jest.advanceTimersByTime(1000)
+      expect(isOpen(bubbleOf(element))).toBe(true)
+      pointer(name, 'pointerleave')
+      jest.advanceTimersByTime(1000)
+      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(name.hasAttribute('aria-describedby')).toBe(false)
+      expect(reported).toEqual([])
+    })
+
+    test('reports new words on a trigger nothing around takes focus, and never opens', async () => {
+      jest.useFakeTimers()
+      const reported = []
+      jest.spyOn(Application.prototype, 'handleError').mockImplementation(error => reported.push(error))
+      const { element } = await mount(Tooltip, { slots: { trigger: html`<span>ⓘ</span>`, default: 'Up to 100 MB' } })
+
+      pointer(element.querySelector('span'), 'pointerenter')
+      jest.advanceTimersByTime(1000)
+
+      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(reported).toEqual([expect.any(ArgumentError)])
+      expect(reported[0].component).toBe('yo-common--tooltip')
+    })
+
+    test('reports nothing to belong to, without a trigger slot or a focusable ancestor, through Stimulus\'s error handler', async () => {
       const reported = []
       jest.spyOn(Application.prototype, 'handleError').mockImplementation(error => reported.push(error))
 
-      await mount(Tooltip, withButton({ slots: { trigger: html`<span>Download</span>` } }))
+      await mount(Tooltip, { slots: { default: 'Up to 100 MB' } })
 
       expect(reported).toEqual([expect.any(ArgumentError)])
       expect(reported[0].component).toBe('yo-common--tooltip')

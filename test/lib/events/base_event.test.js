@@ -1,0 +1,207 @@
+import { jest } from '@jest/globals'
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
+import { ArgumentError, BaseEvent, ValidationError } from '../../../src/lib/events/index.js'
+
+class DownloadChanged extends BaseEvent {
+  static {
+    this.named('download.changed')
+    this.field('id', String, { required: true })
+    this.field('status', String, { required: true, in: ['queued', 'running:fetch', 'succeeded'] })
+    this.field('percent', Number)
+    this.field('progress', Object)
+    this.validates('percentOnlyWhileRunning', { field: 'percent' })
+    this.validates('succeededIsComplete')
+  }
+
+  percentOnlyWhileRunning () { return this.percent === null || this.status.startsWith('running:') }
+  succeededIsComplete () { return this.status !== 'succeeded' || this.progress.done === this.progress.total }
+}
+
+class DownloadRemoved extends BaseEvent {
+  static {
+    this.named('download.removed')
+    this.field('id', String, { required: true })
+  }
+}
+
+const fields = { id: 'd1', status: 'running:fetch', percent: 50, progress: { done: 5, total: 10 } }
+const context = { requestId: 'r1', sender: 'background', sentAt: '2026-12-05T10:00:00.000Z' }
+const brokenRules = event => event.errors.map(({ attribute, rule }) => ({ attribute, rule }))
+
+describe('BaseEvent', () => {
+  describe('constructor', () => {
+    test('sets the declared fields', () => {
+      const event = new DownloadChanged(fields, context)
+
+      expect(event.id).toBe('d1')
+      expect(event.status).toBe('running:fetch')
+      expect(event.percent).toBe(50)
+      expect(event.progress).toEqual({ done: 5, total: 10 })
+    })
+
+    test('starts a field that is not given from its default', () => {
+      const event = new DownloadChanged({ id: 'd1', status: 'queued' }, context)
+
+      expect(event.percent).toBeNull()
+      expect(event.progress).toEqual({})
+    })
+
+    test('sets the context', () => {
+      const event = new DownloadChanged(fields, context)
+
+      expect(event.requestId).toBe('r1')
+      expect(event.sender).toBe('background')
+      expect(event.sentAt).toBe('2026-12-05T10:00:00.000Z')
+    })
+
+    test('starts with no request, and sent now', () => {
+      jest.useFakeTimers({ now: new Date('2026-12-05T11:00:00Z') })
+      const event = new DownloadChanged(fields, { sender: 'popup' })
+      jest.useRealTimers()
+
+      expect(event.requestId).toBeNull()
+      expect(event.sentAt).toBe('2026-12-05T11:00:00.000Z')
+    })
+
+    test('raises an ArgumentError for a field the event does not declare', () => {
+      expect(() => new DownloadChanged({ ...fields, stauts: 'queued' }, context)).toThrow(ArgumentError)
+    })
+
+    test('reads each field through a getter with no setter', () => {
+      const event = new DownloadChanged(fields, context)
+
+      expect(() => { event.status = 'succeeded' }).toThrow(TypeError)
+      expect(event.status).toBe('running:fetch')
+    })
+
+    test('freezes the event', () => {
+      const event = new DownloadChanged(fields, context)
+
+      expect(Object.isFrozen(event)).toBe(true)
+      expect(() => { event.extra = true }).toThrow(TypeError)
+    })
+
+    test('raises a DeclarationError when the event\'s definition is wrong', () => {
+      class Unnamed extends BaseEvent {}
+
+      expect(() => new Unnamed({}, context)).toThrow(DeclarationError)
+    })
+  })
+
+  describe('#validate', () => {
+    test('is true when no rule is broken, with no errors', () => {
+      const event = new DownloadChanged(fields, context)
+
+      expect(event.validate()).toBe(true)
+      expect(event.errors).toEqual([])
+    })
+
+    test('breaks required', () => {
+      const event = new DownloadChanged({ ...fields, id: '' }, context)
+
+      expect(event.validate()).toBe(false)
+      expect(brokenRules(event)).toEqual([{ attribute: 'id', rule: 'required' }])
+    })
+
+    test('breaks the type', () => {
+      const event = new DownloadChanged({ ...fields, percent: '50' }, context)
+
+      expect(event.validate()).toBe(false)
+      expect(brokenRules(event)).toEqual([{ attribute: 'percent', rule: 'type' }])
+    })
+
+    test('breaks in', () => {
+      const event = new DownloadChanged({ ...fields, status: 'paused' }, context)
+
+      expect(event.validate()).toBe(false)
+      expect(brokenRules(event)).toEqual([
+        { attribute: 'status', rule: 'in' },
+        { attribute: 'percent', rule: 'percentOnlyWhileRunning' }
+      ])
+    })
+
+    test('breaks a rule of its own pointing at a field', () => {
+      const event = new DownloadChanged({ ...fields, status: 'queued' }, context)
+
+      expect(event.validate()).toBe(false)
+      expect(brokenRules(event)).toEqual([{ attribute: 'percent', rule: 'percentOnlyWhileRunning' }])
+    })
+
+    test('breaks a rule of its own about the whole event', () => {
+      const event = new DownloadChanged({ ...fields, status: 'succeeded', percent: null }, context)
+
+      expect(event.validate()).toBe(false)
+      expect(brokenRules(event)).toEqual([{ attribute: null, rule: 'succeededIsComplete' }])
+    })
+
+    test('keeps each error as a ValidationError', () => {
+      const event = new DownloadChanged({ ...fields, id: null }, context)
+      event.validate()
+
+      event.errors.forEach(error => expect(error).toBeInstanceOf(ValidationError))
+    })
+  })
+
+  describe('#errors', () => {
+    test('is empty before the first validate()', () => {
+      expect(new DownloadChanged({}, context).errors).toEqual([])
+    })
+  })
+
+  describe('#payload', () => {
+    test('is the declared fields as a plain object', () => {
+      expect(new DownloadChanged(fields, context).payload).toEqual(fields)
+    })
+  })
+
+  describe('#toMessage', () => {
+    test('is the name, the context and the payload, as plain data', () => {
+      const message = new DownloadChanged(fields, context).toMessage()
+
+      expect(message).toEqual({ kind: 'event', name: 'download.changed', ...context, payload: fields })
+      expect(structuredClone(message)).toEqual(message)
+    })
+  })
+
+  describe('.fromMessage', () => {
+    test('builds the event back, validated', () => {
+      const message = structuredClone(new DownloadChanged(fields, context).toMessage())
+      const event = DownloadChanged.fromMessage(message, 'background')
+
+      expect(event).toBeInstanceOf(DownloadChanged)
+      expect(event.payload).toEqual(fields)
+      expect(event.requestId).toBe('r1')
+      expect(event.sentAt).toBe('2026-12-05T10:00:00.000Z')
+      expect(event.errors).toEqual([])
+    })
+
+    test('takes the sender from its argument, not from the message', () => {
+      const message = { ...new DownloadChanged(fields, context).toMessage(), sender: 'manager' }
+
+      expect(DownloadChanged.fromMessage(message, 'popup').sender).toBe('popup')
+    })
+
+    test('builds an invalid message into an event that is not valid', () => {
+      const message = new DownloadChanged({ ...fields, status: 'paused', percent: null }, context).toMessage()
+      const event = DownloadChanged.fromMessage(message, 'background')
+
+      expect(event.validate()).toBe(false)
+      expect(brokenRules(event)).toEqual([{ attribute: 'status', rule: 'in' }])
+    })
+
+    test('raises an ArgumentError for a message of another event', () => {
+      const message = new DownloadRemoved({ id: 'd1' }, context).toMessage()
+
+      expect(() => DownloadChanged.fromMessage(message, 'background')).toThrow(ArgumentError)
+    })
+  })
+
+  describe('#toString', () => {
+    test('carries no payload value', () => {
+      const text = new DownloadChanged({ ...fields, id: 'download-id-fixture' }, context).toString()
+
+      expect(text).not.toContain('download-id-fixture')
+      expect(text).not.toContain('running:fetch')
+    })
+  })
+})

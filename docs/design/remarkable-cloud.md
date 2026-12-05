@@ -381,7 +381,7 @@ error  graphql User: unexpected answer (no data, no errors)
 
 `web_api.test.js` runs `behavesLikeAnApi(WebApi)`. WebApi implements every member `BaseApi` declares, so nothing is `pending`: the last of them were `Folder#upload` ([#57](https://github.com/AlbertoHdezCerezo/yoleo/issues/57)) and the four `Document` actions ([#59](https://github.com/AlbertoHdezCerezo/yoleo/issues/59)).
 
-The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`), a stand-in for the web API with a small library seeded per test (`{ id, type, name, parentId }` items). It answers each operation in the recorded shape (its own spec compares every answer with `operations.json`), with the web API's lack of checks (a `CreateFolder` under a missing parent succeeds), so the tests prove YoLeo checks first. `cloud.requests` holds what was sent and `cloud.library` the library after the test. It also stands in for storage: a PUT to an address it handed out is answered as Google Cloud Storage does (403 for another content type or size, or an address used before), and `answeringStorageWith(cloud, answer)` answers it otherwise (an error, a late answer, no answer). Each ticket adds the operations it uses.
+The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`), a stand-in for the web API with a small library seeded per test (`{ id, type, name, parentId }` items). It answers each operation in the recorded shape (its own spec compares every answer with `operations.json`), with the web API's lack of checks (a `CreateFolder` under a missing parent succeeds), so the tests prove YoLeo checks first; the recorded scenarios (below) prove the same against the real cloud. `cloud.requests` holds what was sent and `cloud.library` the library after the test. It also stands in for storage: a PUT to an address it handed out is answered as Google Cloud Storage does (403 for another content type or size, or an address used before), and `answeringStorageWith(cloud, answer)` answers it otherwise (an error, a late answer, no answer). Each ticket adds the operations it uses.
 
 ## FakeApi
 
@@ -465,6 +465,114 @@ error  events: libUpdateV2: unreadable event (latestGeneration is not a whole nu
 **Where it runs.** The library listens only while the page that called `listen` lives. Which extension context keeps it running is decided by the ticket that wires it into the app.
 
 **Tests.** `webCloudStub` answers `LibraryGeneration` from a generation the test sets (`cloud.generation`), hands out a new stream address on each request (a used or unknown one answers 403, as recorded), and serves streams the test writes to (`await cloud.openedStream(0)`, then `write`, `end`, `breakOff`). The listener's waits run on Jest's fake timers.
+
+## Recorded scenarios
+
+The specs above run against `webCloudStub`, which is only as true as our notes. The web API is unofficial and can change without notice, so the library is also proven against the **real** cloud: each scenario is recorded once from YoLeo's own requests, then replayed by Jest on every run, with no network and no login ([#63](https://github.com/AlbertoHdezCerezo/yoleo/issues/63), [MA-3](../requirements/non-functional-requirements.md#ma-3), [SH-8](../requirements/functional-requirements.md#sh-8)).
+
+```
+tools/recorder/                          the recorder, never built into YoLeo
+  record.js                              npm run record:cloud: the command line
+  cli/                                   RecorderOptions, RecorderBrowser (Playwright), RecorderCli, AccountFile, RecordingsFolder
+  manifest.json, package.json            its own Extension.js project, built into tools/recorder/dist/ only to bundle recorder.js
+  recorder.html, recorder.js             the script record.js loads into a tab of app.remarkable.com, and calls there
+  recording_session.js                   RecordingSession: records one scenario behind every safeguard
+  recording_fetch.js                     RecordingFetch: forwards each request and writes down the exchange
+  safeguards.js                          the account check, the folder snapshot, the WriteGuard, the workspace
+  account.local.json                     git-ignored: the fingerprint of the account recordings are made on
+test/support/remarkable_cloud/
+  scenarios/*.js                         each scenario once, and runScenario, run by the recorder and by the specs
+  sanitise_recording.js                  the rules that take secrets out, and leaksIn, their own check
+  replayed_cloud.js                      ReplayedCloud: a fetch that answers from a recording
+test/integration/remarkable_cloud/
+  scenarios.test.js                      every scenario, replayed
+  promises.test.js                       SE-5, SE-6, SH-6 across every recording and replay
+test/fixtures/remarkable_cloud/recordings/<scenario>.json
+```
+
+### The scenarios
+
+A scenario is one thing a user does with the library, written once and run both ways: by the recorder against the real cloud, and by `scenarios.test.js` against its recording. `runScenario(scenario, { fetch, logger, workspaceId, files })` connects with the `fetch` it is given, finds the run's workspace among the folders, and runs it there.
+
+| Recording | What it does |
+|---|---|
+| `connect` | `WebApi.connect`: who is signed in |
+| `connectivity` | `checkConnectivity` passes ([#140](https://github.com/AlbertoHdezCerezo/yoleo/issues/140)) |
+| `list-folders` | `listFolders`, with every page |
+| `create-folder` | a folder in the workspace, then found in `listFolders` |
+| `upload-pdf`, `upload-epub` | `Folder#upload`, then read back with `findDocumentById` ([DL-10](../requirements/functional-requirements.md#dl-10)) |
+| `rename`, `move`, `trash`, `delete` | each `Document` action on a document the scenario downloaded, then read back |
+| `find-documents` | `findDocumentsByIds` after a rename and a delete ([#60](https://github.com/AlbertoHdezCerezo/yoleo/issues/60)) |
+| `events` | `EventsApi`: once it listens, the scenario creates a folder, and the change naming it arrives |
+
+A write shows in the cloud's reads about a second later, so the scenarios read back a second apart until the change shows, a document by id and a new folder among the listed ones (`waits.js`); replayed, those waits run on Jest's fake timers. The files they download are built in code (`scenarios/files.js`), so the recorder and the specs send the same bytes.
+
+What a recording cannot stage stays in the unit specs with `webCloudStub`: signed out (it would sign the owner out), a file too large (refused before any request), outages, and another device writing at the same moment.
+
+### The recorder
+
+```bash
+npm run record:cloud                                  # every scenario again, from an empty recordings folder, then the replays
+npm run record:cloud -- --only rename,move --headed   # some scenarios, the browser shown
+npm run record:cloud -- --non-interactive             # never ask to sign in: stop instead (exit code 2)
+npm run record:cloud -- --list                        # the scenarios' names
+npm run record:cloud -- --help                        # every option
+```
+
+`npm run record:cloud` bundles `tools/recorder/recorder.js` and what it imports with Extension.js, as a project of its own (its own `package.json` keeps it apart from YoLeo's build), into `tools/recorder/dist/chromium`, then runs `record.js`. The bundle is never loaded as an extension. Nothing under `src/` imports from `tools/` or `test/` (`test/security/development_code_imports.test.js`).
+
+`record.js` (`RecorderCli`) drives the **installed Google Chrome** with Playwright (already a dev dependency, for `test:accessibility`), in a browser profile kept outside the repository and used for nothing else, `~/.yoleo/recorder-profile` (`--profile` to change it). Google's sign-in, which reMarkable's login offers, refuses Playwright's own Chromium ("Chrome for Testing") even undriven, and refuses any browser Playwright drives; and branded Chrome no longer loads an unpacked extension from the command line. So:
+
+1. **Signed in?** It opens reMarkable's login, coming back to the web app's `/robots.txt` (`/api/auth/login?returnTo=%2Frobots.txt`): the web session is renewed as a page load, as YoLeo's `Session` does with `fetch`, and none of the web app's own code runs, so the library is never read. Ending on app.remarkable.com, it loads the recorder's script into that tab and asks `User` once; anywhere else, nobody is signed in. When the login is over, it opens Chrome on reMarkable's sign-in **without Playwright**, in the same profile; the user signs in (Google included) and presses Enter in the terminal; the CLI closes that Chrome (`SIGTERM`, a normal shut-down), and the login stays in the profile for the runs that follow. With `--non-interactive` it stops instead.
+
+   Everything that needs the login runs in that tab, with `credentials: 'include'`, as the web app's own requests do; the cookie never reaches Node, and the page cannot read it (HttpOnly). The tab skips the web app's Content Security Policy (Playwright's `bypassCSP`), which would refuse the recorder's script. Both launches store cookies with a stand-in key instead of the macOS Keychain (`--use-mock-keychain`, as Playwright does), so each reads the other's login: delete the profile to sign out for good. The session lasts an hour, so it does not expire during a run; a renewal in the middle of one would fail (from the tab, `fetch` cannot follow the login to another host), and the scenario with it.
+2. **The account.** The first run writes `tools/recorder/account.local.json` (git-ignored) with the fingerprint of the account signed in; every run after records only on that account. Delete the file to record on another one.
+3. **The scenarios**, one after the other, inside the browser (`RecordingSession#record`, below). Without `--only`, the recordings folder is emptied first, once signed in, so every request is recorded again and no recording outlives its scenario (`scenarios.test.js` fails on one that has none). Each recording that passes is checked again for leaks in Node (`RecordingsFolder`), and written to `test/fixtures/remarkable_cloud/recordings/<scenario>.json`. A scenario that fails writes nothing, so its recording is missing and its replay is listed as to do; the next one runs.
+4. **The replays**: `npm run test:integration`, when anything was written.
+
+It prints scenario names, file names and why a run failed, never a cookie, an account id or a name of the account's own items. It exits 0 when everything chosen was recorded and replays, 1 when something failed, 2 when nothing was recorded (a wrong option, no sign-in).
+
+`RecordingSession#record` runs one scenario behind every safeguard (see "Test account" in PROTOCOL.md):
+
+1. **The right account.** The SHA-256 of the signed-in account's `sub` must be the fingerprint in `account.local.json`. No file, or another account: it stops.
+2. **One `/YoLeo-test`.** Exactly one top-level folder of that name, or it stops.
+3. **A snapshot of the folders** outside `/YoLeo-test` (`FolderSnapshot`): folders only, never documents ([SH-6](../requirements/functional-requirements.md#sh-6)), held in memory.
+4. **A workspace**, `/YoLeo-test/Recording <scenario> <time>`, created for the run, once the workspaces earlier runs left there (`Recording …` folders inside `/YoLeo-test` only) are moved to the trash. It waits until the cloud lists the new folder, up to two minutes; a cloud lagging more stops the run. On 7 Dec 2026 the `folders` listing trailed writes by up to a minute or more, and the account's reads stopped altogether (the generation too) for twenty to forty minutes at a time. The cause: the cloud processes an account's changes promptly only while a client listens to its event stream, as the web app always does; opening just a stream ended a stall within twenty seconds. So the recorder keeps one open for the whole run (`EventsApi.listen`, its changes ignored, not recorded). YoLeo itself may meet the same lag when no web app is open: worth a ticket of its own.
+5. **The scenario, behind the `WriteGuard`**, which checks every request before it is sent, against an allowlist: reads of folders, the account and the generation; documents read only when the run created them; writes only into the workspace or a folder the run created, and only on items the run created; only the hosts PROTOCOL.md names ([SE-6](../requirements/non-functional-requirements.md#se-6)). A refused request is never sent. Behind it, a `RecordingFetch` writes down every exchange, in the order sent; an event stream piece by piece, with the time between pieces and how it finished.
+6. **The workspace removed, whatever happened**: every document the run created that is still in the cloud (the trash included) is deleted, then the workspace is moved to the trash and deleted by the id it got, until it is gone.
+7. **The snapshot compared**: any folder outside `/YoLeo-test` added, changed, moved or removed fails the run.
+8. **The recording sanitised**, and saved only when nothing is left in it (below). A scenario that failed, a refused request or a request with no answer saves nothing.
+
+### Taking the secrets out
+
+`sanitiseRecording` runs in the browser, before a recording leaves it, with the rules `scripts/sanitise_capture.js` shares with it ([#33](https://github.com/AlbertoHdezCerezo/yoleo/issues/33), [SE-5](../requirements/non-functional-requirements.md#se-5)):
+
+- the account's e-mail address, id and name become `FAKE`'s (`test@example.com`, `auth0|000000000000000000000000`, `Test User`);
+- tokens, the values of secret keys (`uploadToken` → `UPLOAD-TOKEN`), the query of a signed storage address and of the login's addresses (`REDACTED`), and the events address's 64-hex id (`EVENTS-ID`) become placeholders;
+- every `Folders` listing keeps only `/YoLeo-test` (the workspace's parent) and what is inside it: nothing of the rest of the owner's library is kept, not even its shape (how many folders, how they nest). A page left empty keeps one fake folder in the trash, a different one on each page, so a replay pages as the run did;
+- every id of an item the run did not create (`/YoLeo-test` itself and the test folders in it, an upload's id) becomes a fake id (`00000000-0000-4000-8000-000000000001`), and its name a fake name (`Folder 1`);
+- headers off the allowlist, cookies included, are dropped, and so is any body that is neither JSON, a file's size nor an event stream (a web page could hold anything).
+
+Each value is replaced the same way wherever it appears, so a replayed answer still leads to the request that uses it. The ids of the workspace and of what the run created stay as they are: they lived only in `/YoLeo-test`, and are gone after the run. The sanitiser then searches its own output for every value it replaced, and `leaksIn`, its own check, for anything shaped like a secret (an e-mail address other than the fake one, a token, a 64-hex id, an id of another item, a real name of another item, a secret parameter, a header off the allowlist); the recorder refuses to keep a recording on any, and checks it again in Node before writing it. The leaks it reports name the kind of value, never the value.
+
+### Replaying
+
+```js
+const cloud = await replayedCloud('rename')
+cloud.fetch                       // answers the recorded requests
+cloud.workspaceId                 // the run's folder, from the recording
+cloud.expectEverythingReplayed()  // every recorded request was asked for, and nothing else
+```
+
+A request matches the first recorded request not answered yet with the same method, address and body (JSON compared as values, a file by its size). Identical requests get their answers in the recorded order; requests sent side by side (the events listener and the scenario) may come in another order. Any other request is refused with a `ReplayMismatchError` showing it and the next recorded one: this is how a change in YoLeo's queries shows up. An event stream is replayed piece by piece after its recorded waits, then ends, breaks off or stays open as it did. `replayScenario(scenario)` runs one on Jest's fake timers and checks everything was replayed.
+
+`npm run test:integration` replays every recording; `npm test` runs it too. A scenario not recorded yet is listed as to do. `promises.test.js` checks, for every recording, `leaksIn` (SE-5), that every request went to a host PROTOCOL.md names (SE-6), and that every item a request names is one the same recording created, or the trash (SH-6); and for every replay, that no log line or `toJSON()` holds the fake account or a placeholder secret (SE-5).
+
+### Recording again
+
+Record again after `checkConnectivity` reports a `ProtocolError`, after a scenario or a query changes (a replay then fails), or before a release: `npm run record:cloud` regenerates every recording, then read the diff of `recordings/` (it shows exactly which requests and answers changed) and commit it. Only the sign-in is by hand, the first time and once the login is over. Otherwise a run needs no one (`--non-interactive`).
+
+It stays local: the login is the browser's and the account is the owner's, so CI never records (it would need the owner's cookie as a secret; [#65](https://github.com/AlbertoHdezCerezo/yoleo/issues/65) was dropped for that). The sign-in is the one step Playwright stays out of, as Google refuses a driven browser.
 
 ## Conventions
 

@@ -3,9 +3,8 @@ import Checkbox from './checkbox_controller.js'
 import Icon from './icon_controller.js'
 import IconButton from './icon_button_controller.js'
 import ListItemDescription from './list_item_description_controller.js'
+import ListItemTitle from './list_item_title_controller.js'
 import Menu from './menu_controller.js'
-import Text from './text_controller.js'
-import Tooltip from './tooltip_controller.js'
 
 /** A leading or trailing visual: muted, lined up with the title's first line. */
 const VISUAL_HOLDER = 'tw:flex tw:shrink-0 tw:mt-1 tw:text-ink-muted'
@@ -32,9 +31,10 @@ const ABOVE_THE_ROW = 'tw:relative tw:z-10'
  * title is a button stretched over the row, under the checkbox, the
  * trailing buttons and `extra`.
  *
- * A cut title shows in full in a Tooltip on hover and, in interactive rows,
- * on keyboard focus of the title button; screen readers already read it in
- * full. Every word comes from the caller, translated.
+ * The title is a ListItemTitle: a cut title shows in full in a Tooltip on
+ * hover and, in interactive rows, on keyboard focus of the title button;
+ * screen readers already read it in full. Every word comes from the caller,
+ * translated.
  *
  * @example
  * // in a List's items
@@ -73,8 +73,6 @@ export default class ListItem extends BaseComponent {
     this.value('interactive', StimulusValueTypes.Boolean, { default: false })
     this.value('expandable', StimulusValueTypes.Boolean, { default: false })
     this.value('expanded', StimulusValueTypes.Boolean, { default: false })
-    // set by the row itself: whether its title is cut, measured in the page
-    this.value('truncated', StimulusValueTypes.Boolean, { default: false })
 
     this.aria({ current: ({ current }) => current || null })
 
@@ -88,7 +86,6 @@ export default class ListItem extends BaseComponent {
     this.rendersOne('extra')
 
     this.actions({ select: 'yo-common--list-item:select', open: 'yo-common--list-item:open' })
-    this.target('title')
 
     this.validates('cannotHaveBothLeadingVisualAndThumbnail', 'selectedNeedsASelectLabel', 'expandableMustBeInteractive')
   }
@@ -176,33 +173,21 @@ export default class ListItem extends BaseComponent {
   }
 
   /**
-   * The title, cut after two lines, with the marker's word before it for
-   * screen readers; in a Tooltip with the whole title once it is cut, and
-   * in a button stretched over the row when the row is interactive.
+   * The title, in Literata, cut after two lines, bold with a marker; in a
+   * button stretched over the row when the row is interactive.
    *
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} item
    * @returns {import('lit-html').TemplateResult}
    */
   static titleFor (item) {
-    const word = item.marker ? html`<span class="tw:sr-only">${item.marker} </span>` : nothing
-    // The row measures the Text, its holder's first element: a target can't be set on another component's element.
-    const holder = item.htmlTag('span', { classes: `tw:block tw:flex-1 tw:min-w-0 ${ABOVE_THE_ROW}`, stimulus: [item.stimulus.target('title')] })
-    const text = holder.render(Text.render({
+    const title = ListItemTitle.render({
       id: `${item.id}-title`,
       size: 'large',
       weight: item.marker ? 'semibold' : 'normal',
-      truncate: 'twoLines',
-      slots: { default: html`${word}${item.slots.default}` }
-    }))
-    // In a template of its own: the plain holder and the tooltip's are built the same way, so lit would otherwise
-    // reuse the holder's element for the tooltip instead of replacing it.
-    const title = item.truncated
-      ? html`${Tooltip.render({
-        id: `${item.id}-title-tooltip`,
-        values: { delay: 'medium' },
-        slots: { trigger: text, default: item.slots.default }
-      })}`
-      : text
+      classes: `tw:flex-1 ${ABOVE_THE_ROW}`,
+      values: { marker: item.marker },
+      slots: { default: item.slots.default }
+    })
     if (!item.interactive) return title
     const button = item.htmlTag('button', {
       attributes: { type: 'button' },
@@ -235,11 +220,6 @@ export default class ListItem extends BaseComponent {
       </div>`
   }
 
-  /** @type {ResizeObserver | undefined} tells it when its title's room changes */
-  #resizes
-  /** @type {number | undefined} the frame it measures its title on, after a change of room */
-  #frame
-
   /** The select action's own method, before the caller's: nothing to add. */
   select () {}
 
@@ -265,35 +245,5 @@ export default class ListItem extends BaseComponent {
    */
   requestOpen (event) {
     if (!event.target.closest('[role="tooltip"]')) this.dispatch('open')
-  }
-
-  disconnect () {
-    this.#resizes?.disconnect()
-    this.#resizes = undefined
-    window.cancelAnimationFrame(this.#frame)
-  }
-
-  // The title is measured when it is placed (again when the tooltip wraps it) and whenever its room changes. After a
-  // change of room, on the next frame: wrapping it in the tooltip replaces it, which an observer can't take in while
-  // it is still delivering ("ResizeObserver loop completed").
-  titleTargetConnected (title) {
-    this.#resizes ??= new window.ResizeObserver(() => this.#measureSoon())
-    this.#resizes.observe(title)
-    this.#measure()
-  }
-
-  titleTargetDisconnected (title) {
-    this.#resizes?.unobserve(title)
-  }
-
-  #measureSoon () {
-    window.cancelAnimationFrame(this.#frame)
-    this.#frame = window.requestAnimationFrame(() => this.#measure())
-  }
-
-  #measure () {
-    if (!this.hasTitleTarget) return
-    const text = this.titleTarget.firstElementChild
-    this.truncatedValue = text.scrollHeight > text.clientHeight
   }
 }

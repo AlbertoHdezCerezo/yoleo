@@ -1,0 +1,118 @@
+import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import CodeInput from './code_input_controller.js'
+import InlineMessage from './inline_message_controller.js'
+import Select from './select_controller.js'
+import TextInput from './text_input_controller.js'
+
+/** The required mark after the label: for sighted users only, since the control says "required" itself. */
+const REQUIRED_MARK = html`<span class="tw:text-danger" aria-hidden="true"> *</span>`
+
+/**
+ * One field with everything around it: a label, a required mark, one control
+ * (a TextInput, a Select or a CodeInput), a caption and a validation message,
+ * wired together. The label is a `<label for>` the control's input, the
+ * caption and the message describe it (`aria-describedby`), and the control
+ * gets `aria-required` and, while the message shows, `invalid`. Every word
+ * comes from the caller.
+ *
+ * The view decides what is wrong; FormControl decides when to say so. The
+ * view passes `validation` (and `invalid: true` with a danger one) whenever
+ * the value is wrong, and nothing when it is fine. The message shows once
+ * the field is `touched`: when the user changed it and left it (its native
+ * `change` event), or when the view sets `touched` (on submit, or for an
+ * answer from outside).
+ *
+ * @example
+ * // Rename (Op11): label above, a TextInput
+ * FormControl.render({
+ *   invalid: Boolean(this.nameError),
+ *   slots: {
+ *     label: 'Name',
+ *     textInput: { values: { value: this.name }, actions: { input: this.boundMethodToChildComponent('nameChanged') } },
+ *     validation: this.nameError ? { variant: 'danger', slots: { default: this.nameError } } : null
+ *   }
+ * })
+ *
+ * @example
+ * // Configurations (Cp03): the label in a 96px column, a caption under the field
+ * FormControl.render({
+ *   layout: 'horizontal',
+ *   slots: { label: 'Site', textInput: { size: 'small', values: { value: this.site } }, caption: this.siteCaption }
+ * })
+ */
+export default class FormControl extends BaseComponent {
+  static {
+    this.defaultTag('div', { allowed: ['div'] })
+    this.variants('layout', {
+      vertical: 'tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0',
+      horizontal: 'tw:grid tw:items-center tw:gap-y-1.5 tw:min-w-0'
+    }, { default: 'vertical' })
+    // the label column only exists in the horizontal layout: behind its data attribute
+    this.variants('labelWidth', {
+      wide: 'tw:data-[layout=horizontal]:grid-cols-[6rem_minmax(0,1fr)] tw:data-[layout=horizontal]:gap-x-3',
+      narrow: 'tw:data-[layout=horizontal]:grid-cols-[3rem_minmax(0,1fr)] tw:data-[layout=horizontal]:gap-x-2'
+    }, { default: 'wide' })
+    // no look of its own: the control draws it, while the message shows
+    this.variants('invalid', { false: '', true: '' }, { default: false })
+    this.value('required', StimulusValueTypes.Boolean)
+    this.value('touched', StimulusValueTypes.Boolean)
+    this.rendersOne('label', { required: true })
+    // completed by the template with the input's id the label points at, which the control's own rule needs
+    this.rendersOne('textInput', { component: TextInput, completedInTemplate: true })
+    this.rendersOne('select', { component: Select, completedInTemplate: true })
+    this.rendersOne('codeInput', { component: CodeInput, completedInTemplate: true })
+    this.rendersOne('caption')
+    this.rendersOne('validation', { component: InlineMessage })
+    this.actions({ change: 'change' })
+
+    this.validates('mustHaveExactlyOneControl')
+  }
+
+  /**
+   * One field, one label: a text field, a select or a code.
+   *
+   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
+   * @returns {boolean}
+   */
+  static mustHaveExactlyOneControl ({ slots }) {
+    return [slots.textInput, slots.select, slots.codeInput].filter(Boolean).length === 1
+  }
+
+  /**
+   * The label, the control, then the caption and the message. In the
+   * horizontal layout the label takes the first column, and the caption and
+   * the message line up under the field in the second.
+   *
+   * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
+   * @returns {import('lit-html').TemplateResult}
+   */
+  static template () {
+    const horizontal = this.layout === 'horizontal'
+    const inputId = `${this.id}-input`
+    const control = this.slots.textInput ?? this.slots.select ?? this.slots.codeInput
+    // before the user is done with the field, a message the view passes waits
+    const message = this.touched ? this.slots.validation : undefined
+    const describedby = [this.slots.caption && `${this.id}-caption`, message && `${this.id}-validation`]
+      .filter(Boolean).join(' ')
+
+    const label = this.htmlTag('label', {
+      attributes: { for: inputId },
+      classes: horizontal
+        ? 'tw:font-ui tw:text-xs tw:font-semibold tw:leading-4 tw:text-ink-muted'
+        : 'tw:self-start tw:font-ui tw:text-sm tw:font-semibold tw:leading-5 tw:text-ink'
+    })
+    const under = horizontal ? 'tw:col-start-2' : 'tw:self-start'
+    const caption = this.slots.caption &&
+      this.htmlTag('p', { id: `${this.id}-caption`, classes: `tw:m-0 tw:font-ui tw:text-xs tw:leading-4 tw:text-ink-muted ${under}` })
+    return html`
+      ${label.render(html`${this.slots.label}${this.required ? REQUIRED_MARK : nothing}`)}
+      ${control.render({ invalid: this.invalid && Boolean(message), values: { inputId, describedby, required: this.required } })}
+      ${caption ? caption.render(this.slots.caption) : nothing}
+      ${message?.render({ id: `${this.id}-validation`, classes: under }) ?? nothing}`
+  }
+
+  /** The `change` action's own method, before the caller's: the user changed the field and left it, so its message may show. */
+  change () {
+    this.touchedValue = true
+  }
+}

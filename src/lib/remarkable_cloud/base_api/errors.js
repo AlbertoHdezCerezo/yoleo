@@ -53,14 +53,15 @@ NetworkError.prototype.name = 'BaseApi.NetworkError'
 
 /**
  * YoLeo cannot reach the account any more: the web login ran out and cannot be
- * renewed, or (later) the pairing was withdrawn. The user connects again (F3,
- * PA-5).
+ * renewed, the browser is signed in to another account, or (later) the pairing
+ * was withdrawn. The user connects again (F3, PA-5).
  */
 export class AccessLostError extends CloudError {
   /**
    * @param {string} message what failed
    * @param {{ reason?: string, cause?: unknown }} [options] `reason` says how
-   *   the access was lost, in each API's own words (WebApi's `'signed-out'`)
+   *   the access was lost, in each API's own words (WebApi's `'signed-out'`
+   *   and `'another-account'`)
    */
   constructor (message, { reason, cause } = {}) {
     super(message, { cause })

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Turns a HAR file captured with mitmproxy into a recording the tests can
 // replay, with every secret replaced and every exchange about an item the
-// capture did not create dropped (SE-5, SH-6). No dependencies.
+// capture did not create dropped (SE-5, SH-6). No dependencies. Its rules
+// are shared with test/support/remarkable_cloud/sanitise_recording.js.
 //
 //   node scripts/sanitise_capture.js <capture.har> <recording.json> \
 //     --scenario upload-pdf --keep-ids <id>,<id> \
@@ -15,45 +16,25 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
-const JWT = /eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
-const EVENTS_ID = /\/doc\/v2\/events\/([0-9a-f]{64})/g
+import {
+  EMAIL,
+  EVENTS_ID,
+  FAKE,
+  JWT,
+  KEPT_REQUEST_HEADERS,
+  KEPT_RESPONSE_HEADERS,
+  PERSONAL_USER_FIELDS,
+  SECRET_KEY,
+  Secrets,
+  UUID
+} from '../test/support/remarkable_cloud/sanitise_recording.js'
 
-export const FAKE = {
-  email: 'test@example.com',
-  accountId: 'auth0|000000000000000000000000',
-  deviceId: '00000000-0000-4000-8000-0000000000d1',
-  userName: 'Test User'
-}
+export { FAKE }
 
 const KEPT_HOST = /(^|\.)remarkable\.(com|engineering)$/
 const DROPPED_HOST = /(store-services-prod|ecom\.store)\.remarkable\.com$/
 const DROPPED_PATH = /\.(js|css|png|svg|ico|woff2?|webmanifest|map)$|\/assets\/|\/_vercel\/|\/_next\/|\/api\/files\/image\//
-const KEPT_REQUEST_HEADERS = ['authorization', 'content-type', 'cookie', 'origin', 'rm-filename', 'rm-meta', 'rm-source', 'x-goog-hash']
-const KEPT_RESPONSE_HEADERS = ['access-control-allow-credentials', 'access-control-allow-origin', 'content-type', 'location', 'rm-token-ttl-hint', 'set-cookie', 'x-goog-hash', 'x-ratelimit-limit']
-const SECRET_KEY = /token|secret|password|signature|credential|^code$|^state$/i
-const PERSONAL_USER_FIELDS = ['name', 'givenName', 'familyName', 'organization', 'organizationDisplayName']
 const TEXT_TYPE = /json|text|xml|javascript|x-www-form-urlencoded|event-stream/
-
-// Secrets found while sanitising: original value -> placeholder.
-class Secrets {
-  constructor () { this.map = new Map() }
-
-  add (original, placeholder) {
-    if (typeof original !== 'string' || original.length < 6 || original === placeholder) return placeholder
-    if (!this.map.has(original)) this.map.set(original, placeholder)
-    return this.map.get(original)
-  }
-
-  replaceIn (text) {
-    let out = text
-    for (const [original, placeholder] of [...this.map].sort((a, b) => b[0].length - a[0].length)) {
-      out = out.split(original).join(placeholder)
-    }
-    return out
-  }
-}
 
 function decodeJwt (token) {
   try {

@@ -7,6 +7,7 @@ import {
   RECORDED_OPERATIONS,
   STORAGE_ADDRESS_PREFIX,
   STREAM_ADDRESS_PREFIX,
+  answeringWithResponses,
   webCloudStub
 } from './web_cloud_stub.js'
 
@@ -392,5 +393,26 @@ describe('webCloudStub', () => {
     await resultOf(webCloudStub({ library }), 'CreateFolder', { input: { name: 'Novels', parentId: BOOKS.id } })
 
     expect(library).toEqual([BOOKS])
+  })
+})
+
+describe('answeringWithResponses', () => {
+  test('answers a request with a Response, its JSON body and where it ended', async () => {
+    const cloud = answeringWithResponses(webCloudStub())
+    const response = await cloud.fetch(EVENTS_ADDRESS_URL)
+
+    expect(response).toBeInstanceOf(Response)
+    expect(response.url).toBe(EVENTS_ADDRESS_URL)
+    expect(response.headers.get('content-type')).toBe('application/json')
+    expect(await response.clone().json()).toEqual({ sseUrl: `${STREAM_ADDRESS_PREFIX}events-id-fixture-1` })
+  })
+
+  test('answers a stream as an event stream', async () => {
+    const cloud = answeringWithResponses(webCloudStub())
+    const { sseUrl } = await (await cloud.fetch(EVENTS_ADDRESS_URL)).json()
+    const response = await cloud.fetch(sseUrl)
+
+    expect(response.headers.get('content-type')).toBe('text/event-stream')
+    expect(response.body).toBeInstanceOf(ReadableStream)
   })
 })

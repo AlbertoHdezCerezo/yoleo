@@ -39,6 +39,26 @@ class Button extends BaseComponent {
   }
 }
 
+// A menu-like part whose trigger its parent's template adds.
+class Picker extends BaseComponent {
+  static {
+    this.identifier = 'yo-common--picker'
+    this.value('align', StimulusValueTypes.String, { default: 'start' })
+    this.rendersOne('trigger', { required: true })
+  }
+
+  static template () {
+    return this.slots.trigger
+  }
+}
+
+class Toolbar extends BaseComponent {
+  static {
+    this.identifier = 'yo-common--toolbar'
+    this.rendersOne('picker', { component: Picker, completedInTemplate: true })
+  }
+}
+
 // Renders what a template would place, and returns the elements rendered at the top.
 const elementsOf = (content) => {
   const container = document.createElement('div')
@@ -87,6 +107,19 @@ describe('slotsFor', () => {
     expect(() => slotsFor(Button.definition, { tooltip: { colour: 'red' } })).toThrow(ArgumentError)
   })
 
+  test('refuses to place a slot completed in the template as is, naming the parent', () => {
+    const { picker } = slotsFor(Toolbar.definition, { picker: { values: { align: 'end' }, slots: { trigger: 'Actions' } } })
+    let error
+    try {
+      elementsOf(picker)
+    } catch (raised) {
+      error = raised
+    }
+
+    expect(error).toBeInstanceOf(ArgumentError)
+    expect(error.component).toBe('yo-common--toolbar')
+  })
+
   describe('a typed slot\'s #render', () => {
     const start = { identifier: 'yo-downloads--new-download', method: 'start' }
     const pause = { identifier: 'yo-downloads--new-download', method: 'pause' }
@@ -124,6 +157,27 @@ describe('slotsFor', () => {
       const { tooltip } = slotsFor(Button.definition, { tooltip: { values: { type: 'label' } } })
 
       expect(typeValue(elementsOf(tooltip.render({ values: { type: 'description' } }))[0])).toBe('description')
+    })
+
+    test('completes the options of a slot completed in the template, such as a required part its component refuses without', () => {
+      const { picker } = slotsFor(Toolbar.definition, { picker: { values: { align: 'end' } } })
+      const [element] = elementsOf(picker.render({ slots: { trigger: 'Actions' } }))
+
+      expect(element.dataset.controller).toBe('yo-common--picker')
+      expect(element.textContent).toBe('Actions')
+    })
+
+    test('validates the options of a slot completed in the template whole, with the extra ones', () => {
+      const { picker } = slotsFor(Toolbar.definition, { picker: { values: { align: 'end' } } })
+      let error
+      try {
+        picker.render({ id: 'actions' })
+      } catch (raised) {
+        error = raised
+      }
+
+      expect(error).toBeInstanceOf(ArgumentError)
+      expect(error.component).toBe('yo-common--picker')
     })
 
     test('works on the text shorthand', () => {

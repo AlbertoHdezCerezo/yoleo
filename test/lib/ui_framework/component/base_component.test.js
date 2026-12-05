@@ -74,6 +74,78 @@ const label = { slots: { default: 'Download' } }
 
 describe('BaseComponent', () => {
   describe('.render', () => {
+    describe('with a slot completed in the template', () => {
+      class Picker extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--picker'
+          this.rendersOne('trigger', { required: true })
+          this.value('align', StimulusValueTypes.String, { default: 'start' })
+          this.validates('alignMustBeASide')
+        }
+
+        static alignMustBeASide ({ align }) { return ['start', 'end'].includes(align) }
+
+        static template () {
+          return this.slots.trigger
+        }
+      }
+
+      class Toolbar extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--toolbar'
+          this.rendersOne('picker', { component: Picker, completedInTemplate: true })
+        }
+
+        static template () {
+          return this.slots.picker.render({ slots: { trigger: 'Actions' } })
+        }
+      }
+
+      test('validates with an id when the caller gives none, so the template can pass its id on', () => {
+        class Item extends BaseComponent {
+          static {
+            this.identifier = 'yo-common--item'
+            this.rendersOne('default', { required: true })
+            this.validates('itemMustHaveAnId')
+          }
+
+          static itemMustHaveAnId ({ id }) { return Boolean(id) }
+        }
+
+        class Labelled extends BaseComponent {
+          static {
+            this.identifier = 'yo-common--labelled'
+            this.rendersOne('item', { component: Item, completedInTemplate: true })
+          }
+
+          static template () {
+            return this.slots.item.render({ id: this.id, slots: { default: 'Actions' } })
+          }
+        }
+
+        expect(() => Labelled.render({ slots: { item: {} } })).not.toThrow()
+      })
+
+      test('accepts the caller\'s options the template completes', () => {
+        expect(renderInto(Toolbar.render({ slots: { picker: { values: { align: 'end' } } } })).textContent).toBe('Actions')
+      })
+
+      test.each([
+        ['an unknown option', { colour: 'red' }],
+        ['options that break one of the component\'s own rules, with what the template adds', { values: { align: 'middle' } }]
+      ])('raises for %s in render(), before anything is placed', (_, picker) => {
+        let error
+        try {
+          Toolbar.render({ slots: { picker } })
+        } catch (raised) {
+          error = raised
+        }
+
+        expect(error).toBeInstanceOf(ArgumentError)
+        expect(error.component).toBe('yo-common--picker')
+      })
+    })
+
     test('writes the identity from the identifier', () => {
       const element = renderInto(Button.render(label))
 

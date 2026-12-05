@@ -165,13 +165,16 @@ export const StimulusControllerDefinitionDsl = {
   },
 
   /**
-   * A slot for one part; `default` is the main content.
+   * A slot for one part; `default` is the main content. A slot
+   * `completedInTemplate`, typed to a component, takes part of that
+   * component's options: the template adds the rest with `.render(extra)`
+   * (see slots.js), and `render()` runs the template once to validate them.
    *
    * @param {string} name
-   * @param {{ required?: boolean, component?: Function }} [options]
+   * @param {{ required?: boolean, component?: Function, completedInTemplate?: boolean }} [options]
    */
-  rendersOne (name, { required = false, component } = {}) {
-    this.definition.declareSlot({ name, many: false, required, component })
+  rendersOne (name, { required = false, component, completedInTemplate = false } = {}) {
+    this.definition.declareSlot({ name, many: false, required, component, completedInTemplate })
   },
 
   /**

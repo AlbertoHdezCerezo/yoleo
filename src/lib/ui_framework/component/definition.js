@@ -56,6 +56,7 @@ const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimul
  * @property {boolean} many a repeated part (`rendersMany`) rather than one (`rendersOne`)
  * @property {boolean} required
  * @property {Function} [component] the component the slot is typed to
+ * @property {boolean} [completedInTemplate] its options are completed by the template, so they are validated whole only then
  */
 
 /**
@@ -338,6 +339,7 @@ export class ComponentDefinition {
     this.#valueVariantAndPropNamesMustBeUnique()
     this.#targetNamesMustBeUnique()
     this.#slotNamesMustBeUnique()
+    this.#slotsCompletedInTemplateMustBeTyped()
     this.#valueVariantAndPropNamesCannotBeRenderArguments()
     this.#valueVariantAndPropNamesCannotBeRenderArgumentsMembers()
     this.#dataCannotOverwriteWhatTheFrameworkWrites()
@@ -367,6 +369,13 @@ export class ComponentDefinition {
 
   #slotNamesMustBeUnique () {
     this.#namesMustBeUnique('slot', this.#slots.map(slot => slot.name))
+  }
+
+  // only a component's options can be completed
+  #slotsCompletedInTemplateMustBeTyped () {
+    this.#slots
+      .filter(({ completedInTemplate, component }) => completedInTemplate && !component)
+      .forEach(({ name }) => this.#fail(`slot "${name}" is completed in the template but not typed to a component`))
   }
 
   #valueVariantAndPropNamesCannotBeRenderArguments () {

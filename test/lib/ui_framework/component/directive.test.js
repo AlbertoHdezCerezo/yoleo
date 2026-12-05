@@ -236,6 +236,50 @@ describe('componentDirective', () => {
       expect(element.querySelector('span').textContent).toBe('1')
     })
 
+    test('throws before writing anything when its new values give a child an incomplete slot completed in the template', () => {
+      class Picker extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--picker'
+          this.rendersOne('trigger', { required: true })
+          this.rendersMany('items', { required: true })
+        }
+
+        static template () {
+          return html`${this.slots.trigger}${this.slots.items}`
+        }
+      }
+
+      class Toolbar extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--toolbar'
+          this.rendersOne('picker', { component: Picker, completedInTemplate: true })
+        }
+
+        static template () {
+          return this.slots.picker.render({ slots: { trigger: 'Actions' } })
+        }
+      }
+
+      class Form extends BaseComponent {
+        static {
+          this.identifier = 'yo-common--form'
+          this.value('items', StimulusValueTypes.Array)
+          this.value('wide', StimulusValueTypes.Boolean)
+          this.data({ wide: ({ wide }) => String(wide) })
+        }
+
+        static template () {
+          return Toolbar.render({ slots: { picker: { slots: { items: this.items } } } })
+        }
+      }
+
+      const element = parentRenders(Form.render({ values: { items: ['Pause'] } }))
+
+      expect(() => componentDirectiveOf(element).refresh({ items: [], wide: true })).toThrow(ArgumentError)
+      expect(element.dataset.wide).toBe('false')
+      expect(element.textContent).toBe('ActionsPause')
+    })
+
     test('validates the component\'s own rules again with the new values', () => {
       class Counter extends BaseComponent {
         static {

@@ -153,7 +153,7 @@ describe('StimulusControllerDefinitionDsl', () => {
 
   describe('.rendersOne', () => {
     test('declares a slot for one part', () => {
-      expect(Button.definition.slots[0]).toEqual({ name: 'default', many: false, required: true, component: undefined })
+      expect(Button.definition.slots[0]).toEqual({ name: 'default', many: false, required: true, component: undefined, completedInTemplate: false })
     })
   })
 

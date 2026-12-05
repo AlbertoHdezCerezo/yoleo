@@ -44,13 +44,6 @@ const OK = 200
 const FORBIDDEN = 403
 
 /**
- * @typedef {object} FolderDependencies what a folder needs to act
- * @property {FileSystem} fileSystem the library it is in
- * @property {GraphqlClient} graphqlClient runs its operations, and sends the files it uploads to storage
- * @property {Logger} logger
- */
-
-/**
  * A folder reached through the web app's API.
  *
  * The API creates a folder or a document inside any parent id, even one that
@@ -96,11 +89,14 @@ export class Folder extends BaseApi.Folder {
    * echoes it) is the top level, so it becomes null, as reads give it.
    *
    * @param {FolderNode} node
-   * @param {FolderDependencies} dependencies
+   * @param {object} library
+   * @param {FileSystem} library.fileSystem the library it is in
+   * @param {GraphqlClient} library.graphqlClient runs its operations, and sends the files it uploads to storage
+   * @param {Logger} library.logger
    * @returns {Folder}
    */
-  static fromNode (node, dependencies) {
-    return new Folder({ id: node.id, name: node.name, parentId: node.parentId === TOP_LEVEL_ID ? null : node.parentId, ...dependencies })
+  static fromNode ({ id, name, parentId }, { fileSystem, graphqlClient, logger }) {
+    return new Folder({ id, name, parentId: parentId === TOP_LEVEL_ID ? null : parentId, fileSystem, graphqlClient, logger })
   }
 
   /**

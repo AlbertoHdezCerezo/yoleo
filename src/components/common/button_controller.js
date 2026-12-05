@@ -5,7 +5,53 @@ import Spinner from './spinner_controller.js'
 import Tooltip from './tooltip_controller.js'
 
 /** The bubble sits inside the button, so it would inherit its pointer cursor, though a click on it does nothing. */
-const TOOLTIP_CURSOR = 'tw:cursor-default'
+export const TOOLTIP_CURSOR = 'tw:cursor-default'
+
+// Button's look, exported so IconButton, which can't extend Button (its label slot is required), shares it.
+
+/** The press moves the button onto its shadow, except on invisible and inactive buttons, which have none. */
+export const BUTTON_CLASSES = 'tw:inline-flex tw:items-center tw:whitespace-nowrap tw:select-none tw:cursor-pointer ' +
+  'tw:font-ui tw:font-semibold tw:leading-none tw:no-underline tw:border ' +
+  'tw:focus-visible:outline tw:not-data-[variant=danger]:focus-visible:outline-edge tw:focus-visible:outline-offset-0 ' +
+  'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:translate-x-0.5 ' +
+  'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:translate-y-0.5'
+
+/** Filled buttons draw a 1px inner line in their text colour on focus, so the bolder edge shows on the fill. */
+export const BUTTON_VARIANTS = {
+  default: 'tw:bg-surface tw:text-ink tw:border-edge',
+  primary: 'tw:bg-ink tw:text-on-ink tw:border-edge ' +
+    'tw:not-data-[inactive=true]:focus-visible:shadow-[inset_0_0_0_1px_var(--yo-on-ink),4px_4px_0_var(--yo-shadow)]',
+  danger: 'tw:bg-danger tw:text-danger-on tw:border-danger tw:focus-visible:outline-danger ' +
+    'tw:not-data-[inactive=true]:focus-visible:shadow-[inset_0_0_0_1px_var(--yo-danger-on),4px_4px_0_var(--yo-shadow)]',
+  invisible: 'tw:bg-transparent tw:text-ink tw:border-transparent ' +
+    'tw:not-data-[inactive=true]:hover:bg-sunk tw:not-data-[inactive=true]:focus-visible:border-edge'
+}
+
+/**
+ * The minimum width equals the height, so a one-letter label still meets WCAG 2.2's 24px target size.
+ * The hard shadow goes by size, never on invisible or inactive buttons.
+ */
+export const BUTTON_SIZES = {
+  small: 'tw:h-7.5 tw:min-w-7.5 tw:px-2.5 tw:gap-1.5 tw:text-[13px] ' +
+    'tw:not-data-[variant=invisible]:not-data-[inactive=true]:shadow-hard-sm ' +
+    'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:shadow-hard-press-sm',
+  medium: 'tw:h-9.5 tw:min-w-9.5 tw:px-3.5 tw:gap-2 tw:text-sm ' +
+    'tw:not-data-[variant=invisible]:not-data-[inactive=true]:shadow-hard ' +
+    'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:shadow-hard-press',
+  large: 'tw:h-11 tw:min-w-11 tw:px-4.5 tw:gap-2 tw:text-[15px] ' +
+    'tw:not-data-[variant=invisible]:not-data-[inactive=true]:shadow-hard ' +
+    'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:shadow-hard-press'
+}
+
+/** Prefixed, so it wins over the base cursor. */
+export const BUTTON_LOADING = { false: '', true: 'tw:data-[loading=true]:cursor-progress' }
+
+/** Inactive replaces the variant's colours: behind its own data attribute, so it wins over their plain classes. */
+export const BUTTON_INACTIVE = {
+  false: '',
+  true: 'tw:data-[inactive=true]:bg-page tw:data-[inactive=true]:text-hint tw:data-[inactive=true]:border-line ' +
+    'tw:data-[inactive=true]:cursor-not-allowed'
+}
 
 /**
  * The button that starts an action: a real `<button type="button">`, or an
@@ -30,50 +76,16 @@ export default class Button extends BaseComponent {
     this.defaultTag('button', { allowed: ['button', 'a'] })
     this.attribute({ type: ({ tag }) => (tag === 'button' ? 'button' : null) })
 
-    // The press moves the button onto its shadow, except on invisible and inactive buttons, which have none.
-    this.classes('tw:inline-flex tw:items-center tw:whitespace-nowrap tw:select-none tw:cursor-pointer ' +
-      'tw:font-ui tw:font-semibold tw:leading-none tw:no-underline tw:border ' +
-      'tw:focus-visible:outline tw:not-data-[variant=danger]:focus-visible:outline-edge tw:focus-visible:outline-offset-0 ' +
-      'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:translate-x-0.5 ' +
-      'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:translate-y-0.5')
-
-    // Filled buttons draw a 1px inner line in their text colour on focus, so the bolder edge shows on the fill.
-    this.variants('variant', {
-      default: 'tw:bg-surface tw:text-ink tw:border-edge',
-      primary: 'tw:bg-ink tw:text-on-ink tw:border-edge ' +
-        'tw:not-data-[inactive=true]:focus-visible:shadow-[inset_0_0_0_1px_var(--yo-on-ink),4px_4px_0_var(--yo-shadow)]',
-      danger: 'tw:bg-danger tw:text-danger-on tw:border-danger tw:focus-visible:outline-danger ' +
-        'tw:not-data-[inactive=true]:focus-visible:shadow-[inset_0_0_0_1px_var(--yo-danger-on),4px_4px_0_var(--yo-shadow)]',
-      invisible: 'tw:bg-transparent tw:text-ink tw:border-transparent ' +
-        'tw:not-data-[inactive=true]:hover:bg-sunk tw:not-data-[inactive=true]:focus-visible:border-edge'
-    }, { default: 'default' })
-
-    // The minimum width equals the height, so a one-letter label still meets WCAG 2.2's 24px target size.
-    // The hard shadow goes by size, never on invisible or inactive buttons.
-    this.variants('size', {
-      small: 'tw:h-7.5 tw:min-w-7.5 tw:px-2.5 tw:gap-1.5 tw:text-[13px] ' +
-        'tw:not-data-[variant=invisible]:not-data-[inactive=true]:shadow-hard-sm ' +
-        'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:shadow-hard-press-sm',
-      medium: 'tw:h-9.5 tw:min-w-9.5 tw:px-3.5 tw:gap-2 tw:text-sm ' +
-        'tw:not-data-[variant=invisible]:not-data-[inactive=true]:shadow-hard ' +
-        'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:shadow-hard-press',
-      large: 'tw:h-11 tw:min-w-11 tw:px-4.5 tw:gap-2 tw:text-[15px] ' +
-        'tw:not-data-[variant=invisible]:not-data-[inactive=true]:shadow-hard ' +
-        'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:shadow-hard-press'
-    }, { default: 'medium' })
+    this.classes(BUTTON_CLASSES)
+    this.variants('variant', BUTTON_VARIANTS, { default: 'default' })
+    this.variants('size', BUTTON_SIZES, { default: 'medium' })
     this.variants('alignContent', { center: 'tw:justify-center', start: 'tw:justify-start' }, { default: 'center' })
     // prefixed, so it wins over the base inline-flex
     this.variants('block', { false: '', true: 'tw:data-[block=true]:flex tw:w-full' }, { default: false })
     // the chevron is drawn in the template
     this.variants('trailingAction', { false: '', true: '' }, { default: false })
-    // prefixed, so it wins over the base cursor
-    this.variants('loading', { false: '', true: 'tw:data-[loading=true]:cursor-progress' }, { default: false })
-    // Inactive replaces the variant's colours: behind its own data attribute, so it wins over their plain classes.
-    this.variants('inactive', {
-      false: '',
-      true: 'tw:data-[inactive=true]:bg-page tw:data-[inactive=true]:text-hint tw:data-[inactive=true]:border-line ' +
-        'tw:data-[inactive=true]:cursor-not-allowed'
-    }, { default: false })
+    this.variants('loading', BUTTON_LOADING, { default: false })
+    this.variants('inactive', BUTTON_INACTIVE, { default: false })
 
     this.value('count', StimulusValueTypes.Number)
     this.value('loadingAnnouncement', StimulusValueTypes.String, { default: '' })
@@ -148,9 +160,20 @@ export default class Button extends BaseComponent {
    * @param {MouseEvent} event
    */
   press (event) {
-    if (this.inactiveValue || this.loadingValue || this.element.contains(event.target.closest('[role="tooltip"]'))) {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-    }
+    stopUnavailablePress(this, event)
+  }
+}
+
+/**
+ * Stops a press on an inactive or loading button, or a click on its
+ * tooltip, before the caller's methods run: shared with IconButton.
+ *
+ * @param {Button | import('./icon_button_controller.js').default} button the live component
+ * @param {MouseEvent} event
+ */
+export function stopUnavailablePress (button, event) {
+  if (button.inactiveValue || button.loadingValue || button.element.contains(event.target.closest('[role="tooltip"]'))) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
   }
 }

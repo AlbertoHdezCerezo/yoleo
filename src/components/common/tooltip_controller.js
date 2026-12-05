@@ -27,6 +27,9 @@ const POSITIONS = {
   w: (trigger, bubble) => ({ top: centredTop(trigger, bubble), left: trigger.left - GAP - bubble.width })
 }
 
+/** Where a tooltip can open, from its trigger. */
+export const TOOLTIP_DIRECTIONS = Object.keys(POSITIONS)
+
 /** The direction a tooltip flips to when its own has no room in the viewport. */
 const OPPOSITE = { n: 's', ne: 'se', nw: 'sw', s: 'n', se: 'ne', sw: 'nw', e: 'w', w: 'e' }
 
@@ -64,7 +67,7 @@ export default class Tooltip extends BaseComponent {
     this.rendersOne('default', { required: true })
     this.target('bubble')
     this.value('type', StimulusValueTypes.String, { default: 'description', in: ['description', 'label'] })
-    this.value('direction', StimulusValueTypes.String, { default: 's', in: Object.keys(POSITIONS) })
+    this.value('direction', StimulusValueTypes.String, { default: 's', in: TOOLTIP_DIRECTIONS })
     this.value('delay', StimulusValueTypes.String, { default: 'short', in: Object.keys(DELAYS) })
   }
 

@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { html } from '../../lib/ui_framework/index.js'
+import { html, render } from 'lit-html'
 import Checkbox from './checkbox_controller.js'
 import CheckboxGroup from './checkbox_group_controller.js'
 
@@ -21,6 +21,7 @@ const NO_FORMAT = [box('pdf', 'PDF'), box('epub', 'EPUB')]
 const CHOOSE_ONE = { variant: 'danger', slots: { default: 'Choose at least one format.' } }
 
 const PRESS_ME = 'Click any box, or its label, to check or uncheck it.'
+const checkedOf = inputs => inputs.map(input => input.checked)
 
 const states = () => examples(
   example('Unchecked', flag()),
@@ -54,26 +55,51 @@ const formatsWithAnError = () => CheckboxGroup.render({
   slots: { label: 'Formats', checkboxes: NO_FORMAT, validation: CHOOSE_ONE }
 })
 
-const ROWS = [
-  ['Annual report 2025', true],
-  ['Attention is all you need', true],
-  ['Field notes, March', false]
-]
-// The selection panel and the rows stand in for the document list (#56) and its select all (#76).
-const rowSelection = () => html`
-  <div class="tw:w-80 tw:max-w-full tw:border tw:border-line tw:bg-surface">
-    <div class="tw:flex tw:items-center tw:gap-2 tw:border-b tw:border-line tw:px-2 tw:py-1.5">
-      ${Checkbox.render({ labelVisuallyHidden: true, values: { indeterminate: true }, slots: { default: 'Select all' } })}
-      <span class="tw:font-ui tw:text-sm tw:font-semibold tw:text-ink">2 selected</span>
-    </div>
-    <ul class="tw:m-0 tw:list-none tw:p-0">
-      ${ROWS.map(([title, selected]) => html`
-        <li class="tw:flex tw:items-center tw:gap-2 tw:px-2 tw:py-1.5">
-          ${Checkbox.render({ labelVisuallyHidden: true, values: { checked: selected }, slots: { default: `Select ${title}` } })}
-          <span class="tw:min-w-0 tw:truncate tw:font-ui tw:text-sm tw:text-ink">${title}</span>
-        </li>`)}
-    </ul>
-  </div>`
+const ROWS = ['Annual report 2025', 'Attention is all you need', 'Field notes, March']
+const SELECT_ALL = 'all'
+
+/**
+ * The selection panel's select all and the rows it selects, with the view that owns the selection stood in
+ * for: it takes each change, updates the selection and renders the boxes again. Ticking select all (from
+ * empty or from the dash) selects every row, unticking it clears them, and it shows the dash while only
+ * some rows are selected. The real panel and list are SelectionPanel (#76) and the document list (#56).
+ *
+ * @returns {HTMLDivElement}
+ */
+const rowSelection = () => {
+  const container = document.createElement('div')
+  container.className = 'tw:contents'
+  const draw = selected => {
+    const count = selected.filter(Boolean).length
+    const changed = ({ target }) => draw(target.value === SELECT_ALL
+      ? ROWS.map(() => target.checked)
+      : selected.map((wasSelected, index) => (String(index) === target.value ? target.checked : wasSelected)))
+    render(html`
+      <div class="tw:w-80 tw:max-w-full tw:border tw:border-line tw:bg-surface" @change=${changed}>
+        <div class="tw:flex tw:items-center tw:gap-2 tw:border-b tw:border-line tw:px-2 tw:py-1.5">
+          ${Checkbox.render({
+            labelVisuallyHidden: true,
+            values: { value: SELECT_ALL, checked: count === ROWS.length, indeterminate: count > 0 && count < ROWS.length },
+            slots: { default: 'Select all documents' }
+          })}
+          <span class="tw:font-ui tw:text-sm tw:font-semibold tw:text-ink">${count} selected</span>
+        </div>
+        <ul class="tw:m-0 tw:list-none tw:p-0">
+          ${ROWS.map((title, index) => html`
+            <li class="tw:flex tw:items-center tw:gap-2 tw:px-2 tw:py-1.5">
+              ${Checkbox.render({
+                labelVisuallyHidden: true,
+                values: { value: String(index), checked: selected[index] },
+                slots: { default: `Select ${title}` }
+              })}
+              <span class="tw:min-w-0 tw:truncate tw:font-ui tw:text-sm tw:text-ink">${title}</span>
+            </li>`)}
+        </ul>
+      </div>`, container)
+  }
+  draw([true, true, false])
+  return container
+}
 
 export const Overview = {
   render: () => showcase(section({
@@ -141,9 +167,31 @@ export const RowSelection = {
   render: () => showcase(section({
     title: 'Row selection',
     description: 'Hidden labels, only where the row shows what the box is about. The label is a 24px target around ' +
-      'the square, and its name says it in full: "Select Annual report 2025". Select all shows the dash while some ' +
-      'rows are chosen.'
-  }, appearances(rowSelection)))
+      'the square, and its name says it in full: "Select Annual report 2025". Ticking select all selects every row, ' +
+      'unticking it clears them, and it shows the dash while only some rows are selected. The view does that, not ' +
+      'the checkbox: the panel and the rows stand in for SelectionPanel (#76) and the document list (#56).'
+  }, appearances(rowSelection))),
+  play: async ({ canvasElement }) => {
+    const panel = canvasElement.querySelector('[data-appearance="light"]')
+    const [all, ...rows] = [...panel.querySelectorAll('input')]
+    await expect(all.indeterminate).toBe(true)
+
+    await userEvent.click(all)
+    await waitFor(() => expect(checkedOf([all, ...rows])).toEqual([true, true, true, true]))
+    await expect(all.indeterminate).toBe(false)
+
+    await userEvent.click(all)
+    await waitFor(() => expect(checkedOf([all, ...rows])).toEqual([false, false, false, false]))
+
+    await userEvent.click(rows[0])
+    await waitFor(() => expect(all.indeterminate).toBe(true))
+    await expect(checkedOf(rows)).toEqual([true, false, false])
+
+    await userEvent.click(rows[1])
+    await userEvent.click(rows[2])
+    await waitFor(() => expect(all.checked).toBe(true))
+    await expect(all.indeterminate).toBe(false)
+  }
 }
 
 export const Inactive = {

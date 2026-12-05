@@ -213,6 +213,17 @@ describe('Tooltip', () => {
       expect(positionOf(bubbleOf(element))).toEqual({ left: 290, top: 60 + 36 + 4 })
     })
 
+    test('follows the trigger when the window is resized', async () => {
+      const { element } = await mount(Tooltip, withButton())
+      standInLayout(element, { trigger: [300, 300] })
+      element.querySelector('button').focus()
+
+      standInLayout(element, { trigger: [100, 300] }) // the trigger moved with the narrower window
+      window.dispatchEvent(new Event('resize'))
+
+      expect(positionOf(bubbleOf(element))).toEqual({ left: 90, top: 300 + 36 + 4 })
+    })
+
     test('closes when the page scrolls its trigger out of the viewport', async () => {
       const { element } = await mount(Tooltip, withButton())
       standInLayout(element, { trigger: [300, 300] })

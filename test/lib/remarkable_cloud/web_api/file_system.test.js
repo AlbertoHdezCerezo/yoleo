@@ -2,8 +2,11 @@ import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import * as Operations from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations/index.js'
 import {
   answeringWith,
+  GRAPHQL_URL,
+  graphqlAnswer,
   LOGIN_URL,
   operationsSent,
+  RECORDED_OPERATIONS,
   webApiClients,
   webCloudStub
 } from '../../../support/remarkable_cloud/web_cloud_stub.js'
@@ -21,6 +24,11 @@ function aFileSystemOf (cloud) {
   const { graphqlClient, logger, store } = webApiClients({ fetch: cloud.fetch })
   return { fileSystem: new WebApi.FileSystem({ graphqlClient, logger }), store }
 }
+
+// The ids of the Document operations sent, request by request.
+const documentIdsSent = (requests) => requests
+  .filter(({ url }) => url === GRAPHQL_URL)
+  .map(({ body }) => JSON.parse(body).map(({ variables }) => variables.id))
 
 // Everything logged, as one text.
 const loggedText = (store) => JSON.stringify(store.list().map(({ content, context }) => ({ content, context })))
@@ -195,6 +203,137 @@ describe('FileSystem', () => {
       const cloud = answeringWith(webCloudStub(), 'Document', { data: {} })
 
       await expect(aFileSystemOf(cloud).fileSystem.findDocumentById(DUNE.id)).rejects.toThrow(WebApi.ProtocolError)
+    })
+  })
+
+  describe('#findDocumentsByIds', () => {
+    const DUNE_MESSIAH = { id: '9f1c0d2e-0000-4000-8000-00000000000a', type: 'document', name: 'Dune Messiah', parentId: BOOKS.id }
+    const EMMA = { id: '9f1c0d2e-0000-4000-8000-00000000000b', type: 'document', name: 'Emma', parentId: null }
+    const KNOWN = [DUNE, DUNE_MESSIAH, EMMA]
+    const GONE_ID = '0000dead-0000-4000-8000-000000000000'
+
+    // A library of `count` documents at the top level.
+    const manyDocuments = (count) => Array.from({ length: count }, (_, n) => (
+      { id: `d0c00000-0000-4000-8000-${String(n).padStart(12, '0')}`, type: 'document', name: `Document ${n}`, parentId: null }
+    ))
+
+    test('is each document as it is now, renamed, moved or trashed on another device, as WebApi.Document', async () => {
+      const cloud = webCloudStub({ library: [...LIBRARY, DUNE_MESSIAH, EMMA] })
+      const { fileSystem } = aFileSystemOf(cloud)
+      const changes = { [DUNE.id]: { name: 'Dune (2021)' }, [DUNE_MESSIAH.id]: { parentId: NOVELS.id }, [EMMA.id]: { parentId: 'trash' } }
+      cloud.library.forEach((item) => Object.assign(item, changes[item.id]))
+
+      const documents = await fileSystem.findDocumentsByIds(KNOWN.map(({ id }) => id))
+
+      documents.forEach((document) => expect(document).toBeInstanceOf(WebApi.Document))
+      expect(documents).toEqual([
+        expect.objectContaining({ id: DUNE.id, name: 'Dune (2021)', folderId: NOVELS.id, inTrash: false }),
+        expect.objectContaining({ id: DUNE_MESSIAH.id, name: 'Dune Messiah', folderId: NOVELS.id, inTrash: false }),
+        expect.objectContaining({ id: EMMA.id, name: 'Emma', folderId: null, inTrash: true })
+      ])
+    })
+
+    test('is null in its place for a deleted id and for a folder\'s id (DM-10)', async () => {
+      const { fileSystem } = aFileSystemOf(webCloudStub({ library: [...LIBRARY, EMMA] }))
+
+      const documents = await fileSystem.findDocumentsByIds([GONE_ID, DUNE.id, BOOKS.id, EMMA.id])
+
+      expect(documents.map((document) => document?.id ?? null)).toEqual([null, DUNE.id, null, EMMA.id])
+    })
+
+    test('is documents that can act, in the same library', async () => {
+      const cloud = webCloudStub({ library: LIBRARY })
+      const [document] = await aFileSystemOf(cloud).fileSystem.findDocumentsByIds([DUNE.id])
+
+      await document.rename('Dune (2021)')
+
+      expect(cloud.library).toContainEqual({ ...DUNE, name: 'Dune (2021)' })
+    })
+
+    test('reads 25 documents per request at most, one request after another', async () => {
+      const library = manyDocuments(60)
+      const cloud = webCloudStub({ library })
+
+      const documents = await aFileSystemOf(cloud).fileSystem.findDocumentsByIds(library.map(({ id }) => id))
+
+      expect(documents.map(({ id }) => id)).toEqual(library.map(({ id }) => id))
+      expect(documentIdsSent(cloud.requests).map((ids) => ids.length)).toEqual([25, 25, 10])
+      expect(WebApi.FileSystem.DOCUMENTS_PER_REQUEST).toBe(25)
+    })
+
+    test('is an empty list, without a request, for no ids', async () => {
+      const cloud = webCloudStub({ library: LIBRARY })
+
+      expect(await aFileSystemOf(cloud).fileSystem.findDocumentsByIds([])).toEqual([])
+      expect(cloud.requests).toEqual([])
+    })
+
+    test('asks for an id given twice once, and returns it in both places', async () => {
+      const cloud = webCloudStub({ library: [...LIBRARY, EMMA] })
+
+      const documents = await aFileSystemOf(cloud).fileSystem.findDocumentsByIds([DUNE.id, EMMA.id, DUNE.id])
+
+      expect(documents.map(({ id }) => id)).toEqual([DUNE.id, EMMA.id, DUNE.id])
+      expect(documentIdsSent(cloud.requests)).toEqual([[DUNE.id, EMMA.id]])
+    })
+
+    test('asks only for the given ids, and neither returns nor logs another document of the library (SH-6)', async () => {
+      const cloud = webCloudStub({ library: [...LIBRARY, DUNE_MESSIAH, EMMA] })
+      const { fileSystem, store } = aFileSystemOf(cloud)
+
+      const documents = await fileSystem.findDocumentsByIds([EMMA.id])
+
+      expect(operationsSent(cloud.requests)).toEqual(['Document'])
+      expect(documentIdsSent(cloud.requests)).toEqual([[EMMA.id]])
+      expect(JSON.stringify(documents)).not.toMatch(/Dune|Trashed/)
+      expect(loggedText(store)).not.toMatch(/Dune|Trashed/)
+    })
+
+    test('logs how many it found, in how many requests, but neither an id nor a name (SE-5, SH-6)', async () => {
+      const library = manyDocuments(30)
+      const { fileSystem, store } = aFileSystemOf(webCloudStub({ library }))
+
+      await fileSystem.findDocumentsByIds([...library.map(({ id }) => id), GONE_ID, BOOKS.id])
+
+      expect(store.list().map(({ content }) => content)).toContain('found 30 of 32 documents (2 not in the cloud) in 2 requests')
+      expect(loggedText(store)).not.toMatch(/d0c00000|0000dead|Document \d/)
+    })
+
+    test('renews the web session when signed out in the middle, and sends that request again', async () => {
+      const library = manyDocuments(60)
+      const cloud = webCloudStub({ library })
+      let graphqlRequests = 0
+      // The second request finds the web session expired, as the stub's recorded signed-out Document.
+      const expiring = {
+        ...cloud,
+        fetch: async (url, init) => {
+          if (url === GRAPHQL_URL) graphqlRequests += 1
+          if (graphqlRequests !== 2 || url !== GRAPHQL_URL) return cloud.fetch(url, init)
+
+          cloud.requests.push({ url, ...init })
+          return graphqlAnswer(...JSON.parse(init.body).map(() => RECORDED_OPERATIONS.Document.signedOutResponse))
+        }
+      }
+
+      const documents = await aFileSystemOf(expiring).fileSystem.findDocumentsByIds(library.map(({ id }) => id))
+
+      expect(documents.map(({ id }) => id)).toEqual(library.map(({ id }) => id))
+      expect(cloud.requests.filter(({ url }) => url === LOGIN_URL)).toHaveLength(1)
+      const sent = documentIdsSent(cloud.requests)
+      expect(sent.map((ids) => ids.length)).toEqual([25, 25, 25, 10])
+      expect(sent[2]).toEqual(sent[1])
+    })
+
+    test('fails with an AccessLostError, not nulls, when still signed out after renewing', async () => {
+      const cloud = webCloudStub({ signedIn: false, login: 'renews-without-signing-in', library: LIBRARY })
+
+      await expect(aFileSystemOf(cloud).fileSystem.findDocumentsByIds([DUNE.id])).rejects.toThrow(WebApi.AccessLostError)
+    })
+
+    test('fails with a ProtocolError when an answer has no document', async () => {
+      const cloud = answeringWith(webCloudStub(), 'Document', { data: {} })
+
+      await expect(aFileSystemOf(cloud).fileSystem.findDocumentsByIds([DUNE.id])).rejects.toThrow(WebApi.ProtocolError)
     })
   })
 })

@@ -34,9 +34,16 @@ const TOP_LEVEL_NAME = 'My files'
  * await fileSystem.listFolders()                 // every folder not in the trash
  * await fileSystem.findFolderByPath('/Books')    // a Folder, or null
  * await fileSystem.findDocumentById(id)          // a Document, or null when it is not in the cloud
+ * await fileSystem.findDocumentsByIds(ids)       // a Document or null per id, in the same order
  */
 export class FileSystem extends BaseApi.FileSystem {
   static name = 'WebApi.FileSystem'
+
+  /**
+   * How many documents `findDocumentsByIds` asks for in one request. Not a
+   * measured limit of the API: the recording of 4 Dec 2026 sent fewer.
+   */
+  static DOCUMENTS_PER_REQUEST = 25
 
   /** @type {GraphqlClient} */
   #graphqlClient
@@ -107,6 +114,52 @@ export class FileSystem extends BaseApi.FileSystem {
       this.#logger.info(`document ${id}: not in the cloud`, LOG_CONTEXT)
       return null
     }
+    return this.#documentFrom(node)
+  }
+
+  /**
+   * YoLeo's own documents, read again with `Document`, several per request
+   * (`DOCUMENTS_PER_REQUEST` at most), one request after another. An empty
+   * list sends none. See `BaseApi.FileSystem#findDocumentsByIds`.
+   *
+   * @param {string[]} ids ids of documents YoLeo holds
+   * @returns {Promise<Array<Document | null>>} in the order of `ids`, each
+   *   document able to act, or null when it is not in the cloud, or is a
+   *   folder (DM-10)
+   * @throws {import('./errors.js').ProtocolError} when an answer has no `document`, or not a document
+   * @throws {import('./errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
+   * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
+   * @throws {import('./errors.js').CloudRejectedError} when the API rejects a read
+   */
+  async findDocumentsByIds (ids) {
+    if (ids.length === 0) return []
+
+    const uniqueIds = [...new Set(ids)]
+    const nodes = await this.#documentNodesFor(uniqueIds)
+    const documents = new Map(uniqueIds.map((id, index) => [id, nodes[index] === null ? null : this.#documentFrom(nodes[index])]))
+
+    // Counts only: never the ids or the names (SE-5, SH-6).
+    const missing = nodes.filter((node) => node === null).length
+    const notInTheCloud = missing > 0 ? ` (${missing} not in the cloud)` : ''
+    const requests = Math.ceil(uniqueIds.length / FileSystem.DOCUMENTS_PER_REQUEST)
+    const found = `found ${uniqueIds.length - missing} of ${uniqueIds.length} documents${notInTheCloud}`
+    this.#logger.info(`${found} in ${requests} ${requests === 1 ? 'request' : 'requests'}`, LOG_CONTEXT)
+
+    return ids.map((id) => documents.get(id))
+  }
+
+  // The Document node of each id, or null, in order: a request per
+  // DOCUMENTS_PER_REQUEST ids, one after another.
+  async #documentNodesFor (ids) {
+    if (ids.length === 0) return []
+
+    const batch = ids.slice(0, FileSystem.DOCUMENTS_PER_REQUEST)
+    const nodes = await this.#graphqlClient.runEach(Operations.Document, batch.map((id) => ({ id })))
+    return [...nodes, ...await this.#documentNodesFor(ids.slice(FileSystem.DOCUMENTS_PER_REQUEST))]
+  }
+
+  // A document of this library, able to act.
+  #documentFrom (node) {
     return Document.fromNode(node, { graphqlClient: this.#graphqlClient, logger: this.#logger })
   }
 

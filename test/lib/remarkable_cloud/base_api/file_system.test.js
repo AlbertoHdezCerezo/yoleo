@@ -39,7 +39,8 @@ describe('FileSystem', () => {
 
   describe.each([
     ['listFolders', []],
-    ['findDocumentById', ['853d8ae4-c016-434f-a63a-eefc25ab40bd']]
+    ['findDocumentById', ['853d8ae4-c016-434f-a63a-eefc25ab40bd']],
+    ['findDocumentsByIds', [['853d8ae4-c016-434f-a63a-eefc25ab40bd']]]
   ])('#%s', (method, args) => {
     test('fails until an API implements it', async () => {
       await expect(new BaseApi.FileSystem(aLogger())[method](...args)).rejects.toThrow(BaseApi.NotImplementedError)

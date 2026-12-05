@@ -23,6 +23,7 @@ function anApi (name) {
     get topLevelFolder () { return new Folder({ id: 'root', name: 'My files', parentId: null }) }
     async listFolders () { return [] }
     async findDocumentById (id) { return null }
+    async findDocumentsByIds (ids) { return ids.map(() => null) }
   }
 
   class Folder extends BaseApi.Folder {

@@ -49,17 +49,36 @@ class UpdateFilesOperation extends GraphqlOperation {
 
 const UPDATED_DOCUMENT = { __typename: 'Document', id: 'ea3c1fb7', name: 'Dune', parentId: null }
 
-// The OperationResponse of `operation` to the HTTP answer `fetchAnswer`.
-const responseTo = (operation, fetchAnswer) =>
-  OperationResponse.fromHttpResponse(operation, new HttpResponse(`graphql ${operation.operationName}`, fetchAnswer))
+// The OperationResponses of `operation`, sent `count` times, to the HTTP answer `fetchAnswer`.
+const responsesTo = (operation, fetchAnswer, count) =>
+  OperationResponse.eachFromHttpResponse(operation, new HttpResponse(`graphql ${operation.operationName}`, fetchAnswer), { count })
+
+// The OperationResponse of `operation`, sent alone, to the HTTP answer `fetchAnswer`.
+const responseTo = async (operation, fetchAnswer) => (await responsesTo(operation, fetchAnswer, 1))[0]
 
 describe('OperationResponse', () => {
-  describe('.fromHttpResponse', () => {
-    test('reads the one result of the answer', async () => {
-      const response = await responseTo(CREATE_FOLDER, graphqlAnswer(CREATED))
+  describe('.eachFromHttpResponse', () => {
+    test('reads the one result of the answer to an operation sent alone', async () => {
+      const responses = await responsesTo(CREATE_FOLDER, graphqlAnswer(CREATED), 1)
 
-      expect(response).toBeInstanceOf(OperationResponse)
-      expect(response.result.id).toBe(CREATED.data.createFolder.id)
+      expect(responses).toHaveLength(1)
+      expect(responses[0]).toBeInstanceOf(OperationResponse)
+      expect(responses[0].result.id).toBe(CREATED.data.createFolder.id)
+    })
+
+    test('reads one response per operation sent, in the order of the answer', async () => {
+      const { response: found, answers: { notFound } } = RECORDED_OPERATIONS.Document
+
+      const responses = await responsesTo(DOCUMENT, graphqlAnswer(found, notFound, found), 3)
+
+      expect(responses.map((response) => response.result?.id ?? null))
+        .toEqual([found.data.document.id, null, found.data.document.id])
+    })
+
+    test('reads an HTTP 401 as signed out for every operation sent', async () => {
+      const responses = await responsesTo(DOCUMENT, answer({ status: 401 }), 3)
+
+      expect(responses.map((response) => response.signedOut)).toEqual([true, true, true])
     })
 
     test('reads the body once', async () => {
@@ -86,6 +105,13 @@ describe('OperationResponse', () => {
       ['more than one result', graphqlAnswer(CREATED, CREATED)]
     ])('fails with a ProtocolError when the answer is %s', async (_, unexpected) => {
       await expect(responseTo(CREATE_FOLDER, unexpected)).rejects.toThrow(WebApi.ProtocolError)
+    })
+
+    test.each([
+      ['fewer', graphqlAnswer(CREATED, CREATED)],
+      ['more', graphqlAnswer(CREATED, CREATED, CREATED, CREATED)]
+    ])('fails with a ProtocolError when the answer has %s results than operations sent', async (_, unexpected) => {
+      await expect(responsesTo(CREATE_FOLDER, unexpected, 3)).rejects.toThrow(WebApi.ProtocolError)
     })
   })
 

@@ -43,14 +43,17 @@ export class GraphqlOperation {
   }
 
   /**
-   * The body of the request that sends this operation: a JSON array holding
-   * it alone, as the web app sends it.
+   * The body of the request that sends this operation once per input: a JSON
+   * array, which the API answers in the same order. The web app sends one
+   * input, the operation alone in the array.
    *
-   * @param {object} input the operation's input
+   * @param {...object} inputs the operation's inputs
    * @returns {string}
    */
-  static bodyFor (input) {
-    return JSON.stringify([{ operationName: this.operationName, variables: this.definition.variables(input), query: this.text }])
+  static bodyFor (...inputs) {
+    return JSON.stringify(inputs.map((input) => (
+      { operationName: this.operationName, variables: this.definition.variables(input), query: this.text }
+    )))
   }
 
   /**

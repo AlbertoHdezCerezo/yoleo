@@ -16,12 +16,12 @@ const UNAUTHENTICATED = 'UNAUTHENTICATED'
  * the WebApi error the answer means (see the table in
  * `docs/design/remarkable-cloud.md`, "WebApi").
  *
- * The API answers a JSON array with one result per operation, each
- * `{ data }` or `{ errors }`; YoLeo sends one operation at a time. An error
- * wins over data that comes with it.
+ * The API answers a JSON array with one result per operation sent, in the
+ * order sent, each `{ data }` or `{ errors }`. An error wins over data that
+ * comes with it.
  *
  * @example
- * const response = await OperationResponse.fromHttpResponse(Operations.User, httpResponse)
+ * const [response] = await OperationResponse.eachFromHttpResponse(Operations.User, httpResponse, { count: 1 })
  * if (!response.signedOut) return response.result   // a UserNode
  */
 export class OperationResponse {
@@ -46,25 +46,29 @@ export class OperationResponse {
   }
 
   /**
-   * Reads the HTTP answer to an operation, once. A 401 means signed out, and
-   * its body is not read.
+   * Reads the HTTP answer to a request that sent an operation `count` times,
+   * once: one response per operation sent, in the order sent. A 401 means
+   * signed out for all of them, and its body is not read.
    *
    * @param {GraphqlOperation} operation the operation sent
    * @param {HttpResponse} httpResponse what the HttpClient returned
-   * @returns {Promise<OperationResponse>}
-   * @throws {ProtocolError} when the body is not JSON, or not a list of one result
+   * @param {{ count: number }} sent how many times the request sent the operation
+   * @returns {Promise<OperationResponse[]>}
+   * @throws {ProtocolError} when the body is not JSON, or not a list of one result per operation sent
    * @throws {import('../errors.js').NetworkError} when the answer breaks off
    */
-  static async fromHttpResponse (operation, httpResponse) {
+  static async eachFromHttpResponse (operation, httpResponse, { count }) {
     const { status } = httpResponse
-    if (status === UNAUTHORIZED) return new OperationResponse({ operation, status, answer: null })
-
-    const results = await httpResponse.json()
-    if (!Array.isArray(results) || results.length !== 1) {
-      throw new ProtocolError(`graphql ${operation.operationName}: unexpected answer (not one result)`)
+    if (status === UNAUTHORIZED) {
+      return Array.from({ length: count }, () => new OperationResponse({ operation, status, answer: null }))
     }
 
-    return new OperationResponse({ operation, status, answer: results[0] })
+    const results = await httpResponse.json()
+    if (!Array.isArray(results) || results.length !== count) {
+      throw new ProtocolError(`graphql ${operation.operationName}: unexpected answer (not one result per operation)`)
+    }
+
+    return results.map((answer) => new OperationResponse({ operation, status, answer }))
   }
 
   /**

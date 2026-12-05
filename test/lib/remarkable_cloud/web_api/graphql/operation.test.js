@@ -36,7 +36,7 @@ describe('GraphqlOperation', () => {
   })
 
   describe('.bodyFor', () => {
-    test('is a JSON array holding the operation alone, with its variables shaped as declared', () => {
+    test('is a JSON array holding the operation alone for one input, with its variables shaped as declared', () => {
       expect(JSON.parse(CreateFolder.bodyFor({ name: 'Books', parentId: 'root' }))).toEqual([{
         operationName: 'CreateFolder',
         variables: { input: { name: 'Books', parentId: 'root' } },
@@ -46,6 +46,13 @@ describe('GraphqlOperation', () => {
 
     test('sends the input as is unless told otherwise', () => {
       expect(JSON.parse(User.bodyFor({}))[0].variables).toEqual({})
+    })
+
+    test('is a JSON array holding the operation once per input, in the order of the inputs', () => {
+      const body = JSON.parse(CreateFolder.bodyFor({ name: 'Books', parentId: 'root' }, { name: 'Novels', parentId: 'root' }))
+
+      expect(body.map(({ operationName }) => operationName)).toEqual(['CreateFolder', 'CreateFolder'])
+      expect(body.map(({ variables }) => variables.input.name)).toEqual(['Books', 'Novels'])
     })
   })
 

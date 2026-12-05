@@ -24,6 +24,7 @@ const GRAPHQL_URL = 'https://app.remarkable.com/api/graphql'
  * @example
  * const graphqlClient = new GraphqlClient({ httpClient, session, logger })
  * const user = await graphqlClient.run(Operations.User)
+ * const documents = await graphqlClient.runEach(Operations.Document, [{ id }, { id: otherId }])
  */
 export class GraphqlClient {
   /** @type {HttpClient} */
@@ -70,13 +71,39 @@ export class GraphqlClient {
    * @throws {ProtocolError} on HTTP 404 or an answer YoLeo does not understand
    */
   async run (operation, input = {}) {
-    const response = await this.#post(operation, input)
-    if (!response.signedOut) return this.#logFailures(() => response.result)
+    const [result] = await this.runEach(operation, [input])
+    return result
+  }
+
+  /**
+   * Sends an operation once per input, all in one request (one JSON array,
+   * which the API answers in the same order), and returns their results, in
+   * the order of the inputs. It does not split: the caller decides how many
+   * go in one request.
+   *
+   * The request stands or falls as a whole: a GraphQL error in any answer
+   * fails it, and signed out in any answer, the web session is renewed and
+   * the whole request sent again, once.
+   *
+   * @example
+   * const nodes = await graphqlClient.runEach(Operations.Document, ids.map((id) => ({ id })))
+   *
+   * @param {GraphqlOperation} operation
+   * @param {object[]} inputs the operation's inputs, one per time it is sent
+   * @returns {Promise<Array<BaseNode | null>>} one result per input: null only when the operation is nullable
+   * @throws {import('../errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
+   * @throws {AccessLostError} when still signed out after renewing, or the session cannot be renewed
+   * @throws {import('../errors.js').CloudRejectedError} on a GraphQL error other than `UNAUTHENTICATED` in any answer
+   * @throws {ProtocolError} on HTTP 404 or an answer YoLeo does not understand
+   */
+  async runEach (operation, inputs) {
+    const responses = await this.#post(operation, inputs)
+    if (!this.#signedOutIn(responses)) return this.#resultsOf(responses)
 
     await this.#session.renew()
 
-    const responseAfterRenewal = await this.#post(operation, input)
-    if (!responseAfterRenewal.signedOut) return this.#logFailures(() => responseAfterRenewal.result)
+    const responsesAfterRenewal = await this.#post(operation, inputs)
+    if (!this.#signedOutIn(responsesAfterRenewal)) return this.#resultsOf(responsesAfterRenewal)
 
     // Sent again only once, so a renewal that "succeeds" without signing in cannot loop.
     const message = `graphql ${operation.operationName}: still signed out after renewing the web session`
@@ -113,15 +140,24 @@ export class GraphqlClient {
     return [list, ...await this.#pagesFrom(operation, { ...page, offset: page.offset + page.limit }, list)]
   }
 
-  async #post (operation, input) {
+  async #post (operation, inputs) {
     const httpResponse = await this.#httpClient.send({
       label: `graphql ${operation.operationName}`,
       url: GRAPHQL_URL,
       method: 'POST',
-      body: operation.bodyFor(input)
+      body: operation.bodyFor(...inputs)
     })
 
-    return this.#logFailures(() => OperationResponse.fromHttpResponse(operation, httpResponse))
+    return this.#logFailures(() => OperationResponse.eachFromHttpResponse(operation, httpResponse, { count: inputs.length }))
+  }
+
+  #signedOutIn (responses) {
+    return responses.some((response) => response.signedOut)
+  }
+
+  // The first answer that fails fails them all.
+  #resultsOf (responses) {
+    return this.#logFailures(() => responses.map((response) => response.result))
   }
 
   // Logs what reading the answer threw; the HttpClient logs its own failures.

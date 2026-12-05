@@ -6,6 +6,7 @@ import TreeItem from '../../../src/components/common/tree_item_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { FakeResizeObserver } from '../../support/resize_observer.js'
 import * as Components from '../../../src/components/index.js'
 
 const FOLDER = { values: { name: 'folder' } }
@@ -39,10 +40,17 @@ const press = (target, key) => target.dispatchEvent(new window.KeyboardEvent('ke
 
 afterEach(() => {
   dispatched.length = 0
+  delete window.HTMLElement.prototype.showPopover
+  delete window.HTMLElement.prototype.hidePopover
+  delete window.HTMLSpanElement.prototype.scrollWidth
+  delete window.HTMLSpanElement.prototype.clientWidth
 })
 
 describe('TreeItem', () => {
-  beforeAll(() => register(new Application(), Components))
+  beforeAll(() => {
+    window.ResizeObserver = FakeResizeObserver
+    register(new Application(), Components)
+  })
 
   describe('.render', () => {
     test('renders a treeitem li, not chosen, with its level, position and set size, and no look attributes', async () => {
@@ -167,6 +175,24 @@ describe('TreeItem', () => {
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--icon')
+    })
+
+    test('with a cut name, shows it in full in a tooltip when the item gets keyboard focus', async () => {
+      const openPopovers = new Set()
+      window.HTMLElement.prototype.showPopover = function () { openPopovers.add(this) }
+      window.HTMLElement.prototype.hidePopover = function () { openPopovers.delete(this) }
+      const { element } = await mount(TreeItem, item('folder-papers', 'Attention Is All You Need and the papers that followed it'))
+      // jsdom has no layout: the name, rendered again inside the tooltip, is 300px wide in 120px
+      Object.defineProperty(window.HTMLSpanElement.prototype, 'scrollWidth', { configurable: true, get: () => 300 })
+      Object.defineProperty(window.HTMLSpanElement.prototype, 'clientWidth', { configurable: true, get: () => 120 })
+      FakeResizeObserver.resize(document.getElementById('folder-papers-label'))
+      await new Promise(resolve => window.requestAnimationFrame(resolve))
+      await nextTick()
+
+      element.focus()
+
+      expect([...openPopovers].map(bubble => bubble.textContent)).toEqual(['Attention Is All You Need and the papers that followed it'])
+      expect(element.getAttribute('aria-labelledby')).toBe('folder-papers-label')
     })
   })
 

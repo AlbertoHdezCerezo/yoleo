@@ -223,11 +223,20 @@ export const FolderPicker = {
 }
 
 export const NestedDeep = {
+  // The open tooltip's bubble sits inside the hovered treeitem: axe reads its words as visible text left out of the
+  // item's name, though the bubble is hidden from screen readers and repeats that name exactly.
+  parameters: { a11y: { config: { rules: [{ id: 'label-content-name-mismatch', enabled: false }] } } },
   render: () => showcase(section({
     title: 'Nested deep',
-    description: 'Five levels, 24px further in each; long names are cut with an ellipsis on one line and read in full ' +
-      'by screen readers.'
-  }, examples(example('Five levels · 256px wide', folderPicker({ id: 'deep', folders: deepFolders(), width: 'tw:w-64' })))))
+    description: 'Five levels, 24px further in each. Long names are cut with an ellipsis on one line; hovering one, or ' +
+      'moving to it with the keyboard, shows it in full in a tooltip. Screen readers read it in full anyway.'
+  }, examples(example('Five levels · 256px wide · the chosen name hovered', folderPicker({ id: 'deep', folders: deepFolders(), width: 'tw:w-64' }))))),
+  play: async ({ canvasElement }) => {
+    const name = itemNamed(canvasElement, 'Attention Is All You Need and the papers that followed it').querySelector('[data-yo-common--tree-item-row-target="label"]')
+    await waitFor(() => expect(name.closest('[data-controller="yo-common--tooltip"]')).toBeTruthy())
+    await userEvent.hover(name)
+    await waitFor(() => expect(canvasElement.querySelector('[role="tooltip"]:popover-open')).toBeTruthy())
+  }
 }
 
 export const LoadingChildren = {

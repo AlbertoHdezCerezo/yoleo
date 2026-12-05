@@ -12,6 +12,9 @@ const GAP = 4
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
   'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+/** Also reached by the keyboard, though out of the Tab order: a tree's items, moved to by its arrows (a roving tabindex). */
+const ROVING_ITEM = '[role="treeitem"]'
+
 /** Where the bubble's top-left corner goes for each direction, from the trigger's box and its own. */
 const POSITIONS = {
   n: (trigger, bubble) => ({ top: above(trigger, bubble), left: centredLeft(trigger, bubble) }),
@@ -42,6 +45,11 @@ let openTooltip
  * a component's `tooltip` slot, the trigger is the closest focusable
  * ancestor, and that component points its ARIA at `<tooltip id>-bubble`.
  *
+ * A trigger that can't take focus itself (a tree row's cut name) opens on
+ * hover over it and on keyboard focus of its closest focusable ancestor or
+ * tree item (a roving tabindex). Nothing points at the bubble then: its
+ * words must already be in that ancestor's accessible name.
+ *
  * @example
  * Tooltip.render({
  *   values: { direction: 'n' },
@@ -67,7 +75,8 @@ export default class Tooltip extends BaseComponent {
       // its words reach screen readers once, through the trigger's aria-describedby or aria-labelledby
       aria: { hidden: true },
       // No display class: one would show the popover while it is closed. Open, `position: fixed` makes it a block.
-      classes: 'tw:m-0 tw:px-2 tw:py-1 tw:max-w-60 tw:bg-ink tw:text-on-ink tw:border-0 ' +
+      // default cursor: it sits inside its trigger's element, whose pointer it would inherit, though a click does nothing
+      classes: 'tw:m-0 tw:px-2 tw:py-1 tw:max-w-60 tw:bg-ink tw:text-on-ink tw:border-0 tw:cursor-default ' +
         'tw:font-ui tw:text-xs tw:font-medium tw:leading-4 tw:text-left tw:whitespace-normal',
       stimulus: [
         this.stimulus.target('bubble'),
@@ -78,8 +87,10 @@ export default class Tooltip extends BaseComponent {
     return html`${this.slots.trigger}${bubble.render(this.slots.default)}`
   }
 
-  /** @type {Element | undefined} the element the tooltip belongs to */
+  /** @type {Element | undefined} the element the tooltip belongs to: hovered, and the bubble placed next to it */
   #trigger
+  /** @type {Element | undefined} the element whose keyboard focus opens it: the trigger, or its closest focusable ancestor or tree item */
+  #focusTarget
   /** @type {Set<'trigger' | 'bubble' | 'focus'>} what keeps it open: the pointer over the trigger or the bubble, keyboard focus */
   #holds = new Set()
   #open = false
@@ -91,33 +102,36 @@ export default class Tooltip extends BaseComponent {
   /**
    * Finds the trigger and listens to it: the one place a component listens
    * to another element, since the trigger can't declare actions for it.
-   * With a `trigger` slot, it also points the trigger's ARIA at the bubble.
-   * Nothing focusable to belong to is reported through Stimulus's error
-   * handler: it can only be found once the element is in the page.
+   * With a focusable `trigger` slot, it also points the trigger's ARIA at
+   * the bubble. Nothing focusable to belong to is reported through
+   * Stimulus's error handler: it can only be found once the element is in
+   * the page.
    */
   connect () {
     this.#trigger = this.#findTrigger()
-    if (!this.#trigger) {
+    this.#focusTarget = this.#trigger?.matches(FOCUSABLE) ? this.#trigger : this.#trigger?.closest(`${FOCUSABLE}, ${ROVING_ITEM}`)
+    if (!this.#focusTarget) {
       this.context.handleError(new ArgumentError({
         message: `${this.identifier}: nothing focusable to show the tooltip on; give it a button or a link`,
         component: this.identifier
       }), 'connecting the tooltip')
       return
     }
-    if (this.element.contains(this.#trigger)) this.#pointTriggerAtBubble()
+    if (this.element.contains(this.#trigger) && this.#trigger === this.#focusTarget) this.#pointTriggerAtBubble()
     this.#trigger.addEventListener('pointerenter', this.#enterTrigger)
     this.#trigger.addEventListener('pointerleave', this.#leaveTrigger)
-    this.#trigger.addEventListener('focus', this.#focusTrigger)
-    this.#trigger.addEventListener('blur', this.#blurTrigger)
+    this.#focusTarget.addEventListener('focus', this.#focusTrigger)
+    this.#focusTarget.addEventListener('blur', this.#blurTrigger)
   }
 
   disconnect () {
     this.#hide()
     this.#trigger?.removeEventListener('pointerenter', this.#enterTrigger)
     this.#trigger?.removeEventListener('pointerleave', this.#leaveTrigger)
-    this.#trigger?.removeEventListener('focus', this.#focusTrigger)
-    this.#trigger?.removeEventListener('blur', this.#blurTrigger)
+    this.#focusTarget?.removeEventListener('focus', this.#focusTrigger)
+    this.#focusTarget?.removeEventListener('blur', this.#blurTrigger)
     this.#trigger = undefined
+    this.#focusTarget = undefined
   }
 
   /** The pointer is over the bubble: it stays open, so its words can be read with a magnifier (WCAG 1.4.13). */
@@ -147,7 +161,7 @@ export default class Tooltip extends BaseComponent {
 
   // Keyboard focus only: a click focuses the trigger too, and shouldn't pop it up.
   #focusTrigger = () => {
-    if (!this.#trigger.matches(':focus-visible')) return
+    if (!this.#focusTarget.matches(':focus-visible')) return
     this.#holds.add('focus')
     this.#show()
   }
@@ -206,13 +220,13 @@ export default class Tooltip extends BaseComponent {
   }
 
   /**
-   * @returns {Element | undefined} the first focusable element of the `trigger` slot, or, without one, the
-   *   closest focusable ancestor
+   * @returns {Element | undefined} the first focusable element of the `trigger` slot, or its first element when
+   *   none can take focus; without a `trigger` slot, the closest focusable ancestor
    */
   #findTrigger () {
     const slotted = [...this.element.children].filter(child => child !== this.bubbleTarget)
     if (slotted.length === 0) return this.element.parentElement?.closest(FOCUSABLE) ?? undefined
-    return slotted.map(child => (child.matches(FOCUSABLE) ? child : child.querySelector(FOCUSABLE))).find(Boolean)
+    return slotted.map(child => (child.matches(FOCUSABLE) ? child : child.querySelector(FOCUSABLE))).find(Boolean) ?? slotted[0]
   }
 
   /** Adds the bubble's id to the trigger's aria-labelledby or aria-describedby, keeping the ids already there. */

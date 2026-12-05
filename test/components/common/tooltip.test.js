@@ -22,6 +22,19 @@ class Host extends BaseComponent {
   }
 }
 
+// A tree item out of the Tab order (a roving tabindex), with a name that can't take focus as the tooltip's trigger.
+class RovingItem extends BaseComponent {
+  static {
+    this.identifier = 'yo-test--roving-item'
+    this.defaultTag('li')
+    this.attribute({ role: 'treeitem', tabindex: '-1' })
+  }
+
+  static template () {
+    return html`<div>${Tooltip.render({ id: 'name', slots: { trigger: html`<span>Attention Is All You Need</span>`, default: 'Attention Is All You Need' } })}</div>`
+  }
+}
+
 // jsdom has no popover API: the browser's part is stood in for, and records which bubbles are open.
 const openPopovers = new Set()
 beforeEach(() => {
@@ -130,6 +143,31 @@ describe('Tooltip', () => {
       expect(isOpen(bubbleOf(host))).toBe(true)
       expect(host.getAttribute('aria-describedby')).toBe('download-tooltip-bubble')
       expect(host.hasAttribute('aria-labelledby')).toBe(false)
+    })
+
+    test('with a trigger that can\'t take focus, opens on keyboard focus of its tree item, and points no ARIA at the bubble', async () => {
+      const { element: item } = await mount(RovingItem)
+      const name = item.querySelector('span span')
+
+      item.focus()
+      expect(isOpen(bubbleOf(item))).toBe(true)
+      item.blur()
+      expect(isOpen(bubbleOf(item))).toBe(false)
+      expect(name.hasAttribute('aria-describedby')).toBe(false)
+      expect(item.hasAttribute('aria-describedby')).toBe(false)
+    })
+
+    test('with a trigger that can\'t take focus, opens on hover over it, not over the rest of its item', async () => {
+      jest.useFakeTimers()
+      const { element: item } = await mount(RovingItem)
+      const name = item.querySelector('span span')
+
+      pointer(item, 'pointerenter')
+      jest.advanceTimersByTime(1000)
+      expect(isOpen(bubbleOf(item))).toBe(false)
+      pointer(name, 'pointerenter')
+      jest.advanceTimersByTime(1000)
+      expect(isOpen(bubbleOf(item))).toBe(true)
     })
 
     test('reports nothing focusable to belong to through Stimulus\'s error handler', async () => {

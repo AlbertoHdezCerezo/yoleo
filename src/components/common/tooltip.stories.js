@@ -91,7 +91,8 @@ export const Triggers = {
   render: () => showcase(section({
     title: 'Triggers',
     description: 'Only on elements a keyboard can reach: a button or a link in its trigger slot, or the component ' +
-      `whose tooltip slot renders it. Never on text. ${HOVER_OR_TAB}`
+      'whose tooltip slot renders it. On text only inside a tree item, where the item\'s keyboard focus opens it (a ' +
+      `Tree's cut names). ${HOVER_OR_TAB}`
   }, triggers('story'))),
   play: openFirstTooltip
 }

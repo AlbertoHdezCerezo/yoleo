@@ -1,5 +1,6 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Icon from './icon_controller.js'
+import Tooltip from './tooltip_controller.js'
 
 /** The deepest indent: rows deeper than this keep it. */
 export const DEEPEST_LEVEL = 8
@@ -15,7 +16,9 @@ export const ROW_ICON = 'tw:text-ink-muted tw:group-data-[selected=true]:text-on
  * It only reports clicks: a click on the chevron's box dispatches `toggle`,
  * anywhere else on the row `choose`. The keys stay with TreeItem and Tree,
  * because focus is on the item's `<li>`; the row of the focused `<li>` shows
- * the focus outline.
+ * the focus outline. A name cut with an ellipsis shows in full in a
+ * Tooltip, on hover and when its item has keyboard focus; screen readers
+ * already read it in full, so the bubble adds nothing for them.
  *
  * @example
  * // in TreeItem's template
@@ -44,6 +47,9 @@ export default class TreeItemRow extends BaseComponent {
     this.value('hasChildren', StimulusValueTypes.Boolean, { default: false })
     this.value('expanded', StimulusValueTypes.Boolean, { default: false })
     this.value('labelId', StimulusValueTypes.String, { default: '' })
+    // set by the row itself: whether its name is cut, measured in the page
+    this.value('truncated', StimulusValueTypes.Boolean, { default: false })
+    this.target('label')
     this.rendersOne('default', { required: true })
     // the item's Icon, already rendered: TreeItem validates it as an Icon and gives it the row's colours
     this.rendersOne('icon')
@@ -59,14 +65,40 @@ export default class TreeItemRow extends BaseComponent {
     const chevron = this.hasChildren
       ? Icon.render({ classes: ROW_ICON, values: { name: this.expanded ? 'chevron-down' : 'chevron-right' } })
       : html`<span class="tw:size-4"></span>`
+    const label = this.htmlTag('span', {
+      id: this.labelId || null,
+      classes: 'tw:truncate',
+      stimulus: [this.stimulus.target('label')]
+    }).render(this.slots.default)
+    // In a template of its own: the plain label and the tooltip are both spans built the same way, so lit would
+    // otherwise reuse the label's element for the tooltip instead of replacing it.
+    const name = this.truncated
+      ? html`${Tooltip.render({
+        id: `${this.id}-name`,
+        values: { delay: 'medium' },
+        slots: { trigger: label, default: this.slots.default }
+      })}`
+      : label
     return html`
       ${disclosure.render(chevron)}
       ${this.slots.icon}
-      <span id="${this.labelId}" class="tw:truncate">${this.slots.default}</span>`
+      ${name}`
   }
 
-  /** The choose action's own method, before its TreeItem's: nothing to add. */
-  choose () {}
+  /** @type {ResizeObserver | undefined} tells it when its name's room changes */
+  #resizes
+  /** @type {number | undefined} the frame it measures its name on, after a change of room */
+  #frame
+
+  /**
+   * The choose action's own method, before its TreeItem's: a click on the
+   * name's tooltip, whose bubble sits inside the row, is not a choice.
+   *
+   * @param {MouseEvent} event
+   */
+  choose (event) {
+    if (event.target.closest('[role="tooltip"]')) event.stopImmediatePropagation()
+  }
 
   /** The toggle action's own method, before its TreeItem's: nothing to add. */
   toggle () {}
@@ -80,6 +112,34 @@ export default class TreeItemRow extends BaseComponent {
   requestToggle (event) {
     event.stopPropagation()
     this.dispatch('toggle')
+  }
+
+  disconnect () {
+    this.#resizes?.disconnect()
+    this.#resizes = undefined
+    window.cancelAnimationFrame(this.#frame)
+  }
+
+  // The name is measured when it is placed (again when the tooltip wraps it) and whenever its room changes. After a
+  // change of room, on the next frame: wrapping it in the tooltip replaces the label, which an observer can't take
+  // in while it is still delivering ("ResizeObserver loop completed").
+  labelTargetConnected (label) {
+    this.#resizes ??= new window.ResizeObserver(() => this.#measureSoon())
+    this.#resizes.observe(label)
+    this.#measure()
+  }
+
+  labelTargetDisconnected (label) {
+    this.#resizes?.unobserve(label)
+  }
+
+  #measureSoon () {
+    window.cancelAnimationFrame(this.#frame)
+    this.#frame = window.requestAnimationFrame(() => this.#measure())
+  }
+
+  #measure () {
+    if (this.hasLabelTarget) this.truncatedValue = this.labelTarget.scrollWidth > this.labelTarget.clientWidth
   }
 
   // The indent goes through the CSSOM, as Skeleton's sizes do: a style attribute is refused (#29), and a page's

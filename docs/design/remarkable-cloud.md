@@ -46,7 +46,7 @@ BaseApi.NotImplementedError: WebApi.Document does not implement rename()
 | Class | Data | Methods |
 |---|---|---|
 | `Account` | `id` (stable across reconnections, [PA-7](../requirements/functional-requirements.md#pa-7)), `email` (to show which account YoLeo uses, [PA-2](../requirements/functional-requirements.md#pa-2); never logged), `fileSystem` | `checkConnectivity()` |
-| `FileSystem` | | `topLevelFolder`, `listFolders()`, `findFolderByPath(path)`, `findDocumentById(id)` |
+| `FileSystem` | | `topLevelFolder`, `listFolders()`, `findFolderByPath(path)`, `findDocumentById(id)`, `findDocumentsByIds(ids)` |
 | `Folder` | `id`, `name`, `parentId` | `createFolder(name)`, `upload(file, options)` |
 | `Document` | `id`, `name`, `folderId` (null at the top level and in the trash), `inTrash` | `rename(name)`, `moveTo(folder)`, `trash()`, `delete()` |
 
@@ -188,7 +188,7 @@ The declarations go into the class's `NodeDefinition` (`FolderNode.definition`),
 
 **Pagination** is a node like any other: `PaginatedListNode.of(FolderNode)` reads `{ nodes, pageInfo: { hasNext } }` (one class per item kind, its own typename unchecked). `list.nodes` and `list.hasNext` are all a caller uses. `GraphqlClient#runAllPages` counts each offset from the one it sent, never from the answer, stops at the last page or at a page with no items, and fails with a `ProtocolError` when a page repeats the one before (the API ignored the offset), so a paginated read always ends.
 
-**Running.** `GraphqlClient#run(operation, input)` posts a JSON array holding the operation alone, as the web app does, and returns its result: a node, or null when the operation is `nullable`. `runAllPages(operation, { limit })` runs a paginated operation from offset 0 until the last page and returns every page. What an answer means is the `OperationResponse`'s to say: it reads the body once; `signedOut` is checked first, then `result`, where an error wins over data that comes with it:
+**Running.** `GraphqlClient#run(operation, input)` posts a JSON array holding the operation alone, as the web app does, and returns its result: a node, or null when the operation is `nullable`. `runEach(operation, inputs)` posts the operation once per input in one JSON array, which the API answers in the same order, and returns one result per input; `run` is `runEach` with one input. It does not split: the caller decides how many go in one request. The request stands or falls as a whole: an error in any answer fails it, and signed out in any answer, the session is renewed and the whole request sent again once. `runAllPages(operation, { limit })` runs a paginated operation from offset 0 until the last page and returns every page. What an answer means is the `OperationResponse`'s to say: it reads the body once; `signedOut` is checked first, then `result`, where an error wins over data that comes with it:
 
 | Answer | Becomes |
 |---|---|
@@ -196,7 +196,7 @@ The declarations go into the class's `NodeDefinition` (`FolderNode.definition`),
 | HTTP 401, a GraphQL error `UNAUTHENTICATED` (even when it comes with data: a signed-out `Document` answers `{ document: null }` and the error together, and the error wins), or data the operation says means signed out (`User` answers `{ user: null }`) | signed out: renew the session once and send again; still signed out → `WebApi.AccessLostError`, `reason: 'signed-out'` |
 | a GraphQL error with another code (`VALIDATION_ERROR`) | `WebApi.CloudRejectedError`, with the `code` (later tickets turn some into a more precise kind, like `FileTooLargeError`) |
 | the endpoint's answer null, for a `nullable` operation | `null` |
-| HTTP 404, a body that is not JSON, not one result, neither `data` nor `errors`, the endpoint's answer missing or null, or not the operation's node | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
+| HTTP 404, a body that is not JSON, not one result per operation sent, neither `data` nor `errors`, the endpoint's answer missing or null, or not the operation's node | `WebApi.ProtocolError`: the API changed ([SH-8](../requirements/functional-requirements.md#sh-8)) |
 
 Every failure is logged by the `GraphqlClient`: messages name operations, fields and ids, never a value sent or answered ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
@@ -225,6 +225,7 @@ fs.topLevelFolder                            // the top level, as a folder
 await fs.findFolderByPath('/Books/Novels')   // the Folder at that path, or null
 const novels = await books.createFolder('Novels')
 await fs.findDocumentById(id)                // the Document, or null when it is not in the cloud
+await fs.findDocumentsByIds(ids)             // a Document or null per id, in the order of ids
 ```
 
 **The privacy boundary ([SH-6](../requirements/functional-requirements.md#sh-6)).** YoLeo may list and create folders, but never reads, keeps or shows a document it did not create, not even its name. `listFolders` reads the `Folders` query, which answers folders only, so no document is ever requested or received; a document is only read by an id YoLeo already holds (`Document`). There is no way to list documents.
@@ -249,6 +250,10 @@ await fs.findDocumentById(id)                // the Document, or null when it is
 3. sends `CreateFolder` with `parentId` (`'root'` at the top level) and checks the answer is a folder with that name and parent, or throws `WebApi.ProtocolError`.
 
 **Finding a document.** `findDocumentById` reads `Document`. An id the cloud does not know gives `null` ([DM-10](../requirements/functional-requirements.md#dm-10)); so does a folder's id, because the web API answers both the same way, and YoLeo only asks for documents it sent.
+
+**Finding several documents.** `findDocumentsByIds(ids)` ([#60](https://github.com/AlbertoHdezCerezo/yoleo/issues/60)) reads `Document` once per id with `runEach`, `WebApi.FileSystem.DOCUMENTS_PER_REQUEST` (25) ids per request at most, one request after another. 25 is not a measured limit of the API: the recording sent fewer. It returns, in the order of `ids`, each document as it is now, able to act (in the trash: `inTrash: true`, `folderId: null`), or `null` when it is no longer in the cloud or is a folder, as `findDocumentById` does. An id given twice is read once and returned in both places; no ids send no request. An unknown id is not an error; any failure fails the whole call, with the usual kinds.
+
+**Catching up with other devices.** The user also renames, moves, trashes and deletes documents on the tablet, and YoLeo's list of documents follows ([DM-11](../requirements/functional-requirements.md#dm-11), [UC32](../requirements/use-cases.md#uc32)). `EventsApi` says *when* something changed and which ids (see "EventsApi"); the Documents manager then calls `findDocumentsByIds` with those ids, or with every id it holds when YoLeo opens or the change is incomplete (`complete: false`), and compares the answer with what it last knew: a `null` is a document gone ([DM-10](../requirements/functional-requirements.md#dm-10)). Only YoLeo's own ids are read ([SH-6](../requirements/functional-requirements.md#sh-6)). The library keeps no state for this and takes no cursor ([MA-5](../requirements/non-functional-requirements.md#ma-5)): the caller already holds what it knew, so comparing is its job.
 
 ### Uploading
 
@@ -330,6 +335,7 @@ info   uploaded document 9f1c… into c044…
 warn   upload into c044…: the file is 212000000 bytes; the cloud accepts up to 209715200
 warn   storage PUT storage.googleapis.com: HTTP 403
 info   document 9f1c…: not in the cloud
+info   found 35 of 37 documents (2 not in the cloud) in 2 requests
 info   signed out; renewing the web session
 info   web session renewed in 640 ms
 warn   web session cannot be renewed: the user must sign in again

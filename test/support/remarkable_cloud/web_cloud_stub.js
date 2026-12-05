@@ -470,3 +470,23 @@ export function webApiClients ({ fetch, timeoutMs }) {
   const session = new Session({ httpClient, logger })
   return { httpClient, session, graphqlClient: new GraphqlClient({ httpClient, session, logger }), logger, store }
 }
+
+/**
+ * The cloud, answering with `Response`s as the browser's `fetch` does
+ * (with `headers`, `clone()` and the address the request ended at), for code
+ * that reads answers itself: the recorder's `RecordingFetch` and `WriteGuard`.
+ * A stream is answered as `text/event-stream`, anything else as JSON.
+ *
+ * @param {ReturnType<typeof webCloudStub>} cloud
+ */
+export function answeringWithResponses (cloud) {
+  const fetch = async (url, init) => {
+    const answered = await cloud.fetch(url, init)
+    const stream = answered.body !== undefined
+    const body = stream ? answered.body : (await answered.text()) || null
+    const response = new Response(body, { status: answered.status, headers: { 'content-type': stream ? 'text/event-stream' : 'application/json' } })
+    Object.defineProperty(response, 'url', { value: answered.url })
+    return response
+  }
+  return { ...cloud, fetch }
+}

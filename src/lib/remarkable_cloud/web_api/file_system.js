@@ -54,7 +54,7 @@ export class FileSystem extends BaseApi.FileSystem {
     super({ logger })
     this.#graphqlClient = graphqlClient
     this.#logger = logger
-    this.#topLevelFolder = new Folder({ id: TOP_LEVEL_ID, name: TOP_LEVEL_NAME, parentId: null, ...this.#folderDependencies })
+    this.#topLevelFolder = this.#folderFrom({ id: TOP_LEVEL_ID, name: TOP_LEVEL_NAME, parentId: null })
   }
 
   /**
@@ -83,7 +83,7 @@ export class FileSystem extends BaseApi.FileSystem {
 
     const folders = nodes
       .filter(({ id }) => !this.#isInTrash(id, parentIds))
-      .map((node) => Folder.fromNode(node, this.#folderDependencies))
+      .map((node) => this.#folderFrom(node))
 
     const requests = lists.length
     this.#logger.info(`listed ${folders.length} folders in ${requests} ${requests === 1 ? 'request' : 'requests'}`, LOG_CONTEXT)
@@ -110,8 +110,9 @@ export class FileSystem extends BaseApi.FileSystem {
     return Document.fromNode(node, { graphqlClient: this.#graphqlClient, logger: this.#logger })
   }
 
-  get #folderDependencies () {
-    return { fileSystem: this, graphqlClient: this.#graphqlClient, logger: this.#logger }
+  // A folder of this library, able to act.
+  #folderFrom (node) {
+    return Folder.fromNode(node, { fileSystem: this, graphqlClient: this.#graphqlClient, logger: this.#logger })
   }
 
   // Whether the folder or one of its ancestors has the trash as its parent.

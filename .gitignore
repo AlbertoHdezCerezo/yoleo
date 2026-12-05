@@ -47,3 +47,6 @@ src/components/*/index.js
 
 # storybook
 storybook-static
+
+# the recorder's account check (tools/recorder): the fingerprint of the account recordings are made on
+tools/recorder/account.local.json

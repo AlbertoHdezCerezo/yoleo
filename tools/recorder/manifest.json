@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "YoLeo recorder",
+  "version": "1.0.0",
+  "description": "Development only: records YoLeo's scenarios against the reMarkable cloud, inside /YoLeo-test, for the tests to replay. Driven by tools/recorder/record.js (npm run record:cloud).",
+  "options_ui": {
+    "page": "recorder.html",
+    "open_in_tab": true
+  },
+  "host_permissions": [
+    "https://app.remarkable.com/*",
+    "https://auth.remarkable.com/*",
+    "https://web.eu.tectonic.remarkable.com/*",
+    "https://storage.googleapis.com/rm-client-file-imports-*/*"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0V+n0wAtJX3ZUZOkx9Mly7ZTjAkHy2P9GepgMynv8Sipf6dcNVt/P0G+UtKVgbbcUHb3fUW6xxMuQOI2t9VOZo29R1vKrCDSAcHdBsQ9R/pExGKJmmImd6uNawmNwC/NI0WdajZpaHnX6RFC1vI9aaPsmzb06k/llfDby1n5s3zJXxY0ZUj7T50dOYOT436JUmKI9zLLOUPcvAPPb8BaZ0FhsR8ruoOMGCutg5LsHHkoRWhQ/q2PZrE1AzQPgyu0vBgCzqXKZU25cU6dWeHZHx6CHba8smGy30FZ/EEMTdKi8aKGvVcDSTZTe9rMGUtdL2UUIo7e4pwjdeR6Sw75VwIDAQAB"
+}

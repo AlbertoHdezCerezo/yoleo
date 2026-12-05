@@ -1,7 +1,6 @@
 /**
  * @jest-environment jsdom
  */
-import { jest } from '@jest/globals'
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import ListItem from '../../../src/components/common/list_item_controller.js'
@@ -25,10 +24,7 @@ const MENU = {
   }
 }
 
-// Tooltip's medium delay, and a little more: how long the pointer rests on a cut title before its tooltip opens.
-const TOOLTIP_MEDIUM_DELAY = 450
-
-// Stimulus reports value changes from a MutationObserver; the row measures its title on the next frame.
+// Stimulus reports value changes from a MutationObserver; the title measures itself on the next frame.
 const nextTick = () => new Promise(resolve => setTimeout(resolve))
 const nextFrame = () => new Promise(resolve => window.requestAnimationFrame(resolve))
 
@@ -41,7 +37,7 @@ const errorFrom = (render) => {
 }
 
 const titleOf = element => element.querySelector('[id$="-title"]')
-const titleHolderOf = element => element.querySelector('[data-yo-common--list-item-target="title"]')
+const wordsOf = element => element.querySelector('[data-yo-common--list-item-title-target="words"]')
 const tooltipOf = element => element.querySelector('#download-7-title-tooltip')
 const checkboxOf = element => element.querySelector('[data-controller="yo-common--checkbox"]')
 const titleButtonOf = element => element.querySelector('button:not([data-controller])')
@@ -49,8 +45,8 @@ const trailingOf = element => titleOf(element).closest('.tw\\:flex.tw\\:items-st
 const iconButtonsOf = element => [...element.querySelectorAll('[data-controller="yo-common--icon-button"]')]
 
 /**
- * Stands in for the layout: the title's text is `content` px tall in `room` px (two lines), for every span (the
- * title is rendered again when the tooltip wraps it), and its row is told so.
+ * Stands in for the layout: the title's words are `content` px tall in `room` px (two lines), for every span (the
+ * words are rendered again when the tooltip wraps them), and the title is told so.
  *
  * @param {Element} row
  * @param {{ content: number, room: number }} heights
@@ -58,7 +54,7 @@ const iconButtonsOf = element => [...element.querySelectorAll('[data-controller=
 const measureTitle = async (row, { content, room }) => {
   Object.defineProperty(window.HTMLSpanElement.prototype, 'scrollHeight', { configurable: true, get: () => content })
   Object.defineProperty(window.HTMLSpanElement.prototype, 'clientHeight', { configurable: true, get: () => room })
-  FakeResizeObserver.resize(titleHolderOf(row))
+  FakeResizeObserver.resize(wordsOf(row))
   await nextFrame()
   await nextTick()
 }
@@ -116,7 +112,6 @@ afterEach(() => {
   delete window.HTMLSpanElement.prototype.clientHeight
   delete window.HTMLElement.prototype.showPopover
   delete window.HTMLElement.prototype.hidePopover
-  jest.restoreAllMocks()
 })
 
 describe('ListItem', () => {
@@ -165,11 +160,12 @@ describe('ListItem', () => {
       expect(element.hasAttribute('aria-current')).toBe(false)
     })
 
-    test('the title is a large Text cut after two lines, with the row\'s id and no title attribute', async () => {
+    test('the title is a large ListItemTitle, with the row\'s id and no title attribute', async () => {
       const { element } = await mount(ListItem, ROW)
 
       expect(titleOf(element).id).toBe('download-7-title')
-      expect(titleOf(element).dataset).toEqual(expect.objectContaining({ controller: 'yo-common--text', size: 'large', weight: 'normal', truncate: 'twoLines' }))
+      expect(titleOf(element).dataset).toEqual(expect.objectContaining({ controller: 'yo-common--list-item-title', size: 'large', weight: 'normal' }))
+      expect(titleOf(element).classList).toContain('tw:z-10')
       expect(titleOf(element).textContent).toBe(TITLE)
       expect(element.querySelector('[title]')).toBeNull()
     })
@@ -358,67 +354,22 @@ describe('ListItem', () => {
     })
   })
 
-  describe('#titleTargetConnected', () => {
-    test('a title that fits has no tooltip', async () => {
-      const element = await mountView()
-      await measureTitle(element, { content: 52, room: 52 })
-
-      expect(tooltipOf(element)).toBeNull()
-    })
-
-    test('a cut title shows in full in a tooltip, which points no ARIA at its bubble', async () => {
-      const element = await mountView()
-
-      await measureTitle(element, { content: 78, room: 52 })
-
-      expect(tooltipOf(element).contains(titleOf(element))).toBe(true)
-      expect(element.querySelector('#download-7-title-tooltip-bubble').textContent).toBe(TITLE)
-      expect(titleOf(element).id).toBe('download-7-title')
-      expect(titleButtonOf(element).hasAttribute('aria-describedby')).toBe(false)
-    })
-
-    test('the tooltip goes once the title fits again', async () => {
-      const element = await mountView()
-      await measureTitle(element, { content: 78, room: 52 })
-
-      await measureTitle(element, { content: 52, room: 52 })
-
-      expect(tooltipOf(element)).toBeNull()
-      expect(titleOf(element).textContent).toBe(TITLE)
-    })
-
-    // A plain row's title has nothing focusable around it: its tooltip opens on hover only, which Tooltip accepts
-    // because the bubble repeats the title (#38). The marker's word makes the title's text differ from the bubble's.
-    test.each([
-      ['a plain', ROW],
-      ['an unread', { ...ROW, values: { marker: 'Unread' } }]
-    ])('a cut title in %s row that is not interactive shows in full in a tooltip that opens on hover', async (_, args) => {
-      const reported = []
-      jest.spyOn(Application.prototype, 'handleError').mockImplementation(error => reported.push(error))
+  describe('.render with a cut title', () => {
+    test('interactive, the tooltip opens on keyboard focus of the title button, which points no ARIA at it', async () => {
       // jsdom has no popover API: the browser's part is stood in for
       window.HTMLElement.prototype.showPopover = function () { this.dataset.open = 'true' }
       window.HTMLElement.prototype.hidePopover = function () { delete this.dataset.open }
-      const { element } = await mount(ListItem, args)
+      const element = await mountView()
       await measureTitle(element, { content: 78, room: 52 })
 
-      titleHolderOf(element).dispatchEvent(new window.Event('pointerenter'))
-      await new Promise(resolve => setTimeout(resolve, TOOLTIP_MEDIUM_DELAY))
+      titleButtonOf(element).focus()
 
-      expect(reported).toEqual([])
-      expect(element.querySelector('#download-7-title-tooltip-bubble').textContent).toBe(TITLE)
+      expect(titleOf(element).contains(tooltipOf(element))).toBe(true)
       expect(element.querySelector('#download-7-title-tooltip-bubble').dataset.open).toBe('true')
-    })
-  })
-
-  describe('#disconnect', () => {
-    test('stops watching its title\'s room', async () => {
-      const { element } = await mount(ListItem, ROW)
-      const before = FakeResizeObserver.observers.size
-
-      element.remove()
-      await nextTick()
-
-      expect(FakeResizeObserver.observers.size).toBe(before - 1)
+      expect(titleButtonOf(element).hasAttribute('aria-describedby')).toBe(false)
+      expect(titleButtonOf(element).hasAttribute('aria-labelledby')).toBe(false)
+      // closes it, so its document listener for Escape doesn't outlive the test
+      titleButtonOf(element).blur()
     })
   })
 })

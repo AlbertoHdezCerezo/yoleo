@@ -186,10 +186,16 @@ export const Loading = story({
 
 /** Waits until the plain download row's cut title is wrapped in its tooltip, then hovers it. */
 const hoverCutTitle = async ({ canvasElement }) => {
-  const title = () => canvasElement.querySelector('#long-download-title-tooltip #long-download-title')
+  // the title's words, cut after two lines: the trigger of the tooltip the title wraps them in once cut
+  const title = () => canvasElement.querySelector('#long-download-title-tooltip [data-yo-common--list-item-title-target="words"]')
   await waitFor(() => expect(title()).toBeTruthy())
   await userEvent.hover(title())
-  await waitFor(() => expect(canvasElement.querySelector('[role="tooltip"]:popover-open')).toBeTruthy())
+  const bubble = canvasElement.querySelector('#long-download-title-tooltip-bubble')
+  await waitFor(() => expect(bubble.matches(':popover-open')).toBe(true))
+  // right next to the two lines that show, above or below them, never past the lines the cut hides
+  const words = title().getBoundingClientRect()
+  const placed = bubble.getBoundingClientRect()
+  await expect(Math.min(Math.abs(placed.top - words.bottom), Math.abs(words.top - placed.bottom))).toBeLessThanOrEqual(8)
 }
 
 export const LongTexts = {

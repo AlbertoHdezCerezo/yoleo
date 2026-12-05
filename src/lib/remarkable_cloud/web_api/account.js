@@ -1,6 +1,6 @@
 import { BaseApi } from '../base_api/base_api.js'
 import { FileSystem } from './file_system.js'
-import { OperationsRegistry } from './graphql/operations_registry.js'
+import * as Operations from './graphql/operations/index.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
 /** @typedef {import('./graphql/client.js').GraphqlClient} GraphqlClient */
@@ -47,7 +47,7 @@ export class Account extends BaseApi.Account {
    * @throws {import('./errors.js').ProtocolError} when the answer has no user id or e-mail address
    */
   static async fetchSignedIn ({ graphqlClient, logger }) {
-    const user = await graphqlClient.run(OperationsRegistry.USER)
+    const user = await graphqlClient.run(Operations.User)
 
     return new Account({ id: user.sub, email: user.email, fileSystem: new FileSystem({ graphqlClient, logger }), graphqlClient })
   }
@@ -62,6 +62,6 @@ export class Account extends BaseApi.Account {
    * @throws {import('./errors.js').ProtocolError} on an answer YoLeo does not understand
    */
   async checkConnectivity () {
-    await this.#graphqlClient.run(OperationsRegistry.USER)
+    await this.#graphqlClient.run(Operations.User)
   }
 }

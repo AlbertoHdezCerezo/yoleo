@@ -1,7 +1,9 @@
 import { AccessLostError, ProtocolError, SIGNED_OUT } from '../errors.js'
 import { LOG_CONTEXT } from '../../log_context.js'
-import { OperationsRegistry } from './operations_registry.js'
 import { OperationResponse } from './operation_response.js'
+
+/** Where every operation is posted. */
+const GRAPHQL_URL = 'https://app.remarkable.com/api/graphql'
 
 /** @typedef {import('../../../logging/logger.js').Logger} Logger */
 /** @typedef {import('../http/client.js').HttpClient} HttpClient */
@@ -21,7 +23,7 @@ import { OperationResponse } from './operation_response.js'
  *
  * @example
  * const graphqlClient = new GraphqlClient({ httpClient, session, logger })
- * const user = await graphqlClient.run(OperationsRegistry.USER)
+ * const user = await graphqlClient.run(Operations.User)
  */
 export class GraphqlClient {
   /** @type {HttpClient} */
@@ -114,7 +116,7 @@ export class GraphqlClient {
   async #post (operation, input) {
     const httpResponse = await this.#httpClient.send({
       label: `graphql ${operation.operationName}`,
-      url: OperationsRegistry.URL,
+      url: GRAPHQL_URL,
       method: 'POST',
       body: operation.bodyFor(input)
     })

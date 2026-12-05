@@ -1,5 +1,5 @@
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
-import { OperationsRegistry } from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import * as Operations from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations/index.js'
 import {
   answer,
   FAKE_USER,
@@ -60,7 +60,7 @@ describe('Account', () => {
       await WebApi.Account.fetchSignedIn(dependenciesFor(cloud))
 
       expect(JSON.parse(cloud.requests[0].body)).toEqual([
-        { operationName: 'User', variables: RECORDED_USER.variables, query: OperationsRegistry.USER.text }
+        { operationName: 'User', variables: RECORDED_USER.variables, query: Operations.User.text }
       ])
     })
 

@@ -1,5 +1,5 @@
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
-import { OperationsRegistry } from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import * as Operations from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations/index.js'
 import { FolderNode } from '../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import {
   answer,
@@ -85,7 +85,7 @@ describe('Folder', () => {
       expect(JSON.parse(cloud.requests[0].body)).toEqual([{
         operationName: 'CreateFolder',
         variables: { input: { name: 'Books', parentId: 'root' } },
-        query: OperationsRegistry.CREATE_FOLDER.text
+        query: Operations.CreateFolder.text
       }])
       expect(cloud.library).toEqual([{ id: books.id, type: 'folder', name: 'Books', parentId: null }])
     })

@@ -21,7 +21,7 @@ const UNAUTHENTICATED = 'UNAUTHENTICATED'
  * wins over data that comes with it.
  *
  * @example
- * const response = await OperationResponse.fromHttpResponse(OperationsRegistry.USER, httpResponse)
+ * const response = await OperationResponse.fromHttpResponse(Operations.User, httpResponse)
  * if (!response.signedOut) return response.result   // a UserNode
  */
 export class OperationResponse {

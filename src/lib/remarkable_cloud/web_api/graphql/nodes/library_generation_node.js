@@ -7,7 +7,7 @@ import { BaseNode } from './base_node.js'
  * item (SH-6).
  *
  * @example
- * const { generation } = await graphqlClient.run(OperationsRegistry.LIBRARY_GENERATION, { limit: 1 })
+ * const { generation } = await graphqlClient.run(Operations.LibraryGeneration, { limit: 1 })
  * generation   // 1796373422233542
  */
 export class LibraryGenerationNode extends BaseNode {

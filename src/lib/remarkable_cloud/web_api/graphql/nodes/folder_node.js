@@ -6,7 +6,7 @@ import { BaseNode } from './base_node.js'
  * `"trash"` in the trash. What those mean is `WebApi.Folder`'s to say.
  *
  * @example
- * const node = await graphqlClient.run(OperationsRegistry.CREATE_FOLDER, { name, parentId })
+ * const node = await graphqlClient.run(Operations.CreateFolder, { name, parentId })
  * node.id
  */
 export class FolderNode extends BaseNode {

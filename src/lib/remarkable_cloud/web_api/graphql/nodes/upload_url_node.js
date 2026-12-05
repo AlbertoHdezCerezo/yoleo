@@ -9,7 +9,7 @@ import { BaseNode } from './base_node.js'
  * `__typename`, so its kind is not checked.
  *
  * @example
- * const { uploadUrl, gcsPath, uploadToken } = await graphqlClient.run(OperationsRegistry.GENERATE_UPLOAD_URL, { contentType, contentLength })
+ * const { uploadUrl, gcsPath, uploadToken } = await graphqlClient.run(Operations.GenerateUploadUrl, { contentType, contentLength })
  */
 export class UploadUrlNode extends BaseNode {
   static {

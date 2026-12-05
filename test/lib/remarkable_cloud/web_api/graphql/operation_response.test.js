@@ -1,7 +1,7 @@
 import { WebApi } from '../../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { HttpResponse } from '../../../../../src/lib/remarkable_cloud/web_api/http/response.js'
 import { OperationResponse } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_response.js'
-import { OperationsRegistry } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import * as Operations from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations/index.js'
 import { GraphqlOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation.js'
 import { DocumentNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
 import { FolderNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
@@ -10,13 +10,14 @@ import { UserNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphq
 import {
   answer,
   FAKE_USER,
+  GRAPHQL_URL,
   graphqlAnswer,
   jsonAnswer,
   RECORDED_OPERATIONS,
   UNAUTHENTICATED
 } from '../../../../support/remarkable_cloud/web_cloud_stub.js'
 
-const { USER, FOLDERS, DOCUMENT, CREATE_FOLDER } = OperationsRegistry
+const { User: USER, Folders: FOLDERS, Document: DOCUMENT, CreateFolder: CREATE_FOLDER } = Operations
 const CREATED = RECORDED_OPERATIONS.CreateFolder.response
 
 // An operation whose endpoint answers a plain value.
@@ -43,7 +44,7 @@ describe('OperationResponse', () => {
 
     test('reads the body once', async () => {
       let reads = 0
-      const once = { status: 200, url: OperationsRegistry.URL, text: async () => { reads += 1; return JSON.stringify([CREATED]) } }
+      const once = { status: 200, url: GRAPHQL_URL, text: async () => { reads += 1; return JSON.stringify([CREATED]) } }
 
       const response = await responseTo(CREATE_FOLDER, once)
 
@@ -53,7 +54,7 @@ describe('OperationResponse', () => {
     })
 
     test('does not read the body of an HTTP 401', async () => {
-      const unread = { status: 401, url: OperationsRegistry.URL, text: async () => { throw new Error('read') } }
+      const unread = { status: 401, url: GRAPHQL_URL, text: async () => { throw new Error('read') } }
 
       await expect(responseTo(CREATE_FOLDER, unread)).resolves.toEqual(expect.objectContaining({ signedOut: true }))
     })

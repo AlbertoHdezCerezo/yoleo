@@ -2,7 +2,7 @@ import { BaseApi } from '../base_api/base_api.js'
 import { Document } from './document.js'
 import { Folder, TOP_LEVEL_ID, TRASH_ID } from './folder.js'
 import { LOG_CONTEXT } from '../log_context.js'
-import { OperationsRegistry } from './graphql/operations_registry.js'
+import * as Operations from './graphql/operations/index.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
 /** @typedef {import('./graphql/client.js').GraphqlClient} GraphqlClient */
@@ -77,7 +77,7 @@ export class FileSystem extends BaseApi.FileSystem {
    * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
    */
   async listFolders () {
-    const lists = await this.#graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: OperationsRegistry.FOLDERS.PAGE_SIZE })
+    const lists = await this.#graphqlClient.runAllPages(Operations.Folders, { limit: Operations.Folders.PAGE_SIZE })
     const nodes = lists.flatMap((list) => list.nodes)
     const parentIds = new Map(nodes.map(({ id, parentId }) => [id, parentId]))
 
@@ -102,7 +102,7 @@ export class FileSystem extends BaseApi.FileSystem {
    * @throws {import('./errors.js').AccessLostError} when the web session cannot be renewed
    */
   async findDocumentById (id) {
-    const node = await this.#graphqlClient.run(OperationsRegistry.DOCUMENT, { id })
+    const node = await this.#graphqlClient.run(Operations.Document, { id })
     if (node === null) {
       this.#logger.info(`document ${id}: not in the cloud`, LOG_CONTEXT)
       return null

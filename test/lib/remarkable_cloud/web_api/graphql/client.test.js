@@ -1,6 +1,6 @@
 import { WebApi } from '../../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { GraphqlOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation.js'
-import { OperationsRegistry } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import * as Operations from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations/index.js'
 import { FolderNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import { PaginatedListNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/paginated_list_node.js'
 import { UserNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
@@ -84,7 +84,7 @@ describe('GraphqlClient', () => {
     test('returns null when the operation is nullable and the API answers null', async () => {
       const { graphqlClient } = aClient(() => graphqlAnswer(RECORDED_DOCUMENT_NOT_FOUND))
 
-      await expect(graphqlClient.run(OperationsRegistry.DOCUMENT, { id: 'unknown' })).resolves.toBeNull()
+      await expect(graphqlClient.run(Operations.Document, { id: 'unknown' })).resolves.toBeNull()
     })
 
     test('posts the operation alone in a JSON array, with the browser\'s web session', async () => {
@@ -232,7 +232,7 @@ describe('GraphqlClient', () => {
       const cloud = webCloudStub({ library })
       const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
 
-      const lists = await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })
+      const lists = await graphqlClient.runAllPages(Operations.Folders, { limit: 100 })
 
       lists.forEach((list) => expect(list).toBeInstanceOf(PaginatedListNode))
       expect(lists.map(({ nodes }) => nodes.length)).toEqual([100, 100, 50])
@@ -247,7 +247,7 @@ describe('GraphqlClient', () => {
       const cloud = webCloudStub({ library: library.slice(0, 3) })
       const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
 
-      expect(await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })).toHaveLength(1)
+      expect(await graphqlClient.runAllPages(Operations.Folders, { limit: 100 })).toHaveLength(1)
     })
 
     // A Folders answer holding `folders`, with this page info.
@@ -268,7 +268,7 @@ describe('GraphqlClient', () => {
         return aFoldersPage(library.slice(offset, offset + 100), { offset: 0, hasNext: offset + 100 < library.length })
       })
 
-      const lists = await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })
+      const lists = await graphqlClient.runAllPages(Operations.Folders, { limit: 100 })
 
       expect(lists.map(({ nodes }) => nodes.length)).toEqual([100, 100, 50])
       expect(offsetsSent(requests)).toEqual([0, 100, 200])
@@ -280,14 +280,14 @@ describe('GraphqlClient', () => {
         return aFoldersPage(library.slice(offset, offset + 100), { hasNext: true })
       })
 
-      expect(await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })).toHaveLength(4)
+      expect(await graphqlClient.runAllPages(Operations.Folders, { limit: 100 })).toHaveLength(4)
       expect(offsetsSent(requests)).toEqual([0, 100, 200, 300])
     })
 
     test('fails with a ProtocolError, asking no further, when a page repeats the one before', async () => {
       const { graphqlClient, requests, store } = aClient(() => aFoldersPage(library.slice(0, 100), { hasNext: true }))
 
-      await expect(graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })).rejects.toThrow(WebApi.ProtocolError)
+      await expect(graphqlClient.runAllPages(Operations.Folders, { limit: 100 })).rejects.toThrow(WebApi.ProtocolError)
       expect(offsetsSent(requests)).toEqual([0, 100])
       expect(store.list().map(({ level }) => level)).toContain('error')
     })
@@ -295,7 +295,7 @@ describe('GraphqlClient', () => {
     test('fails with what a page fails with', async () => {
       const { graphqlClient } = aClient(() => graphqlAnswer({ data: { folders: null } }))
 
-      await expect(graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })).rejects.toThrow(WebApi.ProtocolError)
+      await expect(graphqlClient.runAllPages(Operations.Folders, { limit: 100 })).rejects.toThrow(WebApi.ProtocolError)
     })
   })
 })

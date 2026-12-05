@@ -2,7 +2,7 @@ import { BaseApi } from '../base_api/base_api.js'
 import { Document } from './document.js'
 import { FileTooLargeError, NetworkError, ProtocolError } from './errors.js'
 import { LOG_CONTEXT } from '../log_context.js'
-import { OperationsRegistry } from './graphql/operations_registry.js'
+import * as Operations from './graphql/operations/index.js'
 
 /** @typedef {import('../../logging/logger.js').Logger} Logger */
 /** @typedef {import('./graphql/client.js').GraphqlClient} GraphqlClient */
@@ -119,7 +119,7 @@ export class Folder extends BaseApi.Folder {
     this.#validateNameIsNotBlank(name, `create folder inside ${this.id}`)
     if (this.id !== TOP_LEVEL_ID) await this.#validateFolderIsStillInTheCloud(`create folder inside ${this.id}`)
 
-    const created = await this.#graphqlClient.run(OperationsRegistry.CREATE_FOLDER, { name, parentId: this.id })
+    const created = await this.#graphqlClient.run(Operations.CreateFolder, { name, parentId: this.id })
     this.#validateAnswerIsTheNewFolder(created, name)
 
     this.#logger.info(`created folder ${created.id} inside ${this.id}`, LOG_CONTEXT)
@@ -175,13 +175,13 @@ export class Folder extends BaseApi.Folder {
     if (this.id !== TOP_LEVEL_ID) await this.#validateFolderIsStillInTheCloud(action)
 
     const contentType = file.type
-    const { uploadUrl, gcsPath, uploadToken } = await this.#graphqlClient.run(OperationsRegistry.GENERATE_UPLOAD_URL, { contentType, contentLength: file.size })
+    const { uploadUrl, gcsPath, uploadToken } = await this.#graphqlClient.run(Operations.GenerateUploadUrl, { contentType, contentLength: file.size })
     const address = this.#validateAddressIsAnHttpsAddress(uploadUrl, action)
     this.#validateAddressIsOnTheStorageHost(address, action)
 
     onProgress(0)
     await this.#putTheFile({ uploadUrl, host: address.host, file, contentType })
-    const id = await this.#graphqlClient.run(OperationsRegistry.COMPLETE_UPLOAD, {
+    const id = await this.#graphqlClient.run(Operations.CompleteUpload, {
       gcsPath, uploadToken, fileName: `${name}.${format.extension}`, contentType, parentId: this.id
     })
     onProgress(1)

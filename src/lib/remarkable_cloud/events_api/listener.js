@@ -1,6 +1,6 @@
 import { LOG_CONTEXT } from '../log_context.js'
 import { GraphqlClient } from '../web_api/graphql/client.js'
-import { OperationsRegistry } from '../web_api/graphql/operations_registry.js'
+import * as Operations from '../web_api/graphql/operations/index.js'
 import { HttpClient } from '../web_api/http/client.js'
 import { Session } from '../web_api/session.js'
 import { eventsApiErrorFrom } from './errors.js'
@@ -183,7 +183,7 @@ export class EventsListener {
   }
 
   async #catchUp (seenBefore) {
-    const { generation } = await this.#graphqlClient.run(OperationsRegistry.LIBRARY_GENERATION, GENERATION_INPUT)
+    const { generation } = await this.#graphqlClient.run(Operations.LibraryGeneration, GENERATION_INPUT)
 
     if (seenBefore === null) {
       this.#generation = generation

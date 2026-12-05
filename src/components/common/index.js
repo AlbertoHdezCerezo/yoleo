@@ -2,6 +2,7 @@
 // `Common.Icon`. One line per component, in alphabetical order. Components
 // inside common/ import each other directly, never through this file, so
 // there are no import cycles.
+export { default as Avatar } from './avatar_controller.js'
 export { default as Button } from './button_controller.js'
 export { default as Card } from './card_controller.js'
 export { default as CodeInput } from './code_input_controller.js'

@@ -6,7 +6,7 @@ import { BaseNode } from './base_node.js'
  * `WebApi.Document`'s to say.
  *
  * @example
- * const node = await graphqlClient.run(OperationsRegistry.DOCUMENT, { id })
+ * const node = await graphqlClient.run(Operations.Document, { id })
  * node?.parentId
  */
 export class DocumentNode extends BaseNode {

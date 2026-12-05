@@ -12,7 +12,7 @@ const listClasses = new Map()
  *
  * @example
  * this.returns(PaginatedListNode.of(FolderNode))   // in FoldersOperation's static block
- * const lists = await graphqlClient.runAllPages(OperationsRegistry.FOLDERS, { limit: 100 })
+ * const lists = await graphqlClient.runAllPages(Operations.Folders, { limit: 100 })
  * lists.flatMap((list) => list.nodes)
  */
 export class PaginatedListNode extends BaseNode {

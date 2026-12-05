@@ -25,6 +25,7 @@
     "vitest": "^5.1.2"
   },
   "scripts": {
+    "prepare": "node scripts/registries.js",
     "dev": "concurrently -n extension,storybook -c blue,magenta \"npm:dev:extension\" \"npm:dev:storybook\"",
     "start": "extension start",
     "build": "extension build",

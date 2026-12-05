@@ -5,7 +5,7 @@ import { BaseNode } from './base_node.js'
  * address. YoLeo asks for nothing else about the user (SE-5).
  *
  * @example
- * const user = await graphqlClient.run(OperationsRegistry.USER)
+ * const user = await graphqlClient.run(Operations.User)
  * user.sub   // 'auth0|…'
  */
 export class UserNode extends BaseNode {

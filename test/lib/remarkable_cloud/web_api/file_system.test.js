@@ -1,5 +1,5 @@
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
-import { OperationsRegistry } from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations_registry.js'
+import * as Operations from '../../../../src/lib/remarkable_cloud/web_api/graphql/operations/index.js'
 import {
   answeringWith,
   LOGIN_URL,
@@ -94,7 +94,7 @@ describe('FileSystem', () => {
       await aFileSystemOf(cloud).fileSystem.listFolders()
 
       expect(operationsSent(cloud.requests)).toEqual(['Folders'])
-      expect(JSON.parse(cloud.requests[0].body)[0].query).toBe(OperationsRegistry.FOLDERS.text)
+      expect(JSON.parse(cloud.requests[0].body)[0].query).toBe(Operations.Folders.text)
     })
 
     test('neither returns nor logs a document or a folder name (SH-6, SE-5)', async () => {
@@ -151,7 +151,7 @@ describe('FileSystem', () => {
       await aFileSystemOf(cloud).fileSystem.findDocumentById(DUNE.id)
 
       expect(JSON.parse(cloud.requests[0].body)).toEqual([
-        { operationName: 'Document', variables: { id: DUNE.id }, query: OperationsRegistry.DOCUMENT.text }
+        { operationName: 'Document', variables: { id: DUNE.id }, query: Operations.Document.text }
       ])
     })
 

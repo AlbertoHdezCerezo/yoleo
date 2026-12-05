@@ -6,8 +6,9 @@ import { queryText } from './query_builder.js'
  * An operation is a subclass that declares itself in its `static {}` block
  * (with the GraphqlOperationDefinitionDsl mixin): the endpoint it calls, its
  * arguments and what it returns. Its text is generated from them. Operations
- * are never instantiated: the `GraphqlClient` runs the classes, and every one
- * YoLeo uses is in the `OperationsRegistry`. They carry no rules of YoLeo's:
+ * are never instantiated: the `GraphqlClient` runs the classes. Every file in
+ * `operations/` is in the `Operations` registry (`operations/index.js`,
+ * written by scripts/registries.js). They carry no rules of YoLeo's:
  * what a value means and what must be checked is the domain classes' to say.
  *
  * Most operations show that YoLeo is signed out with an `UNAUTHENTICATED`

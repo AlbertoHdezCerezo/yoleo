@@ -8,7 +8,7 @@ import { TRASH_ID } from './folder.js'
  * implemented yet (see `pending` in its contract suite).
  *
  * @example
- * const node = await graphqlClient.run(OperationsRegistry.DOCUMENT, { id })
+ * const node = await graphqlClient.run(Operations.Document, { id })
  * const document = WebApi.Document.fromNode(node)
  * document.inTrash   // true when its parent is "trash"
  */

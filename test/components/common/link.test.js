@@ -137,6 +137,29 @@ describe('Link', () => {
       expect(trailing.getAttribute('aria-hidden')).toBe('true')
     })
 
+    test('urlTooltip adds a tooltip with its address, which describes the link', async () => {
+      const { element } = await mount(Link, {
+        id: 'original',
+        attributes: { href: 'https://arxiv.org/abs/1706.03762' },
+        values: { urlTooltip: true },
+        slots: { default: 'the original link' }
+      })
+      const tooltip = element.querySelector('[data-controller="yo-common--tooltip"]')
+      const bubble = tooltip.querySelector('[role="tooltip"]')
+
+      expect(tooltip.id).toBe('original-url')
+      expect(tooltip.dataset['yoCommon-TooltipDelayValue']).toBe('medium')
+      expect(bubble.textContent).toBe('https://arxiv.org/abs/1706.03762')
+      expect(element.getAttribute('aria-describedby')).toBe(bubble.id)
+    })
+
+    test('without urlTooltip, it has no tooltip and describes nothing', async () => {
+      const { element } = await mount(Link, { ...HREF, slots: TEXT })
+
+      expect(element.querySelector('[role="tooltip"]')).toBeNull()
+      expect(element.hasAttribute('aria-describedby')).toBe(false)
+    })
+
     test('without an href, it is refused', () => {
       const error = errorFrom(() => Link.render({ slots: TEXT }))
 

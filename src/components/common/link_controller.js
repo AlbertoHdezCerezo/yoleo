@@ -1,5 +1,20 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Icon from './icon_controller.js'
+import Tooltip from './tooltip_controller.js'
+
+/**
+ * The tooltip with a link's address. It belongs to the link, its closest focusable ancestor, which points
+ * aria-describedby at its bubble. A long address wraps anywhere instead of overflowing the bubble.
+ *
+ * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
+ * @returns {import('lit-html').TemplateResult}
+ */
+const addressTooltip = ({ id, attributes }) => Tooltip.render({
+  id: `${id}-url`,
+  classes: 'tw:wrap-anywhere',
+  values: { delay: 'medium' },
+  slots: { default: attributes.href }
+})
 
 /**
  * A link: a real `<a href>` that goes somewhere (another view, a website, the
@@ -7,7 +22,9 @@ import Icon from './icon_controller.js'
  * it takes the font around it and is always underlined, so it never depends
  * on colour; an action link stands on its own in the interface font, with an
  * optional icon on either side. An external link opens in a new tab and says
- * so to screen readers, in the caller's words.
+ * so to screen readers, in the caller's words. When the text doesn't show
+ * where the link goes, `urlTooltip` shows its address in a tooltip on hover
+ * and keyboard focus.
  *
  * @example
  * html`48 MB; the limit is 20 MB. ${Link.render({
@@ -22,6 +39,7 @@ import Icon from './icon_controller.js'
  *   values: { external: true, externalHint: '(opens in a new tab)' },
  *   slots: { default: 'my.remarkable.com' }
  * })
+ * Link.render({ attributes: { href: download.url }, values: { urlTooltip: true }, slots: { default: 'the original link' } })
  * Link.render({ variant: 'action', attributes: { href: managerUrl }, slots: { default: 'Open Manager', trailingVisual: { values: { name: 'arrow-right' } } } })
  */
 export default class Link extends BaseComponent {
@@ -39,10 +57,12 @@ export default class Link extends BaseComponent {
     }, { default: 'default' })
     this.value('external', StimulusValueTypes.Boolean, { default: false })
     this.value('externalHint', StimulusValueTypes.String, { default: '' })
+    this.value('urlTooltip', StimulusValueTypes.Boolean, { default: false })
     this.attribute({
       target: ({ external }) => (external ? '_blank' : null),
       rel: ({ external }) => (external ? 'noopener noreferrer' : null)
     })
+    this.aria({ describedby: ({ id, urlTooltip }) => (urlTooltip ? `${id}-url-bubble` : null) })
     this.rendersOne('default', { required: true })
     this.rendersOne('leadingVisual', { component: Icon })
     this.rendersOne('trailingVisual', { component: Icon })
@@ -86,7 +106,7 @@ export default class Link extends BaseComponent {
     // hidden span, the space isn't underlined after the visible text.
     return html`${this.slots.leadingVisual}${this.slots.default}${this.slots.trailingVisual}${this.external
       ? html`<span class="tw:sr-only"> ${this.externalHint}</span>`
-      : nothing}`
+      : nothing}${this.urlTooltip ? addressTooltip(this) : nothing}`
   }
 
   /** The follow action's own method, before the caller's: the link adds nothing, the browser follows it. */

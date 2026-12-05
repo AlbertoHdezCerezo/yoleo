@@ -43,7 +43,7 @@ export const ComponentTemplateTools = {
 
   /**
    * Single Stimulus attributes for the elements of the template:
-   * `this.stimulus.target(name)`, `.action(event, method)`, `.param(name, value)`.
+   * `this.stimulus.target(name)`, `.action(event, method, { target, options })`, `.param(name, value)`.
    *
    * @returns {ComponentStimulusAttributes}
    */

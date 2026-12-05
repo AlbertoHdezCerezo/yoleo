@@ -189,7 +189,7 @@ static template () {
 | `this.slots` | every declared slot by name (see "Slots") |
 | `this.id`, `this.tag` | the element's id and tag (see "The id") |
 | `this.htmlTag(name, options)` | an `HtmlTag` for an element inside the template, with the options of `HtmlTag.from` (`id`, `classes`, `attributes`, `aria`, `data`, `stimulus`) |
-| `this.stimulus.target(name)` · `.action(event, method)` · `.param(name, value)` | single Stimulus attributes for an element of the template, with this component's identifier, validated against its definition: a declared target, one of its methods |
+| `this.stimulus.target(name)` · `.action(event, method, { target, options })` · `.param(name, value)` | single Stimulus attributes for an element of the template, with this component's identifier, validated against its definition: a declared target, one of its methods. An action can listen on `window` or `document` (`target`), with Stimulus's options (`capture`, `passive`, …): `this.stimulus.action('scroll', 'place', { target: 'window', options: ['capture'] })` |
 | `this.boundMethodToChildComponent(name)` | one of the component's methods, for a child's `actions` (see "Actions") |
 
 The tools come from a mixin, `ComponentTemplateTools`, attached to the render arguments, as the DSL is attached to `BaseComponent`. They build what the template writes and validate it like everything else: an element or attribute the attribute classes refuse, a target the component doesn't declare or a method it doesn't have raise an `ArgumentError` naming the component. Their names are reserved, and so are the render arguments' other members, `identifier`, `definition` and `withId`: no value, variant or prop can use them.

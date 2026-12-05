@@ -12,6 +12,8 @@ import { ArgumentError, AttributeError } from '../errors.js'
  *   stimulus: [this.stimulus.target('list'), this.stimulus.action('keydown', 'move'), this.stimulus.param('id', 'd-42')]
  * })
  * // data-yo-common--menu-target="list" data-action="keydown->yo-common--menu#move" data-yo-common--menu-id-param="d-42"
+ * this.stimulus.action('scroll', 'place', { target: 'window', options: ['capture'] })
+ * // data-action="scroll@window->yo-common--menu#place:capture"
  */
 export class ComponentStimulusAttributes {
   /** @type {string} */
@@ -46,13 +48,16 @@ export class ComponentStimulusAttributes {
   /**
    * @param {string} event the event, with any filter (`keydown.enter`)
    * @param {string} method one of the component's methods
+   * @param {object} [listening] how the event is listened to
+   * @param {'window' | 'document'} [listening.target] a global target, for events that never reach the element (`resize`)
+   * @param {string[]} [listening.options] Stimulus action options (`capture`, `passive`, …)
    * @returns {Attributes.Stimulus.Action}
-   * @throws {ArgumentError} when the component has no method of that name, or the event is invalid
+   * @throws {ArgumentError} when the component has no method of that name, or the event, target or an option is invalid
    */
-  action (event, method) {
+  action (event, method, { target, options } = {}) {
     const bound = boundMethodOf({ identifier: this.#identifier, definition: this.#definition }, method)
     try {
-      return new Attributes.Stimulus.Action({ event, ...bound })
+      return new Attributes.Stimulus.Action({ event, target, options, ...bound })
     } catch (error) {
       if (!(error instanceof AttributeError)) throw error
       throw new ArgumentError({ message: `${this.#identifier}: ${error.message}`, component: this.#identifier, cause: error })

@@ -8,6 +8,7 @@ import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { restorePopoverMethods, stubPopoverMethods } from '../../support/popover.js'
 import * as Components from '../../../src/components/index.js'
 
 const HEADING = 'Not connected to the reMarkable cloud'
@@ -79,14 +80,10 @@ const mountNotices = async () => {
   await application.start()
   return container.querySelector('[data-controller="yo-common--banner"]')
 }
-// jsdom has no popover API: the dismiss button's tooltip opens through it on focus.
-beforeEach(() => {
-  window.HTMLElement.prototype.showPopover = () => {}
-  window.HTMLElement.prototype.hidePopover = () => {}
-})
+// the dismiss button's tooltip opens a popover on focus
+beforeEach(stubPopoverMethods)
+afterEach(restorePopoverMethods)
 afterEach(() => {
-  delete window.HTMLElement.prototype.showPopover
-  delete window.HTMLElement.prototype.hidePopover
   views.splice(0).forEach(({ application, container }) => {
     application.stop()
     container.remove()

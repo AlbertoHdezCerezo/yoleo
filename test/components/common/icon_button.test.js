@@ -9,6 +9,7 @@ import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_fra
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { openPopovers, restorePopoverMethods, stubPopoverMethods } from '../../support/popover.js'
 import * as Components from '../../../src/components/index.js'
 
 const PAUSE = { values: { label: 'Pause' }, slots: { icon: { values: { name: 'pause' } } } }
@@ -82,16 +83,9 @@ const mountRow = async (values = {}) => {
   const row = application.getControllerForElementAndIdentifier(container.firstElementChild, Row.identifier)
   return { element: container.querySelector('button'), row }
 }
-// jsdom has no popover API: the boundary the tooltip opens through.
-const openPopovers = new Set()
-beforeEach(() => {
-  window.HTMLElement.prototype.showPopover = function () { openPopovers.add(this) }
-  window.HTMLElement.prototype.hidePopover = function () { openPopovers.delete(this) }
-})
+beforeEach(stubPopoverMethods)
+afterEach(restorePopoverMethods)
 afterEach(() => {
-  delete window.HTMLElement.prototype.showPopover
-  delete window.HTMLElement.prototype.hidePopover
-  openPopovers.clear()
   rows.splice(0).forEach(({ application, container }) => {
     application.stop()
     container.remove()
@@ -206,7 +200,7 @@ describe('IconButton', () => {
 
       element.focus()
 
-      expect(openPopovers).toEqual(new Set([bubbleOf(element)]))
+      expect(openPopovers()).toEqual([bubbleOf(element)])
     })
 
     test('inactive, writes aria-disabled, never disabled, and stays focusable', async () => {

@@ -7,6 +7,7 @@ import Tooltip from '../../../src/components/common/tooltip_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
+import { isPopoverOpen, restorePopoverMethods, stubPopoverMethods } from '../../support/popover.js'
 
 // A component that offers a tooltip slot, as Button (#37) does: it is the trigger, and points its ARIA at the bubble.
 class Host extends BaseComponent {
@@ -35,21 +36,13 @@ class RovingItem extends BaseComponent {
   }
 }
 
-// jsdom has no popover API: the browser's part is stood in for, and records which bubbles are open.
-const openPopovers = new Set()
-beforeEach(() => {
-  window.HTMLElement.prototype.showPopover = function () { openPopovers.add(this) }
-  window.HTMLElement.prototype.hidePopover = function () { openPopovers.delete(this) }
-})
+beforeEach(stubPopoverMethods)
+afterEach(restorePopoverMethods)
 afterEach(() => {
-  delete window.HTMLElement.prototype.showPopover
-  delete window.HTMLElement.prototype.hidePopover
-  openPopovers.clear()
   jest.useRealTimers()
   jest.restoreAllMocks()
 })
 
-const isOpen = bubble => openPopovers.has(bubble)
 const bubbleOf = element => element.querySelector('[role="tooltip"]')
 const pointer = (element, type) => element.dispatchEvent(new Event(type))
 const pressEscape = () => {
@@ -140,7 +133,7 @@ describe('Tooltip', () => {
       const { element: host } = await mount(Host, { id: 'download', slots: { tooltip: 'Up to 100 MB' } })
       host.focus()
 
-      expect(isOpen(bubbleOf(host))).toBe(true)
+      expect(isPopoverOpen(bubbleOf(host))).toBe(true)
       expect(host.getAttribute('aria-describedby')).toBe('download-tooltip-bubble')
       expect(host.hasAttribute('aria-labelledby')).toBe(false)
     })
@@ -150,9 +143,9 @@ describe('Tooltip', () => {
       const name = item.querySelector('span span')
 
       item.focus()
-      expect(isOpen(bubbleOf(item))).toBe(true)
+      expect(isPopoverOpen(bubbleOf(item))).toBe(true)
       item.blur()
-      expect(isOpen(bubbleOf(item))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(item))).toBe(false)
       expect(name.hasAttribute('aria-describedby')).toBe(false)
       expect(item.hasAttribute('aria-describedby')).toBe(false)
     })
@@ -164,10 +157,10 @@ describe('Tooltip', () => {
 
       pointer(item, 'pointerenter')
       jest.advanceTimersByTime(1000)
-      expect(isOpen(bubbleOf(item))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(item))).toBe(false)
       pointer(name, 'pointerenter')
       jest.advanceTimersByTime(1000)
-      expect(isOpen(bubbleOf(item))).toBe(true)
+      expect(isPopoverOpen(bubbleOf(item))).toBe(true)
     })
 
     test('with a trigger and nothing focusable around it, opens on hover only, and points no ARIA at the bubble', async () => {
@@ -181,10 +174,10 @@ describe('Tooltip', () => {
 
       pointer(name, 'pointerenter')
       jest.advanceTimersByTime(1000)
-      expect(isOpen(bubbleOf(element))).toBe(true)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(true)
       pointer(name, 'pointerleave')
       jest.advanceTimersByTime(1000)
-      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(false)
       expect(name.hasAttribute('aria-describedby')).toBe(false)
       expect(reported).toEqual([])
     })
@@ -198,7 +191,7 @@ describe('Tooltip', () => {
       pointer(element.querySelector('span'), 'pointerenter')
       jest.advanceTimersByTime(1000)
 
-      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(false)
       expect(reported).toEqual([expect.any(ArgumentError)])
       expect(reported[0].component).toBe('yo-common--tooltip')
     })
@@ -218,10 +211,10 @@ describe('Tooltip', () => {
       const trigger = element.querySelector('button')
 
       trigger.focus()
-      expect(isOpen(bubbleOf(element))).toBe(true)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(true)
 
       trigger.blur()
-      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(false)
     })
 
     test('does not open when the trigger gets focus from a click', async () => {
@@ -232,7 +225,7 @@ describe('Tooltip', () => {
 
       trigger.focus()
 
-      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(false)
     })
 
     test('follows the trigger when the page scrolls', async () => {
@@ -265,7 +258,7 @@ describe('Tooltip', () => {
       standInLayout(element, { trigger: [300, -316] }) // scrolled above the top
       document.dispatchEvent(new Event('scroll'))
 
-      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(false)
     })
 
     describe('placing the bubble', () => {
@@ -318,13 +311,13 @@ describe('Tooltip', () => {
 
       pointer(trigger, 'pointerenter')
       jest.advanceTimersByTime(399)
-      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(false)
       jest.advanceTimersByTime(1)
-      expect(isOpen(bubbleOf(element))).toBe(true)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(true)
 
       pointer(trigger, 'pointerleave')
       jest.runAllTimers()
-      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(false)
     })
 
     test('stays open while focused, when the pointer leaves the trigger', async () => {
@@ -337,7 +330,7 @@ describe('Tooltip', () => {
       pointer(trigger, 'pointerleave')
       jest.runAllTimers()
 
-      expect(isOpen(bubbleOf(element))).toBe(true)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(true)
     })
 
     test('closes on Escape, consuming it, and leaves focus on the trigger', async () => {
@@ -347,7 +340,7 @@ describe('Tooltip', () => {
 
       const escape = pressEscape()
 
-      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(false)
       expect(escape.defaultPrevented).toBe(true)
       expect(document.activeElement).toBe(trigger)
     })
@@ -360,7 +353,7 @@ describe('Tooltip', () => {
 
       pressEscape()
 
-      expect(isOpen(bubbleOf(element))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(element))).toBe(false)
     })
 
     test('leaves Escape alone when it is closed, so a surrounding dialog still gets it', async () => {
@@ -384,8 +377,8 @@ describe('Tooltip', () => {
       jest.runAllTimers()
       second.querySelector('button').focus()
 
-      expect(isOpen(bubbleOf(first))).toBe(false)
-      expect(isOpen(bubbleOf(second))).toBe(true)
+      expect(isPopoverOpen(bubbleOf(first))).toBe(false)
+      expect(isPopoverOpen(bubbleOf(second))).toBe(true)
     })
   })
 
@@ -402,7 +395,7 @@ describe('Tooltip', () => {
       pointer(bubble, 'pointerenter')
       jest.runAllTimers()
 
-      expect(isOpen(bubble)).toBe(true)
+      expect(isPopoverOpen(bubble)).toBe(true)
     })
 
     test('keeps it open while the pointer is over the bubble, when the trigger loses focus', async () => {
@@ -414,7 +407,7 @@ describe('Tooltip', () => {
       pointer(bubble, 'pointerenter')
       trigger.blur()
 
-      expect(isOpen(bubble)).toBe(true)
+      expect(isPopoverOpen(bubble)).toBe(true)
     })
   })
 
@@ -432,7 +425,7 @@ describe('Tooltip', () => {
       pointer(bubble, 'pointerleave')
       jest.runAllTimers()
 
-      expect(isOpen(bubble)).toBe(false)
+      expect(isPopoverOpen(bubble)).toBe(false)
     })
   })
 
@@ -448,7 +441,7 @@ describe('Tooltip', () => {
       pointer(trigger, 'pointerenter')
       jest.runAllTimers()
 
-      expect(isOpen(bubble)).toBe(false)
+      expect(isPopoverOpen(bubble)).toBe(false)
     })
 
     test('closes it when removed while open, so the next Escape goes to the page', async () => {

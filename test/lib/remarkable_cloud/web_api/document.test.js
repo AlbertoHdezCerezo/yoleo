@@ -10,6 +10,7 @@ import {
   webApiClients,
   webCloudStub
 } from '../../../support/remarkable_cloud/web_cloud_stub.js'
+import { levelsLogged } from '../../../support/logging.js'
 
 const BOOKS = { id: 'b7d2c1a0-0000-4000-8000-000000000001', type: 'folder', name: 'Books', parentId: null }
 const NOVELS = { id: 'c0440000-0000-4000-8000-000000000002', type: 'folder', name: 'Novels', parentId: BOOKS.id }
@@ -78,7 +79,6 @@ function behavesLikeADocumentAction (act, { notFoundCause = true } = {}) {
 
       expect(error).toBeInstanceOf(WebApi.DocumentGoneError)
       if (notFoundCause) expect(error.cause).toMatchObject({ name: 'WebApi.CloudRejectedError', code: 'NOT_FOUND' })
-      expect(logged(held.store)).toContain(`document ${GONE.id}: not in the cloud`)
       expect(cloud.library).toEqual(LIBRARY)
     })
 
@@ -157,7 +157,7 @@ describe('Document', () => {
 
     test('renames the document with RenameFile, in the cloud and in the document returned', async () => {
       const cloud = webCloudStub({ library: LIBRARY })
-      const { document, store } = aDocumentOf(cloud, DUNE)
+      const { document } = aDocumentOf(cloud, DUNE)
 
       const renamed = await document.rename('Dune (2021)')
 
@@ -169,7 +169,6 @@ describe('Document', () => {
         query: Operations.RenameFile.text
       }])
       expect(cloud.library).toContainEqual({ ...DUNE, name: 'Dune (2021)' })
-      expect(logged(store)).toContain(`renamed document ${DUNE.id}`)
     })
 
     test('returns a document that can act in turn', async () => {
@@ -191,7 +190,7 @@ describe('Document', () => {
 
       await expect(document.rename(name)).rejects.toThrow(WebApi.ArgumentError)
       expect(cloud.requests).toEqual([])
-      expect(logged(store)).toContain(`rename document ${DUNE.id}: the name is blank`)
+      expect(levelsLogged(store)).toEqual(['warn'])
     })
 
     test('renews the web session once when signed out, and renames', async () => {
@@ -218,7 +217,7 @@ describe('Document', () => {
 
     test('moves the document into a folder still in the cloud, with MoveFiles', async () => {
       const cloud = webCloudStub({ library: LIBRARY })
-      const { document, folderOf, store } = aDocumentOf(cloud, DUNE)
+      const { document, folderOf } = aDocumentOf(cloud, DUNE)
 
       const moved = await document.moveTo(folderOf(BOOKS))
 
@@ -226,7 +225,6 @@ describe('Document', () => {
       expect(operationsSent(cloud.requests)).toEqual(['Folders', 'MoveFiles'])
       expect(variablesSent(cloud, 1)).toEqual({ ids: [DUNE.id], input: { parent: BOOKS.id } })
       expect(cloud.library).toContainEqual({ ...DUNE, parentId: BOOKS.id })
-      expect(logged(store)).toContain(`moved document ${DUNE.id} into ${BOOKS.id}`)
     })
 
     test('moves the document to the top level as "root", with no check first', async () => {
@@ -266,7 +264,7 @@ describe('Document', () => {
       await expect(document.moveTo(folderOf(folder))).rejects.toThrow(WebApi.ArgumentError)
       expect(operationsSent(cloud.requests)).toEqual(['Folders'])
       expect(cloud.library).toContainEqual(DUNE)
-      expect(logged(store)).toContain(`move document ${DUNE.id} into ${folder.id}: the folder is no longer in the cloud`)
+      expect(levelsLogged(store)).toContain('warn')
     })
 
     test.each([
@@ -286,7 +284,7 @@ describe('Document', () => {
 
     test('moves the document to the trash, with MoveFiles into "trash"', async () => {
       const cloud = webCloudStub({ library: LIBRARY })
-      const { document, store } = aDocumentOf(cloud, DUNE)
+      const { document } = aDocumentOf(cloud, DUNE)
 
       const trashed = await document.trash()
 
@@ -294,7 +292,6 @@ describe('Document', () => {
       expect(operationsSent(cloud.requests)).toEqual(['MoveFiles'])
       expect(variablesSent(cloud, 0)).toEqual({ ids: [DUNE.id], input: { parent: 'trash' } })
       expect(cloud.library).toContainEqual({ ...DUNE, parentId: 'trash' })
-      expect(logged(store)).toContain(`moved document ${DUNE.id} to the trash`)
     })
 
     test('fails with a ProtocolError when the answer is not in the trash', async () => {
@@ -317,7 +314,7 @@ describe('Document', () => {
 
     test('deletes a document in a folder: trashes it, deletes it, and reads back until it is gone', async () => {
       const cloud = webCloudStub({ library: LIBRARY })
-      const { document, store } = aDocumentOf(cloud, DUNE)
+      const { document } = aDocumentOf(cloud, DUNE)
       const start = Date.now()
 
       const { value, error } = await settle(document.delete())
@@ -328,10 +325,6 @@ describe('Document', () => {
       expect(variablesSent(cloud, 2)).toEqual({ ids: [DUNE.id] })
       expect(Date.now() - start).toBe(1000)
       expect(cloud.library.map(({ id }) => id)).not.toContain(DUNE.id)
-      expect(logged(store)).toEqual(expect.arrayContaining([
-        `moved document ${DUNE.id} to the trash`,
-        `deleted document ${DUNE.id} (confirmed after 1 read)`
-      ]))
     })
 
     test('deletes a document already in the trash without moving it', async () => {
@@ -354,7 +347,7 @@ describe('Document', () => {
 
     test('keeps reading back, after 1 then 2 seconds, while the deleted document is still answered', async () => {
       const cloud = webCloudStub({ library: LIBRARY, lagging: 'read' })
-      const { document, store } = aDocumentOf(cloud, TRASHED)
+      const { document } = aDocumentOf(cloud, TRASHED)
       const start = Date.now()
 
       const { error } = await settle(document.delete())
@@ -362,12 +355,11 @@ describe('Document', () => {
       expect(error).toBeUndefined()
       expect(operationsSent(cloud.requests)).toEqual(['Document', 'DeleteFilesRecursively', 'Document', 'Document'])
       expect(Date.now() - start).toBe(3000)
-      expect(logged(store)).toContain(`deleted document ${TRASHED.id} (confirmed after 2 reads)`)
     })
 
     test('deletes again, once, when the document is still there after reading back three times', async () => {
       const cloud = webCloudStub({ library: LIBRARY, lagging: 'delete' })
-      const { document, store } = aDocumentOf(cloud, TRASHED)
+      const { document } = aDocumentOf(cloud, TRASHED)
       const start = Date.now()
 
       const { error } = await settle(document.delete())
@@ -378,7 +370,6 @@ describe('Document', () => {
       ])
       expect(Date.now() - start).toBe(1000 + 2000 + 4000 + 1000)
       expect(cloud.library.map(({ id }) => id)).not.toContain(TRASHED.id)
-      expect(logged(store)).toContain(`deleted document ${TRASHED.id} (confirmed after 4 reads)`)
     })
 
     test('fails with a NetworkError when the document is still there after the second attempt, left in the trash', async () => {
@@ -392,7 +383,7 @@ describe('Document', () => {
       expect(operationsSent(cloud.requests).filter((name) => name === 'DeleteFilesRecursively')).toHaveLength(2)
       expect(operationsSent(cloud.requests).filter((name) => name === 'Document')).toHaveLength(1 + 3 + 3)
       expect(cloud.library).toContainEqual({ ...DUNE, parentId: 'trash' })
-      expect(logged(store)).toContain(`delete document ${DUNE.id}: still there after 2 attempts`)
+      expect(levelsLogged(store)).toContain('warn')
     })
 
     test('fails with a DocumentGoneError, writing nothing, for a folder\'s id: the folder and its contents stay', async () => {

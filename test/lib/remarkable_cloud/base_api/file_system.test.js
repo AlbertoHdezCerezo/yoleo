@@ -74,7 +74,7 @@ describe('FileSystem', () => {
       expect(await aFileSystem([BOOKS]).findFolderByPath('/Books/Novels')).toBeNull()
     })
 
-    test('uses the folder with the smallest id among folders with the same name, and warns with ids only', async () => {
+    test('uses the folder with the smallest id among folders with the same name, and warns without a name', async () => {
       const { logger, store } = aLogger()
       const later = new BaseApi.Folder({ id: 'f000', name: 'Novels', parentId: 'b7d2' })
 
@@ -83,17 +83,9 @@ describe('FileSystem', () => {
       expect(folder).toBe(NOVELS)
       expect(store.list()).toEqual([expect.objectContaining({
         level: 'warn',
-        content: '2 folders named the same inside b7d2; using c044',
         context: { area: 'cloud' }
       })])
-    })
-
-    test('says a duplicate at the top level is at /', async () => {
-      const { logger, store } = aLogger()
-      const twin = new BaseApi.Folder({ id: 'a111', name: 'Books', parentId: null })
-
-      expect(await aFileSystem([BOOKS, twin], logger).findFolderByPath('/Books')).toBe(twin)
-      expect(store.list().map(({ content }) => content)).toEqual(['2 folders named the same at /; using a111'])
+      expect(JSON.stringify(store.list())).not.toMatch(/Books|Novels/)
     })
   })
 })

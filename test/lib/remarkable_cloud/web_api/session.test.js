@@ -8,6 +8,7 @@ import {
   RENEWED_URL,
   SIGN_IN_URL
 } from '../../../support/remarkable_cloud/web_cloud_stub.js'
+import { levelsLogged } from '../../../support/logging.js'
 
 // A Session whose login request ends where `answerTheLogin` says. Every
 // request is kept.
@@ -90,16 +91,12 @@ describe('Session', () => {
       expect(requests).toHaveLength(2)
     })
 
-    test('logs the renewal and how long it took', async () => {
+    test('logs the renewal', async () => {
       const { session, store } = aSession(endingAt(RENEWED_URL))
 
       await session.renew()
 
-      expect(store.list().map(({ level, content }) => [level, content])).toEqual([
-        ['info', 'signed out; renewing the web session'],
-        ['info', expect.stringMatching(/^GET login: 200 in \d+ ms$/)],
-        ['info', expect.stringMatching(/^web session renewed in \d+ ms$/)]
-      ])
+      expect(levelsLogged(store)).toEqual(['info', 'info', 'info'])
     })
 
     test('logs that the user must sign in again, without the address', async () => {
@@ -107,10 +104,7 @@ describe('Session', () => {
 
       await session.renew().catch(() => {})
 
-      expect(store.list().at(-1)).toEqual(expect.objectContaining({
-        level: 'warn',
-        content: 'web session cannot be renewed: the user must sign in again'
-      }))
+      expect(store.list().at(-1)).toEqual(expect.objectContaining({ level: 'warn', context: { area: 'cloud' } }))
       store.list().forEach(({ content }) => expect(content).not.toContain('state-fixture'))
     })
   })

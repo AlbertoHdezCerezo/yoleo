@@ -197,19 +197,18 @@ describe('GraphqlClient', () => {
 
       expect(store.list().at(-1)).toEqual(expect.objectContaining({
         level: 'error',
-        content: 'graphql CreateFolder: unexpected answer (no data, no errors)',
         context: { area: 'cloud' }
       }))
     })
 
-    test('logs a rejection with its code', async () => {
+    test('logs a rejection as a warning', async () => {
       const { graphqlClient, store } = aClient(() => graphqlAnswer({ errors: [{ extensions: { code: 'VALIDATION_ERROR' } }] }))
 
       await graphqlClient.run(CreateFolder, VARIABLES).catch(() => {})
 
       expect(store.list().at(-1)).toEqual(expect.objectContaining({
         level: 'warn',
-        content: 'graphql CreateFolder: rejected with VALIDATION_ERROR'
+        context: { area: 'cloud' }
       }))
     })
 

@@ -82,7 +82,9 @@ export default class Dialog extends BaseComponent {
   }
 
   static template () {
+    // The body has an id, so a dialog built on this one can be described by it.
     const body = this.slots.default && this.htmlTag('div', {
+      id: `${this.id}-body`,
       classes: 'tw:flex tw:flex-col tw:gap-4 tw:px-6 tw:pb-5 tw:min-h-0 tw:overflow-y-auto',
       stimulus: [this.stimulus.target('body')]
     })

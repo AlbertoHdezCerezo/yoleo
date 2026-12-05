@@ -8,6 +8,7 @@ import { BaseComponent, StimulusValueTypes } from '../../../src/lib/ui_framework
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { stubDialogMethods } from '../../support/dialog.js'
 import * as Components from '../../../src/components/index.js'
 
 const BASE = ['tw:open:flex', 'tw:flex-col', 'tw:m-auto', 'tw:p-0', 'tw:max-w-[calc(100vw-32px)]', 'tw:max-h-[calc(100vh-32px)]',
@@ -33,19 +34,7 @@ const headingOf = element => element.querySelector('h2')
 const footerOf = element => element.lastElementChild
 const closeButtonOf = element => element.querySelector('[data-component="common--icon-button"]')
 
-// jsdom's <dialog> has no showModal() or close(): these toggle `open` and fire `close`, as the browsers do.
-beforeAll(() => {
-  if (!window.HTMLDialogElement.prototype.showModal) {
-    window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
-  }
-  if (!window.HTMLDialogElement.prototype.close) {
-    window.HTMLDialogElement.prototype.close = function () {
-      if (!this.open) return
-      this.removeAttribute('open')
-      this.dispatchEvent(new Event('close'))
-    }
-  }
-})
+beforeAll(stubDialogMethods)
 
 // A view with a Rename dialog of its own, as Op11 will be: a trigger opens it, and its close method sets the
 // view's value back and counts the calls.
@@ -154,6 +143,7 @@ describe('Dialog', () => {
 
       expect(element.children).toHaveLength(3)
       expect(element.children[1].querySelector('input.name')).not.toBeNull()
+      expect(element.children[1].id).toBe(`${element.id}-body`)
     })
 
     test('without the default slot, no body is drawn', async () => {

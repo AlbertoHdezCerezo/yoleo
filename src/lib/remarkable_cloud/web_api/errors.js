@@ -11,14 +11,23 @@ import { BaseApi } from '../base_api/base_api.js'
 /** How an AccessLostError's `reason` says the web session is over and cannot be renewed. */
 export const SIGNED_OUT = 'signed-out'
 
+/**
+ * How an AccessLostError's `reason` says the browser is signed in to another
+ * reMarkable account than the one YoLeo connected (PA-7).
+ */
+export const ANOTHER_ACCOUNT = 'another-account'
+
 /** No answer, a timeout or HTTP 5xx: try again later (F1). */
 export class NetworkError extends BaseApi.NetworkError {}
 NetworkError.prototype.name = 'WebApi.NetworkError'
 
 /**
- * The web session is over and cannot be renewed (three days after its last use,
- * or the user signed out): `reason` is `'signed-out'`, and the user signs in
- * again at my.remarkable.com (F3, PA-5).
+ * YoLeo cannot reach the account it connected, and `reason` says why:
+ * - `'signed-out'`: the web session is over and cannot be renewed (three days
+ *   after its last use, or the user signed out); the user signs in again at
+ *   my.remarkable.com (F3, PA-5);
+ * - `'another-account'`: the browser is signed in to another reMarkable
+ *   account; the user signs in with the right one, or connects YoLeo again.
  */
 export class AccessLostError extends BaseApi.AccessLostError {}
 AccessLostError.prototype.name = 'WebApi.AccessLostError'

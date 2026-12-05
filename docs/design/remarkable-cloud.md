@@ -376,6 +376,33 @@ error  graphql User: unexpected answer (no data, no errors)
 
 The tests answer `fetch` with `webCloudStub` (`test/support/remarkable_cloud/`), a stand-in for the web API with a small library seeded per test (`{ id, type, name, parentId }` items). It answers each operation in the recorded shape (its own spec compares every answer with `operations.json`), with the web API's lack of checks (a `CreateFolder` under a missing parent succeeds), so the tests prove YoLeo checks first. `cloud.requests` holds what was sent and `cloud.library` the library after the test. It also stands in for storage: a PUT to an address it handed out is answered as Google Cloud Storage does (403 for another content type or size, or an address used before), and `answeringStorageWith(cloud, answer)` answers it otherwise (an error, a late answer, no answer). Each ticket adds the operations it uses.
 
+## FakeApi
+
+`FakeApi` ([#139](https://github.com/AlbertoHdezCerezo/yoleo/issues/139)) is an in-memory reMarkable cloud for tests, written as one more API next to `WebApi`. The business logic (the downloads, the send stage, the Account manager) is tested against it through what `BaseApi` declares, never against the real cloud: tests against the real cloud use the test account only and run on demand. It lives in `test/support/remarkable_cloud/fake_api.js`, never in the extension.
+
+```js
+const cloud = new FakeCloud({ folders: ['/YoLeo'] })                  // made-up data only (SE-5)
+const connect = (options) => FakeApi.connect({ ...options, cloud })   // what the code under test gets, as WebApi.connect
+const account = await connect({ logger })
+
+const folder = await account.fileSystem.findFolderByPath('/YoLeo')
+await folder.upload(blob, { name: 'Dune', onProgress })              // onProgress: 0.5, then 1
+cloud.documents   // [{ id, name: 'Dune', folderId: folder.id, file: blob }]
+cloud.folders     // [{ id, name: 'YoLeo', parentId: null }]
+```
+
+`FakeCloud` holds the state, plain and in memory, for the test to look into: `folders` (given as paths, created level by level) and `documents`, with ids the cloud makes; the account's `accountId` and `email` (`reader@example.com` unless given); and `maxFileSize` (100 MiB unless given), over which `upload` throws `FakeApi.FileTooLargeError`. As with `WebApi`, `createFolder` and `upload` refuse an empty name, and `upload` a file over the limit, before the cloud is reached.
+
+**Failing a call.** The fake fails exactly when told to:
+
+- `cloud.failNext(member, error)`: the next call of that member (`'Account#checkConnectivity'`, `'FileSystem#listFolders'`, `'Folder#createFolder'`, `'Folder#upload'`, or `'FakeApi.connect'`) throws `error` instead of answering, once. Several are queued and come out in order. `findFolderByPath` fails with `'FileSystem#listFolders'`, which it reads;
+- `cloud.goOffline()`: every call throws `FakeApi.NetworkError`, until `goOnline()`;
+- `cloud.signOut()`: every call, and `connect`, throws `FakeApi.AccessLostError` with reason `'signed-out'`, until `signIn()`.
+
+Offline wins over signed out, as a cloud out of reach cannot say it is signed out, and both leave queued failures for later.
+
+**Only what is used.** It implements what the business logic calls: `Account#checkConnectivity`, `FileSystem#topLevelFolder` and `#listFolders` (and so `findFolderByPath`), `Folder#createFolder` and `#upload`. The rest (`FileSystem#findDocumentById`, `#findDocumentsByIds`, and the four `Document` actions) is listed as `pending` in its `behavesLikeAnApi` call, in `fake_api.test.js`, until a ticket needs it and removes it from the list. Holding it to the contract suite keeps it from drifting from the interface `WebApi` implements.
+
 ## EventsApi
 
 `events_api/` tells YoLeo, while it listens, that something changed in the user's library, and which items the cloud says changed ([#104](https://github.com/AlbertoHdezCerezo/yoleo/issues/104), [DM-11](../requirements/functional-requirements.md#dm-11), [UC32](../requirements/use-cases.md#uc32)). How the stream behaves is in [`PROTOCOL.md`](../../src/lib/remarkable_cloud/PROTOCOL.md), "Events".

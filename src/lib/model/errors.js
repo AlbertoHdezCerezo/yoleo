@@ -46,3 +46,10 @@ export class ValidationError extends ModelError {
   }
 }
 ValidationError.prototype.name = 'ValidationError'
+
+/**
+ * A model is asked to read or write the vault when it cannot: no database
+ * is set, it declares no store, or it was destroyed and is saved again.
+ */
+export class PersistenceError extends ModelError {}
+PersistenceError.prototype.name = 'PersistenceError'

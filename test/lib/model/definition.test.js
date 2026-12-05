@@ -50,14 +50,30 @@ describe('ModelDefinition', () => {
     })
   })
 
+  describe('#declareStore', () => {
+    test('records the store the model lives in', () => {
+      definition.declareStore('downloads')
+
+      expect(definition.storeName).toBe('downloads')
+    })
+  })
+
+  describe('#storeName', () => {
+    test('is null for a model that declares no store', () => {
+      expect(definition.storeName).toBeNull()
+    })
+  })
+
   describe('#copy', () => {
     test('starts with every declaration of the original', () => {
       definition.declareAttribute(new Attribute('name', String))
       definition.declareValidations(['nameHasNoSlash'], { attribute: 'name' })
+      definition.declareStore('downloads')
       const copy = definition.copy(class Child extends Download {})
 
       expect(copy.attributes.map(attribute => attribute.name)).toEqual(['name'])
       expect(copy.errorsFor(download({ name: 'a/b' }))).toHaveLength(1)
+      expect(copy.storeName).toBe('downloads')
     })
 
     test('adds to the copy without changing the original', () => {

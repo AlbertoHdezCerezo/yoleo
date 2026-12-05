@@ -40,8 +40,8 @@ class ModelValidation {
 }
 
 /**
- * Everything a model declares in its static block: its attributes and its
- * own validations. The DSL on BaseModel writes it; the model reads it to set
+ * Everything a model declares in its static block: its attributes, its
+ * own validations and the store it lives in. The DSL on BaseModel writes it; the model reads it to set
  * its values and to validate them. `validate()` enforces the rules a
  * definition must follow.
  *
@@ -58,6 +58,8 @@ export class ModelDefinition {
   #attributes = []
   /** @type {ModelValidation[]} */
   #validations = []
+  /** @type {string | null} */
+  #storeName = null
   /** @type {boolean} */
   #validated = false
 
@@ -76,6 +78,7 @@ export class ModelDefinition {
     const copy = new ModelDefinition(model)
     copy.#attributes = [...this.#attributes]
     copy.#validations = [...this.#validations]
+    copy.#storeName = this.#storeName
     return copy
   }
 
@@ -91,6 +94,16 @@ export class ModelDefinition {
    */
   declareValidations (rules, { attribute = null } = {}) {
     this.#validations.push(...rules.map(rule => new ModelValidation(rule, attribute)))
+  }
+
+  /** @param {string} name the vault store the model's records live in */
+  declareStore (name) {
+    this.#storeName = name
+  }
+
+  /** @returns {string | null} the vault store the model's records live in; `null` for a model that is not stored */
+  get storeName () {
+    return this.#storeName
   }
 
   /** @returns {import('./attribute.js').Attribute[]} in declared order */

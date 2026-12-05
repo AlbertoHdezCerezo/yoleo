@@ -1,4 +1,5 @@
 import { FileTooLargeError, NetworkError, SiteRefusedError, TransferError } from './errors.js'
+import { LOG_CONTEXT } from './log_context.js'
 
 /** @typedef {import('../logging/logger.js').Logger} Logger */
 
@@ -12,9 +13,6 @@ import { FileTooLargeError, NetworkError, SiteRefusedError, TransferError } from
 
 /** How long a download may go without a byte, unless told otherwise. */
 const DEFAULT_IDLE_TIMEOUT_MS = 30_000
-
-/** The context of every log of the transfer library. */
-const LOG_CONTEXT = Object.freeze({ area: 'transfer' })
 
 const REQUEST_TIMEOUT = 408
 const TOO_MANY_REQUESTS = 429

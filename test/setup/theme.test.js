@@ -11,10 +11,11 @@ const compile = async () => {
   return result.css
 }
 
-// The declarations of the first rule whose selector is exactly `selector`.
+// The declarations of every rule whose selector is exactly `selector`, joined: the release build splits a
+// rule around a declaration it adds a fallback for (color-mix() goes in an @supports block of its own).
 const block = (css, selector) => {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return css.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+  return [...css.matchAll(new RegExp(`(?:^|[{}])\\s*${escaped}\\s*\\{([^}]*)\\}`, 'g'))].map(match => match[1]).join('')
 }
 
 let css
@@ -36,6 +37,11 @@ describe('setup', () => {
       expect(theme()).toMatch(/--yo-ink: light-dark\(var\(--yo-gray-900\), var\(--yo-gray-50\)\)/)
       expect(theme()).toMatch(/--yo-danger: light-dark\(var\(--yo-red-700\), var\(--yo-red-300\)\)/)
       expect(theme()).toMatch(/--yo-focus: light-dark\(var\(--yo-gray-900\), var\(--yo-gray-50\)\)/)
+    })
+
+    test('defines the backdrop behind a modal: the same veil of gray 950 in light and dark', () => {
+      expect(theme()).toMatch(/--yo-backdrop: color-mix\(in srgb, var\(--yo-gray-950\) 55%, transparent\)/)
+      expect(css).toMatch(/::backdrop\s*\{\s*background-color: var\(--yo-backdrop\)/)
     })
 
     test('keeps light-dark() through the release build instead of polyfilling it', () => {

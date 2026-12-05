@@ -16,6 +16,9 @@ const HOLDS = { pointerenter: 'pointer', pointerleave: 'pointer', focusin: 'focu
 // The icon's colour by variant, behind the Toast's data-variant: default keeps the box's ink.
 const ICON_COLOURS = 'tw:group-data-[variant=success]/toast:text-success tw:group-data-[variant=attention]/toast:text-attention ' +
   'tw:group-data-[variant=danger]/toast:text-danger'
+// The box's edge in the same colour, so the toast stands out from the view under it; default keeps the ink edge.
+const EDGE_COLOURS = 'tw:group-data-[variant=success]/toast:border-success tw:group-data-[variant=attention]/toast:border-attention ' +
+  'tw:group-data-[variant=danger]/toast:border-danger'
 
 /**
  * Time that runs out once, and can be paused and resumed with the time
@@ -92,7 +95,7 @@ export default class Toast extends BaseComponent {
     // the region: across the bottom of the view's content area; only the box catches clicks
     this.classes('tw:group/toast tw:absolute tw:inset-x-0 tw:bottom-5 tw:z-10 tw:flex tw:justify-center tw:px-6 tw:pointer-events-none')
     this.attribute({ role: 'status' })
-    // the icon's colour sits behind data-variant (ICON_COLOURS); the box looks the same in every variant
+    // the icon's and the edge's colours sit behind data-variant (ICON_COLOURS, EDGE_COLOURS)
     this.variants('variant', { default: '', success: '', attention: '', danger: '' }, { default: 'default' })
     this.value('message', StimulusValueTypes.String, { default: '' })
     this.value('duration', StimulusValueTypes.String, { default: 'short', in: [...Object.keys(DURATIONS), UNTIL_DISMISSED] })
@@ -134,7 +137,7 @@ export default class Toast extends BaseComponent {
     if (!this.message) return nothing
     const box = this.htmlTag('div', {
       classes: 'tw:pointer-events-auto tw:inline-flex tw:items-center tw:gap-3 tw:min-w-72 tw:max-w-[420px] ' +
-        'tw:pl-4 tw:pr-2 tw:py-2 tw:bg-surface tw:text-ink tw:border tw:border-edge tw:shadow-hard tw:font-ui tw:text-sm',
+        `tw:pl-4 tw:pr-2 tw:py-2 tw:bg-surface tw:text-ink tw:border tw:border-edge ${EDGE_COLOURS} tw:shadow-hard tw:font-ui tw:text-sm`,
       stimulus: [
         this.stimulus.target('box'),
         this.stimulus.action('pointerenter', 'pause'),

@@ -144,6 +144,17 @@ describe('Toast', () => {
       ]))
     })
 
+    test('the box carries its edge colour behind the toast\'s variant, over the ink edge', async () => {
+      const { element } = await mount(Toast, { values: { message: SAVED } })
+
+      expect([...boxOf(element).classList]).toEqual(expect.arrayContaining([
+        'tw:border-edge',
+        'tw:group-data-[variant=success]/toast:border-success',
+        'tw:group-data-[variant=attention]/toast:border-attention',
+        'tw:group-data-[variant=danger]/toast:border-danger'
+      ]))
+    })
+
     test('a toast that leaves by itself has no dismiss button', async () => {
       const { element } = await mount(Toast, { variant: 'success', values: { message: SAVED } })
 

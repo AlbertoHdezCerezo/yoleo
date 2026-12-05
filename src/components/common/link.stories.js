@@ -1,5 +1,5 @@
 import { html } from 'lit-html'
-import { expect, userEvent } from 'storybook/test'
+import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import Heading from './heading_controller.js'
@@ -9,6 +9,8 @@ import Text from './text_controller.js'
 export default { title: 'Common/Link', parameters: { layout: 'fullscreen' } }
 
 const NEW_TAB = '(opens in a new tab)'
+const ORIGINAL = 'https://arxiv.org/abs/1706.03762'
+const LONG_ADDRESS = 'https://proceedings.example.org/2025/emnlp/volume-2/papers/sequence-transduction-without-recurrence-or-convolutions.pdf'
 
 // :hover and :focus-visible can't be forced in a story, so those looks are
 // drawn with the classes their variants turn on, switching off the ones
@@ -38,6 +40,13 @@ const externalInContent = () => Link.render({
   values: { external: true, externalHint: NEW_TAB },
   slots: { default: 'original on arxiv.org' }
 })
+
+const withAddress = (text, href = ORIGINAL, options = {}) => Link.render({ ...options, attributes: { href }, values: { urlTooltip: true }, slots: { default: text, ...options.slots } })
+
+const urlTooltips = () => column(
+  example('In a sentence', sentence(html`YoLeo sent ${withAddress('the original link')} to /YoLeo/Papers.`)),
+  example('Action link', withAddress('Open the original', ORIGINAL, { variant: 'action', slots: { trailingVisual: { values: { name: 'arrow-right' } } } })),
+  example('A long address wraps', sentence(html`Downloaded from ${withAddress('the conference site', LONG_ADDRESS)}.`)))
 
 // As on Cp01: a line of metadata, where the website and the folder also lead somewhere.
 const metadata = () => Text.render({
@@ -85,7 +94,8 @@ export const Overview = {
     ${group('Variants', variants())}
     ${group('Hover and focus', states())}
     ${group('External', external())}
-    ${group('Action links with icons', withIcons())}`)))
+    ${group('Action links with icons', withIcons())}
+    ${group('URL tooltip', urlTooltips())}`)))
 }
 
 export const Playground = playground(Link, {
@@ -135,6 +145,18 @@ export const External = {
   }, external()))
 }
 
+export const UrlTooltip = {
+  render: () => showcase(section({
+    title: 'URL tooltip',
+    description: 'When the text doesn\'t show where the link goes, urlTooltip shows the address on hover and keyboard focus, ' +
+      'after a short wait. Screen readers hear it as the link\'s description. The first one is hovered.'
+  }, urlTooltips())),
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(canvasElement.querySelector('a'))
+    await waitFor(() => expect(canvasElement.querySelector('[role="tooltip"]:popover-open')).not.toBeNull())
+  }
+}
+
 export const Danger = {
   render: () => showcase(section({
     title: 'Danger',
@@ -175,5 +197,5 @@ export const Dark = {
     title: 'Dark',
     description: 'Every variant, state and use on a dark page. The colours are theme tokens, so links follow the appearance.'
   }, group('Variants', variants()), group('Hover and focus', states()), group('External', external()),
-  group('Action links with icons', withIcons()), group('In the set-up header', setUpHeader('h4'))))
+  group('Action links with icons', withIcons()), group('URL tooltip', urlTooltips()), group('In the set-up header', setUpHeader('h4'))))
 }

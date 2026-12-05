@@ -7,4 +7,4 @@
  */
 export { BaseModel } from './base_model.js'
 export { Attribute } from './attribute.js'
-export { ModelError, DeclarationError, ArgumentError, ValidationError } from './errors.js'
+export { ModelError, DeclarationError, ArgumentError, ValidationError, PersistenceError } from './errors.js'

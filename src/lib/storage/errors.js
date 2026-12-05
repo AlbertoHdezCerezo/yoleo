@@ -17,7 +17,7 @@ export class StorageError extends Error {}
 // survive minification.
 StorageError.prototype.name = 'StorageError'
 
-/** `Store#update` was asked to change a record that is not there. */
+/** A record asked for by its id is not there. */
 export class RecordNotFoundError extends StorageError {}
 RecordNotFoundError.prototype.name = 'RecordNotFoundError'
 

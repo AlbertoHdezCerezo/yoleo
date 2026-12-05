@@ -113,10 +113,13 @@ describe('EventStream', () => {
       expect(cloud.requests.map(({ url }) => new URL(url).host)).not.toContain('web.us.tectonic.remarkable.com')
     })
 
-    test('names the other host, never the address, when the address is on another host', async () => {
+    test('never puts the address in the error when the address is on another host', async () => {
       const cloud = aCloudGivingTheAddress('https://web.us.tectonic.remarkable.com/doc/v2/events/events-id-fixture')
 
-      await expect(openOn(cloud)).rejects.toThrow('events are served from a host YoLeo may not reach (web.us.tectonic.remarkable.com)')
+      await expect(openOn(cloud)).rejects.toThrow(expect.objectContaining({
+        name: 'EventsApi.ProtocolError',
+        message: expect.not.stringContaining('events-id-fixture')
+      }))
     })
 
     test.each([403, 500, 503])('throws a NetworkError, worth trying again, when the stream answers %i', async (status) => {

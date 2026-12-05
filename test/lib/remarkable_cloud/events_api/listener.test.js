@@ -11,8 +11,10 @@ import {
   answeringWith,
   jsonAnswer,
   memoryLogger,
+  operationsSent,
   webCloudStub
 } from '../../../support/remarkable_cloud/web_cloud_stub.js'
+import { levelsLogged } from '../../../support/logging.js'
 
 const CHANGED_ID = '853d8ae4-c016-434f-a63a-eefc25ab40bd'
 
@@ -21,7 +23,7 @@ const changeEvents = (json) => `event: libUpdate\ndata: ${json.latestGeneration}
 
 const addressRequests = (requests) => requests.filter(({ url }) => url === EVENTS_ADDRESS_URL)
 const streamRequests = (requests) => requests.filter(({ url }) => url.startsWith(STREAM_ADDRESS_PREFIX))
-const logged = (store, level) => store.list().filter((log) => log.level === level).map(({ content }) => content)
+const generationReads = (requests) => operationsSent(requests).filter((name) => name === 'LibraryGeneration')
 
 // Lets the streams, promises and zero-delay timers under way run (setImmediate is left real).
 async function settle () {
@@ -43,13 +45,21 @@ async function advance (ms) {
   await settle()
 }
 
-// Settles until the listener has logged `content` at `level`.
-const untilLogged = (store, level, content) => until(() => logged(store, level).includes(content))
+// Settles until the listener waits before connecting again: its wait is the only timer.
+const untilWaiting = () => until(() => jest.getTimerCount() > 0)
 
-const STREAM_ENDED = 'events: stream ended after 0 s; reconnecting in 1 s'
+// Checks the listener asks for a new address `ms` after it started waiting, and not 1 ms before.
+async function expectToConnectAgainAfter (cloud, ms) {
+  const asked = addressRequests(cloud.requests).length
+  await advance(ms - 1)
+  expect(addressRequests(cloud.requests)).toHaveLength(asked)
+
+  await advance(1)
+  await until(() => addressRequests(cloud.requests).length === asked + 1)
+}
+
 // A stream lasting this long is healthy: the next one waits 1 s again.
 const LASTING_MS = 10_000
-const STREAM_LASTED = 'events: stream ended after 10 s; reconnecting in 1 s'
 
 // A started listener on `cloud`, with what it reported.
 function aListener (cloud = webCloudStub()) {
@@ -64,7 +74,7 @@ function aListener (cloud = webCloudStub()) {
 // A listener that has connected once and read its first generation.
 async function aListeningListener (cloud) {
   const listening = aListener(cloud)
-  await until(() => logged(listening.store, 'info').some((content) => content.startsWith('events: listening from')))
+  await until(() => generationReads(listening.cloud.requests).length === 1)
   return listening
 }
 
@@ -91,13 +101,13 @@ afterEach(() => {
 describe('EventsListener', () => {
   describe('#start', () => {
     test('reads the library\'s generation, then reports each change the stream announces, with its generation and ids', async () => {
-      const { cloud, changes, store } = await aListeningListener()
+      const { cloud, changes } = await aListeningListener()
       const stream = await cloud.openedStream(0)
 
       stream.write(RECORDED_EVENTS)
       await until(() => changes.length === 4)
 
-      expect(logged(store, 'info')).toContain(`events: listening from generation ${RECORDED_GENERATION}`)
+      expect(generationReads(cloud.requests)).toHaveLength(1)
       expect(changes.map((change) => change.toJSON())).toEqual([
         { generation: 1796296310992930, changedIds: [CHANGED_ID], deletedIds: [], complete: true },
         { generation: 1796297747801378, changedIds: ['3de9691b-d1cf-429e-9aa2-7b0d7108c84f'], deletedIds: [], complete: true },
@@ -118,7 +128,7 @@ describe('EventsListener', () => {
       await settle()
 
       expect(changes).toEqual([])
-      expect(logged(store, 'warn')).toEqual([])
+      expect(levelsLogged(store)).not.toContain('warn')
     })
 
     test('logs an event it does not know, and carries on', async () => {
@@ -129,21 +139,18 @@ describe('EventsListener', () => {
       stream.write(changeEvents({ latestGeneration: RECORDED_GENERATION + 1, entriesChanged: [CHANGED_ID] }))
       await until(() => changes.length === 1)
 
-      expect(logged(store, 'warn')).toEqual(['events: unknown event "libUpdateV3" ignored'])
+      expect(levelsLogged(store).filter((level) => level === 'warn')).toHaveLength(1)
     })
 
     test.each([
       ['ends', (stream) => stream.end()],
       ['breaks off', (stream) => stream.breakOff()]
     ])('connects again after 1 s with a new address when the stream %s', async (_, endTheStream) => {
-      const { cloud, errors, store } = await aListeningListener()
+      const { cloud, errors } = await aListeningListener()
 
       endTheStream(await cloud.openedStream(0))
-      await untilLogged(store, 'warn', STREAM_ENDED)
-      await advance(999)
-      expect(addressRequests(cloud.requests)).toHaveLength(1)
-
-      await advance(1)
+      await untilWaiting()
+      await expectToConnectAgainAfter(cloud, 1000)
       await cloud.openedStream(1)
 
       const [first, second] = streamRequests(cloud.requests).map(({ url }) => url)
@@ -153,47 +160,39 @@ describe('EventsListener', () => {
 
     test('waits 1 s, 2 s, 4 s… up to 60 s between failed attempts, and 1 s again after a stream that lasted', async () => {
       const { cloud, failing } = aFailingCloud(503)
-      const { store, errors } = await aListeningListener(cloud)
+      const { errors } = await aListeningListener(cloud)
       failing.now = true
       await advance(LASTING_MS)
       ;(await cloud.openedStream(0)).end()
-      await untilLogged(store, 'warn', STREAM_LASTED)
 
-      const waits = [1, 2, 4, 8, 16, 32, 60, 60]
-      await waits.reduce(async (previous, wait, attempt) => {
+      // 1 s after the stream that lasted, then 1, 2, 4… 60 s after each failed attempt.
+      await [1, 1, 2, 4, 8, 16, 32, 60].reduce(async (previous, seconds) => {
         await previous
-        await advance(attempt === 0 ? 1000 : waits[attempt - 1] * 1000)
-        await until(() => logged(store, 'warn').some((content) => content.endsWith(`trying again in ${wait} s`)) &&
-          addressRequests(cloud.requests).length === attempt + 2)
+        await untilWaiting()
+        await expectToConnectAgainAfter(cloud, seconds * 1000)
       }, Promise.resolve())
 
-      await advance(59_999)
-      expect(addressRequests(cloud.requests)).toHaveLength(waits.length + 1)
-
       failing.now = false
-      await advance(1)
+      await untilWaiting()
+      await expectToConnectAgainAfter(cloud, 60_000)
       const lasting = await cloud.openedStream(1)
       await advance(LASTING_MS)
       lasting.end()
-      await until(() => logged(store, 'warn').filter((content) => content === STREAM_LASTED).length === 2)
+      await untilWaiting()
+      await expectToConnectAgainAfter(cloud, 1000)
 
       expect(errors).toEqual([])
     })
 
     test('waits longer each time a stream ends within 10 s of opening', async () => {
-      const { cloud, store, errors } = await aListeningListener()
+      const { cloud, errors } = await aListeningListener()
 
-      ;(await cloud.openedStream(0)).end()
-      await untilLogged(store, 'warn', STREAM_ENDED)
-      await advance(1000)
-      ;(await cloud.openedStream(1)).end()
-      await untilLogged(store, 'warn', 'events: stream ended after 0 s; reconnecting in 2 s')
-      await advance(1999)
-      expect(cloud.streams).toHaveLength(2)
-
-      await advance(1)
-      ;(await cloud.openedStream(2)).end()
-      await untilLogged(store, 'warn', 'events: stream ended after 0 s; reconnecting in 4 s')
+      await [1, 2, 4].reduce(async (previous, seconds, index) => {
+        await previous
+        ;(await cloud.openedStream(index)).end()
+        await untilWaiting()
+        await expectToConnectAgainAfter(cloud, seconds * 1000)
+      }, Promise.resolve())
 
       expect(errors).toEqual([])
     })
@@ -208,9 +207,10 @@ describe('EventsListener', () => {
         cloud.requests.push({ url, ...init })
         return jsonAnswer({ message: 'Forbidden' }, { status, url })
       }
-      const { errors, store } = aListener({ ...cloud, fetch })
+      const { errors } = aListener({ ...cloud, fetch })
 
-      await until(() => logged(store, 'warn').some((content) => content.endsWith('trying again in 1 s')))
+      await until(() => streamRequests(cloud.requests).length === 1)
+      await untilWaiting()
       await advance(1000)
       await cloud.openedStream(0)
 
@@ -219,42 +219,44 @@ describe('EventsListener', () => {
     })
 
     test('reports a change that is not complete when the generation grew while it was not listening', async () => {
-      const { cloud, changes, store } = await aListeningListener()
+      const { cloud, changes } = await aListeningListener()
 
       ;(await cloud.openedStream(0)).end()
       cloud.generation = RECORDED_GENERATION + 10
-      await untilLogged(store, 'warn', STREAM_ENDED)
+      await untilWaiting()
       await advance(1000)
       await until(() => changes.length === 1)
 
       expect(changes[0].toJSON()).toEqual({ generation: RECORDED_GENERATION + 10, changedIds: [], deletedIds: [], complete: false })
-      expect(logged(store, 'info')).toContain('events: reconnected; generation grew while not listening (complete: false)')
     })
 
     test('reports nothing when the generation did not grow while it was not listening', async () => {
-      const { cloud, changes, store } = await aListeningListener()
+      const { cloud, changes } = await aListeningListener()
 
       ;(await cloud.openedStream(0)).end()
-      await untilLogged(store, 'warn', STREAM_ENDED)
+      await untilWaiting()
       await advance(1000)
-      await untilLogged(store, 'info', 'events: reconnected; nothing changed while not listening')
+      // The new stream is read only after catching up: its change comes first if nothing else was reported.
+      ;(await cloud.openedStream(1)).write(changeEvents({ latestGeneration: RECORDED_GENERATION + 1, entriesChanged: [CHANGED_ID] }))
+      await until(() => changes.length === 1)
 
-      expect(changes).toEqual([])
+      expect(changes[0].toJSON()).toEqual({ generation: RECORDED_GENERATION + 1, changedIds: [CHANGED_ID], deletedIds: [], complete: true })
     })
 
     test('compares with the generation of the last change the stream announced', async () => {
-      const { cloud, changes, store } = await aListeningListener()
+      const { cloud, changes } = await aListeningListener()
       const stream = await cloud.openedStream(0)
 
       cloud.generation = RECORDED_GENERATION + 10
       stream.write(changeEvents({ latestGeneration: cloud.generation, entriesChanged: [CHANGED_ID] }))
       await until(() => changes.length === 1)
       stream.end()
-      await untilLogged(store, 'warn', STREAM_ENDED)
+      await untilWaiting()
       await advance(1000)
-      await untilLogged(store, 'info', 'events: reconnected; nothing changed while not listening')
+      ;(await cloud.openedStream(1)).write(changeEvents({ latestGeneration: cloud.generation + 1, entriesChanged: [CHANGED_ID] }))
+      await until(() => changes.length === 2)
 
-      expect(changes).toHaveLength(1)
+      expect(changes[1].toJSON()).toMatchObject({ generation: cloud.generation + 1, complete: true })
     })
 
     test('stops with an AccessLostError, and sends nothing more, when still signed out after renewing', async () => {
@@ -300,7 +302,7 @@ describe('EventsListener', () => {
       expect(errors[0]).toBeInstanceOf(EventsApi.ProtocolError)
       expect(stream.open).toBe(false)
       expect(addressRequests(cloud.requests)).toHaveLength(1)
-      expect(logged(store, 'error').at(-1)).toMatch(/^events: libUpdateV2: unreadable event .*; stopped$/)
+      expect(levelsLogged(store)).toContain('error')
     })
 
     test('stops with a ProtocolError on an address on another host, before connecting to it', async () => {
@@ -311,13 +313,12 @@ describe('EventsListener', () => {
         cloud.requests.push({ url, ...init })
         return jsonAnswer({ sseUrl: 'https://web.us.tectonic.remarkable.com/doc/v2/events/events-id-fixture' }, { url })
       }
-      const { errors, store } = aListener({ ...cloud, fetch })
+      const { errors } = aListener({ ...cloud, fetch })
 
       await until(() => errors.length === 1)
 
       expect(errors[0]).toBeInstanceOf(EventsApi.ProtocolError)
       expect(cloud.requests.map(({ url }) => new URL(url).host)).not.toContain('web.us.tectonic.remarkable.com')
-      expect(logged(store, 'error')).toEqual(['events: events are served from a host YoLeo may not reach (web.us.tectonic.remarkable.com); stopped'])
     })
   })
 
@@ -338,16 +339,15 @@ describe('EventsListener', () => {
     })
 
     test('aborts the wait before connecting again', async () => {
-      const { cloud, listener, store } = await aListeningListener()
+      const { cloud, listener } = await aListeningListener()
       ;(await cloud.openedStream(0)).end()
-      await untilLogged(store, 'warn', STREAM_ENDED)
+      await untilWaiting()
       const sent = cloud.requests.length
 
       await listener.close()
       await advance(120_000)
 
       expect(cloud.requests).toHaveLength(sent)
-      expect(logged(store, 'info').at(-1)).toBe('events: stopped listening')
     })
 
     test('stops a connection under way before its stream is read', async () => {

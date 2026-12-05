@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "name": "yoleo-recorder",
+  "description": "Development only: records YoLeo's scenarios against the reMarkable cloud. Its own project, so Extension.js builds it into tools/recorder/dist/, apart from YoLeo. Build it with `npm run record:cloud` from the repository's root.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module"
+}

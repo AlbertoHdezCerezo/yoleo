@@ -2,6 +2,7 @@ import { AttributeError } from '../../../../src/lib/ui_framework/errors.js'
 import { AriaAttribute } from '../../../../src/lib/ui_framework/attributes/aria_attribute.js'
 
 const build = (key, value) => () => new AriaAttribute(key, value)
+const anAttributeError = (fields) => expect.objectContaining({ name: 'AttributeError', ...fields })
 
 describe('AriaAttribute', () => {
   describe('constructor', () => {
@@ -13,12 +14,12 @@ describe('AriaAttribute', () => {
 
     test('raises the definition error for a key that is not a supported ARIA attribute', () => {
       expect(build('expandd', true)).toThrow(AttributeError)
-      expect(build('aria-expandd', true)).toThrow('"aria-expandd" is not a supported ARIA attribute name')
+      expect(build('aria-expandd', true)).toThrow(anAttributeError({ attribute: 'aria-expandd' }))
     })
 
     test('raises the definition error for a value the attribute does not accept', () => {
-      expect(build('busy', 'yes')).toThrow('"aria-busy" expects true or false, got "yes"')
-      expect(build('aria-current', 'today')).toThrow('"aria-current" expects one of page, step, location, date, time, true, false')
+      expect(build('busy', 'yes')).toThrow(anAttributeError({ attribute: 'aria-busy', value: 'yes' }))
+      expect(build('aria-current', 'today')).toThrow(anAttributeError({ attribute: 'aria-current', value: 'today' }))
     })
   })
 

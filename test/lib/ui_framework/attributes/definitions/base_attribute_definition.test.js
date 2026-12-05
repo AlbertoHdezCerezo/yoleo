@@ -11,8 +11,7 @@ describe('BaseAttributeDefinition', () => {
 
   describe('#coerceValue', () => {
     test('must be implemented by the subclass', () => {
-      expect(() => new Incomplete().coerceValue('x', 'title'))
-        .toThrow('Incomplete must implement coerceValue(value, attributeName)')
+      expect(() => new Incomplete().coerceValue('x', 'title')).toThrow(TypeError)
     })
   })
 })

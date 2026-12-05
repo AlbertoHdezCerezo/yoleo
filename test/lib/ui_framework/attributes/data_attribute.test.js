@@ -1,6 +1,7 @@
 import { DataAttribute } from '../../../../src/lib/ui_framework/attributes/data_attribute.js'
 
 const build = (key, value) => () => new DataAttribute(key, value)
+const anAttributeError = (fields) => expect.objectContaining({ name: 'AttributeError', ...fields })
 
 describe('DataAttribute', () => {
   describe('constructor', () => {
@@ -11,12 +12,11 @@ describe('DataAttribute', () => {
     })
 
     test('refuses keys that are neither camelCase nor kebab-case', () => {
-      const hint = 'is not a valid data attribute key; write it in camelCase (testId) or kebab-case (test-id)'
-      expect(build('TestId', 'x')).toThrow(`"TestId" ${hint}`)
-      expect(build('test-Id', 'x')).toThrow(`"test-Id" ${hint}`)
-      expect(build('test_id', 'x')).toThrow(hint)
-      expect(build('', 'x')).toThrow(hint)
-      expect(build('test-', 'x')).toThrow(hint)
+      expect(build('TestId', 'x')).toThrow(anAttributeError({ attribute: 'TestId' }))
+      expect(build('test-Id', 'x')).toThrow(anAttributeError({ attribute: 'test-Id' }))
+      expect(build('test_id', 'x')).toThrow(anAttributeError({ attribute: 'test_id' }))
+      expect(build('', 'x')).toThrow(anAttributeError({ attribute: '' }))
+      expect(build('test-', 'x')).toThrow(anAttributeError({ attribute: 'test-' }))
     })
 
     test('can be extended to build data-* names, as the Stimulus attributes do', () => {

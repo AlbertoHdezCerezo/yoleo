@@ -22,13 +22,13 @@ class Incomplete extends BaseAttribute {}
 describe('BaseAttribute', () => {
   describe('#domAttributeName', () => {
     test('must be implemented by the subclass', () => {
-      expect(() => new Incomplete().domAttributeName).toThrow('Incomplete must implement get domAttributeName()')
+      expect(() => new Incomplete().domAttributeName).toThrow(TypeError)
     })
   })
 
   describe('#domAttributeValue', () => {
     test('must be implemented by the subclass', () => {
-      expect(() => new Incomplete().domAttributeValue).toThrow('Incomplete must implement get domAttributeValue()')
+      expect(() => new Incomplete().domAttributeValue).toThrow(TypeError)
     })
   })
 

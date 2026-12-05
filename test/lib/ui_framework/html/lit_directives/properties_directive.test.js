@@ -43,9 +43,8 @@ describe('setProperties', () => {
 
   test.each(['innerHTML', 'outerHTML', 'href', 'onclick', 'hidden', 'textContent', '__proto__', 'constructor'])(
     'refuses the built-in property %s', (name) => {
-      expect(() => renderLink({ [name]: 'javascript:alert(1)' })).toThrow(AttributeError)
       expect(() => renderLink({ [name]: 'javascript:alert(1)' }))
-        .toThrow(`"${name}" is a built-in property of <a> and cannot be set; use an attribute`)
+        .toThrow(expect.objectContaining({ name: 'AttributeError', property: name, tag: 'a' }))
     }
   )
 

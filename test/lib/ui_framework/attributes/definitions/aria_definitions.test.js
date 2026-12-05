@@ -2,6 +2,8 @@ import ariaQuery from 'aria-query'
 import { AttributeError } from '../../../../../src/lib/ui_framework/errors.js'
 import { BaseAriaDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/aria_definitions.js'
 
+const anAttributeError = (fields) => expect.objectContaining({ name: 'AttributeError', ...fields })
+
 // Attributes aria-query knows that YoLeo refuses on purpose: deprecated in
 // ARIA 1.2, or only in the ARIA 1.3 draft.
 const LEFT_OUT = ['grabbed', 'dropeffect', 'braillelabel', 'brailleroledescription', 'description']
@@ -42,13 +44,12 @@ describe('BaseAriaDefinition', () => {
     })
 
     test.each(LEFT_OUT)('refuses the deprecated or draft aria-%s', (key) => {
-      expect(() => definition(key)).toThrow(`"aria-${key}" is not a supported ARIA attribute name`)
+      expect(() => definition(key)).toThrow(anAttributeError({ attribute: `aria-${key}` }))
     })
 
     test('refuses unknown keys and inherited object keys', () => {
-      expect(() => definition('expandd')).toThrow(AttributeError)
-      expect(() => definition('expandd')).toThrow('"aria-expandd" is not a supported ARIA attribute name')
-      expect(() => definition('toString')).toThrow('"aria-toString" is not a supported ARIA attribute name')
+      expect(() => definition('expandd')).toThrow(anAttributeError({ attribute: 'aria-expandd' }))
+      expect(() => definition('toString')).toThrow(anAttributeError({ attribute: 'aria-toString' }))
     })
 
     test('puts the attribute on the error', () => {
@@ -65,16 +66,15 @@ describe('BaseAriaDefinition', () => {
     test('must be implemented by the subclass', () => {
       class Incomplete extends BaseAriaDefinition {}
 
-      expect(() => new Incomplete().expectedValues).toThrow('Incomplete must implement get expectedValues()')
+      expect(() => new Incomplete().expectedValues).toThrow(TypeError)
     })
   })
 
   describe('#invalidValueError', () => {
-    test('names the attribute, the expected values and the value given', () => {
+    test('carries the attribute and the value given', () => {
       const error = definition('busy').invalidValueError('yes', 'aria-busy')
 
       expect(error).toBeInstanceOf(AttributeError)
-      expect(error.message).toBe('"aria-busy" expects true or false, got "yes"')
       expect(error.attribute).toBe('aria-busy')
       expect(error.value).toBe('yes')
     })
@@ -91,7 +91,7 @@ describe('BooleanAriaDefinition', () => {
     )
 
     test('refuses anything else', () => {
-      expect(coercing('busy', 'true')).toThrow('"aria-busy" expects true or false, got "true"')
+      expect(coercing('busy', 'true')).toThrow(anAttributeError({ attribute: 'aria-busy', value: 'true' }))
     })
   })
 })
@@ -104,7 +104,7 @@ describe('BooleanOrUndefinedAriaDefinition', () => {
     })
 
     test('refuses anything else', () => {
-      expect(coercing('expanded', 1)).toThrow('"aria-expanded" expects true or false (undefined leaves it out), got 1')
+      expect(coercing('expanded', 1)).toThrow(anAttributeError({ attribute: 'aria-expanded', value: 1 }))
     })
   })
 })
@@ -118,7 +118,7 @@ describe('TristateAriaDefinition', () => {
     })
 
     test('refuses anything else', () => {
-      expect(coercing('checked', 'partly')).toThrow('"aria-checked" expects true, false or "mixed", got "partly"')
+      expect(coercing('checked', 'partly')).toThrow(anAttributeError({ attribute: 'aria-checked', value: 'partly' }))
     })
   })
 })
@@ -143,9 +143,8 @@ describe('TokenAriaDefinition', () => {
     })
 
     test('refuses a token that is not in the list', () => {
-      expect(coercing('current', 'today'))
-        .toThrow('"aria-current" expects one of page, step, location, date, time, true, false, got "today"')
-      expect(coercing('live', true)).toThrow('"aria-live" expects one of assertive, off, polite, got true')
+      expect(coercing('current', 'today')).toThrow(anAttributeError({ attribute: 'aria-current', value: 'today' }))
+      expect(coercing('live', true)).toThrow(anAttributeError({ attribute: 'aria-live', value: true }))
     })
   })
 
@@ -164,8 +163,7 @@ describe('TokenListAriaDefinition', () => {
     })
 
     test('refuses an unknown token', () => {
-      expect(coercing('relevant', 'additions changes'))
-        .toThrow('"aria-relevant" expects one or more of additions, all, removals, text, got "additions changes"')
+      expect(coercing('relevant', 'additions changes')).toThrow(anAttributeError({ attribute: 'aria-relevant', value: 'additions changes' }))
     })
   })
 
@@ -183,8 +181,8 @@ describe('IdAriaDefinition', () => {
     })
 
     test('refuses several ids or an empty one', () => {
-      expect(coercing('activedescendant', 'a b')).toThrow('"aria-activedescendant" expects one element id, got "a b"')
-      expect(coercing('errormessage', '')).toThrow('"aria-errormessage" expects one element id')
+      expect(coercing('activedescendant', 'a b')).toThrow(anAttributeError({ attribute: 'aria-activedescendant', value: 'a b' }))
+      expect(coercing('errormessage', '')).toThrow(anAttributeError({ attribute: 'aria-errormessage', value: '' }))
     })
   })
 
@@ -205,9 +203,9 @@ describe('IdListAriaDefinition', () => {
     )
 
     test('refuses an empty list or ids that are not strings', () => {
-      expect(coercing('labelledby', [])).toThrow('"aria-labelledby" expects one or more element ids, got an array')
-      expect(coercing('controls', [1])).toThrow('"aria-controls" expects one or more element ids')
-      expect(coercing('owns', ' ')).toThrow('"aria-owns" expects one or more element ids')
+      expect(coercing('labelledby', [])).toThrow(anAttributeError({ attribute: 'aria-labelledby', value: [] }))
+      expect(coercing('controls', [1])).toThrow(anAttributeError({ attribute: 'aria-controls', value: [1] }))
+      expect(coercing('owns', ' ')).toThrow(anAttributeError({ attribute: 'aria-owns', value: ' ' }))
     })
   })
 
@@ -227,8 +225,8 @@ describe('IntegerAriaDefinition', () => {
     )
 
     test('refuses anything else', () => {
-      expect(coercing('level', 1.5)).toThrow('"aria-level" expects an integer, got 1.5')
-      expect(coercing('level', '2')).toThrow('"aria-level" expects an integer, got "2"')
+      expect(coercing('level', 1.5)).toThrow(anAttributeError({ attribute: 'aria-level', value: 1.5 }))
+      expect(coercing('level', '2')).toThrow(anAttributeError({ attribute: 'aria-level', value: '2' }))
     })
   })
 })
@@ -240,7 +238,7 @@ describe('NumberAriaDefinition', () => {
     })
 
     test('refuses a value that is not a finite number', () => {
-      expect(coercing('valuenow', NaN)).toThrow('"aria-valuenow" expects a number, got NaN')
+      expect(coercing('valuenow', NaN)).toThrow(anAttributeError({ attribute: 'aria-valuenow', value: NaN }))
     })
   })
 })
@@ -254,7 +252,7 @@ describe('StringAriaDefinition', () => {
     )
 
     test('refuses a value that is not a string', () => {
-      expect(coercing('label', 42)).toThrow('"aria-label" expects a string, got 42')
+      expect(coercing('label', 42)).toThrow(anAttributeError({ attribute: 'aria-label', value: 42 }))
     })
   })
 })

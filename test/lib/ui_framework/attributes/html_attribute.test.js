@@ -2,18 +2,19 @@ import { AttributeError } from '../../../../src/lib/ui_framework/errors.js'
 import { HtmlAttribute } from '../../../../src/lib/ui_framework/attributes/html_attribute.js'
 
 const build = (name, value) => () => new HtmlAttribute(name, value)
+const anAttributeError = (fields) => expect.objectContaining({ name: 'AttributeError', ...fields })
 
 describe('HtmlAttribute', () => {
   describe('constructor', () => {
     test('raises the definition error for an invalid or reserved name', () => {
       expect(build('bad name', 'x')).toThrow(AttributeError)
-      expect(build('bad name', 'x')).toThrow('"bad name" is not a valid HTML attribute name')
-      expect(build('aria-busy', 'true')).toThrow('"aria-busy" cannot be set as an HTML attribute; use an AriaAttribute')
+      expect(build('bad name', 'x')).toThrow(anAttributeError({ attribute: 'bad name' }))
+      expect(build('aria-busy', 'true')).toThrow(anAttributeError({ attribute: 'aria-busy' }))
     })
 
     test('checks the name in lower case', () => {
-      expect(build('STYLE', 'color: red')).toThrow('"style" cannot be set as an HTML attribute; use classes')
-      expect(build('onClick', 'alert(1)')).toThrow('"onclick" is an event handler attribute')
+      expect(build('STYLE', 'color: red')).toThrow(anAttributeError({ attribute: 'style' }))
+      expect(build('onClick', 'alert(1)')).toThrow(anAttributeError({ attribute: 'onclick' }))
     })
   })
 

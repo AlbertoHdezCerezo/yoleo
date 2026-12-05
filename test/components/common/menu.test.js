@@ -226,13 +226,13 @@ describe('Menu', () => {
       expect(children.map(child => child.localName)).toEqual(['div', 'hr', 'div', 'hr', 'div'])
     })
 
-    test('the list declares resize and scroll actions on the window, scroll in the capture phase, running place()', async () => {
+    test('the list declares resize and scroll actions on the window, scroll in the capture phase, running followAnchor()', async () => {
       const { element } = await mount(Menu, { slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
       const actions = listOf(element).dataset.action.split(' ')
 
       expect(actions).toEqual(expect.arrayContaining([
-        'resize@window->yo-common--menu#place',
-        'scroll@window->yo-common--menu#place:capture:passive'
+        'resize@window->yo-common--menu#followAnchor',
+        'scroll@window->yo-common--menu#followAnchor:capture:passive'
       ]))
     })
   })
@@ -417,10 +417,10 @@ describe('Menu', () => {
     })
   })
 
-  describe('#place', () => {
+  describe('#placeFloating', () => {
     test('while closed, leaves the list alone', async () => {
       const { element, component } = await mount(Menu, { slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
-      component.place()
+      component.placeFloating()
 
       expect(listOf(element).hasAttribute('style')).toBe(false)
     })
@@ -438,17 +438,6 @@ describe('Menu', () => {
       expect(listOf(element).style.left).toBe(`${left}px`)
     })
 
-    test('closes once its trigger has left the window', async () => {
-      const { element, component } = await mountOpen({ slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
-      triggerOf(element).getBoundingClientRect = () => ({ top: -40, bottom: -10, left: 100, right: 130, width: 30, height: 30 })
-      itemsOf(element)[0].blur()
-      component.place()
-      await nextTick()
-
-      expect(isOpen(element)).toBe(false)
-      expect(document.activeElement).toBe(triggerOf(element))
-    })
-
     test('opens above its trigger when there is no room below, and stays 8px inside the window', async () => {
       const { element } = await mount(Menu, { values: { align: 'end' }, slots: { button: FILTER, groups: [ACTIONS] } })
       triggerOf(element).getBoundingClientRect = () => ({ top: 540, bottom: 570, left: 10, right: 90, width: 80, height: 30 })
@@ -457,6 +446,19 @@ describe('Menu', () => {
 
       expect(listOf(element).style.top).toBe('436px')
       expect(listOf(element).style.left).toBe('8px')
+    })
+  })
+
+  describe('#followAnchor', () => {
+    test('closes once its trigger has left the window', async () => {
+      const { element, component } = await mountOpen({ slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
+      triggerOf(element).getBoundingClientRect = () => ({ top: -40, bottom: -10, left: 100, right: 130, width: 30, height: 30 })
+      itemsOf(element)[0].blur()
+      component.followAnchor()
+      await nextTick()
+
+      expect(isOpen(element)).toBe(false)
+      expect(document.activeElement).toBe(triggerOf(element))
     })
   })
 })

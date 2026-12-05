@@ -1,12 +1,13 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import { ArgumentError } from '../../lib/ui_framework/errors.js'
+import { Floating } from './mixins/floating.js'
 
 /** Time between the pointer entering the trigger and the tooltip showing, by `delay`, in ms. */
 const DELAYS = { short: 50, medium: 400, long: 1200 }
 /** Time the pointer has to cross the gap between the trigger and the bubble before it closes, in ms. */
 const HIDE_DELAY = 100
-/** Space between the trigger and the bubble, and between the bubble and the viewport's edges, in px. */
-const GAP = 4
+/** The least space between the bubble and the window's edges, in px. */
+const WINDOW_MARGIN = 4
 
 /** Elements a keyboard user can reach: the only ones a tooltip can belong to, and where a dialog's focus can start. */
 export const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
@@ -15,23 +16,20 @@ export const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled])
 /** Also reached by the keyboard, though out of the Tab order: a tree's items, moved to by its arrows (a roving tabindex). */
 const ROVING_ITEM = '[role="treeitem"]'
 
-/** Where the bubble's top-left corner goes for each direction, from the trigger's box and its own. */
-const POSITIONS = {
-  n: (trigger, bubble) => ({ top: above(trigger, bubble), left: centredLeft(trigger, bubble) }),
-  ne: (trigger, bubble) => ({ top: above(trigger, bubble), left: trigger.left }),
-  nw: (trigger, bubble) => ({ top: above(trigger, bubble), left: trigger.right - bubble.width }),
-  s: (trigger, bubble) => ({ top: trigger.bottom + GAP, left: centredLeft(trigger, bubble) }),
-  se: (trigger, bubble) => ({ top: trigger.bottom + GAP, left: trigger.left }),
-  sw: (trigger, bubble) => ({ top: trigger.bottom + GAP, left: trigger.right - bubble.width }),
-  e: (trigger, bubble) => ({ top: centredTop(trigger, bubble), left: trigger.right + GAP }),
-  w: (trigger, bubble) => ({ top: centredTop(trigger, bubble), left: trigger.left - GAP - bubble.width })
+/** Where the bubble opens for each direction, from its trigger: the side, and which edges line up along it. */
+const DIRECTIONS = {
+  n: { side: 'above', align: 'center' },
+  ne: { side: 'above', align: 'start' },
+  nw: { side: 'above', align: 'end' },
+  s: { side: 'below', align: 'center' },
+  se: { side: 'below', align: 'start' },
+  sw: { side: 'below', align: 'end' },
+  e: { side: 'right', align: 'center' },
+  w: { side: 'left', align: 'center' }
 }
 
 /** Where a tooltip can open, from its trigger. */
-export const TOOLTIP_DIRECTIONS = Object.keys(POSITIONS)
-
-/** The direction a tooltip flips to when its own has no room in the viewport. */
-const OPPOSITE = { n: 's', ne: 'se', nw: 'sw', s: 'n', se: 'ne', sw: 'nw', e: 'w', w: 'e' }
+export const TOOLTIP_DIRECTIONS = Object.keys(DIRECTIONS)
 
 /** @type {Tooltip | undefined} the one tooltip open on the page */
 let openTooltip
@@ -69,6 +67,7 @@ export default class Tooltip extends BaseComponent {
     this.value('type', StimulusValueTypes.String, { default: 'description', in: ['description', 'label'] })
     this.value('direction', StimulusValueTypes.String, { default: 's', in: TOOLTIP_DIRECTIONS })
     this.value('delay', StimulusValueTypes.String, { default: 'short', in: Object.keys(DELAYS) })
+    Object.defineProperties(this.prototype, Object.getOwnPropertyDescriptors(Floating))
   }
 
   static template () {
@@ -84,7 +83,10 @@ export default class Tooltip extends BaseComponent {
       stimulus: [
         this.stimulus.target('bubble'),
         this.stimulus.action('pointerenter', 'enterBubble'),
-        this.stimulus.action('pointerleave', 'leaveBubble')
+        this.stimulus.action('pointerleave', 'leaveBubble'),
+        // the bubble is `position: fixed`, so it follows its trigger when the page or a list scrolls under it
+        this.stimulus.action('resize', 'followAnchor', { target: 'window' }),
+        this.stimulus.action('scroll', 'followAnchor', { target: 'window', options: ['capture', 'passive'] })
       ]
     })
     return html`${this.slots.trigger}${bubble.render(this.slots.default)}`
@@ -183,14 +185,6 @@ export default class Tooltip extends BaseComponent {
     this.#hide()
   }
 
-  // Listened to on the document while open: the bubble is `position: fixed`, so it follows its trigger when
-  // the page or a list scrolls under it, and closes once the trigger leaves the viewport, rather than stay
-  // pinned to its edge next to another control.
-  #follow = () => {
-    if (inViewport(this.#trigger)) place(this.bubbleTarget, this.#trigger, this.directionValue)
-    else this.#hide()
-  }
-
   /** Closes it after HIDE_DELAY, unless the pointer reaches the bubble or the trigger first. */
   #hideSoon () {
     clearTimeout(this.#hideTimer)
@@ -203,11 +197,10 @@ export default class Tooltip extends BaseComponent {
     if (this.#open) return
     openTooltip?.#hide()
     this.bubbleTarget.showPopover()
-    place(this.bubbleTarget, this.#trigger, this.directionValue)
     document.addEventListener('keydown', this.#dismiss, true)
-    document.addEventListener('scroll', this.#follow, { capture: true, passive: true })
     this.#open = true
     openTooltip = this
+    this.placeFloating()
   }
 
   #hide () {
@@ -217,9 +210,43 @@ export default class Tooltip extends BaseComponent {
     if (!this.#open) return
     this.bubbleTarget.hidePopover()
     document.removeEventListener('keydown', this.#dismiss, true)
-    document.removeEventListener('scroll', this.#follow, true)
     this.#open = false
     if (openTooltip === this) openTooltip = undefined
+  }
+
+  /** @returns {HTMLElement} Floating's popover: the bubble */
+  get floatingElement () {
+    return this.bubbleTarget
+  }
+
+  /** @returns {Element} what Floating places the bubble next to: the trigger */
+  get floatingAnchor () {
+    return this.#trigger
+  }
+
+  /** @returns {'above' | 'below' | 'left' | 'right'} the side of the direction */
+  get floatingSide () {
+    return DIRECTIONS[this.directionValue].side
+  }
+
+  /** @returns {'start' | 'center' | 'end'} which edges line up along that side, by the direction */
+  get floatingAlign () {
+    return DIRECTIONS[this.directionValue].align
+  }
+
+  /** @returns {number} the bubble's least distance from the window's edges */
+  get floatingMargin () {
+    return WINDOW_MARGIN
+  }
+
+  /** @returns {boolean} whether the bubble is open, for Floating */
+  get isFloatingOpen () {
+    return this.#open
+  }
+
+  /** Closes the bubble for Floating, when its trigger has left the window. */
+  hideFloating () {
+    this.#hide()
   }
 
   /**
@@ -238,82 +265,4 @@ export default class Tooltip extends BaseComponent {
     const ids = (this.#trigger.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean)
     if (!ids.includes(this.bubbleTarget.id)) this.#trigger.setAttribute(attribute, [...ids, this.bubbleTarget.id].join(' '))
   }
-}
-
-/**
- * Puts the open bubble next to the trigger, in its direction, or the
- * opposite one when only that one has room in the viewport, then shifts it inside
- * the viewport. The bubble is `position: fixed` in the top layer, so its
- * coordinates are the viewport's.
- *
- * @param {HTMLElement} bubble
- * @param {Element} trigger
- * @param {keyof typeof POSITIONS} direction
- */
-function place (bubble, trigger, direction) {
-  // measured in the viewport's corner, where it has all the room it can take
-  bubble.style.top = '0px'
-  bubble.style.left = '0px'
-  const box = bubble.getBoundingClientRect()
-  const anchor = trigger.getBoundingClientRect()
-  const viewport = viewportSize()
-  const fits = side => fitsOnItsSide(side, POSITIONS[side](anchor, box), box, viewport)
-  const side = fits(direction) || !fits(OPPOSITE[direction]) ? direction : OPPOSITE[direction]
-  const { top, left } = POSITIONS[side](anchor, box)
-  bubble.style.top = `${withinViewport(top, box.height, viewport.height)}px`
-  bubble.style.left = `${withinViewport(left, box.width, viewport.width)}px`
-}
-
-/**
- * @param {Element} element
- * @returns {boolean} whether any part of the element is inside the viewport
- */
-function inViewport (element) {
-  const { top, right, bottom, left } = element.getBoundingClientRect()
-  const { width, height } = viewportSize()
-  return bottom > 0 && right > 0 && top < height && left < width
-}
-
-/** @returns {{ width: number, height: number }} the viewport's size, without its scrollbars */
-function viewportSize () {
-  return { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }
-}
-
-/**
- * @param {string} direction
- * @param {{ top: number, left: number }} position
- * @param {DOMRect} box the bubble's
- * @param {{ width: number, height: number }} viewport
- * @returns {boolean} whether the bubble stays inside the viewport on the side its direction opens to
- */
-function fitsOnItsSide (direction, { top, left }, box, viewport) {
-  const fits = {
-    n: top >= GAP,
-    s: top + box.height <= viewport.height - GAP,
-    e: left + box.width <= viewport.width - GAP,
-    w: left >= GAP
-  }
-  return fits[direction[0]]
-}
-
-/**
- * @param {number} start the bubble's top or left
- * @param {number} size the bubble's height or width
- * @param {number} room the viewport's height or width
- * @returns {number} the start shifted so the bubble stays GAP away from the viewport's edges
- */
-function withinViewport (start, size, room) {
-  return Math.max(GAP, Math.min(start, room - size - GAP))
-}
-
-function above (trigger, bubble) {
-  return trigger.top - GAP - bubble.height
-}
-
-function centredLeft (trigger, bubble) {
-  return trigger.left + (trigger.width - bubble.width) / 2
-}
-
-function centredTop (trigger, bubble) {
-  return trigger.top + (trigger.height - bubble.height) / 2
 }

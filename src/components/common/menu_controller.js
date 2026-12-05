@@ -2,11 +2,10 @@ import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_f
 import Button from './button_controller.js'
 import IconButton from './icon_button_controller.js'
 import MenuGroup from './menu_group_controller.js'
+import { Floating } from './mixins/floating.js'
 
-/** Space between the trigger and the list, in px. */
-const GAP = 4
-/** The least space between the list and the window's edges, in px. */
-const MARGIN = 8
+/** The least space between the list and the window's edges, in px: the 16px in its max-width and max-height. */
+const WINDOW_MARGIN = 8
 
 const ITEM = '[role^="menuitem"]'
 
@@ -21,8 +20,9 @@ const OPENING_KEYS = { ArrowDown: 'first', ArrowUp: 'last' }
  * to the trigger, Tab closes it and moves on.
  *
  * The list is a `popover="auto"` in the browser's top layer, so no
- * scrolling list or small popup clips it, placed next to its trigger by
- * `align` and kept inside the window while it is open. The browser opens
+ * scrolling list or small popup clips it, kept next to its trigger by the
+ * Floating mixin: below it (above without room), lined up by `align`, and
+ * inside the window while it is open. The browser opens
  * and closes it (the trigger is its `popovertarget`, a click elsewhere
  * dismisses it); the menu mirrors that state in `open`.
  *
@@ -58,6 +58,7 @@ export default class Menu extends BaseComponent {
     // the trigger's and the items' keys both reach the menu's element
     this.actions({ navigate: 'keydown' })
     this.validates('mustHaveExactlyOneTrigger')
+    Object.defineProperties(this.prototype, Object.getOwnPropertyDescriptors(Floating))
   }
 
   /** @type {'first' | 'last'} the item the menu focuses when it opens */
@@ -88,17 +89,17 @@ export default class Menu extends BaseComponent {
       // named by the trigger's name source: a Button's own words, an IconButton's label tooltip bubble
       aria: { labelledby: this.slots.iconButton ? `${triggerId}-tooltip-bubble` : triggerId },
       // The browser hides a closed popover with display: none; `open:` (:popover-open) keeps it so.
-      // Fixed in the top layer by the browser; place() sets its top and left. At most the window less
-      // MARGIN on each side (16px), scrolling when a long menu needs more.
+      // Fixed in the top layer by the browser; Floating sets its top and left. At most the window less
+      // WINDOW_MARGIN on each side, scrolling when a long menu needs more.
       classes: 'tw:open:flex tw:flex-col tw:min-w-60 tw:max-w-[calc(100vw-16px)] tw:max-h-[calc(100vh-16px)] tw:overflow-y-auto ' +
         'tw:m-0 tw:inset-auto tw:p-0 tw:bg-surface tw:text-ink tw:border tw:border-edge tw:shadow-hard tw:font-ui',
       stimulus: [
         this.stimulus.target('list'),
         this.stimulus.action('toggle', 'toggled'),
         this.stimulus.action('yo-common--menu-item:close', 'close'),
-        this.stimulus.action('resize', 'place', { target: 'window' }),
+        this.stimulus.action('resize', 'followAnchor', { target: 'window' }),
         // scrolling inside a list doesn't bubble to the window: listened to on the way down
-        this.stimulus.action('scroll', 'place', { target: 'window', options: ['capture', 'passive'] })
+        this.stimulus.action('scroll', 'followAnchor', { target: 'window', options: ['capture', 'passive'] })
       ]
     })
     const divider = html`<hr class="tw:m-0 tw:border-0 tw:border-t tw:border-line">`
@@ -154,7 +155,7 @@ export default class Menu extends BaseComponent {
       if (document.activeElement === document.body) this.#trigger.focus({ preventScroll: true })
       return
     }
-    this.place()
+    this.placeFloating()
     this.#focus(this.#focusOnOpen)
     this.#focusOnOpen = 'first'
   }
@@ -170,32 +171,39 @@ export default class Menu extends BaseComponent {
     this.listTarget.hidePopover()
   }
 
-  /**
-   * Below the trigger, lined up with its start or end edge by `align`, or
-   * above it when there is no room below; then shifted to stay inside the
-   * window. On resize and scroll too, so it follows its trigger, and closes
-   * once the trigger has left the window rather than stay pinned to its edge
-   * next to another row. Closed, the list is left alone.
-   */
-  place () {
-    if (!this.openValue) return
-    const list = this.listTarget
-    const anchor = this.#trigger.getBoundingClientRect()
-    const { clientWidth: width, clientHeight: height } = document.documentElement
-    if (anchor.bottom < 0 || anchor.right < 0 || anchor.top > height || anchor.left > width) {
-      list.hidePopover()
-      return
-    }
-    // measured in the window's corner, where it has all the room it can take
-    list.style.top = '0px'
-    list.style.left = '0px'
-    const box = list.getBoundingClientRect()
-    const below = anchor.bottom + GAP
-    const above = anchor.top - GAP - box.height
-    const top = below + box.height <= height - MARGIN || above < MARGIN ? below : above
-    const left = this.alignValue === 'end' ? anchor.right - box.width : anchor.left
-    list.style.top = `${withinWindow(top, box.height, height)}px`
-    list.style.left = `${withinWindow(left, box.width, width)}px`
+  /** @returns {HTMLElement} Floating's popover: the list */
+  get floatingElement () {
+    return this.listTarget
+  }
+
+  /** @returns {HTMLElement} what Floating places the list next to: the trigger */
+  get floatingAnchor () {
+    return this.#trigger
+  }
+
+  /** @returns {'below'} where Floating opens the list when there is room */
+  get floatingSide () {
+    return 'below'
+  }
+
+  /** @returns {'start' | 'end'} which of the trigger's edges the list lines up with */
+  get floatingAlign () {
+    return this.alignValue
+  }
+
+  /** @returns {number} the list's least distance from the window's edges */
+  get floatingMargin () {
+    return WINDOW_MARGIN
+  }
+
+  /** @returns {boolean} whether the list is open, for Floating */
+  get isFloatingOpen () {
+    return this.openValue
+  }
+
+  /** Closes the list for Floating, when its trigger has left the window. */
+  hideFloating () {
+    this.listTarget.hidePopover()
   }
 
   /**
@@ -271,16 +279,6 @@ export default class Menu extends BaseComponent {
   get #items () {
     return [...this.listTarget.querySelectorAll(ITEM)]
   }
-}
-
-/**
- * @param {number} start the list's top or left
- * @param {number} size its height or width
- * @param {number} room the window's height or width
- * @returns {number} the start shifted so the list stays MARGIN away from the window's edges
- */
-function withinWindow (start, size, room) {
-  return Math.max(MARGIN, Math.min(start, room - size - MARGIN))
 }
 
 /**

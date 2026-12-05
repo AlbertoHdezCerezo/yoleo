@@ -91,7 +91,7 @@ export default class Menu extends BaseComponent {
       // Fixed in the top layer by the browser; place() sets its top and left. At most the window less
       // MARGIN on each side (16px), scrolling when a long menu needs more.
       classes: 'tw:open:flex tw:flex-col tw:min-w-60 tw:max-w-[calc(100vw-16px)] tw:max-h-[calc(100vh-16px)] tw:overflow-y-auto ' +
-        'tw:m-0 tw:inset-auto tw:py-1 tw:px-0 tw:bg-surface tw:text-ink tw:border tw:border-edge tw:shadow-hard tw:font-ui',
+        'tw:m-0 tw:inset-auto tw:p-0 tw:bg-surface tw:text-ink tw:border tw:border-edge tw:shadow-hard tw:font-ui',
       stimulus: [
         this.stimulus.target('list'),
         this.stimulus.action('toggle', 'toggled'),
@@ -101,7 +101,7 @@ export default class Menu extends BaseComponent {
         this.stimulus.action('scroll', 'place', { target: 'window', options: ['capture', 'passive'] })
       ]
     })
-    const divider = html`<hr class="tw:my-1 tw:border-0 tw:border-t tw:border-line">`
+    const divider = html`<hr class="tw:m-0 tw:border-0 tw:border-t tw:border-line">`
     return html`
       ${Menu.trigger(this.slots, {
         id: triggerId,

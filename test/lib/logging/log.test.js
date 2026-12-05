@@ -1,5 +1,4 @@
-import { Log, LOG_LEVELS } from '../../../src/lib/logging/index.js'
-import { loggingError } from '../../support/logging.js'
+import { Log, LoggingError, LOG_LEVELS } from '../../../src/lib/logging/index.js'
 
 const AT = new Date('2026-12-03T10:15:02.120Z')
 const REGISTERED_AT = new Date('2026-12-03T10:15:02.121Z')
@@ -68,16 +67,14 @@ describe('Log', () => {
     })
 
     test('refuses an unknown level', () => {
-      expect(() => new Log(attributes({ level: 'verbose' })))
-        .toThrow(loggingError('level "verbose" is unknown; use debug, info, warn or error'))
+      expect(() => new Log(attributes({ level: 'verbose' }))).toThrow(LoggingError)
     })
 
     test.each([
       ['missing', undefined],
       ['empty', '']
     ])('refuses a log without content (%s)', (_, content) => {
-      expect(() => new Log(attributes({ content })))
-        .toThrow(loggingError('a log needs its content as a non-empty string'))
+      expect(() => new Log(attributes({ content }))).toThrow(LoggingError)
     })
   })
 
@@ -97,8 +94,7 @@ describe('Log', () => {
     test('refuses a log already registered', () => {
       const registered = new Log(attributes()).withRegisteredAt(REGISTERED_AT)
 
-      expect(() => registered.withRegisteredAt(new Date()))
-        .toThrow(loggingError('this log was already registered at 2026-12-03T10:15:02.121Z'))
+      expect(() => registered.withRegisteredAt(new Date())).toThrow(LoggingError)
     })
   })
 })

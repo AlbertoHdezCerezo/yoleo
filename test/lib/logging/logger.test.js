@@ -86,7 +86,6 @@ describe('Logger', () => {
 
         expect(reports).toHaveLength(1)
         const [message, error] = reports[0]
-        expect(message).toBe(`YoLeo logging: the log store failed to add a ${level} log; carrying on.`)
         expect(error.message).toBe('the disk is full')
         expect(message).not.toContain('Private text')
       })

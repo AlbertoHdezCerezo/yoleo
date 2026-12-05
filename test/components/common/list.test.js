@@ -1,0 +1,107 @@
+/**
+ * @jest-environment jsdom
+ */
+import { Application } from '@hotwired/stimulus'
+import { render } from 'lit-html'
+import List from '../../../src/components/common/list_controller.js'
+import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
+import { register } from '../../../src/lib/ui_framework/registry.js'
+import { mount } from '../../support/components.js'
+import { FakeResizeObserver } from '../../support/resize_observer.js'
+import * as Components from '../../../src/components/index.js'
+
+// interactive: each row has a title button to hold the focus
+const row = title => ({ values: { interactive: true }, slots: { default: title } })
+const ROWS = [row('Annual report 2025'), row('Slides from the talk'), row('Attention is all you need')]
+
+const errorFrom = (render) => {
+  try {
+    render()
+  } catch (error) {
+    return error
+  }
+}
+
+const rowsOf = element => [...element.children]
+const titlesOf = element => rowsOf(element).map(item => item.querySelector('[id$="-title"]').textContent)
+
+describe('List', () => {
+  beforeAll(() => {
+    window.ResizeObserver = FakeResizeObserver
+    register(new Application(), Components)
+  })
+
+  describe('constructor', () => {
+    test('refuses any tag but ul', () => {
+      const error = errorFrom(() => List.render({ tag: 'div', slots: { items: ROWS } }))
+
+      expect(error).toBeInstanceOf(ArgumentError)
+      expect(error.component).toBe('yo-common--list')
+    })
+  })
+
+  describe('.render', () => {
+    test('renders a ul with an li per item, in order, not selecting and not busy', async () => {
+      const { element } = await mount(List, { aria: { label: 'Downloads' }, slots: { items: ROWS } })
+
+      expect(element.localName).toBe('ul')
+      expect([...element.classList]).toEqual(expect.arrayContaining(['tw:group/list', 'tw:m-0', 'tw:p-0', 'tw:list-none', 'tw:flex', 'tw:flex-col']))
+      expect(element.getAttribute('aria-label')).toBe('Downloads')
+      expect(rowsOf(element).map(item => item.localName)).toEqual(['li', 'li', 'li'])
+      expect(titlesOf(element)).toEqual(['Annual report 2025', 'Slides from the talk', 'Attention is all you need'])
+      expect(element.dataset.selecting).toBe('false')
+      expect(element.hasAttribute('aria-busy')).toBe(false)
+    })
+
+    test('selecting, writes data-selecting for the rows\' checkboxes', async () => {
+      const { element } = await mount(List, { selecting: true, slots: { items: ROWS } })
+
+      expect(element.dataset.selecting).toBe('true')
+    })
+
+    test('busy with no items, is aria-busy and shows four loading rows hidden from screen readers', async () => {
+      const { element } = await mount(List, { values: { busy: true } })
+
+      expect(element.getAttribute('aria-busy')).toBe('true')
+      expect(rowsOf(element)).toHaveLength(4)
+      rowsOf(element).forEach(item => {
+        expect(item.localName).toBe('li')
+        expect(item.getAttribute('aria-hidden')).toBe('true')
+        expect([...item.querySelectorAll('[data-controller="yo-common--skeleton"]')].map(line => line.dataset.variant)).toEqual(['title', 'text', 'text'])
+      })
+    })
+
+    test('busy with items, shows the items', async () => {
+      const { element } = await mount(List, { values: { busy: true }, slots: { items: ROWS } })
+
+      expect(element.getAttribute('aria-busy')).toBe('true')
+      expect(titlesOf(element)).toHaveLength(3)
+    })
+
+    test('with no items and not busy, renders nothing inside', async () => {
+      const { element } = await mount(List)
+
+      expect(element.children).toHaveLength(0)
+    })
+
+    test('rendered again with a changed item, keeps the other rows\' elements and the focus inside them', async () => {
+      const container = document.createElement('div')
+      document.body.append(container)
+      const application = new Application(container)
+      register(application, Components)
+      render(List.render({ slots: { items: ROWS } }), container)
+      await application.start()
+      const element = container.firstElementChild
+      const [first, second] = rowsOf(element)
+      second.querySelector('button').focus()
+
+      render(List.render({ slots: { items: [row('Annual report 2026'), ...ROWS.slice(1)] } }), container)
+
+      expect(titlesOf(element)[0]).toBe('Annual report 2026')
+      expect(rowsOf(element).slice(0, 2)).toEqual([first, second])
+      expect(document.activeElement).toBe(second.querySelector('button'))
+      application.stop()
+      container.remove()
+    })
+  })
+})

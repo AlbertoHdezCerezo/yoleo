@@ -9,14 +9,16 @@ export const TOOLTIP_CURSOR = 'tw:cursor-default'
 
 // Button's look, exported so IconButton, which can't extend Button (its label slot is required), shares it.
 
-/** The press moves the button onto its shadow, except on invisible and inactive buttons, which have none. */
+/** A press moves the button 2px, onto its shadow when it has one; an inactive button doesn't move. */
 export const BUTTON_CLASSES = 'tw:inline-flex tw:items-center tw:whitespace-nowrap tw:select-none tw:cursor-pointer ' +
   'tw:font-ui tw:font-semibold tw:leading-none tw:no-underline tw:border ' +
   'tw:focus-visible:outline tw:not-data-[variant=danger]:focus-visible:outline-edge tw:focus-visible:outline-offset-0 ' +
-  'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:translate-x-0.5 ' +
-  'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:translate-y-0.5'
+  'tw:not-data-[inactive=true]:active:translate-x-0.5 tw:not-data-[inactive=true]:active:translate-y-0.5'
 
-/** Filled buttons draw a 1px inner line in their text colour on focus, so the bolder edge shows on the fill. */
+/**
+ * Filled buttons draw a 1px inner line in their text colour on focus, so the bolder edge shows on the fill.
+ * Invisible ones, with no shadow to press onto, fill one step darker while pressed than on hover.
+ */
 export const BUTTON_VARIANTS = {
   default: 'tw:bg-surface tw:text-ink tw:border-edge',
   primary: 'tw:bg-ink tw:text-on-ink tw:border-edge ' +
@@ -24,7 +26,8 @@ export const BUTTON_VARIANTS = {
   danger: 'tw:bg-danger tw:text-danger-on tw:border-danger tw:focus-visible:outline-danger ' +
     'tw:not-data-[inactive=true]:focus-visible:shadow-[inset_0_0_0_1px_var(--yo-danger-on),4px_4px_0_var(--yo-shadow)]',
   invisible: 'tw:bg-transparent tw:text-ink tw:border-transparent ' +
-    'tw:not-data-[inactive=true]:hover:bg-sunk tw:not-data-[inactive=true]:focus-visible:border-edge'
+    'tw:not-data-[inactive=true]:hover:not-active:bg-sunk tw:not-data-[inactive=true]:active:bg-track ' +
+    'tw:not-data-[inactive=true]:focus-visible:border-edge'
 }
 
 /**

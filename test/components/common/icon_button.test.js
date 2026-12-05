@@ -23,7 +23,7 @@ const VARIANT_LOOK = {
   default: ['tw:bg-surface', 'tw:text-ink', 'tw:border-edge'],
   primary: ['tw:bg-ink', 'tw:text-on-ink', 'tw:border-edge'],
   danger: ['tw:bg-danger', 'tw:text-danger-on', 'tw:border-danger'],
-  invisible: ['tw:bg-transparent', 'tw:text-ink', 'tw:border-transparent']
+  invisible: ['tw:bg-transparent', 'tw:text-ink', 'tw:border-transparent', 'tw:not-data-[inactive=true]:active:bg-track']
 }
 
 // Stimulus reports value changes from a MutationObserver.

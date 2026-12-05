@@ -44,12 +44,24 @@ describe('ComponentStimulusAttributes', () => {
       expect(menu().action('keydown.enter', 'choose').domAttributeValue).toBe('keydown.enter->yo-common--menu#choose')
     })
 
+    test('listens on a global target, with Stimulus options', () => {
+      expect(menu().action('scroll', 'choose', { target: 'window', options: ['capture'] }).domAttributeValue)
+        .toBe('scroll@window->yo-common--menu#choose:capture')
+    })
+
     test.each([
       ['a method the component does not have', 'click', 'chose'],
       ['a method of the framework', 'click', 'connect'],
       ['an invalid event', 'click me', 'choose']
     ])('refuses %s', (_, event, method) => {
       expect(() => menu().action(event, method)).toThrow(ArgumentError)
+    })
+
+    test.each([
+      ['an unknown global target', { target: 'body' }],
+      ['an unknown option', { options: ['later'] }]
+    ])('refuses %s', (_, listening) => {
+      expect(() => menu().action('scroll', 'choose', listening)).toThrow(ArgumentError)
     })
   })
 

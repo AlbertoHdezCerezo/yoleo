@@ -1,4 +1,4 @@
-import { DocumentLink } from '../../../src/lib/links/index.js'
+import { DocumentLink } from '../../../src/lib/link_scraper/index.js'
 
 const ATTRIBUTES = Object.freeze({
   url: 'https://example.com/papers/attention.pdf',

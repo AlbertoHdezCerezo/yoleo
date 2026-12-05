@@ -1,9 +1,9 @@
-# Document links
+# Link scraper
 
-`src/lib/links/` finds the documents linked from a web page, so clicking YoLeo lists them and the reader picks one instead of copying links ([DL-1](../requirements/functional-requirements.md#dl-1), [UC5](../requirements/use-cases.md#uc5)). It implements the "link finder" page script of the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) (C4 model, consolidated for level 4 › Level 2 · Containers).
+`src/lib/link_scraper/` finds the documents linked from a web page, so clicking YoLeo lists them and the reader picks one instead of copying links ([DL-1](../requirements/functional-requirements.md#dl-1), [UC5](../requirements/use-cases.md#uc5)). It implements the "link finder" page script of the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) (C4 model, consolidated for level 4 › Level 2 · Containers).
 
 ```js
-import { DocumentDomScanner, DocumentLink } from './lib/links/index.js'
+import { DocumentDomScanner, DocumentLink } from './lib/link_scraper/index.js'
 
 const links = new DocumentDomScanner(document).scan()
 links[0].url        // 'https://example.com/papers/attention.pdf'

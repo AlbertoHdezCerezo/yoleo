@@ -3,23 +3,23 @@
  * @jest-environment-options {"url": "https://example.com/reading/list.html"}
  */
 import { readFileSync } from 'node:fs'
-import { DocumentDomScanner, DocumentLink } from '../../../src/lib/links/index.js'
+import { DocumentDomScanner, DocumentLink } from '../../../src/lib/link_scraper/index.js'
 
 const READING_LIST_PATH = '/reading/list.html'
 
 /**
  * Parses a fixture page as if the tab showed it at the current URL.
  *
- * @param {string} fixture a file name in test/fixtures/links
+ * @param {string} fixture a file name in test/fixtures/link_scraper
  * @returns {Document}
  */
 function pageFrom (fixture) {
-  const html = readFileSync(new URL(`../../fixtures/links/${fixture}`, import.meta.url), 'utf8')
+  const html = readFileSync(new URL(`../../fixtures/link_scraper/${fixture}`, import.meta.url), 'utf8')
   return new window.DOMParser().parseFromString(html, 'text/html')
 }
 
 /**
- * @param {string} fixture a file name in test/fixtures/links
+ * @param {string} fixture a file name in test/fixtures/link_scraper
  * @returns {DocumentLink[]}
  */
 function scan (fixture) {

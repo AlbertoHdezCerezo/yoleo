@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 import { html, render } from 'lit-html'
-import * as Common from '../../../src/components/common/index.js'
 import DescriptionList from '../../../src/components/common/description_list_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -117,13 +116,6 @@ describe('DescriptionList', () => {
         { tag: 'div', term: 'Folder', value: '/YoLeo' },
         { tag: 'div', term: 'Started', value: '4 Dec 2026' }
       ])
-    })
-  })
-
-  describe('Common index', () => {
-    test('exports DescriptionList, and not its item', () => {
-      expect(Common.DescriptionList).toBe(DescriptionList)
-      expect(Common).not.toHaveProperty('DescriptionListItem')
     })
   })
 })

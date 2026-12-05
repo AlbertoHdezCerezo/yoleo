@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 import { render } from 'lit-html'
-import * as Common from '../../../src/components/common/index.js'
 import Skeleton from '../../../src/components/common/skeleton_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -17,10 +16,6 @@ const renderedAgain = async (element, args) => {
 }
 
 describe('Skeleton', () => {
-  test('is the Common namespace\'s Skeleton', () => {
-    expect(Common.Skeleton).toBe(Skeleton)
-  })
-
   describe('.render', () => {
     test('renders an empty box, hidden from screen readers, blinking three times in the sunk fill', async () => {
       const { element } = await mount(Skeleton)

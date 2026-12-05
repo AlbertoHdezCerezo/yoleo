@@ -1,7 +1,6 @@
 /**
  * @jest-environment jsdom
  */
-import * as Common from '../../../src/components/common/index.js'
 import InlineMessage from '../../../src/components/common/inline_message_controller.js'
 import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -107,12 +106,6 @@ describe('InlineMessage', () => {
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--inline-message')
-    })
-  })
-
-  describe('Common index', () => {
-    test('exports InlineMessage', () => {
-      expect(Common.InlineMessage).toBe(InlineMessage)
     })
   })
 })

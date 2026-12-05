@@ -3,12 +3,12 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import * as Common from '../../../src/components/common/index.js'
 import Toggle from '../../../src/components/common/toggle_controller.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
-import { allComponents, mount } from '../../support/components.js'
+import { mount } from '../../support/components.js'
+import * as Components from '../../../src/components/index.js'
 
 const BASE_LOOK = ['tw:group', 'tw:inline-flex', 'tw:items-center', 'tw:gap-2', 'tw:cursor-pointer', 'tw:font-ui', 'tw:text-xs', 'tw:font-semibold', 'tw:text-ink']
 const INACTIVE_LOOK = ['tw:data-[inactive=true]:cursor-not-allowed', 'tw:data-[inactive=true]:text-hint']
@@ -73,7 +73,7 @@ const mountPreferences = async (values = {}) => {
   document.body.append(container)
   const application = new Application(container)
   views.push({ application, container })
-  register(application, await allComponents())
+  register(application, Components)
   application.register(Preferences.identifier, Preferences)
   render(Preferences.render({ values }), container)
   await application.start()
@@ -88,7 +88,7 @@ afterEach(() => {
 })
 
 describe('Toggle', () => {
-  beforeAll(async () => register(new Application(), await allComponents()))
+  beforeAll(() => register(new Application(), Components))
 
   describe('.render', () => {
     test('renders an off switch: a button with role switch, named by the caller\'s label', async () => {
@@ -241,9 +241,5 @@ describe('Toggle', () => {
       expect(saved).toEqual([])
       expect(element.getAttribute('aria-checked')).toBe('false')
     })
-  })
-
-  test('is exported by the Common index', () => {
-    expect(Common.Toggle).toBe(Toggle)
   })
 })

@@ -8,7 +8,8 @@ import Button from '../../../src/components/common/button_controller.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
-import { allComponents, mount } from '../../support/components.js'
+import { mount } from '../../support/components.js'
+import * as Components from '../../../src/components/index.js'
 
 const LABEL = { slots: { default: 'Download' } }
 
@@ -79,7 +80,7 @@ const mountDownloads = async (values = {}) => {
   document.body.append(container)
   const application = new Application(container)
   views.push({ application, container })
-  register(application, await allComponents())
+  register(application, Components)
   application.register(Downloads.identifier, Downloads)
   render(Downloads.render({ values }), container)
   await application.start()
@@ -95,7 +96,7 @@ afterEach(() => {
 })
 
 describe('Button', () => {
-  beforeAll(async () => register(new Application(), await allComponents()))
+  beforeAll(() => register(new Application(), Components))
 
   describe('.render', () => {
     test('renders a button of type button, with the default look and every variant\'s data attribute', async () => {
@@ -410,9 +411,5 @@ describe('Button', () => {
       expect(element.classList).not.toContain('tw:data-[inactive=true]:bg-page')
       expect(element.firstElementChild.dataset.controller).toBe('yo-common--spinner')
     })
-  })
-
-  test('is exported by the Common index', () => {
-    expect(Common.Button).toBe(Button)
   })
 })

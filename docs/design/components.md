@@ -281,13 +281,26 @@ Validations run everywhere, production included, for now.
 
 ## Registration, stories and tests
 
-Components are never listed by hand. Every `src/components/<namespace>/<name>_controller.js` is found, named from its path (`yo-<namespace>--<name>`, `_` written as `-`) and registered with Stimulus in the popup, in Storybook and in Jest. One function does it, `register()` in `src/lib/ui_framework/registry.js`: it sets the identifier, validates the definition (`definition.validate()`, a `DeclarationError` when it is wrong) and registers the component. Each toolchain only finds the files:
+Components are never listed by hand: adding one is adding its file. `scripts/registries.js` writes an index from the file names, one per namespace folder and one for `src/components/`, and every toolchain imports it as ordinary code, since Rspack, Vite and Jest share no way of listing files. The index files are not committed; they are written on `npm install`, before every Jest run, when `extension.config.js` and `.storybook/main.js` load, and, in `npm run dev`, whenever a file is added or removed.
 
-| Where | How it finds the files |
-|---|---|
-| the popup (`src/popup/scripts.js`) | Rspack's `import.meta.webpackContext` |
-| Storybook (`.storybook/preview.js`) | Vite's `import.meta.glob`, one Stimulus application for every story |
-| Jest (`test/support/components.js`) | `allComponents()`, which reads `src/components/` with `node:fs` |
+```js
+// src/components/index.js (written)
+export * as Common from './common/index.js'
+// src/components/common/index.js (written): every <name>_controller.js's default export, by name
+export { default as Icon } from './icon_controller.js'
+export { default as ProgressBar } from './progress_bar_controller.js'
+```
+
+Views place a component through its namespace: `import * as Common from '../common/index.js'`, then `Common.Icon.render(…)`. Components inside a namespace import each other's files directly (`import Icon from './icon_controller.js'`), never through its index, so there are no import cycles. Child components a parent renders through a slot (`Common.ProgressBarSegment`) are in the namespace too.
+
+The popup (`src/popup/scripts.js`), Storybook (`.storybook/preview.js`, one Stimulus application for every story) and Jest (`mount()` in `test/support/components.js`) all register the same index with one function, `register()` in `src/lib/ui_framework/registry.js`:
+
+```js
+import * as Components from '../components/index.js'
+register(Application.start(), Components)
+```
+
+It gives each component its identifier from its namespace and name, which come from its path: `Common.ProgressBar` (`common/progress_bar_controller.js`) is `yo-common--progress-bar`. Then it validates the definition (`definition.validate()`, a `DeclarationError` when it is wrong) and registers the component with Stimulus.
 
 A component's story sits next to it (`src/components/common/button.stories.js`), and its test mirrors the source tree under `test/` (`test/components/common/button.test.js`). Both place the component through `render()`, exactly as a parent's template does. Stories are built as "Stories" below says; a test mounts it:
 
@@ -299,7 +312,7 @@ const { element, component } = await mount(Button, { busy: true, slots: { defaul
 component.countValue = 2   // the live component, for its values and actions
 ```
 
-`test/lib/ui_framework/registry.test.js` registers every component it finds, so a declaration mistake fails `npm test` even in a component no story renders yet.
+`test/lib/ui_framework/registry.test.js` registers every component in the index, so a declaration mistake fails `npm test` even in a component no story renders yet.
 
 ### Stories
 

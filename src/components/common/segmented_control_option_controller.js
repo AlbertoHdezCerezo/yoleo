@@ -5,8 +5,7 @@ import Icon from './icon_controller.js'
  * One option of a SegmentedControl: an `<li>` holding a real
  * `<button type="button">` with a short label and, optionally, an icon before
  * it. Only ever used through SegmentedControl's `options` slot, which gives
- * it the control's `selected` value; so it is registered but not exported by
- * the Common index.
+ * it the control's `selected` value.
  *
  * The chosen option's button is `aria-current="true"` (ink fill, paper text),
  * the others `aria-current="false"`. Pressing one that is not chosen

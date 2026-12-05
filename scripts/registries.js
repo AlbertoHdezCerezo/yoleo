@@ -2,95 +2,156 @@
 // Writes the index.js of every registry: a folder whose files are listed by
 // their names instead of by hand, so adding one is adding its file. The
 // index files are not committed (.gitignore); they are written on
-// `npm install` and before every Jest run. No dependencies.
+// `npm install`, before every Jest run, when the extension's and
+// Storybook's configs load, and, in `npm run dev`, whenever a file is added
+// or removed. No dependencies.
 //
-//   node scripts/registries.js
+//   node scripts/registries.js [--watch]
 //
 // Every toolchain that loads our code (Rspack, Vite, Jest) imports the
 // written index as ordinary code: none of their ways of listing files works
 // in the others.
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, watch, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const INDEX = 'index.js'
 const HEADER = '// Written by scripts/registries.js from the files in this folder. Do not edit.\n'
 
-/** A file in a registry's folder that does not follow its naming convention. */
-export class RegistryError extends Error {}
+const pascalCase = (snakeCase) => snakeCase.split('_').map((word) => word[0].toUpperCase() + word.slice(1)).join('')
+
+const currentSource = (path) => {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null // not written yet
+  }
+}
+
+// An unchanged index is left alone, so bundlers and watchers see no change (and the watch below ends).
+const writeIfChanged = (path, source) => {
+  if (currentSource(path) !== source) writeFileSync(path, source)
+}
 
 /**
- * A folder of files that each export one class, named after the file:
- * `create_folder_operation.js` exports `CreateFolderOperation`. Its index
- * re-exports every one under its name without the folder's suffix
- * (`CreateFolder`), for callers to import the folder as a namespace.
+ * A folder whose files ending with a suffix each export one class, named
+ * after the file. Its index re-exports every one under its name without the
+ * suffix, for callers to import the folder as a namespace; other files in
+ * the folder (stories, helpers) are left out.
  *
  * @example
  * new Registry({ folder: '/…/graphql/operations', suffix: '_operation.js' }).write()
- * // import * as Operations from './graphql/operations/index.js'
- * // Operations.CreateFolder === CreateFolderOperation
+ * // export { CreateFolderOperation as CreateFolder } from './create_folder_operation.js'
+ *
+ * new Registry({ folder: '/…/components/common', suffix: '_controller.js', defaultExport: true }).write()
+ * // export { default as ProgressBar } from './progress_bar_controller.js'
  */
 export class Registry {
   /** @type {string} */
   #folder
   /** @type {string} */
   #suffix
+  /** @type {boolean} */
+  #defaultExport
 
   /**
    * @param {object} options
    * @param {string} options.folder the folder's absolute path
-   * @param {string} options.suffix what every file's name ends with (`_operation.js`)
+   * @param {string} options.suffix what the name of every listed file ends with (`_operation.js`)
+   * @param {boolean} [options.defaultExport] each file's class is its default export, rather than
+   *   exported under the file's name (`create_folder_operation.js` exports `CreateFolderOperation`)
    */
-  constructor ({ folder, suffix }) {
+  constructor ({ folder, suffix, defaultExport = false }) {
     this.#folder = folder
     this.#suffix = suffix
+    this.#defaultExport = defaultExport
+  }
+
+  /** Writes the folder's index.js, unless it already lists every file. */
+  write () {
+    const files = readdirSync(this.#folder).filter((file) => file.endsWith(this.#suffix)).sort()
+    writeIfChanged(join(this.#folder, INDEX), HEADER + files.map((file) => this.#exportLine(file)).join(''))
   }
 
   /**
-   * Writes the folder's index.js, unless it already lists every file.
+   * Writes the index again whenever a file is added to or removed from the folder.
    *
-   * @throws {RegistryError} when a file's name does not end with the suffix
+   * @returns {import('node:fs').FSWatcher} closed to stop watching
    */
-  write () {
-    const path = join(this.#folder, INDEX)
-    const source = this.#source()
-    if (this.#currentSource(path) !== source) writeFileSync(path, source)
-  }
-
-  #source () {
-    const files = readdirSync(this.#folder).filter((file) => file !== INDEX).sort()
-    return HEADER + files.map((file) => this.#exportLine(file)).join('')
+  watch () {
+    return watch(this.#folder, () => this.write())
   }
 
   #exportLine (file) {
-    if (!file.endsWith(this.#suffix)) {
-      throw new RegistryError(`${join(this.#folder, file)}: a registry's file must end with ${this.#suffix}`)
-    }
-
-    const name = pascalCase(file.slice(0, -this.#suffix.length))
-    return `export { ${pascalCase(file.slice(0, -'.js'.length))} as ${name} } from './${file}'\n`
-  }
-
-  #currentSource (path) {
-    try {
-      return readFileSync(path, 'utf8')
-    } catch {
-      return null // not written yet
-    }
+    const exported = this.#defaultExport ? 'default' : pascalCase(file.slice(0, -'.js'.length))
+    return `export { ${exported} as ${pascalCase(file.slice(0, -this.#suffix.length))} } from './${file}'\n`
   }
 }
 
-const pascalCase = (snakeCase) => snakeCase.split('_').map((word) => word[0].toUpperCase() + word.slice(1)).join('')
+/**
+ * A folder of registries, one per subfolder: `src/components/` and its
+ * namespaces (`common/`). Writes each subfolder's index, and its own index
+ * re-exports every one as a namespace named after its folder.
+ *
+ * @example
+ * new Namespaces({ folder: '/…/src/components', suffix: '_controller.js', defaultExport: true }).write()
+ * // components/index.js:        export * as Common from './common/index.js'
+ * // components/common/index.js: export { default as Icon } from './icon_controller.js'
+ */
+export class Namespaces {
+  /** @type {string} */
+  #folder
+  /** @type {string} */
+  #suffix
+  /** @type {boolean} */
+  #defaultExport
+
+  /**
+   * @param {object} options
+   * @param {string} options.folder the folder's absolute path
+   * @param {string} options.suffix as Registry's, for every subfolder
+   * @param {boolean} [options.defaultExport] as Registry's, for every subfolder
+   */
+  constructor ({ folder, suffix, defaultExport = false }) {
+    this.#folder = folder
+    this.#suffix = suffix
+    this.#defaultExport = defaultExport
+  }
+
+  /** Writes every subfolder's index and the folder's own, unless they already list every file. */
+  write () {
+    const namespaces = readdirSync(this.#folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name).sort()
+    namespaces.forEach((namespace) => this.#registryOf(namespace).write())
+    writeIfChanged(join(this.#folder, INDEX), HEADER + namespaces.map((namespace) => `export * as ${pascalCase(namespace)} from './${namespace}/${INDEX}'\n`).join(''))
+  }
+
+  /**
+   * Writes the indexes again whenever a file or a namespace is added or removed.
+   *
+   * @returns {import('node:fs').FSWatcher} closed to stop watching
+   */
+  watch () {
+    return watch(this.#folder, { recursive: true }, () => this.write())
+  }
+
+  #registryOf (namespace) {
+    return new Registry({ folder: join(this.#folder, namespace), suffix: this.#suffix, defaultExport: this.#defaultExport })
+  }
+}
 
 const source = (path) => fileURLToPath(new URL(`../src/${path}`, import.meta.url))
 
 /** Every registry of the code base. */
 const REGISTRIES = [
-  new Registry({ folder: source('lib/remarkable_cloud/web_api/graphql/operations'), suffix: '_operation.js' })
+  new Registry({ folder: source('lib/remarkable_cloud/web_api/graphql/operations'), suffix: '_operation.js' }),
+  new Namespaces({ folder: source('components'), suffix: '_controller.js', defaultExport: true })
 ]
 
 /** Writes the index of every registry. */
 export const writeRegistries = () => REGISTRIES.forEach((registry) => registry.write())
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) writeRegistries()
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeRegistries()
+  if (process.argv.includes('--watch')) REGISTRIES.forEach((registry) => registry.watch())
+}

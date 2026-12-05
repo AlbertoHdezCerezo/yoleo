@@ -1,7 +1,7 @@
 import { BaseComponent } from '../../../src/lib/ui_framework/component/base_component.js'
 import { DeclarationError } from '../../../src/lib/ui_framework/errors.js'
-import { identifierForPath, register } from '../../../src/lib/ui_framework/registry.js'
-import { allComponents } from '../../support/components.js'
+import { register } from '../../../src/lib/ui_framework/registry.js'
+import * as Components from '../../../src/components/index.js'
 
 // Stands in for a Stimulus Application: records what is registered.
 const fakeApplication = () => {
@@ -9,41 +9,22 @@ const fakeApplication = () => {
   return { registered, register: (identifier, controller) => registered.push({ identifier, controller }) }
 }
 
-describe('identifierForPath', () => {
-  test('names a component yo-<namespace>--<name>', () => {
-    expect(identifierForPath('./common/button_controller.js')).toBe('yo-common--button')
-  })
-
-  test('writes _ as -', () => {
-    expect(identifierForPath('./downloads/new_download_controller.js')).toBe('yo-downloads--new-download')
-  })
-
-  test('reads the path from the components folder on', () => {
-    expect(identifierForPath('../src/components/common/button_controller.js')).toBe('yo-common--button')
-    expect(identifierForPath('/Users/someone/yoleo/src/components/downloads/new_download_controller.js'))
-      .toBe('yo-downloads--new-download')
-  })
-})
-
 describe('register', () => {
-  const entry = (path, Component) => ({ path, module: { default: Component } })
-
-  test('gives each component its identifier from its path', () => {
+  test('gives each component its identifier, yo-<namespace>--<name>, with words joined by -', () => {
     class Button extends BaseComponent {}
-    class NewDownload extends BaseComponent {}
-    register(fakeApplication(), [
-      entry('./common/button_controller.js', Button),
-      entry('./downloads/new_download_controller.js', NewDownload)
-    ])
+    class ProgressBar extends BaseComponent {}
+    class Form extends BaseComponent {}
+    register(fakeApplication(), { Common: { Button, ProgressBar }, NewDownload: { Form } })
 
     expect(Button.identifier).toBe('yo-common--button')
-    expect(NewDownload.identifier).toBe('yo-downloads--new-download')
+    expect(ProgressBar.identifier).toBe('yo-common--progress-bar')
+    expect(Form.identifier).toBe('yo-new-download--form')
   })
 
   test('registers each component with Stimulus under its identifier', () => {
     class Button extends BaseComponent {}
     const application = fakeApplication()
-    register(application, [entry('./common/button_controller.js', Button)])
+    register(application, { Common: { Button } })
 
     expect(application.registered).toEqual([{ identifier: 'yo-common--button', controller: Button }])
   })
@@ -56,14 +37,16 @@ describe('register', () => {
     }
     const application = fakeApplication()
 
-    expect(() => register(application, [entry('./common/button_controller.js', Button)])).toThrow(DeclarationError)
+    expect(() => register(application, { Common: { Button } })).toThrow(DeclarationError)
     expect(application.registered).toEqual([])
   })
 
-  test('every component under src/components/ declares itself correctly', async () => {
-    const components = await allComponents()
+  test('every component under src/components/ declares itself correctly, with the identifier its path gives', () => {
+    const application = fakeApplication()
 
-    expect(components).not.toHaveLength(0)
-    components.forEach(component => expect(() => register(fakeApplication(), [component])).not.toThrow())
+    register(application, Components)
+
+    expect(application.registered).not.toHaveLength(0)
+    expect(application.registered).toContainEqual({ identifier: 'yo-common--progress-bar', controller: Components.Common.ProgressBar })
   })
 })

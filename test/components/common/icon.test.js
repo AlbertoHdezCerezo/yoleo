@@ -3,7 +3,6 @@
  */
 import { jest } from '@jest/globals'
 import { render } from 'lit-html'
-import * as Common from '../../../src/components/common/index.js'
 import Icon from '../../../src/components/common/icon_controller.js'
 import { icons } from '../../../src/components/common/icons.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -20,10 +19,6 @@ const shapesOf = element => [...element.children].map(child => child.outerHTML).
 const valueChangesReported = () => Promise.resolve()
 
 describe('Icon', () => {
-  test('is the Common namespace\'s Icon', () => {
-    expect(Common.Icon).toBe(Icon)
-  })
-
   describe('.render', () => {
     test('draws the named icon in an svg, hidden from screen readers', async () => {
       const { element } = await mount(Icon, { values: { name: 'download' } })

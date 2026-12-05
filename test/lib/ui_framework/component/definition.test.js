@@ -283,6 +283,7 @@ describe('ComponentDefinition', () => {
       ['a prop with the name of a value', (c) => { c.value('items', StimulusValueTypes.Array); c.prop('items') }],
       ['a target declared twice', (c) => { c.target('panel'); c.target('panel') }],
       ['a slot declared twice', (c) => { c.rendersOne('icon'); c.rendersMany('icon') }],
+      ['a slot completed in the template that is not typed to a component', (c) => c.rendersOne('menu', { completedInTemplate: true })],
       ['a value named after a render argument', (c) => c.value('classes', StimulusValueTypes.String)],
       ['a prop named after a render argument', (c) => c.prop('tag')],
       ['a variant named after a render argument', (c) => c.variants('data', { a: '' }, { default: 'a' })],

@@ -42,11 +42,18 @@ export class BaseComponent extends Controller {
    *
    * @param {import('./render_arguments.js').PassedRenderArguments} [passed]
    * @returns {import('lit-html').TemplateResult}
-   * @throws {import('../errors.js').ArgumentError} when the caller passes something the component does not declare, or a value it refuses
+   * @throws {import('../errors.js').ArgumentError} when the caller passes something the component does not declare, or a value it
+   *   refuses, including in a slot its template completes
    * @throws {import('../errors.js').DeclarationError} when the component is not registered yet
    */
   static render (passed = {}) {
     const renderArguments = new ComponentRenderArguments(this, passed)
+    // The template completes those slots, which validates them: run here, a caller's mistake raises in the
+    // caller's render, before anything is written, rather than while lit writes the caller's element. The
+    // directive gives the element its id later: a stand-in, never written, lets the template build ids from it.
+    if (this.definition.slots.some(slot => slot.completedInTemplate)) {
+      this.template.call(renderArguments.withId(renderArguments.id ?? `${this.identifier}-validation`))
+    }
     const htmlTag = componentHtmlTagFor(this, renderArguments)
     // A tag with nothing but the directive: the directive writes its attributes and content.
     return new HtmlTag({ tag: renderArguments.tag, directive: componentDirective(this, passed, renderArguments, htmlTag) }).render()

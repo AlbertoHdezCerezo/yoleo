@@ -144,14 +144,22 @@ describe('Toast', () => {
       ]))
     })
 
-    test('the box carries its edge colour behind the toast\'s variant, over the ink edge', async () => {
+    test('the box carries its edge and a wash of its colour behind the toast\'s variant, over the ink edge and the surface', async () => {
       const { element } = await mount(Toast, { values: { message: SAVED } })
 
       expect([...boxOf(element).classList]).toEqual(expect.arrayContaining([
         'tw:border-edge',
+        'tw:bg-surface',
+        'tw:bg-linear-to-r',
         'tw:group-data-[variant=success]/toast:border-success',
+        'tw:group-data-[variant=success]/toast:from-success/8',
+        'tw:group-data-[variant=success]/toast:to-success/8',
         'tw:group-data-[variant=attention]/toast:border-attention',
-        'tw:group-data-[variant=danger]/toast:border-danger'
+        'tw:group-data-[variant=attention]/toast:from-attention/8',
+        'tw:group-data-[variant=attention]/toast:to-attention/8',
+        'tw:group-data-[variant=danger]/toast:border-danger',
+        'tw:group-data-[variant=danger]/toast:from-danger/8',
+        'tw:group-data-[variant=danger]/toast:to-danger/8'
       ]))
     })
 

@@ -86,7 +86,7 @@ error.cause       // the original error, when there is one
 | Kind | When | `retryable` | User sees |
 |---|---|---|---|
 | `NetworkError` | no network, a timeout, a 5xx | yes | [F1](../requirements/use-cases.md#f1): try again later |
-| `AccessLostError` | YoLeo cannot reach the account any more: the web login ran out and cannot be renewed, or (later) the pairing was withdrawn; `reason` says which | no | [F3](../requirements/use-cases.md#f3): connect again ([PA-5](../requirements/functional-requirements.md#pa-5)) |
+| `AccessLostError` | YoLeo cannot reach the account any more: the web login ran out and cannot be renewed, the browser is signed in to another account, or (later) the pairing was withdrawn; `reason` says which | no | [F3](../requirements/use-cases.md#f3): connect again ([PA-5](../requirements/functional-requirements.md#pa-5)) |
 | `ProtocolError` | an answer YoLeo does not understand ([SH-8](../requirements/functional-requirements.md#sh-8)) | no | [F4](../requirements/use-cases.md#f4): YoLeo's own error, with the support link |
 | `CloudRejectedError` | the cloud refused a request and said why | no | the reason |
 | `FileTooLargeError` | the file is over the cloud's limit ([DL-18](../requirements/functional-requirements.md#dl-18)) | no | the limit |
@@ -143,6 +143,25 @@ await account.checkConnectivity()                  // or NetworkError / AccessLo
 There is no pairing code and no token to store. The user signs in at my.remarkable.com once, and the browser keeps a **web session** for app.remarkable.com (the `appSession` cookies). Every request YoLeo sends with `credentials: 'include'` carries it; YoLeo never reads, stores or logs it, and cannot even read it (HttpOnly) ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 `connect` asks who is signed in with the `User` operation. Signed out, it renews the session once and asks again; still signed out, it throws `WebApi.AccessLostError` with `reason: 'signed-out'`, and the user signs in at my.remarkable.com again ([PA-5](../requirements/functional-requirements.md#pa-5), [F3](../requirements/use-cases.md#f3)).
+
+### Checking connectivity
+
+`account.checkConnectivity()` ([#140](https://github.com/AlbertoHdezCerezo/yoleo/issues/140)) is the daily check of [UC46](../requirements/use-cases.md#uc46) (and the one on demand of [UC45](../requirements/use-cases.md#uc45)): YoLeo can still reach **this** account, and the cloud still answers the way YoLeo reads it. reMarkable's web API is unofficial and can change without notice, so this is how YoLeo notices within a day that it no longer understands an answer ([SH-8](../requirements/functional-requirements.md#sh-8)). It reads, in order, stopping at the first failure:
+
+1. **`User`**: still signed in (signed out, the `GraphqlClient` renews the session once). The answer's `sub` must be the account's `id` ([PA-7](../requirements/functional-requirements.md#pa-7)); otherwise `WebApi.AccessLostError` with `reason: 'another-account'`, and nothing more is read.
+2. **`LibraryGeneration`** (`limit: 1`): the library's generation is still a whole number.
+3. **`Folders`** with `limit: 1, offset: 0`: one folder, or none, read like any listing. Only folders are read ([SH-6](../requirements/functional-requirements.md#sh-6)); no document is ever asked for.
+
+Each read already turns an answer YoLeo does not understand into a `ProtocolError`, and no answer or a 5xx into a `NetworkError`, so the caller tells the failures apart by the error's kind and `reason`:
+
+| Thrown | Means | For the user |
+|---|---|---|
+| `NetworkError` | no network, a timeout, a 5xx | [F1](../requirements/use-cases.md#f1): try again later |
+| `AccessLostError`, `reason: 'signed-out'` | the web login is over and cannot be renewed | [F3](../requirements/use-cases.md#f3): sign in again |
+| `AccessLostError`, `reason: 'another-account'` | the browser is signed in to another reMarkable account | sign in with the right account, or connect YoLeo again |
+| `ProtocolError` | an answer YoLeo no longer understands | [F4](../requirements/use-cases.md#f4): YoLeo's own error |
+
+**Another account.** The sync protocol's token was tied to one account; the web session is not. YoLeo acts as whoever is signed in to app.remarkable.com in the browser, so if the user signs in there with another reMarkable account, every request goes to that account's library. Only this check compares the signed-in user with the account YoLeo connected today: reads and writes do not, so a download between a switch of account and the next check goes to the other library. Neither account's id nor e-mail address is logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ### HttpClient
 
@@ -346,6 +365,8 @@ info   deleted document 9f1c… (confirmed after 2 reads)
 warn   document 9f1c…: not in the cloud
 warn   move document 9f1c… into c044…: the folder is no longer in the cloud
 warn   delete document 9f1c…: still there after 2 attempts
+info   connectivity: ok (3 reads in 412 ms)
+warn   connectivity: signed in to another account
 error  graphql User: unexpected answer (no data, no errors)
 ```
 

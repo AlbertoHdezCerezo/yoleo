@@ -9,7 +9,7 @@ const HIDE_DELAY = 100
 /** The least space between the bubble and the window's edges, in px. */
 const WINDOW_MARGIN = 4
 
-/** Elements a keyboard user can reach: the only ones a tooltip can belong to, and where a dialog's focus can start. */
+/** Elements a keyboard user can reach: what a tooltip opens from on keyboard focus, and where a dialog's focus can start. */
 export const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
   'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -36,8 +36,8 @@ let openTooltip
 
 /**
  * A short line of text in an ink box, next to an interactive element, shown
- * on hover and on keyboard focus (WCAG 1.4.13: hoverable, persistent,
- * dismissible with Escape). It names icon-only controls (`type: 'label'`)
+ * on hover and on keyboard focus, or on hover alone over text already in
+ * the page (WCAG 1.4.13: hoverable, persistent, dismissible with Escape). It names icon-only controls (`type: 'label'`)
  * or adds a description to a named one.
  *
  * Its element takes no space (`display: contents`): it holds the trigger,
@@ -48,8 +48,10 @@ let openTooltip
  *
  * A trigger that can't take focus itself (a tree row's cut name) opens on
  * hover over it and on keyboard focus of its closest focusable ancestor or
- * tree item (a roving tabindex). Nothing points at the bubble then: its
- * words must already be in that ancestor's accessible name.
+ * tree item (a roving tabindex). With nothing focusable around it either (a
+ * list row's cut title), it opens on hover only, and only to repeat the
+ * trigger's own words: screen readers read them there, and the view shows
+ * them in full where the item opens. Nothing points at the bubble then.
  *
  * @example
  * Tooltip.render({
@@ -94,7 +96,7 @@ export default class Tooltip extends BaseComponent {
 
   /** @type {Element | undefined} the element the tooltip belongs to: hovered, and the bubble placed next to it */
   #trigger
-  /** @type {Element | undefined} the element whose keyboard focus opens it: the trigger, or its closest focusable ancestor or tree item */
+  /** @type {Element | undefined} the element whose keyboard focus opens it: the trigger, or its closest focusable ancestor or tree item; none for hover only */
   #focusTarget
   /** @type {Set<'trigger' | 'bubble' | 'focus'>} what keeps it open: the pointer over the trigger or the bubble, keyboard focus */
   #holds = new Set()
@@ -108,25 +110,30 @@ export default class Tooltip extends BaseComponent {
    * Finds the trigger and listens to it: the one place a component listens
    * to another element, since the trigger can't declare actions for it.
    * With a focusable `trigger` slot, it also points the trigger's ARIA at
-   * the bubble. Nothing focusable to belong to is reported through
-   * Stimulus's error handler: it can only be found once the element is in
-   * the page.
+   * the bubble. Nothing to belong to (no `trigger` slot and no focusable
+   * ancestor), or new words on a trigger nothing around takes focus, is
+   * reported through Stimulus's error handler: it can only be found once
+   * the element is in the page.
    */
   connect () {
     this.#trigger = this.#findTrigger()
-    this.#focusTarget = this.#trigger?.matches(FOCUSABLE) ? this.#trigger : this.#trigger?.closest(`${FOCUSABLE}, ${ROVING_ITEM}`)
-    if (!this.#focusTarget) {
-      this.context.handleError(new ArgumentError({
-        message: `${this.identifier}: nothing focusable to show the tooltip on; give it a button or a link`,
-        component: this.identifier
-      }), 'connecting the tooltip')
+    if (!this.#trigger) {
+      this.#report('nothing to show the tooltip on; give it a trigger, a button or a link')
+      return
+    }
+    // undefined for a trigger with nothing focusable around it: it opens on hover only
+    this.#focusTarget = this.#trigger.matches(FOCUSABLE) ? this.#trigger : this.#trigger.closest(`${FOCUSABLE}, ${ROVING_ITEM}`) ?? undefined
+    // keyboard users can't open it then, so it may only repeat what the trigger already shows
+    if (!this.#focusTarget && !wordsOf(this.#trigger).includes(wordsOf(this.bubbleTarget))) {
+      this.#report('on a trigger nothing around takes focus, a tooltip can only repeat the trigger\'s words; give it a button or a link')
+      this.#trigger = undefined
       return
     }
     if (this.element.contains(this.#trigger) && this.#trigger === this.#focusTarget) this.#pointTriggerAtBubble()
     this.#trigger.addEventListener('pointerenter', this.#enterTrigger)
     this.#trigger.addEventListener('pointerleave', this.#leaveTrigger)
-    this.#focusTarget.addEventListener('focus', this.#focusTrigger)
-    this.#focusTarget.addEventListener('blur', this.#blurTrigger)
+    this.#focusTarget?.addEventListener('focus', this.#focusTrigger)
+    this.#focusTarget?.addEventListener('blur', this.#blurTrigger)
   }
 
   disconnect () {
@@ -259,10 +266,23 @@ export default class Tooltip extends BaseComponent {
     return slotted.map(child => (child.matches(FOCUSABLE) ? child : child.querySelector(FOCUSABLE))).find(Boolean) ?? slotted[0]
   }
 
+  /** @param {string} problem reported through Stimulus's error handler, naming the component */
+  #report (problem) {
+    this.context.handleError(new ArgumentError({ message: `${this.identifier}: ${problem}`, component: this.identifier }), 'connecting the tooltip')
+  }
+
   /** Adds the bubble's id to the trigger's aria-labelledby or aria-describedby, keeping the ids already there. */
   #pointTriggerAtBubble () {
     const attribute = this.typeValue === 'label' ? 'aria-labelledby' : 'aria-describedby'
     const ids = (this.#trigger.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean)
     if (!ids.includes(this.bubbleTarget.id)) this.#trigger.setAttribute(attribute, [...ids, this.bubbleTarget.id].join(' '))
   }
+}
+
+/**
+ * @param {Element} element
+ * @returns {string} its text with runs of white space as one space, trimmed
+ */
+function wordsOf (element) {
+  return element.textContent.replace(/\s+/g, ' ').trim()
 }

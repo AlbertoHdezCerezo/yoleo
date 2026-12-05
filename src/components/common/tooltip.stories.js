@@ -17,6 +17,7 @@ const iconButton = () => html`<button type="button" class=${ICON_BUTTON}>${plus(
 
 // Room for the bubble to open into, so it never covers an example's caption or its neighbour.
 const roomBelow = content => html`<div class="tw:pb-8">${content}</div>`
+const roomForTwoLines = content => html`<div class="tw:pb-14">${content}</div>`
 const roomAround = content => html`<div class="tw:px-24 tw:py-8">${content}</div>`
 
 /**
@@ -45,6 +46,8 @@ const types = () => examples(
   example('Description · adds to a visible name', roomBelow(
     Tooltip.render({ slots: { trigger: button('Download'), default: 'Up to 100 MB' } }))))
 
+const LONG_TITLE = 'Annual report 2025: board summary and outlook'
+
 // Ids take a suffix, since Overview shows a panel per appearance on the same page.
 const triggers = idSuffix => examples(
   example('A link', roomBelow(Tooltip.render({
@@ -55,7 +58,11 @@ const triggers = idSuffix => examples(
   }))),
   example('Inside a component · its tooltip slot', roomBelow(host(
     Tooltip.render({ id: `host-tooltip-${idSuffix}`, slots: { default: 'Up to 100 MB' } }),
-    { id: `host-tooltip-${idSuffix}` }))))
+    { id: `host-tooltip-${idSuffix}` }))),
+  example('Cut text, nothing focusable around it · hover only', roomForTwoLines(Tooltip.render({
+    values: { delay: 'medium' },
+    slots: { trigger: html`<span class="tw:block tw:w-40 tw:truncate tw:text-sm">${LONG_TITLE}</span>`, default: LONG_TITLE }
+  }))))
 
 export const Overview = {
   render: () => showcase(
@@ -90,9 +97,10 @@ export const Types = {
 export const Triggers = {
   render: () => showcase(section({
     title: 'Triggers',
-    description: 'Only on elements a keyboard can reach: a button or a link in its trigger slot, or the component ' +
-      'whose tooltip slot renders it. On text only inside a tree item, where the item\'s keyboard focus opens it (a ' +
-      `Tree's cut names). ${HOVER_OR_TAB}`
+    description: 'A button or a link in its trigger slot, or the component whose tooltip slot renders it. On text, ' +
+      'the keyboard focus of its closest button, link or tree item opens it too (a Tree\'s cut names); with none ' +
+      'around it, only hover does, to repeat text already in the page (a list row\'s cut title). Hover each one, or Tab to ' +
+      'the ones that take focus, to see its tooltip.'
   }, triggers('story'))),
   play: openFirstTooltip
 }

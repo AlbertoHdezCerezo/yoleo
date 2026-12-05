@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "YoLeo recorder",
+  "version": "1.0.0",
+  "description": "Development only: Extension.js builds it to bundle recorder.js, which tools/recorder/record.js (npm run record:cloud) loads into a tab of app.remarkable.com. It is never loaded as an extension.",
+  "options_ui": {
+    "page": "recorder.html",
+    "open_in_tab": true
+  }
+}

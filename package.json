@@ -34,6 +34,7 @@
     "build:chrome": "extension build --browser chrome",
     "build:firefox": "extension build --browser firefox",
     "build:edge": "extension build --browser edge",
+    "record:cloud": "node scripts/registries.js && extension build tools/recorder --silent && node tools/recorder/record.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "test:components": "NODE_OPTIONS=--experimental-vm-modules jest test/components",
     "test:accessibility": "vitest --project=storybook --run",

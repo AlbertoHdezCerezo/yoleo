@@ -8,6 +8,7 @@ import {
   RECORDED_EVENTS,
   STREAM_ADDRESS_PREFIX,
   memoryLogger,
+  operationsSent,
   webCloudStub
 } from '../../../support/remarkable_cloud/web_cloud_stub.js'
 
@@ -76,9 +77,9 @@ describe('EventsApi', () => {
 
     test('only reaches hosts the manifest grants, over HTTPS: the address with the web login, the stream without it', async () => {
       const cloud = webCloudStub({ signedIn: false })
-      const { listener, store } = await listen(cloud)
+      const { listener } = await listen(cloud)
 
-      await until(() => store.list().some(({ content }) => content.startsWith('events: listening from')))
+      await until(() => operationsSent(cloud.requests).includes('LibraryGeneration'))
       await listener.close()
 
       expect(cloud.requests.length).toBeGreaterThan(0)
@@ -94,7 +95,7 @@ describe('EventsApi', () => {
       const cloud = webCloudStub({ signedIn: false })
       const { listener, changes, store } = await listen(cloud)
 
-      await until(() => store.list().some(({ content }) => content.startsWith('events: listening from')))
+      await until(() => operationsSent(cloud.requests).includes('LibraryGeneration'))
       const [stream] = cloud.streams
       stream.write(RECORDED_EVENTS)
       stream.write('event: libUpdateV2\ndata: {"latestGeneration":"soon","entriesChanged":["My novel"]}\n\n')

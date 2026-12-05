@@ -26,7 +26,7 @@ A browser extension (Chrome and Firefox, Manifest V3) that sends a document link
 
 ## Commands
 ```bash
-npm run dev            # extension (hot reload) + Storybook on :6006
+npm run dev            # extension (hot reload) + Storybook on :6006 + registries watcher
 npm run build          # Chromium; build:firefox, build:edge
 npm test               # Jest
 npm run test:accessibility  # axe on every story, headless Chromium

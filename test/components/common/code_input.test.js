@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 import { render } from 'lit-html'
-import * as Common from '../../../src/components/common/index.js'
 import CodeInput from '../../../src/components/common/code_input_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -446,12 +445,6 @@ describe('CodeInput', () => {
       field.blur()
       await nextTick()
       expect(element.dataset.focused).toBe('false')
-    })
-  })
-
-  describe('Common index', () => {
-    test('exports CodeInput', () => {
-      expect(Common.CodeInput).toBe(CodeInput)
     })
   })
 })

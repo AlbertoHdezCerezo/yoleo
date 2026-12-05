@@ -3,8 +3,7 @@ import { BaseComponent, nothing, StimulusValueTypes } from '../../lib/ui_framewo
 /**
  * One bar inside a ProgressBar's track: ink by default, or the colour of an
  * outcome in a batch. Only ever rendered by ProgressBar, through its
- * `segments` slot, which gives it the bar's `max`; so it is registered but
- * not exported by the Common index.
+ * `segments` slot, which gives it the bar's `max`.
  *
  * Its width is `value` / `max`, set through the CSSOM rather than a style
  * attribute. While the track is paused, every segment turns muted.

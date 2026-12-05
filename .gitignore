@@ -42,6 +42,8 @@ extension-env.d.ts
 
 # registries: each index.js is written by scripts/registries.js
 src/lib/remarkable_cloud/web_api/graphql/operations/index.js
+src/components/index.js
+src/components/*/index.js
 
 # storybook
 storybook-static

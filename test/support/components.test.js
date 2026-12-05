@@ -2,16 +2,7 @@
  * @jest-environment jsdom
  */
 import Icon from '../../src/components/common/icon_controller.js'
-import { allComponents, mount } from './components.js'
-
-describe('allComponents', () => {
-  test('finds every controller under src/components/ with its path', async () => {
-    const components = await allComponents()
-
-    expect(components).toContainEqual({ path: 'common/icon_controller.js', module: expect.objectContaining({ default: Icon }) })
-    expect(components.every(({ path }) => path.endsWith('_controller.js'))).toBe(true)
-  })
-})
+import { mount } from './components.js'
 
 describe('mount', () => {
   test('renders the component in the document as a parent places it', async () => {

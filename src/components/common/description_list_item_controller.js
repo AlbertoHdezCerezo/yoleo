@@ -3,9 +3,8 @@ import { BaseComponent, html } from '../../lib/ui_framework/index.js'
 /**
  * One row of a DescriptionList: a `<div>` holding the label in a `<dt>` and
  * the value in a `<dd>`. Only ever used through DescriptionList's `items`
- * slot, so it is registered but not exported by the Common index. The row,
- * label and value read the list's layout, size and divided look from its
- * data attributes (the named group `group/dl`), so nothing is chosen here.
+ * slot. The row, label and value read the list's layout, size and divided
+ * look from its data attributes (the named group `group/dl`), so nothing is chosen here.
  *
  * @example
  * // through DescriptionList's items slot

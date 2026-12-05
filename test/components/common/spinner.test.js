@@ -1,7 +1,6 @@
 /**
  * @jest-environment jsdom
  */
-import * as Common from '../../../src/components/common/index.js'
 import Spinner from '../../../src/components/common/spinner_controller.js'
 import { mount } from '../../support/components.js'
 
@@ -92,9 +91,5 @@ describe('Spinner', () => {
       expect(element.hasAttribute('role')).toBe(false)
       expect(element.textContent).toBe('')
     })
-  })
-
-  test('is the Common namespace\'s Spinner', () => {
-    expect(Common.Spinner).toBe(Spinner)
   })
 })

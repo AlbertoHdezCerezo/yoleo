@@ -3,12 +3,12 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import * as Common from '../../../src/components/common/index.js'
 import Label from '../../../src/components/common/label_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
-import { allComponents, mount } from '../../support/components.js'
+import { mount } from '../../support/components.js'
+import * as Components from '../../../src/components/index.js'
 
 const BASE_LOOK = ['tw:inline-flex', 'tw:items-center', 'tw:whitespace-nowrap', 'tw:border', 'tw:font-ui', 'tw:font-semibold', 'tw:tabular-nums']
 const MEDIUM_SIZE = ['tw:h-5.5', 'tw:px-1.75', 'tw:gap-1', 'tw:text-xs']
@@ -53,7 +53,7 @@ const mountFilters = async () => {
   document.body.append(container)
   const application = new Application(container)
   views.push({ application, container })
-  register(application, await allComponents())
+  register(application, Components)
   application.register(Filters.identifier, Filters)
   render(Filters.render(), container)
   await application.start()
@@ -68,7 +68,7 @@ afterEach(() => {
 })
 
 describe('Label', () => {
-  beforeAll(async () => register(new Application(), await allComponents()))
+  beforeAll(() => register(new Application(), Components))
 
   describe('.render', () => {
     test('renders a span with the medium size and the default look, its text, and no button', async () => {
@@ -221,9 +221,5 @@ describe('Label', () => {
 
       expect(removed).toEqual([])
     })
-  })
-
-  test('is exported by the Common index', () => {
-    expect(Common.Label).toBe(Label)
   })
 })

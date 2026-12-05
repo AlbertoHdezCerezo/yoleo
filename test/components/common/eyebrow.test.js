@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 import Eyebrow from '../../../src/components/common/eyebrow_controller.js'
-import * as Common from '../../../src/components/common/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -39,9 +38,5 @@ describe('Eyebrow', () => {
     test('refuses a missing default slot', async () => {
       await expect(mount(Eyebrow)).rejects.toThrow(ArgumentError)
     })
-  })
-
-  test('is exported by the Common index', () => {
-    expect(Common.Eyebrow).toBe(Eyebrow)
   })
 })

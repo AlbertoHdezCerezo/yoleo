@@ -3,7 +3,6 @@
  */
 import { jest } from '@jest/globals'
 import { Application } from '@hotwired/stimulus'
-import * as Common from '../../../src/components/common/index.js'
 import Tooltip from '../../../src/components/common/tooltip_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -380,11 +379,5 @@ describe('Tooltip', () => {
 
       expect(escape.defaultPrevented).toBe(false)
     })
-  })
-})
-
-describe('Common', () => {
-  test('exports Tooltip', () => {
-    expect(Common.Tooltip).toBe(Tooltip)
   })
 })

@@ -92,8 +92,4 @@ describe('Heading', () => {
       await expect(mount(Heading)).rejects.toThrow(ArgumentError)
     })
   })
-
-  test('is exported by the Common index', () => {
-    expect(Common.Heading).toBe(Heading)
-  })
 })

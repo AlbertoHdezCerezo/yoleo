@@ -1,50 +1,40 @@
 /**
- * Names every component from its file path and registers it with Stimulus.
- * Each toolchain finds the files its own way (Rspack in the extension, Vite
- * in Storybook, node:fs in Jest) and hands the result here, so all three
- * name and validate components the same way. See docs/design/components.md.
+ * Names every component and registers it with Stimulus. The components come
+ * from `src/components/index.js`, which scripts/registries.js writes from
+ * the files: one namespace per folder (`Common`), one component per
+ * `<name>_controller.js` in it (`Common.ProgressBar`). The popup, Storybook
+ * and Jest all import it, so all three name and validate components the
+ * same way. See docs/design/components.md.
  */
 
 import { IDENTIFIER_PREFIX } from './component/definition.js'
 
 /**
- * @typedef {object} ComponentEntry
- * @property {string} path the controller's path, relative to `src/components/` or through it
- *   (`./common/button_controller.js`, `../src/components/common/button_controller.js`)
- * @property {{ default: typeof import('./component/base_component.js').BaseComponent }} module the controller's module
+ * @typedef {typeof import('./component/base_component.js').BaseComponent} Component
+ * @typedef {Record<string, Record<string, Component>>} ComponentNamespaces every component, by namespace
+ *   and name: `import * as Components from 'src/components/index.js'`
  */
 
-/**
- * The Stimulus identifier of the component at a path: `yo-<namespace>--<name>`,
- * with `_` written as `-`.
- *
- * @example
- * identifierForPath('./common/button_controller.js')                     // 'yo-common--button'
- * identifierForPath('../src/components/downloads/new_download_controller.js') // 'yo-downloads--new-download'
- *
- * @param {string} path
- * @returns {string}
- */
-export const identifierForPath = (path) => IDENTIFIER_PREFIX + path
-  .replace(/^(.*\/)?components\//, '')
-  .replace(/^\.\//, '')
-  .replace(/_controller\.js$/, '')
-  .replace(/_/g, '-')
-  .replace(/\//g, '--')
+// ProgressBar → progress-bar: the folder and file names the generated names come from, with _ written as -.
+const kebabCase = (pascalCase) => pascalCase.replace(/(?<!^)([A-Z])/g, '-$1').toLowerCase()
 
 /**
- * Gives each component its identifier from its path, validates its
+ * Gives each component its identifier, `yo-<namespace>--<name>`
+ * (`Common.ProgressBar` is `yo-common--progress-bar`), validates its
  * definition and registers it with the Stimulus application.
  *
+ * @example
+ * import * as Components from '../components/index.js'
+ * register(Application.start(), Components)
+ *
  * @param {{ register: (identifier: string, controller: Function) => void }} application a Stimulus Application
- * @param {ComponentEntry[]} entries
+ * @param {ComponentNamespaces} namespaces
  * @throws {import('./errors.js').DeclarationError} when a component's definition is wrong
  */
-export const register = (application, entries) => {
-  entries.forEach(({ path, module }) => {
-    const Component = module.default
-    Component.identifier = identifierForPath(path)
+export const register = (application, namespaces) => {
+  Object.entries(namespaces).forEach(([namespace, components]) => Object.entries(components).forEach(([name, Component]) => {
+    Component.identifier = `${IDENTIFIER_PREFIX}${kebabCase(namespace)}--${kebabCase(name)}`
     Component.definition.validate()
     application.register(Component.identifier, Component)
-  })
+  }))
 }

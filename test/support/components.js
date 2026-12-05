@@ -1,28 +1,10 @@
-import { readdir } from 'node:fs/promises'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import { register } from '../../src/lib/ui_framework/registry.js'
-
-const COMPONENTS = fileURLToPath(new URL('../../src/components/', import.meta.url))
-const CONTROLLER = /_controller\.js$/
+import * as Components from '../../src/components/index.js'
 
 /** @type {{ application: Application, container: HTMLElement }[]} what each mount() started, stopped after each test */
 const mounted = []
-
-/**
- * Every component under src/components/, found with node:fs, as the
- * registry's entries. Jest's counterpart of Rspack's and Vite's discovery.
- *
- * @returns {Promise<import('../../src/lib/ui_framework/registry.js').ComponentEntry[]>}
- */
-export const allComponents = async () => {
-  const paths = (await readdir(COMPONENTS, { recursive: true })).filter(path => CONTROLLER.test(path))
-  // One at a time: on Node 22, Jest's ESM loader fails with "module not been linked" when two imports
-  // link the same dependency (the ui_framework) at once.
-  return paths.reduce(async (entries, path) => [...await entries, { path, module: await import(join(COMPONENTS, path)) }], [])
-}
 
 /**
  * Renders a component in the document with `render()`, as a parent's
@@ -42,7 +24,7 @@ export const mount = async (Component, args = {}) => {
   document.body.append(container)
   const application = new Application(container)
   mounted.push({ application, container })
-  register(application, await allComponents())
+  register(application, Components)
   render(Component.render(args), container)
   // Stimulus connects the elements already in the container when it starts.
   await application.start()

@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 import { render } from 'lit-html'
-import * as Common from '../../../src/components/common/index.js'
 import Avatar from '../../../src/components/common/avatar_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -161,12 +160,6 @@ describe('Avatar', () => {
       await nextTick()
 
       expect(element.querySelector('img').getAttribute('src')).toBe(OTHER_PICTURE)
-    })
-  })
-
-  describe('Common index', () => {
-    test('exports Avatar', () => {
-      expect(Common.Avatar).toBe(Avatar)
     })
   })
 })

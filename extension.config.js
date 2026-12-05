@@ -1,3 +1,8 @@
+import { writeRegistries } from './scripts/registries.js'
+
+// Every registry's index.js (scripts/registries.js), before the extension is bundled.
+writeRegistries()
+
 /** @type {import('extension').FileConfig} */
 // Extension.js uses a fresh profile on every run.
 // Prefer that default? Remove the profile config below.

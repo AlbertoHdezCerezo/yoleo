@@ -1,7 +1,6 @@
 /**
  * @jest-environment jsdom
  */
-import * as Common from '../../../src/components/common/index.js'
 import Counter from '../../../src/components/common/counter_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -137,12 +136,6 @@ describe('Counter', () => {
 
       expect(element.children).toHaveLength(0)
       expect(element.textContent).toBe('4')
-    })
-  })
-
-  describe('Common index', () => {
-    test('exports Counter', () => {
-      expect(Common.Counter).toBe(Counter)
     })
   })
 })

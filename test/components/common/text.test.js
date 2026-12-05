@@ -2,7 +2,6 @@
  * @jest-environment jsdom
  */
 import Text from '../../../src/components/common/text_controller.js'
-import * as Common from '../../../src/components/common/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -102,9 +101,5 @@ describe('Text', () => {
     test('refuses a missing default slot', async () => {
       await expect(mount(Text)).rejects.toThrow(ArgumentError)
     })
-  })
-
-  test('is exported by the Common index', () => {
-    expect(Common.Text).toBe(Text)
   })
 })

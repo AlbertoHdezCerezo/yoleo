@@ -1,24 +1,42 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { Registry, RegistryError, writeRegistries } from '../../scripts/registries.js'
+import { Namespaces, Registry } from '../../scripts/registries.js'
 
 const HEADER = '// Written by scripts/registries.js from the files in this folder. Do not edit.\n'
+const WATCH_TIMEOUT_MS = 5000
+
+let folder
+
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), 'registry-'))
+})
+
+afterEach(() => {
+  rmSync(folder, { recursive: true })
+})
+
+const add = (...paths) => paths.forEach((path) => {
+  mkdirSync(join(folder, path, '..'), { recursive: true })
+  writeFileSync(join(folder, path), '')
+})
+const index = (subfolder = '') => readFileSync(join(folder, subfolder, 'index.js'), 'utf8')
+
+// Adds the files until the watcher has written what is expected: fs.watch reports changes a moment
+// later, and on macOS misses those made before its stream has started.
+const addUntil = async (paths, read, expected) => {
+  const startedAt = Date.now()
+  while (Date.now() - startedAt < WATCH_TIMEOUT_MS) {
+    add(...paths)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    try {
+      if (read() === expected) return
+    } catch {} // not written yet
+  }
+  expect(read()).toBe(expected)
+}
 
 describe('Registry', () => {
-  let folder
-
-  beforeEach(() => {
-    folder = mkdtempSync(join(tmpdir(), 'registry-'))
-  })
-
-  afterEach(() => {
-    rmSync(folder, { recursive: true })
-  })
-
-  const add = (...files) => files.forEach((file) => writeFileSync(join(folder, file), ''))
-  const index = () => readFileSync(join(folder, 'index.js'), 'utf8')
   const registry = () => new Registry({ folder, suffix: '_operation.js' })
 
   describe('#write', () => {
@@ -32,16 +50,21 @@ describe('Registry', () => {
         "export { UserOperation as User } from './user_operation.js'\n")
     })
 
-    test('lists a file added since the last write, and leaves out its own index', () => {
-      add('user_operation.js')
+    test('re-exports each file\'s default export, for a registry of default exports', () => {
+      add('progress_bar_controller.js')
+
+      new Registry({ folder, suffix: '_controller.js', defaultExport: true }).write()
+
+      expect(index()).toBe(HEADER + "export { default as ProgressBar } from './progress_bar_controller.js'\n")
+    })
+
+    test('leaves out the files without the suffix, its own index included', () => {
+      add('user_operation.js', 'user.stories.js', 'icons.js')
       registry().write()
-      add('folders_operation.js')
 
       registry().write()
 
-      expect(index()).toBe(HEADER +
-        "export { FoldersOperation as Folders } from './folders_operation.js'\n" +
-        "export { UserOperation as User } from './user_operation.js'\n")
+      expect(index()).toBe(HEADER + "export { UserOperation as User } from './user_operation.js'\n")
     })
 
     test('leaves an index that already lists every file untouched, so watchers see no change', () => {
@@ -54,26 +77,58 @@ describe('Registry', () => {
 
       expect(statSync(join(folder, 'index.js')).mtime).toEqual(past)
     })
+  })
 
-    test('refuses a file whose name does not end with the suffix, and writes nothing', () => {
-      add('user_operation.js', 'helpers.js')
+  describe('#watch', () => {
+    test('writes the index again when a file is added', async () => {
+      add('user_operation.js')
+      registry().write()
+      const watcher = registry().watch()
 
-      expect(() => registry().write()).toThrow(RegistryError)
-      expect(() => index()).toThrow()
+      try {
+        await addUntil(['folders_operation.js'], index, HEADER +
+          "export { FoldersOperation as Folders } from './folders_operation.js'\n" +
+          "export { UserOperation as User } from './user_operation.js'\n")
+      } finally {
+        watcher.close()
+      }
     })
   })
 })
 
-describe('writeRegistries', () => {
-  const OPERATIONS = fileURLToPath(new URL('../../src/lib/remarkable_cloud/web_api/graphql/operations/', import.meta.url))
+describe('Namespaces', () => {
+  const namespaces = () => new Namespaces({ folder, suffix: '_controller.js', defaultExport: true })
 
-  test('writes the operations registry, one line per file in operations/', () => {
-    rmSync(join(OPERATIONS, 'index.js'), { force: true })
+  describe('#write', () => {
+    test('writes each subfolder\'s index, and its own re-exports each one as a namespace', () => {
+      add('common/icon_controller.js', 'common/icon.stories.js', 'new_download/form_controller.js')
 
-    writeRegistries()
+      namespaces().write()
 
-    const files = readdirSync(OPERATIONS).filter((file) => file !== 'index.js')
-    const lines = readFileSync(join(OPERATIONS, 'index.js'), 'utf8').split('\n').filter((line) => line.startsWith('export'))
-    expect(lines).toHaveLength(files.length)
+      expect(index()).toBe(HEADER +
+        "export * as Common from './common/index.js'\n" +
+        "export * as NewDownload from './new_download/index.js'\n")
+      expect(index('common')).toBe(HEADER + "export { default as Icon } from './icon_controller.js'\n")
+      expect(index('new_download')).toBe(HEADER + "export { default as Form } from './form_controller.js'\n")
+    })
+  })
+
+  describe('#watch', () => {
+    test('writes the indexes again when a file or a namespace is added', async () => {
+      add('common/icon_controller.js')
+      namespaces().write()
+      const watcher = namespaces().watch()
+
+      try {
+        await addUntil(['common/text_controller.js', 'history/entry_controller.js'], () => index('common'), HEADER +
+          "export { default as Icon } from './icon_controller.js'\n" +
+          "export { default as Text } from './text_controller.js'\n")
+        await addUntil([], index, HEADER +
+          "export * as Common from './common/index.js'\n" +
+          "export * as History from './history/index.js'\n")
+      } finally {
+        watcher.close()
+      }
+    })
   })
 })

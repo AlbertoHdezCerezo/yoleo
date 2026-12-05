@@ -3,7 +3,6 @@
  */
 import { html } from 'lit-html'
 import Card from '../../../src/components/common/card_controller.js'
-import * as Common from '../../../src/components/common/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -184,12 +183,6 @@ describe('Card', () => {
       ['aria-labelledby', { labelledby: 'setup-step-heading' }]
     ])('accepts a section named by the caller\'s %s', (_, aria) => {
       expect(() => Card.render({ tag: 'section', aria, slots: { default: BODY_TEXT } })).not.toThrow()
-    })
-  })
-
-  describe('Common index', () => {
-    test('exports Card', () => {
-      expect(Common.Card).toBe(Card)
     })
   })
 })

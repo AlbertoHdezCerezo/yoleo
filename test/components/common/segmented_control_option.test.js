@@ -5,7 +5,8 @@ import { Application } from '@hotwired/stimulus'
 import SegmentedControlOption from '../../../src/components/common/segmented_control_option_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
-import { allComponents, mount } from '../../support/components.js'
+import { mount } from '../../support/components.js'
+import * as Components from '../../../src/components/index.js'
 
 const LIGHT = { values: { value: 'light' }, slots: { default: 'Light' } }
 const BUTTON = [
@@ -36,7 +37,7 @@ afterEach(() => {
 })
 
 describe('SegmentedControlOption', () => {
-  beforeAll(async () => register(new Application(), await allComponents()))
+  beforeAll(() => register(new Application(), Components))
 
   describe('.render', () => {
     test('renders an li holding a button with its label', async () => {

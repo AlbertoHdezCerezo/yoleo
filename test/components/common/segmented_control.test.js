@@ -3,12 +3,12 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import * as Common from '../../../src/components/common/index.js'
 import SegmentedControl from '../../../src/components/common/segmented_control_controller.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
-import { allComponents, mount } from '../../support/components.js'
+import { mount } from '../../support/components.js'
+import * as Components from '../../../src/components/index.js'
 
 const option = (value, label) => ({ values: { value }, slots: { default: label } })
 const APPEARANCES = [option('browser', 'Browser'), option('light', 'Light'), option('dark', 'Dark')]
@@ -74,7 +74,7 @@ const mountPreferences = async () => {
   document.body.append(container)
   const application = new Application(container)
   views.push({ application, container })
-  register(application, await allComponents())
+  register(application, Components)
   application.register(Preferences.identifier, Preferences)
   render(Preferences.render(), container)
   await application.start()
@@ -89,7 +89,7 @@ afterEach(() => {
 })
 
 describe('SegmentedControl', () => {
-  beforeAll(async () => register(new Application(), await allComponents()))
+  beforeAll(() => register(new Application(), Components))
 
   describe('.render', () => {
     test('renders a named ul with one li and button per option, in order, each with its label', async () => {
@@ -219,10 +219,5 @@ describe('SegmentedControl', () => {
       expect(applied).toEqual(['light', 'dark'])
       expect(currentOf(element)).toEqual(['false', 'false', 'true'])
     })
-  })
-
-  test('is exported by the Common index; its option is not', () => {
-    expect(Common.SegmentedControl).toBe(SegmentedControl)
-    expect(Object.values(Common).map(component => component.name)).not.toContain('SegmentedControlOption')
   })
 })

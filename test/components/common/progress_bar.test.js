@@ -1,7 +1,6 @@
 /**
  * @jest-environment jsdom
  */
-import * as Common from '../../../src/components/common/index.js'
 import ProgressBar from '../../../src/components/common/progress_bar_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -178,13 +177,6 @@ describe('ProgressBar', () => {
       expect(element.getAttribute('aria-valuenow')).toBe('80')
       expect(element.querySelector(SEGMENT)).toBe(segment)
       expect(segment.style.width).toBe('80%')
-    })
-  })
-
-  describe('Common index', () => {
-    test('exports ProgressBar, and not its segment', () => {
-      expect(Common.ProgressBar).toBe(ProgressBar)
-      expect(Common).not.toHaveProperty('ProgressBarSegment')
     })
   })
 })

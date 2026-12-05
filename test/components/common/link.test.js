@@ -3,12 +3,12 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import * as Common from '../../../src/components/common/index.js'
 import Link from '../../../src/components/common/link_controller.js'
 import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
-import { allComponents, mount } from '../../support/components.js'
+import { mount } from '../../support/components.js'
+import * as Components from '../../../src/components/index.js'
 
 const HREF = { attributes: { href: '#configurations' } }
 const TEXT = { default: 'Change it in Configurations' }
@@ -57,7 +57,7 @@ const mountNotice = async () => {
   document.body.append(container)
   const application = new Application(container)
   views.push({ application, container })
-  register(application, await allComponents())
+  register(application, Components)
   application.register(Notice.identifier, Notice)
   render(Notice.render(), container)
   await application.start()
@@ -72,7 +72,7 @@ afterEach(() => {
 })
 
 describe('Link', () => {
-  beforeAll(async () => register(new Application(), await allComponents()))
+  beforeAll(() => register(new Application(), Components))
 
   describe('.render', () => {
     test('renders an underlined <a href> in ink with its text', async () => {
@@ -203,9 +203,5 @@ describe('Link', () => {
 
       expect(followed).toEqual(['#configurations'])
     })
-  })
-
-  test('is exported by the Common index', () => {
-    expect(Common.Link).toBe(Link)
   })
 })

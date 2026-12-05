@@ -64,6 +64,7 @@
   --color-surface: var(--yo-surface);
   --color-sunk: var(--yo-sunk);
   --color-track: var(--yo-track);
+  --color-backdrop: var(--yo-backdrop);
 
   /* Text */
   --color-ink: var(--yo-ink);

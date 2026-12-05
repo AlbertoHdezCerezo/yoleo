@@ -67,6 +67,8 @@
   --yo-surface: light-dark(#FFFFFF, var(--yo-gray-800));
   --yo-sunk: light-dark(var(--yo-gray-100), var(--yo-gray-950));
   --yo-track: light-dark(var(--yo-gray-200), var(--yo-gray-700));
+  /* the veil behind a modal dialog, the same in light and dark: the only translucent surface */
+  --yo-backdrop: color-mix(in srgb, var(--yo-gray-950) 55%, transparent);
 
   /* ---- Text -------------------------------------------------- */
   --yo-ink: light-dark(var(--yo-gray-900), var(--yo-gray-50));

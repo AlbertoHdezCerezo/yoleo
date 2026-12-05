@@ -8,8 +8,8 @@ const HIDE_DELAY = 100
 /** Space between the trigger and the bubble, and between the bubble and the viewport's edges, in px. */
 const GAP = 4
 
-/** Elements a keyboard user can reach: the only ones a tooltip can belong to. */
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+/** Elements a keyboard user can reach: the only ones a tooltip can belong to, and where a dialog's focus can start. */
+export const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
   'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /** Also reached by the keyboard, though out of the Tab order: a tree's items, moved to by its arrows (a roving tabindex). */

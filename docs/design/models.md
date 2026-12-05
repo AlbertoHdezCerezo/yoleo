@@ -1,6 +1,6 @@
 # Models
 
-How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, and how it is kept in the vault. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations) and [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence).
+How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, and how it is kept in the vault. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) and [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model).
 
 ## Models in YoLeo
 
@@ -157,6 +157,76 @@ Vault errors (`StorageError`, `StorageFullError`, `RecordNotFoundError`) pass th
 | `ArgumentError` | A caller passes `new Model()` or `Model.search()` a key the model does not declare. |
 | `ValidationError` | A value breaks a rule; kept in `errors` by `validate()`, never thrown. |
 | `PersistenceError` | A model reads or writes the vault when no database is set or it declares no store, or a destroyed model is saved. |
+
+## The app's models
+
+The models themselves live in `src/app/models/`, one file each, built on `BaseModel`. They hold the business rules and never talk to the reMarkable cloud: the managers do, then tell the model what happened, and rescue the model's errors into answers for the user.
+
+```
+src/app/models/
+  account.js   Account
+  errors.js    DomainError and each model's errors
+```
+
+`DomainError` is the base of the business errors a model throws: a request that breaks a rule of the domain, such as connecting a second account. It is not a `ModelError`, which is about the library's mechanics. Each model adds its own errors to `errors.js`. Like a `ValidationError`, a domain error's message never holds a value that is the user's, such as an e-mail address ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+| Error | Thrown by | When |
+|---|---|---|
+| `NoAccountError` | `Account.connected()` | No account is connected ([DL-15](../requirements/functional-requirements.md#dl-15)). |
+| `AccountAlreadyConnectedError` | `Account.connect()` | An account is already in use ([PA-3](../requirements/functional-requirements.md#pa-3), [PA-6](../requirements/functional-requirements.md#pa-6)). |
+| `AccountStateError` | `#loseAccess`, `#clear`, `#disconnect` | The account's status does not allow the move. |
+
+## Account
+
+The reMarkable account YoLeo is connected to ([UC1](../requirements/use-cases.md#uc1)–[UC4](../requirements/use-cases.md#uc4)). It holds what YoLeo shows about the connection, which account and since when ([PA-2](../requirements/functional-requirements.md#pa-2)), and the rules of connecting and disconnecting.
+
+| Attribute | |
+|---|---|
+| `cloudAccountId` | Required. The cloud's stable id for the account, the user's `sub`: the same across reconnections. |
+| `email` | Required. Shown to say which account; the user's, so never logged nor put in an error. |
+| `status` | `connected` (the default), `accessLost` or `disconnected`. |
+| `connectedAt` | Required. When it last connected, ISO 8601. |
+| `accessLostAt`, `accessLostReason` | When and why the access was lost: `signed-out` or `another-account`, as the cloud library reports it. |
+
+**Connecting is the browser's sign-in.** With the web API, the user signs in at my.remarkable.com and the manager asks the cloud who is signed in ([remarkable-cloud.md](remarkable-cloud.md#connecting)); there is no pairing code, which belongs to the sync API later. The manager then calls `Account.connect({ cloudAccountId, email })` with the answer.
+
+```js
+const account = await Account.connect({ cloudAccountId: cloud.id, email: cloud.email })
+await Account.current()        // the account in use, connected or with its access lost, or null
+await Account.connected()      // the connected account, or NoAccountError
+
+await account.loseAccess('signed-out')
+await account.clear()
+await account.disconnect()
+```
+
+### States
+
+```
+             connect                    loseAccess(reason)
+(none) ──────────────▶ connected ─────────────────────▶ accessLost
+                        │   ▲                              │
+             disconnect │   │ connect                      │ clear
+                        ▼   │                              ▼
+                     disconnected ◀────────────────────────┘
+```
+
+| Move | From | To | Records |
+|---|---|---|---|
+| `Account.connect()` | no account in use | `connected` | `connectedAt`, the e-mail address refreshed; the access-lost time and reason forgotten |
+| `#loseAccess(reason)` | `connected` | `accessLost` | `accessLostAt`, `accessLostReason` ([PA-5](../requirements/functional-requirements.md#pa-5)) |
+| `#clear()` | `accessLost` | `disconnected` | nothing: when and why the access was lost stay ([PA-6](../requirements/functional-requirements.md#pa-6)) |
+| `#disconnect()` | `connected` | `disconnected` | nothing ([PA-4](../requirements/functional-requirements.md#pa-4)) |
+
+A move from any other status throws an `AccountStateError` and writes nothing. Each move saves the account and returns whether it was valid and written, like `save()`; `connect` returns the account, whose `errors` say why when it was not written.
+
+**One account in use.** The account in use is the one connected or with its access lost; there is at most one ([PA-3](../requirements/functional-requirements.md#pa-3)). `connect` refuses with `AccountAlreadyConnectedError` while there is one, even when it is the same account: an account whose access was lost is cleared by the user before connecting again ([PA-6](../requirements/functional-requirements.md#pa-6)), so the withdrawal is never passed over in silence.
+
+**Records are kept.** Disconnecting and clearing change the status; nothing destroys an account. The history points at its record, and `connect` reuses the record with the same `cloudAccountId`, so connecting the same account again brings its downloads back ([PA-7](../requirements/functional-requirements.md#pa-7)).
+
+**Times.** `connect` and `loseAccess` take an optional `now` clock, as the pipeline does, so tests set the times.
+
+Cancelling running downloads on disconnecting and telling the user are the managers'.
 
 ## Not yet
 

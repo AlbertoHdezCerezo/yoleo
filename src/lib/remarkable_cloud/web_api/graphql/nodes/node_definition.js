@@ -89,25 +89,40 @@ export class NodeField {
  * answer with it.
  *
  * @example
- * const definition = new NodeDefinition()
+ * const definition = new NodeDefinition(FolderNode)
  * definition.declareTypename('Folder')
  * definition.declareField('id', String)
  * definition.valuesFrom({ __typename: 'Folder', id: 'b7d2…' })   // { id: 'b7d2…' }
  */
 export class NodeDefinition {
+  /** @type {Function} */
+  #owner
   /** @type {string | undefined} */
   #typename
   /** @type {NodeField[]} */
   #fields = []
 
   /**
-   * @returns {NodeDefinition} a copy to add to without changing this one, for a subclass
+   * @param {Function} owner the node class the definition belongs to
    */
-  copy () {
-    const copy = new NodeDefinition()
+  constructor (owner) {
+    this.#owner = owner
+  }
+
+  /**
+   * @param {Function} owner the subclass the copy belongs to
+   * @returns {NodeDefinition} a copy to add to without changing this one
+   */
+  copy (owner) {
+    const copy = new NodeDefinition(owner)
     copy.#typename = this.#typename
     copy.#fields = [...this.#fields]
     return copy
+  }
+
+  /** @type {Function} the node class the definition belongs to */
+  get owner () {
+    return this.#owner
   }
 
   /** @type {string | undefined} the `__typename` every answer must have; undefined when its kind is not checked */

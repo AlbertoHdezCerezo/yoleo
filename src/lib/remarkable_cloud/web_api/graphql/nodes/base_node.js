@@ -1,3 +1,4 @@
+import { extend } from '../../../../declarations/index.js'
 import { GraphqlNodeDefinitionDsl } from '../mixins/graphql_node_definition_dsl.js'
 
 /**
@@ -21,7 +22,7 @@ import { GraphqlNodeDefinitionDsl } from '../mixins/graphql_node_definition_dsl.
  */
 export class BaseNode {
   static {
-    Object.defineProperties(this, Object.getOwnPropertyDescriptors(GraphqlNodeDefinitionDsl))
+    extend(this, GraphqlNodeDefinitionDsl)
   }
 
   /**

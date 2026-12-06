@@ -1,5 +1,6 @@
+import { BaseDefinition, duplicatesIn, propertyDescriptorOf } from '../../declarations/index.js'
 import * as Attributes from '../attributes/index.js'
-import { AttributeError, DeclarationError, describe } from '../errors.js'
+import { AttributeError, describe } from '../errors.js'
 import { HtmlTag } from '../html/html_tag.js'
 
 const { ValueTypes } = Attributes.Stimulus
@@ -64,7 +65,7 @@ const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimul
  * variants, props, classes, attributes, ARIA, data, targets, slots, actions
  * and validations. The DSL (StimulusControllerDefinitionDsl) writes it; the component
  * reads it to render itself. `validate()` enforces the rules a definition must
- * follow.
+ * follow, once.
  *
  * The functions declared for attributes, ARIA and data receive the
  * component's render arguments (ComponentRenderArguments), which read every
@@ -76,9 +77,7 @@ const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimul
  * definition.declareAttributes({ type: ({ tag }) => (tag === 'button' ? 'button' : null) })
  * definition.attributesFor({ tag: 'a' }) // { type: null }
  */
-export class ComponentDefinition {
-  /** @type {{ name: string, prototype: object }} the component class this definition belongs to */
-  #component
+export class ComponentDefinition extends BaseDefinition {
   /** @type {string | undefined} set when the component is registered; never copied to a subclass */
   #identifier
   /** @type {{ name: string, allowed?: string[] }} */
@@ -107,15 +106,8 @@ export class ComponentDefinition {
   #validations = []
 
   /**
-   * @param {{ name: string, prototype: object }} component the component class this definition belongs to
-   */
-  constructor (component) {
-    this.#component = component
-  }
-
-  /**
-   * @param {{ name: string, prototype: object }} component the subclass the copy belongs to
-   * @returns {ComponentDefinition} a copy to add to without changing this one; it has no
+   * @param {Function} component the subclass the copy belongs to
+   * @returns {ComponentDefinition} a copy to add to without changing this one, not validated yet; it has no
    *   identifier until the subclass is registered
    */
   copy (component) {
@@ -141,14 +133,11 @@ export class ComponentDefinition {
    * not inherit its parent's, so it can never render as its parent.
    *
    * @returns {string}
-   * @throws {DeclarationError} when the component is not registered yet
+   * @throws {import('../../declarations/index.js').DeclarationError} when the component is not registered yet
    */
   get identifier () {
     if (this.#identifier === undefined) {
-      throw new DeclarationError({
-        message: `${this.#component.name} is not registered: its identifier is set when it is registered`,
-        component: this.#component.name
-      })
+      this.raiseDslDeclarationErrorWith('is not registered: its identifier is set when it is registered')
     }
     return this.#identifier
   }
@@ -156,6 +145,11 @@ export class ComponentDefinition {
   /** @param {string} identifier */
   set identifier (identifier) {
     this.#identifier = identifier
+  }
+
+  /** @returns {string} the identifier, which survives minification, once registered; the class name until then */
+  get ownerName () {
+    return this.#identifier ?? super.ownerName
   }
 
   /**
@@ -274,7 +268,7 @@ export class ComponentDefinition {
    * @returns {string[]} the component's validations whose static method returns false for these arguments, in declared order
    */
   failedValidations (renderArguments) {
-    return this.#validations.filter(name => !this.#component[name](renderArguments))
+    return this.#validations.filter(name => !this.owner[name](renderArguments))
   }
 
   /** @returns {Record<string, { type: Function, default: unknown }>} the values and variants, as Stimulus's `static values` */
@@ -324,17 +318,18 @@ export class ComponentDefinition {
    * @returns {boolean} whether the component defines an instance method of that name, not one of the framework's
    */
   definesMethod (name) {
-    return !(name in frameworkClassOf(this.#component).prototype) &&
-      typeof propertyDescriptorOf(this.#component.prototype, name)?.value === 'function'
+    return !(name in frameworkClassOf(this.owner).prototype) &&
+      typeof propertyDescriptorOf(this.owner.prototype, name)?.value === 'function'
   }
 
   /**
-   * Validates the definition against the rules a definition must follow.
-   * Called when the component is registered, once its identifier is set.
+   * The rules a component's declarations must follow; checked when the
+   * component is registered, once its identifier is set.
    *
-   * @throws {DeclarationError} naming the component and what is wrong, or when it is not registered yet
+   * @throws {import('../../declarations/index.js').DeclarationError} naming the component and what is wrong, or when it
+   *   is not registered yet
    */
-  validate () {
+  validateDeclarations () {
     this.#defaultTagMustBeOneOfTheAllowedTags()
     this.#valueVariantAndPropNamesMustBeUnique()
     this.#targetNamesMustBeUnique()
@@ -354,7 +349,7 @@ export class ComponentDefinition {
   #defaultTagMustBeOneOfTheAllowedTags () {
     const { name, allowed } = this.#tag
     if (allowed && !allowed.includes(name)) {
-      this.#fail(`default tag "${name}" is not one of its allowed tags (${allowed.join(', ')})`)
+      this.raiseDslDeclarationErrorWith(`default tag "${name}" is not one of its allowed tags (${allowed.join(', ')})`)
     }
   }
 
@@ -375,19 +370,19 @@ export class ComponentDefinition {
   #slotsCompletedInTemplateMustBeTyped () {
     this.#slots
       .filter(({ completedInTemplate, component }) => completedInTemplate && !component)
-      .forEach(({ name }) => this.#fail(`slot "${name}" is completed in the template but not typed to a component`))
+      .forEach(({ name }) => this.raiseDslDeclarationErrorWith(`slot "${name}" is completed in the template but not typed to a component`))
   }
 
   #valueVariantAndPropNamesCannotBeRenderArguments () {
     this.#valueVariantAndPropNames
       .filter(name => RENDER_ARGUMENTS.includes(name))
-      .forEach(name => this.#fail(`"${name}" is reserved: render() takes an argument of that name`))
+      .forEach(name => this.raiseDslDeclarationErrorWith(`"${name}" is reserved: render() takes an argument of that name`))
   }
 
   #valueVariantAndPropNamesCannotBeRenderArgumentsMembers () {
     this.#valueVariantAndPropNames
       .filter(name => RENDER_ARGUMENTS_MEMBERS.includes(name))
-      .forEach(name => this.#fail(`"${name}" is reserved: the render arguments have a member of that name`))
+      .forEach(name => this.raiseDslDeclarationErrorWith(`"${name}" is reserved: the render arguments have a member of that name`))
   }
 
   // The framework writes data-component, data-controller and data-action, and
@@ -398,39 +393,39 @@ export class ComponentDefinition {
       ...variantNames.filter(name => FRAMEWORK_DATA.includes(name)),
       ...Object.keys(this.#data).filter(key => FRAMEWORK_DATA.includes(key) || variantNames.includes(key))
     ]
-    reserved.forEach(name => this.#fail(`"${name}" is reserved: the framework writes data-${name}`))
+    reserved.forEach(name => this.raiseDslDeclarationErrorWith(`"${name}" is reserved: the framework writes data-${name}`))
   }
 
   #defaultsMustBeOneOfTheAllowedValues () {
     this.valueDeclarations
       .filter(({ default: defaultValue, allowed }) => allowed && !allowed.includes(defaultValue))
-      .forEach(({ name, default: defaultValue, allowed }) => this.#fail(`"${name}" default ${describe(defaultValue)} is not one of ${allowed.join(', ')}`))
+      .forEach(({ name, default: defaultValue, allowed }) => this.raiseDslDeclarationErrorWith(`"${name}" default ${describe(defaultValue)} is not one of ${allowed.join(', ')}`))
   }
 
   #actionsCannotBeFrameworkMembers () {
-    const framework = frameworkClassOf(this.#component).prototype
+    const framework = frameworkClassOf(this.owner).prototype
     Object.keys(this.#actions)
       .filter(name => name in framework)
-      .forEach(name => this.#fail(`"${name}" is reserved: the framework defines it`))
+      .forEach(name => this.raiseDslDeclarationErrorWith(`"${name}" is reserved: the framework defines it`))
   }
 
   #actionsMustBeMethodsOfTheComponent () {
     Object.keys(this.#actions)
-      .filter(name => typeof propertyDescriptorOf(this.#component.prototype, name)?.value !== 'function')
-      .forEach(name => this.#fail(`action "${name}" has no method of that name`))
+      .filter(name => typeof propertyDescriptorOf(this.owner.prototype, name)?.value !== 'function')
+      .forEach(name => this.raiseDslDeclarationErrorWith(`action "${name}" has no method of that name`))
   }
 
   #validationsCannotBeFrameworkMembers () {
-    const framework = frameworkClassOf(this.#component)
+    const framework = frameworkClassOf(this.owner)
     this.#validations
       .filter(name => name in framework)
-      .forEach(name => this.#fail(`validation "${name}" is reserved: the framework defines it`))
+      .forEach(name => this.raiseDslDeclarationErrorWith(`validation "${name}" is reserved: the framework defines it`))
   }
 
   #validationsMustBeStaticMethodsOfTheComponent () {
     this.#validations
-      .filter(name => typeof propertyDescriptorOf(this.#component, name)?.value !== 'function')
-      .forEach(name => this.#fail(`validation "${name}" has no static method of that name`))
+      .filter(name => typeof propertyDescriptorOf(this.owner, name)?.value !== 'function')
+      .forEach(name => this.raiseDslDeclarationErrorWith(`validation "${name}" has no static method of that name`))
   }
 
   // Builds every attribute the definition writes, so the attribute classes
@@ -452,19 +447,12 @@ export class ComponentDefinition {
     } catch (error) {
       // the attribute classes know the rules of each name and value, but not which component they are declared in
       if (!(error instanceof AttributeError)) throw error
-      throw new DeclarationError({ message: `${identifier}: ${error.message}`, component: identifier, cause: error })
+      this.raiseDslDeclarationErrorWith(error.message, { cause: error })
     }
   }
 
   #namesMustBeUnique (kind, names) {
-    names
-      .filter((name, index) => names.indexOf(name) !== index)
-      .forEach(name => this.#fail(`${kind} "${name}" is declared twice`))
-  }
-
-  #fail (message) {
-    const { identifier } = this
-    throw new DeclarationError({ message: `${identifier}: ${message}`, component: identifier })
+    duplicatesIn(names).forEach(name => this.raiseDslDeclarationErrorWith(`${kind} "${name}" is declared twice`))
   }
 
   get #valueVariantAndPropNames () {
@@ -480,19 +468,6 @@ export class ComponentDefinition {
 function resolve (declared, renderArguments) {
   return Object.fromEntries(Object.entries(declared)
     .map(([name, value]) => [name, typeof value === 'function' ? value(renderArguments) : value]))
-}
-
-/**
- * Looks a property up the prototype chain without reading it, so a getter
- * (Stimulus's `identifier`, a component's own) is never called on a prototype.
- *
- * @param {object | null} object
- * @param {string} name
- * @returns {PropertyDescriptor | undefined}
- */
-function propertyDescriptorOf (object, name) {
-  if (object === null) return undefined
-  return Object.getOwnPropertyDescriptor(object, name) ?? propertyDescriptorOf(Object.getPrototypeOf(object), name)
 }
 
 /**

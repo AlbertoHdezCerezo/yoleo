@@ -8,9 +8,11 @@ It is built in-house, not with XState, to keep dependencies few ([technical desi
 src/lib/pipeline/
   index.js          re-exports Pipeline, BaseStage and the errors
   pipeline.js       Pipeline: the list of stages, its statuses, run(job, …)
-  base_stage.js     BaseStage: the declarations (named, label, fails), failure(reason, details), run
+  base_stage.js     BaseStage: failure(reason, details), run
+  mixins/stage_definition_dsl.js
+                    StageDefinitionDsl: the declarations (named, label, fails), which BaseStage extends itself with
   definition.js     StageDefinition: the declared name, label and failure reasons, copied for subclasses
-  errors.js         PipelineError, DeclarationError, StageFailure
+  errors.js         PipelineError, StageFailure
   status_change.js  StatusChange: what onChange receives
   job_progress.js   JobProgress: what onProgress receives
   job_failure.js    JobFailure: why a job failed
@@ -47,7 +49,7 @@ class CheckStage extends BaseStage {
 
 A subclass starts from a copy of its parent's definition and adds to it without changing the parent; declaring a reason again replaces it.
 
-The definition is validated when a pipeline is built with the stage: a stage without a name, a reason not in capitals or the reserved `INTERNAL`, or two stages of one pipeline with the same name raise a `DeclarationError`.
+The definition is validated once, the first time a pipeline is built with the stage: a stage without a name, a reason not in capitals or the reserved `INTERNAL` raise a `DeclarationError`. Every new pipeline also checks that no two of its stages share a name. The DSL, the definition's base class and `DeclarationError` (whose `owner` names the stage class) come from the declarations library (`docs/design/declarations.md`).
 
 The labels are plain English for now; they become translation keys when the internationalisation library arrives. The UI only ever shows them, never the reason codes.
 

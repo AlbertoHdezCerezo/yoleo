@@ -1,5 +1,6 @@
 /**
- * Base class of every error the model library raises.
+ * Base class of the errors the model library raises; a model's wrong
+ * declarations raise the declarations library's DeclarationError instead.
  *
  * @example
  * try {
@@ -12,10 +13,6 @@ export class ModelError extends Error {}
 // Set on the prototype rather than read from the constructor, so the names
 // survive minification.
 ModelError.prototype.name = 'ModelError'
-
-/** A model's static block declares something wrong; checked the first time the model is built. */
-export class DeclarationError extends ModelError {}
-DeclarationError.prototype.name = 'DeclarationError'
 
 /** A caller passes a model something it does not declare. */
 export class ArgumentError extends ModelError {}

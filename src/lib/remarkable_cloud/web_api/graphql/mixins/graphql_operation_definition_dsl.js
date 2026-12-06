@@ -1,7 +1,5 @@
+import { definitionDsl } from '../../../../declarations/index.js'
 import { OperationDefinition } from '../operation_definition.js'
-
-/** @type {WeakMap<Function, OperationDefinition>} */
-const definitions = new WeakMap()
 
 /**
  * The DSL, as a mixin of static members for an operation class: the
@@ -9,9 +7,7 @@ const definitions = new WeakMap()
  * the class's definition (`this.definition`). A class's definition starts as
  * a copy of its parent's.
  *
- * Attach it to a class with `Object.defineProperties(Class,
- * Object.getOwnPropertyDescriptors(GraphqlOperationDefinitionDsl))`, which
- * keeps its getter as a getter.
+ * GraphqlOperation extends itself with it (`extend`).
  *
  * @example
  * class CreateFolderOperation extends GraphqlOperation {
@@ -23,17 +19,7 @@ const definitions = new WeakMap()
  *   }
  * }
  */
-export const GraphqlOperationDefinitionDsl = {
-  /** @returns {OperationDefinition} what this class declares, its parent's declarations included */
-  get definition () {
-    if (!definitions.has(this)) {
-      // the first class with the mixin starts empty; its subclasses from their parent's
-      const inherited = Object.getPrototypeOf(this).definition
-      definitions.set(this, inherited ? inherited.copy() : new OperationDefinition())
-    }
-    return definitions.get(this)
-  },
-
+export const GraphqlOperationDefinitionDsl = definitionDsl(OperationDefinition, {
   /**
    * A query: an operation that reads.
    *
@@ -109,4 +95,4 @@ export const GraphqlOperationDefinitionDsl = {
   signedOutWhen (signedOutWhen) {
     this.definition.declareSignedOutWhen(signedOutWhen)
   }
-}
+})

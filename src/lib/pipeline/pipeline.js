@@ -1,4 +1,4 @@
-import { DeclarationError } from './errors.js'
+import { duplicatesIn } from '../declarations/index.js'
 import { JobFailure } from './job_failure.js'
 import { JobProgress } from './job_progress.js'
 import { Outcome } from './outcome.js'
@@ -50,7 +50,7 @@ export class Pipeline {
    * @param {object} options
    * @param {StageClass[]} options.stages the stage classes, in the order they run
    * @param {() => Date} [options.now] the clock, replaceable in tests
-   * @throws {DeclarationError} when a stage's definition breaks a rule, or two stages share a name
+   * @throws {import('../declarations/index.js').DeclarationError} when a stage's definition breaks a rule, or two stages share a name
    */
   constructor ({ stages, now = () => new Date() }) {
     this.#stages = stages
@@ -95,12 +95,10 @@ export class Pipeline {
   }
 
   #stageNamesMustBeUnique () {
-    const names = this.#stages.map(stage => stage.definition.name)
-    names
-      .filter((name, index) => names.indexOf(name) !== index)
-      .forEach(name => {
-        throw new DeclarationError({ message: `two stages of the pipeline are named "${name}"`, stage: name })
-      })
+    duplicatesIn(this.#stages.map(stage => stage.definition.name)).forEach(name => {
+      const second = this.#stages.findLast(stage => stage.definition.name === name)
+      second.definition.raiseDslDeclarationErrorWith(`another stage of the pipeline is named "${name}" too`)
+    })
   }
 }
 

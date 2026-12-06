@@ -8,17 +8,21 @@ The design follows Rails. A **model** holds business data and the rules about it
 
 ```
 src/lib/model/
-  base_model.js   BaseModel: the DSL, the constructor, the attribute accessors, validate, errors, toObject, fromObject,
+  base_model.js   BaseModel: the constructor, the attribute accessors, validate, errors, toObject, fromObject,
                   and persistence: useDatabase, find, search, save, destroy, draft
+  mixins/model_definition_dsl.js
+                  ModelDefinitionDsl: the DSL (storedIn, attribute, validates), which BaseModel extends itself with
   definition.js   ModelDefinition: what a model declares, and the rules a definition follows
   attribute.js    Attribute: one declared attribute and its built-in rules
   model_store.js  ModelStore: what a model asks of the vault
   saved_values.js SavedValues: a model's values as last read or saved, and which attributes changed since
-  errors.js       ModelError, DeclarationError, ArgumentError, ValidationError, PersistenceError
+  errors.js       ModelError, ArgumentError, ValidationError, PersistenceError
   index.js        what a model imports
 ```
 
 `Attribute` is exported on its own too: events declare their fields with the same rules, so the rules live in one place.
+
+The DSL, the per-class definition and the `DeclarationError` come from the declarations library, shared with stages and components (`docs/design/declarations.md`): `ModelDefinitionDsl` is built with `definitionDsl`, and `ModelDefinition` extends `BaseDefinition`.
 
 ## A model, start to finish
 
@@ -56,7 +60,7 @@ In the model's `static {}` block, the same declaration style as a component's (s
 
 **Inheritance.** Each class's definition (`Model.definition`, a `ModelDefinition`) starts as a copy of its parent's, so a subclass adds attributes and rules without changing its parent.
 
-**The definition is validated once,** the first time the model is built. A wrong declaration raises a `DeclarationError` naming the model and the declaration:
+**The definition is validated once,** the first time the model is built. A wrong declaration raises the declarations library's `DeclarationError`, whose `owner` is the model's name, naming the declaration in its message:
 
 - an attribute declared twice;
 - a type outside the list;
@@ -149,11 +153,10 @@ Vault errors (`StorageError`, `StorageFullError`, `RecordNotFoundError`) pass th
 
 ## Errors
 
-`src/lib/model/errors.js` has the library's errors, all extending `ModelError`.
+`src/lib/model/errors.js` has the library's errors, all extending `ModelError`. A wrong definition raises the declarations library's `DeclarationError` instead (`src/lib/declarations/errors.js`), the first time the model is built.
 
 | Error | When |
 |---|---|
-| `DeclarationError` | A model's definition is wrong; raised the first time it is built. |
 | `ArgumentError` | A caller passes `new Model()` or `Model.search()` a key the model does not declare. |
 | `ValidationError` | A value breaks a rule; kept in `errors` by `validate()`, never thrown. |
 | `PersistenceError` | A model reads or writes the vault when no database is set or it declares no store, or a destroyed model is saved. |

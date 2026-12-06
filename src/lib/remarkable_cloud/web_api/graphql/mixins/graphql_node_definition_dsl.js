@@ -1,7 +1,5 @@
+import { definitionDsl } from '../../../../declarations/index.js'
 import { NodeDefinition } from '../nodes/node_definition.js'
-
-/** @type {WeakMap<Function, NodeDefinition>} */
-const definitions = new WeakMap()
 
 /**
  * The DSL, as a mixin of static members for a node class: the declarations a
@@ -9,9 +7,7 @@ const definitions = new WeakMap()
  * definition (`this.definition`). A class's definition starts as a copy of
  * its parent's, so a subclass adds to it without changing the parent.
  *
- * Attach it to a class with `Object.defineProperties(Class,
- * Object.getOwnPropertyDescriptors(GraphqlNodeDefinitionDsl))`, which keeps
- * its getter as a getter.
+ * BaseNode extends itself with it (`extend`).
  *
  * @example
  * class FolderNode extends BaseNode {
@@ -23,17 +19,7 @@ const definitions = new WeakMap()
  *   }
  * }
  */
-export const GraphqlNodeDefinitionDsl = {
-  /** @returns {NodeDefinition} what this class declares, its parent's declarations included */
-  get definition () {
-    if (!definitions.has(this)) {
-      // the first class with the mixin starts empty; its subclasses from their parent's
-      const inherited = Object.getPrototypeOf(this).definition
-      definitions.set(this, inherited ? inherited.copy() : new NodeDefinition())
-    }
-    return definitions.get(this)
-  },
-
+export const GraphqlNodeDefinitionDsl = definitionDsl(NodeDefinition, {
   /**
    * The API's name for the node (`'Folder'`): every answer must have it as
    * its `__typename`. Without it, the kind is not checked.
@@ -57,4 +43,4 @@ export const GraphqlNodeDefinitionDsl = {
   field (name, type, options) {
     this.definition.declareField(name, type, options)
   }
-}
+})

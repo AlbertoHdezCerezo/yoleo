@@ -8,12 +8,14 @@
  * GraphqlOperation reads it.
  *
  * @example
- * const definition = new OperationDefinition()
+ * const definition = new OperationDefinition(DocumentOperation)
  * definition.declareOperation('query', 'Document')
  * definition.declareEndpoint('document', { id: 'String!' })
  * definition.declareReturns(DocumentNode, { nullable: true })
  */
 export class OperationDefinition {
+  /** @type {Function} */
+  #owner
   /** @type {'query' | 'mutation' | undefined} */
   #type
   /** @type {string | undefined} */
@@ -34,10 +36,18 @@ export class OperationDefinition {
   #signedOutWhen = () => false
 
   /**
-   * @returns {OperationDefinition} a copy to add to without changing this one, for a subclass
+   * @param {Function} owner the operation class the definition belongs to
    */
-  copy () {
-    const copy = new OperationDefinition()
+  constructor (owner) {
+    this.#owner = owner
+  }
+
+  /**
+   * @param {Function} owner the subclass the copy belongs to
+   * @returns {OperationDefinition} a copy to add to without changing this one
+   */
+  copy (owner) {
+    const copy = new OperationDefinition(owner)
     copy.#type = this.#type
     copy.#name = this.#name
     copy.#endpoint = this.#endpoint
@@ -48,6 +58,11 @@ export class OperationDefinition {
     copy.#union = this.#union
     copy.#signedOutWhen = this.#signedOutWhen
     return copy
+  }
+
+  /** @type {Function} the operation class the definition belongs to */
+  get owner () {
+    return this.#owner
   }
 
   /** @type {'query' | 'mutation' | undefined} the first word of its text */

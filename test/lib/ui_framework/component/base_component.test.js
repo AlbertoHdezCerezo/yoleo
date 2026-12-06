@@ -4,7 +4,8 @@
 import { Application } from '@hotwired/stimulus'
 import { html, nothing, render } from 'lit-html'
 import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
-import { ArgumentError, DeclarationError } from '../../../../src/lib/ui_framework/errors.js'
+import { DeclarationError } from '../../../../src/lib/declarations/index.js'
+import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
 const renderInto = (template, container = document.createElement('div')) => {

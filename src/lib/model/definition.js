@@ -1,4 +1,5 @@
-import { DeclarationError, ValidationError } from './errors.js'
+import { BaseDefinition, duplicatesIn, propertyDescriptorOf } from '../declarations/index.js'
+import { ValidationError } from './errors.js'
 
 /**
  * One rule of a model's own: an instance method named after the rule that
@@ -41,9 +42,9 @@ class ModelValidation {
 
 /**
  * Everything a model declares in its static block: its attributes, its
- * own validations and the store it lives in. The DSL on BaseModel writes it; the model reads it to set
- * its values and to validate them. `validate()` enforces the rules a
- * definition must follow.
+ * own validations and the store it lives in. The DSL (ModelDefinitionDsl)
+ * writes it; the model reads it to set its values and to validate them.
+ * `validate()` enforces the rules a definition must follow, once.
  *
  * @example
  * const definition = new ModelDefinition(Download)
@@ -51,27 +52,16 @@ class ModelValidation {
  * definition.declareValidations(['nameHasNoSlash'], { attribute: 'name' })
  * definition.errorsFor(download) // [ValidationError { attribute: 'name', rule: 'nameHasNoSlash' }]
  */
-export class ModelDefinition {
-  /** @type {{ name: string, prototype: object }} the model class this definition belongs to */
-  #model
+export class ModelDefinition extends BaseDefinition {
   /** @type {import('./attribute.js').Attribute[]} */
   #attributes = []
   /** @type {ModelValidation[]} */
   #validations = []
   /** @type {string | null} */
   #storeName = null
-  /** @type {boolean} */
-  #validated = false
 
   /**
-   * @param {{ name: string, prototype: object }} model the model class this definition belongs to
-   */
-  constructor (model) {
-    this.#model = model
-  }
-
-  /**
-   * @param {{ name: string, prototype: object }} model the subclass the copy belongs to
+   * @param {Function} model the subclass the copy belongs to
    * @returns {ModelDefinition} a copy to add to without changing this one, not validated yet
    */
   copy (model) {
@@ -140,55 +130,34 @@ export class ModelDefinition {
   }
 
   /**
-   * Validates the definition against the rules a definition must follow.
-   * Only the first call checks: a model calls it each time it is built.
+   * The rules a model's declarations must follow; checked the first time the
+   * model is built.
    *
-   * @throws {DeclarationError} naming the model and the declaration
+   * @throws {import('../declarations/index.js').DeclarationError} naming the model and the declaration
    */
-  validate () {
-    if (this.#validated) return
-
+  validateDeclarations () {
     this.#attributeNamesMustBeUnique()
     this.#attributeDeclarationsMustBeValid()
     this.#validationsMustBeMethodsOfTheModel()
-    this.#validated = true
   }
 
   #attributeNamesMustBeUnique () {
-    const names = this.#attributes.map(attribute => attribute.name)
-    names
-      .filter((name, index) => names.indexOf(name) !== index)
-      .forEach(name => this.#fail(`attribute "${name}" is declared twice`))
+    duplicatesIn(this.#attributes.map(attribute => attribute.name))
+      .forEach(name => this.raiseDslDeclarationErrorWith(`attribute "${name}" is declared twice`))
   }
 
   #attributeDeclarationsMustBeValid () {
-    this.#attributes.forEach(attribute => attribute.validateDeclaration(this.#model.name))
+    this.#attributes.forEach(attribute => attribute.validateDeclaration(this))
   }
 
   #validationsMustBeMethodsOfTheModel () {
+    // propertyDescriptorOf, so BaseModel's `errors` getter is never read on a prototype
     this.#validations
-      .filter(({ rule }) => typeof propertyDescriptorOf(this.#model.prototype, rule)?.value !== 'function')
-      .forEach(({ rule }) => this.#fail(`validation "${rule}" has no method of that name`))
+      .filter(({ rule }) => typeof propertyDescriptorOf(this.owner.prototype, rule)?.value !== 'function')
+      .forEach(({ rule }) => this.raiseDslDeclarationErrorWith(`validation "${rule}" has no method of that name`))
   }
 
   #errorFor (attribute, rule) {
-    return new ValidationError({ model: this.#model.name, attribute, rule })
+    return new ValidationError({ model: this.owner.name, attribute, rule })
   }
-
-  #fail (message) {
-    throw new DeclarationError(`${this.#model.name}: ${message}`)
-  }
-}
-
-/**
- * Looks a property up the prototype chain without reading it, so a getter
- * (BaseModel's `errors`) is never called on a prototype.
- *
- * @param {object | null} object
- * @param {string} name
- * @returns {PropertyDescriptor | undefined}
- */
-function propertyDescriptorOf (object, name) {
-  if (object === null) return undefined
-  return Object.getOwnPropertyDescriptor(object, name) ?? propertyDescriptorOf(Object.getPrototypeOf(object), name)
 }

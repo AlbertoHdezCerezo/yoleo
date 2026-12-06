@@ -1,3 +1,4 @@
+import { extend } from '../../../declarations/index.js'
 import { GraphqlOperationDefinitionDsl } from './mixins/graphql_operation_definition_dsl.js'
 import { queryText } from './query_builder.js'
 
@@ -28,7 +29,7 @@ import { queryText } from './query_builder.js'
  */
 export class GraphqlOperation {
   static {
-    Object.defineProperties(this, Object.getOwnPropertyDescriptors(GraphqlOperationDefinitionDsl))
+    extend(this, GraphqlOperationDefinitionDsl)
   }
 
   /** @type {string} its name, as in its text and in the logs (`'CreateFolder'`) */

@@ -29,7 +29,7 @@ const kebabCase = (pascalCase) => pascalCase.replace(/(?<!^)([A-Z])/g, '-$1').to
  *
  * @param {{ register: (identifier: string, controller: Function) => void }} application a Stimulus Application
  * @param {ComponentNamespaces} namespaces
- * @throws {import('./errors.js').DeclarationError} when a component's definition is wrong
+ * @throws {import('../declarations/index.js').DeclarationError} when a component's definition is wrong
  */
 export const register = (application, namespaces) => {
   Object.entries(namespaces).forEach(([namespace, components]) => Object.entries(components).forEach(([name, Component]) => {

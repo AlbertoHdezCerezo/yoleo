@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals'
-import { ArgumentError, BaseModel, DeclarationError, ValidationError } from '../../../src/lib/model/index.js'
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
+import { ArgumentError, BaseModel, ValidationError } from '../../../src/lib/model/index.js'
 
 class Download extends BaseModel {
   static {

@@ -1,6 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb'
 
-import { ArgumentError, BaseModel, DeclarationError, PersistenceError } from '../../../src/lib/model/index.js'
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
+import { ArgumentError, BaseModel, PersistenceError } from '../../../src/lib/model/index.js'
 import { Database, RecordNotFoundError } from '../../../src/lib/storage/index.js'
 
 class Download extends BaseModel {

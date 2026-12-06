@@ -116,7 +116,8 @@ web_api/
   graphql/
     operation.js            GraphqlOperation: the base class of every query or mutation
     operation_definition.js OperationDefinition: what an operation declares
-    mixins/                 the DSLs of a static block: GraphqlOperationDefinitionDsl, GraphqlNodeDefinitionDsl
+    mixins/                 the DSLs of a static block, built with definitionDsl (docs/design/declarations.md):
+                            GraphqlOperationDefinitionDsl, GraphqlNodeDefinitionDsl
     operations/             UserOperation, FoldersOperation, DocumentOperation, CreateFolderOperation,
                             LibraryGenerationOperation, GenerateUploadUrlOperation, CompleteUploadOperation,
                             RenameFileOperation, MoveFilesOperation, DeleteFilesRecursivelyOperation

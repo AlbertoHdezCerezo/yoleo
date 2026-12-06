@@ -85,5 +85,11 @@ describe('OperationDefinition', () => {
       expect(copy.arguments).toEqual({ id: 'String!', extra: 'Int' })
       expect(definition.arguments).toEqual({ id: 'String!' })
     })
+
+    test('belongs to the subclass it is copied for', () => {
+      class DocumentOperation {}
+
+      expect(new OperationDefinition().copy(DocumentOperation).owner).toBe(DocumentOperation)
+    })
   })
 })

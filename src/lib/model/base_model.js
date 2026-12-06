@@ -1,17 +1,14 @@
-import { Attribute } from './attribute.js'
-import { ModelDefinition } from './definition.js'
+import { extend } from '../declarations/index.js'
 import { ArgumentError, PersistenceError } from './errors.js'
+import { ModelDefinitionDsl } from './mixins/model_definition_dsl.js'
 import { ModelStore } from './model_store.js'
 import { SavedValues } from './saved_values.js'
-
-/** @type {WeakMap<Function, ModelDefinition>} */
-const definitions = new WeakMap()
 
 /**
  * The base class of YoLeo's data models, Rails-style: a model holds its
  * values and validates them, like a form object, then saves them in the
  * vault. Its `static {}` block declares its store, its attributes and its own
- * rules. See docs/design/models.md.
+ * rules, with the DSL in ModelDefinitionDsl. See docs/design/models.md.
  *
  * @example
  * class Download extends BaseModel {
@@ -32,59 +29,12 @@ const definitions = new WeakMap()
  * await download.save() // false: nothing written
  */
 export class BaseModel {
+  static {
+    extend(this, ModelDefinitionDsl)
+  }
+
   /** @type {import('../storage/index.js').Database | null} */
   static #database = null
-
-  /** @returns {ModelDefinition} what this class declares, its parent's declarations included */
-  static get definition () {
-    if (!definitions.has(this)) {
-      // BaseModel starts empty; each subclass from a copy of its parent's
-      const inherited = Object.getPrototypeOf(this).definition
-      definitions.set(this, inherited ? inherited.copy(this) : new ModelDefinition(this))
-    }
-    return definitions.get(this)
-  }
-
-  /**
-   * Declares the vault store the model's records live in, by id. The model
-   * gets an `id` attribute, a `String` that `save()` gives it the first time.
-   *
-   * @param {string} name one of the stores the database was opened with
-   */
-  static storedIn (name) {
-    this.definition.declareStore(name)
-    this.definition.declareAttribute(new Attribute('id', String))
-  }
-
-  /**
-   * Declares one attribute, read and written as `model.<name>`.
-   *
-   * @param {string} name
-   * @param {import('./attribute.js').AttributeType} type
-   * @param {object} [options]
-   * @param {boolean} [options.required] whether `null`, `undefined` and `''` break it
-   * @param {unknown} [options.default] the value it starts with, or a function returning a fresh one each time;
-   *   without it, `null`, or `[]` for `Array` and `{}` for `Object`
-   * @param {unknown[]} [options.in] the only values allowed (an enum)
-   */
-  static attribute (name, type, options) {
-    this.definition.declareAttribute(new Attribute(name, type, options))
-  }
-
-  /**
-   * Declares rules of the model's own, each an instance method named after
-   * the rule that returns false when the model breaks it.
-   *
-   * @example
-   * this.validates('nameHasNoSlash', 'nameIsShort', { attribute: 'name' })
-   *
-   * @param {...(string | { attribute?: string })} rules the rules' names, then, optionally, the attribute their errors
-   *   point at; without it, the errors are about the whole model
-   */
-  static validates (...rules) {
-    const options = typeof rules.at(-1) === 'object' ? rules.pop() : {}
-    this.definition.declareValidations(rules, options)
-  }
 
   /**
    * Builds the model back from what `toObject()` returned. Keys it does not
@@ -187,7 +137,7 @@ export class BaseModel {
    * values are not validated: call `validate()`.
    *
    * @param {Record<string, unknown>} [values]
-   * @throws {import('./errors.js').DeclarationError} the first time the model is built, when its definition is wrong
+   * @throws {import('../declarations/index.js').DeclarationError} the first time the model is built, when its definition is wrong
    * @throws {ArgumentError} when `values` has a key the model does not declare
    */
   constructor (values = {}) {

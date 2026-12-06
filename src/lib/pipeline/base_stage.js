@@ -1,8 +1,6 @@
-import { StageDefinition } from './definition.js'
-import { DeclarationError, StageFailure } from './errors.js'
-
-/** @type {WeakMap<Function, StageDefinition>} */
-const definitions = new WeakMap()
+import { extend } from '../declarations/index.js'
+import { StageFailure } from './errors.js'
+import { StageDefinitionDsl } from './mixins/stage_definition_dsl.js'
 
 /**
  * Progress within a stage: the fraction done, from 0 to 1, and, when the
@@ -16,10 +14,10 @@ const definitions = new WeakMap()
 
 /**
  * The base class of every pipeline stage. A stage declares, in its
- * `static {}` block, its name, its visible label and the reasons it can fail
- * for; its `run` does the work. A class's definition starts as a copy of its
- * parent's, so a subclass adds to it without changing the parent. See
- * docs/design/pipeline.md.
+ * `static {}` block (with the DSL in StageDefinitionDsl), its name, its
+ * visible label and the reasons it can fail for; its `run` does the work. A
+ * class's definition starts as a copy of its parent's, so a subclass adds to
+ * it without changing the parent. See docs/design/pipeline.md.
  *
  * @example
  * class CheckStage extends BaseStage {
@@ -37,44 +35,8 @@ const definitions = new WeakMap()
  * }
  */
 export class BaseStage {
-  /** @returns {StageDefinition} what this class declares, its parent's declarations included */
-  static get definition () {
-    if (!definitions.has(this)) {
-      // BaseStage starts empty; every subclass from its parent's
-      definitions.set(this, this === BaseStage ? new StageDefinition(this) : Object.getPrototypeOf(this).definition.copy(this))
-    }
-    return definitions.get(this)
-  }
-
-  /**
-   * The stage's name, used in statuses and logs (`'fetch'`). Required, and
-   * unique within a pipeline.
-   *
-   * @param {string} name
-   */
-  static named (name) {
-    this.definition.declareName(name)
-  }
-
-  /**
-   * What the UI shows while a job is in this stage, in plain, non-technical
-   * words. A stage without a label is hidden: the UI keeps showing the last
-   * visible label.
-   *
-   * @param {string} text
-   */
-  static label (text) {
-    this.definition.declareLabel(text)
-  }
-
-  /**
-   * A reason this stage can fail for, and whether a retry may help.
-   *
-   * @param {string} reason in capitals (`'SITE_UNREACHABLE'`)
-   * @param {{ retryable: boolean }} options
-   */
-  static fails (reason, { retryable }) {
-    this.definition.declareFailure(reason, { retryable })
+  static {
+    extend(this, StageDefinitionDsl)
   }
 
   /**
@@ -85,7 +47,7 @@ export class BaseStage {
    * @param {Record<string, unknown>} [details] technical details for the log: codes and sizes,
    *   never a token, a link or a name (SE-5)
    * @returns {StageFailure}
-   * @throws {DeclarationError} when the stage did not declare the reason
+   * @throws {import('../declarations/index.js').DeclarationError} when the stage did not declare the reason
    */
   failure (reason, details = {}) {
     const { definition } = this.constructor
@@ -101,6 +63,6 @@ export class BaseStage {
    * @throws {StageFailure} built with {@link BaseStage#failure}, to fail the job for a declared reason
    */
   async run (context, { onProgress }) {
-    throw new DeclarationError({ message: `${this.constructor.name} does not implement run`, stage: this.constructor.name })
+    this.constructor.definition.raiseDslDeclarationErrorWith('does not implement run')
   }
 }

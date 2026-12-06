@@ -1,7 +1,9 @@
 /**
- * Base class of every error the pipeline library raises. The message is the
- * human-readable explanation; every other field passed in (the stage, the
- * reason…) is copied onto the error so callers and tests can inspect it.
+ * Base class of the errors the pipeline library raises; a stage's wrong
+ * declarations raise the declarations library's DeclarationError instead.
+ * The message is the human-readable explanation; every other field passed in
+ * (the stage, the reason…) is copied onto the error so callers and tests can
+ * inspect it.
  */
 export class PipelineError extends Error {
   /**
@@ -15,15 +17,6 @@ export class PipelineError extends Error {
 // Set on the prototype rather than read from the constructor, so the names
 // survive minification.
 PipelineError.prototype.name = 'PipelineError'
-
-/**
- * A stage's static block declares something wrong, or a stage uses what it
- * did not declare: no name, a failure reason that is not in capitals, two
- * stages of one pipeline with the same name, a failure for an undeclared
- * reason.
- */
-export class DeclarationError extends PipelineError {}
-DeclarationError.prototype.name = 'DeclarationError'
 
 /**
  * Thrown by a stage's `run` to fail the job for one of the reasons the stage

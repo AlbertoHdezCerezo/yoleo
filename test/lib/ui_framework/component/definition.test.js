@@ -2,7 +2,7 @@ import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_c
 import { ComponentDefinition } from '../../../../src/lib/ui_framework/component/definition.js'
 import { ComponentRenderArguments } from '../../../../src/lib/ui_framework/component/render_arguments.js'
 import { VariantDefinition } from '../../../../src/lib/ui_framework/component/variant_definition.js'
-import { DeclarationError } from '../../../../src/lib/ui_framework/errors.js'
+import { DeclarationError } from '../../../../src/lib/declarations/index.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
 const size = () => new VariantDefinition('size', { small: 'tw:h-7', medium: 'tw:h-9' }, { default: 'medium' })
@@ -30,6 +30,18 @@ describe('ComponentDefinition', () => {
       definition.identifier = 'yo-common--button'
 
       expect(() => definition.copy(class DangerButton {}).identifier).toThrow(DeclarationError)
+    })
+  })
+
+  describe('#ownerName', () => {
+    test('is the identifier once the component is registered', () => {
+      definition.identifier = 'yo-common--button'
+
+      expect(definition.ownerName).toBe('yo-common--button')
+    })
+
+    test('is the class name until then', () => {
+      expect(definition.ownerName).toBe('Example')
     })
   })
 
@@ -323,6 +335,11 @@ describe('ComponentDefinition', () => {
       class Unregistered extends BaseComponent {}
 
       expect(() => Unregistered.definition.validate()).toThrow(DeclarationError)
+    })
+
+    test('names the component by its identifier in the error', () => {
+      expect(() => component((c) => c.defaultTag('span', { allowed: ['button'] })).definition.validate())
+        .toThrow(expect.objectContaining({ owner: 'yo-common--example' }))
     })
 
     test('refuses an invalid identifier', () => {

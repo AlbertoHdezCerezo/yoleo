@@ -40,7 +40,7 @@ class Download extends BaseModel {
 
 const download = new Download({ link: 'https://example.com/a.pdf', name: 'a/b' })
 download.status     // 'queued' (the default)
-download.validate() // false
+await download.validate() // false
 download.errors     // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
 download.toObject() // { link: 'https://example.com/a.pdf', name: 'a/b', status: 'queued', attempts: [] }
 ```
@@ -53,7 +53,7 @@ In the model's `static {}` block, the same declaration style as a component's (s
 |---|---|
 | `this.storedIn(name)` | The vault store the model's records live in, and an `id` attribute (see [Persistence](#persistence)). A model that is never stored does not declare it. |
 | `this.attribute(name, type, { required, default, in, normalize })` | One attribute (a `Field`), read and written as `model.<name>`. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`; times are ISO 8601 strings. `default` is a value, or a function for one built fresh each time; without it the attribute starts as `null`, or as `[]` for `Array` and `{}` for `Object`. `in` lists the allowed values (an enum). `normalize` turns each value set into the one kept (see [Normalising](#normalising)). |
-| `this.validates(...names, { field })` | Rules of the model's own, each an instance method named after the rule that returns `false` when the model breaks it. `field` names the attribute an error points at; without it the error is about the whole model. From the declarations library's `ValidationsDsl`. |
+| `this.validates(...names, { field })` | Rules of the model's own, each an instance method named after the rule that returns `false` when the model breaks it, or an async method that resolves to `false` (see [Rules that read the vault](#rules-that-read-the-vault)). `field` names the attribute an error points at; without it the error is about the whole model. From the declarations library's `ValidationsDsl`. |
 
 **Inheritance.** Each class's definition (`Model.definition`, a `ModelDefinition`) starts as a copy of its parent's, so a subclass adds attributes and rules without changing its parent.
 
@@ -91,15 +91,36 @@ configuration.site               // 'example.org'
 
 ## `validate()` and `errors`
 
-`validate()` fills `errors` and returns whether it is empty. The definition's `errorsFor(model)` asks its `ValidationRules`, which runs, in order:
+`await validate()` fills `errors` and returns whether it is empty. It is async, so a rule can read the vault. The definition's `errorsFor(model)` asks its `ValidationRules` (`awaitErrorsFor`), which runs, in order:
 
 1. each attribute's built-in rules, attribute by attribute in declared order:
    - `required`: the value is not `null`, `undefined` or `''`;
    - `type`: the value is of the declared type (a finite number for `Number`, a plain object for `Object`);
    - `in`: the value is one of the allowed ones;
-2. the model's own rules, in declared order.
+2. the model's own rules, in declared order, each awaited.
 
 An attribute that breaks `required` is not checked further, and the model's own rules pointing at it are skipped: they can rely on it being there. `type` and `in` accept a value that is not there (`null` or `undefined`) on an attribute that is not required.
+
+### Rules that read the vault
+
+Every rule about a model's values is a rule of its own, declared with `validates`, even one that compares the model with other stored records, such as "a website has at most one configuration". Such a rule is an async method; `validate()` awaits it, and `save()` returns `false` with the rule in `errors` like any other. The model's own rules run together and their errors keep the declared order.
+
+```js
+class Configuration extends BaseModel {
+  static {
+    this.storedIn('configurations')
+    this.attribute('site', String)
+    this.validates('siteIsUnique', { field: 'site' })
+  }
+
+  async siteIsUnique () {
+    const matching = await Configuration.search({ site: this.site })
+    return matching.every(configuration => configuration.id === this.id)
+  }
+}
+```
+
+A model throws a `DomainError` only for a move that is not saving its values, such as destroying the default configuration or connecting a second account: there are no values to list errors about.
 
 Each error is the declarations library's `ValidationError` (not a `ModelError`), with three fields of its own:
 
@@ -159,7 +180,7 @@ Reading or writing a model before a database is set, or a model that declares no
 ### Writing
 
 - **Drafts.** `draft` is `true` for a model built with `new` that was never saved, and `false` once saved or when read with `find` or `search`, like Active Record's `new_record?`.
-- **Validating before saving.** `validate()` says whether a model is valid without saving it. `save()` runs the same validations first: when they fail it writes nothing and returns `false`, with `errors` listing every broken rule as `ValidationError`s (each with its `field` and `rule`), as in Active Record. Otherwise it writes and returns `true`, with `errors` empty.
+- **Validating before saving.** `await validate()` says whether a model is valid without saving it. `save()` runs the same validations first: when they fail it writes nothing and returns `false`, with `errors` listing every broken rule as `ValidationError`s (each with its `field` and `rule`), as in Active Record. Otherwise it writes and returns `true`, with `errors` empty.
 - **Saving a draft** gives it an id and puts the whole record in the store.
 - **Saving a stored model** writes only the attributes changed since it was read or last saved, with the vault's `update`, in one transaction. The pipeline saving a download's status and the user changing another attribute of the same download each read it, change one attribute and save; writing the whole model would put back the value the other one changed. Values are compared as JSON, so an array changed in place (`attempts.push(…)`) counts as changed. Keys of the record the model no longer declares stay in the vault.
 - **Destroying** deletes the record. A destroyed model cannot be saved again (`PersistenceError`): build a new one.

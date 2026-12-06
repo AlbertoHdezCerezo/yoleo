@@ -23,10 +23,10 @@ import { SavedValues } from './saved_values.js'
  * }
  *
  * const download = new Download({ name: 'a/b' })
- * download.status     // 'queued'
- * download.validate() // false
- * download.errors     // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
- * await download.save() // false: nothing written
+ * download.status           // 'queued'
+ * await download.validate() // false
+ * download.errors           // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
+ * await download.save()     // false: nothing written
  */
 export class BaseModel {
   static {
@@ -158,12 +158,13 @@ export class BaseModel {
   }
 
   /**
-   * Validates the values, filling `errors`.
+   * Validates the values, filling `errors`. A rule of the model's own may be
+   * an async method, such as one that reads the vault to say a value is unique.
    *
-   * @returns {boolean} whether the values break no rule
+   * @returns {Promise<boolean>} whether the values break no rule
    */
-  validate () {
-    this.#errors = this.#model.definition.errorsFor(this)
+  async validate () {
+    this.#errors = await this.#model.definition.errorsFor(this)
     return this.#errors.length === 0
   }
 
@@ -189,7 +190,7 @@ export class BaseModel {
   async save () {
     this.#validateIsNotDestroyed()
     const store = BaseModel.#storeOf(this.#model)
-    if (!this.validate()) return false
+    if (!(await this.validate())) return false
 
     if (this.#draft) {
       const id = crypto.randomUUID()

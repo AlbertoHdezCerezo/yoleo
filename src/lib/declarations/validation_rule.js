@@ -5,7 +5,8 @@
  *
  * @example
  * const rule = new ValidationRule('nameHasNoSlash', 'name')
- * rule.isBrokenBy(download) // whether download.nameHasNoSlash() returns false
+ * rule.isBrokenBy(download)            // whether download.nameHasNoSlash() returns false
+ * await rule.awaitIsBrokenBy(download) // the same, for a method that may return a promise
  */
 export class ValidationRule {
   /** @type {string} */
@@ -38,5 +39,13 @@ export class ValidationRule {
    */
   isBrokenBy (subject) {
     return !subject[this.#name]()
+  }
+
+  /**
+   * @param {object} subject an instance of the class that declares the rule
+   * @returns {Promise<boolean>} whether its method of the rule's name returns false, or a promise of false
+   */
+  async awaitIsBrokenBy (subject) {
+    return !(await subject[this.#name]())
   }
 }

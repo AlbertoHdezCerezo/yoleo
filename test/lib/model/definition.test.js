@@ -44,7 +44,7 @@ describe('ModelDefinition', () => {
   })
 
   describe('#copy', () => {
-    test('starts with every declaration of the original, owned by the subclass', () => {
+    test('starts with every declaration of the original, owned by the subclass', async () => {
       class Child extends Download {}
       definition.fields.declare(new Field('name', String))
       definition.validationRules.declare(['nameHasNoSlash'], { field: 'name' })
@@ -53,28 +53,28 @@ describe('ModelDefinition', () => {
 
       expect(copy.owner).toBe(Child)
       expect(names(copy.fields)).toEqual(['name'])
-      expect(copy.errorsFor(download({ name: 'a/b' }))).toHaveLength(1)
+      expect(await copy.errorsFor(download({ name: 'a/b' }))).toHaveLength(1)
       expect(copy.storeName).toBe('downloads')
     })
 
-    test('adds to the copy without changing the original', () => {
+    test('adds to the copy without changing the original', async () => {
       definition.fields.declare(new Field('name', String))
       const copy = definition.copy(class Child extends Download {})
       copy.fields.declare(new Field('size', Number))
       copy.validationRules.declare(['isQueued'])
 
       expect(names(definition.fields)).toEqual(['name'])
-      expect(definition.errorsFor(download({ name: 'a', status: 'running' }))).toEqual([])
+      expect(await definition.errorsFor(download({ name: 'a', status: 'running' }))).toEqual([])
     })
   })
 
   describe('#errorsFor', () => {
-    test("is a ValidationError per rule broken, naming the model, the field's rules first", () => {
+    test("is a ValidationError per rule broken, naming the model, the field's rules first", async () => {
       definition.fields.declare(new Field('name', String, { required: true }))
       definition.fields.declare(new Field('status', String))
       definition.validationRules.declare(['isQueued'])
 
-      const errors = definition.errorsFor(download({ name: null, status: 'running' }))
+      const errors = await definition.errorsFor(download({ name: null, status: 'running' }))
 
       errors.forEach(error => expect(error).toBeInstanceOf(ValidationError))
       expect(errors.map(error => error.toObject())).toEqual([
@@ -83,10 +83,10 @@ describe('ModelDefinition', () => {
       ])
     })
 
-    test('is empty when no rule is broken', () => {
+    test('is empty when no rule is broken', async () => {
       definition.fields.declare(new Field('name', String, { required: true }))
 
-      expect(definition.errorsFor(download({ name: 'a.pdf' }))).toEqual([])
+      expect(await definition.errorsFor(download({ name: 'a.pdf' }))).toEqual([])
     })
   })
 

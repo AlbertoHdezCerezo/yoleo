@@ -44,8 +44,8 @@ describe('ModelDefinitionDsl', () => {
   })
 
   describe('.validates', () => {
-    test('declares the rules, pointing their errors at the attribute', () => {
-      const errors = Download.definition.errorsFor(new Download({ name: 'a/b' }))
+    test('declares the rules, pointing their errors at the attribute', async () => {
+      const errors = await Download.definition.errorsFor(new Download({ name: 'a/b' }))
 
       expect(errors.map(({ field, rule }) => ({ field, rule }))).toEqual([{ field: 'name', rule: 'nameHasNoSlash' }])
     })

@@ -138,6 +138,29 @@ describe('BaseModel', () => {
       expect(await downloads.all()).toEqual([])
     })
 
+    test('writes nothing when an async rule of the model\'s own, one that reads the vault, is broken', async () => {
+      class Bookmark extends BaseModel {
+        static {
+          this.storedIn('downloads')
+          this.attribute('link', String)
+          this.validates('linkIsUnique', { field: 'link' })
+        }
+
+        async linkIsUnique () {
+          const matching = await Bookmark.search({ link: this.link })
+          return matching.every(bookmark => bookmark.id === this.id)
+        }
+      }
+      const first = new Bookmark({ link: values.link })
+      await first.save()
+      const second = new Bookmark({ link: values.link })
+
+      expect(await second.save()).toBe(false)
+      expect(brokenRules(second)).toEqual([{ field: 'link', rule: 'linkIsUnique' }])
+      expect(await downloads.all()).toHaveLength(1)
+      expect(await first.save()).toBe(true)
+    })
+
     test('empties errors once a later save succeeds', async () => {
       const download = new Download({ link: 'https://example.com/a.pdf' })
       await download.save()

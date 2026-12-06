@@ -100,8 +100,8 @@ export class ModelDefinition extends BaseDefinition {
   get fields () { return this.#fields }
   get validationRules () { return this.#validationRules }   // what ValidationsDsl writes into
 
-  errorsFor (model) {
-    return this.#validationRules.errorsFor(model, { fields: this.#fields, owner: this.ownerName })
+  async errorsFor (model) {
+    return this.#validationRules.awaitErrorsFor(model, { fields: this.#fields, owner: this.ownerName })
   }
 
   validateDeclarations () {
@@ -130,7 +130,7 @@ class Download extends BaseModel {
 |---|---|
 | `Field(name, type, { required, default, in, normalize })` | One declared field. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`. `initialValue` is its default (a function's result, built fresh each time), or `null`, `[]` for `Array` and `{}` for `Object`. `normalized(value)` passes a value through `normalize`, keeping `null` and `undefined` as they are; `initialValueFrom(values)` is the value an instance is built with, the given one or the initial one, normalised. `rulesBrokenBy(value)` runs its built-in rules, `required`, `type` and `in`, in that order; a value that breaks `required` is not checked further, and `type` and `in` accept a value that is not there. `validateDeclaration(definition)` refuses a type outside the list and a `default` outside `in`. |
 | `Fields` | A definition's fields: `declare(field)`, `all` in declared order, `declares(name)`, `copy()`. `validateDeclarations(definition)` refuses a name declared twice, then checks each field's declaration. |
-| `ValidationRules` | A definition's rules of its own, each an instance method of the owner named after the rule that returns `false` when the instance breaks it: `declare(names, { field })`, `copy()`. `validateDeclarations(definition)` refuses a rule with no instance method of its name (looked up with `propertyDescriptorOf`, so no getter is read). `errorsFor(subject, { fields, owner })` validates an instance. |
+| `ValidationRules` | A definition's rules of its own, each an instance method of the owner named after the rule that returns `false` when the instance breaks it: `declare(names, { field })`, `copy()`. `validateDeclarations(definition)` refuses a rule with no instance method of its name (looked up with `propertyDescriptorOf`, so no getter is read). `errorsFor(subject, { fields, owner })` validates an instance; `awaitErrorsFor(subject, { fields, owner })` does the same, awaiting each rule of its own. |
 | `ValidationRule` | One rule of a class's own: its `name`, the `field` its error points at (`null` for the whole instance), `isBrokenBy(subject)`. Internal to `ValidationRules`. |
 | `ValidationsDsl` | A declaration set with `validates(...names, { field })`, which writes into `this.definition.validationRules`. A library composes it into its DSL: `definitionDsl(ModelDefinition, ValidationsDsl, { … })`. |
 
@@ -138,6 +138,8 @@ class Download extends BaseModel {
 
 1. each field's built-in rules, field by field in declared order (`required`, `type`, `in`);
 2. the rules of the owner's own, in declared order. A rule pointing at a field that broke `required` is skipped: it can rely on the field being there.
+
+`awaitErrorsFor(subject, { fields, owner })` answers the same, in the same order, but awaits each rule of the owner's own, so a rule may be an async method; the rules run together. Models use it, so a model's rule can read the vault ([models.md](models.md#rules-that-read-the-vault)). Events use `errorsFor`: an event is validated as it is built, synchronously, and none of its rules reads anything but its own fields.
 
 Components do not use `ValidationsDsl`: their `validates` declares static rules that receive the render arguments and throw (see [components.md](components.md#validations-of-its-own)).
 

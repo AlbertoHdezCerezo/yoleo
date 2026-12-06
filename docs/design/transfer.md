@@ -98,6 +98,6 @@ All extend `TransferError`.
 ## Still to come
 
 - **Continuing after a pause** with a `Range` request, starting where the paused fetch stopped: with pause and resume (#160).
-- **The memory budget** of 400 MB across fetches: with the download queue.
+- **The memory budget** of 400 MB across fetches ([PE-11](../requirements/non-functional-requirements.md#pe-11)): parked; the background worker controls how many fetches run at once, not the memory they hold ([workers.md](workers.md#later)).
 - **Where it runs**: the transfer host, whose ticket also checks spike S-D.
 - **The send stage**: wraps the Uploader and turns the cloud's errors into its failure reasons.

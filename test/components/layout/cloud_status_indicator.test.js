@@ -1,0 +1,170 @@
+/**
+ * @jest-environment jsdom
+ */
+import { Application } from '@hotwired/stimulus'
+import { render } from 'lit-html'
+import * as Layout from '../../../src/components/layout/index.js'
+import CloudStatusIndicator from '../../../src/components/layout/cloud_status_indicator_controller.js'
+import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
+import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
+import { register } from '../../../src/lib/ui_framework/registry.js'
+import { mount } from '../../support/components.js'
+import { restorePopoverMethods, stubPopoverMethods } from '../../support/popover.js'
+import * as Components from '../../../src/components/index.js'
+
+const CONNECTED = { values: { label: 'reMarkable cloud: connected' } }
+
+// each state's dot: its colour and its shape
+const DOTS = {
+  connected: ['tw:not-forced-colors:text-success', 'M0 0H10V10H0Z'],
+  checking: ['tw:not-forced-colors:text-hint', 'M0 0H10V10H0Z M2 2V8H8V2Z'],
+  notConnected: ['tw:not-forced-colors:text-attention', 'M5 0L10 10H0Z'],
+  noAccess: ['tw:not-forced-colors:text-danger', 'M0 1.5V10H8.5Z M1.5 0H10V8.5Z']
+}
+
+const errorFrom = (render) => {
+  try {
+    render()
+  } catch (error) {
+    return error
+  }
+}
+
+const iconOf = element => element.querySelector('[data-controller="yo-common--icon"]')
+const dotOf = element => element.querySelector('svg:not([data-controller])')
+const tooltipOf = element => element.querySelector('[data-controller="yo-common--tooltip"]')
+const bubbleOf = element => element.querySelector('[role="tooltip"]')
+
+// A view's rail, which checks the connection again when the indicator is pressed.
+const checks = []
+class Rail extends BaseComponent {
+  static {
+    this.identifier = 'yo-test--rail'
+  }
+
+  static template () {
+    return html`${CloudStatusIndicator.render({ ...CONNECTED, actions: { check: this.boundMethodToChildComponent('checkConnection') } })}`
+  }
+
+  checkConnection () {
+    checks.push('check')
+  }
+}
+
+/** @type {{ application: Application, container: HTMLElement }[]} */
+const rails = []
+const mountRail = async () => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const application = new Application(container)
+  rails.push({ application, container })
+  register(application, Components)
+  application.register(Rail.identifier, Rail)
+  render(Rail.render(), container)
+  await application.start()
+  return container.querySelector('button')
+}
+
+beforeEach(stubPopoverMethods)
+afterEach(restorePopoverMethods)
+afterEach(() => {
+  rails.splice(0).forEach(({ application, container }) => {
+    application.stop()
+    container.remove()
+  })
+  checks.length = 0
+})
+
+describe('CloudStatusIndicator', () => {
+  beforeAll(() => register(new Application(), Components))
+
+  describe('.render', () => {
+    test('renders a button of type button with the muted tablet icon, connected and in the rail by default', async () => {
+      const { element } = await mount(CloudStatusIndicator, CONNECTED)
+
+      expect(element.localName).toBe('button')
+      expect(element.getAttribute('type')).toBe('button')
+      expect(element.dataset.placement).toBe('rail')
+      expect(dotOf(element).classList).toContain(DOTS.connected[0])
+      expect(iconOf(element).getAttribute('data-yo-common--icon-name-value')).toBe('tablet')
+      expect(iconOf(element).classList).toContain('tw:not-forced-colors:text-ink-muted')
+      expect(iconOf(element).getAttribute('aria-hidden')).toBe('true')
+    })
+
+    test.each(Object.entries(DOTS))('%s, writes its state and draws its dot, hidden from screen readers', async (state, [colour, shape]) => {
+      const { element } = await mount(CloudStatusIndicator, { values: { ...CONNECTED.values, state } })
+
+      expect(element.getAttribute('data-yo-layout--cloud-status-indicator-state-value')).toBe(state)
+      expect(dotOf(element).classList).toContain(colour)
+      expect(dotOf(element).querySelector('path').getAttribute('d')).toBe(shape)
+      expect(dotOf(element).getAttribute('aria-hidden')).toBe('true')
+    })
+
+    test('in forced colours, draws the dot in the system text colour', async () => {
+      const { element } = await mount(CloudStatusIndicator, CONNECTED)
+
+      expect([...dotOf(element).classList]).toEqual(expect.arrayContaining(['tw:forced-colors:forced-color-adjust-none', 'tw:forced-colors:text-[CanvasText]']))
+    })
+
+    test('checking, blinks unless less motion is asked for', async () => {
+      const { element } = await mount(CloudStatusIndicator, { values: { ...CONNECTED.values, state: 'checking' } })
+
+      expect([...dotOf(element).classList]).toEqual(expect.arrayContaining(['tw:animate-yo-blink', 'tw:motion-reduce:animate-none']))
+    })
+
+    test('is named by a label tooltip inside it, whose bubble shows the label', async () => {
+      const { element } = await mount(CloudStatusIndicator, { ...CONNECTED, id: 'cloud-status' })
+
+      expect(tooltipOf(element).id).toBe('cloud-status-tooltip')
+      expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-type-value')).toBe('label')
+      expect(bubbleOf(element).id).toBe('cloud-status-tooltip-bubble')
+      expect(bubbleOf(element).textContent).toBe('reMarkable cloud: connected')
+      expect(element.getAttribute('aria-labelledby')).toBe('cloud-status-tooltip-bubble')
+    })
+
+    test.each([
+      ['rail', 'tw:w-14', 'e'],
+      ['topBar', 'tw:w-10', 's']
+    ])('placement %s, sizes the button and opens the tooltip that way', async (placement, width, direction) => {
+      const { element } = await mount(CloudStatusIndicator, { ...CONNECTED, placement })
+
+      expect(element.dataset.placement).toBe(placement)
+      expect([...element.classList]).toEqual(expect.arrayContaining([width, 'tw:h-10']))
+      expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-direction-value')).toBe(direction)
+    })
+
+    test('without a label, raises an ArgumentError', () => {
+      const error = errorFrom(() => CloudStatusIndicator.render({}))
+
+      expect(error).toBeInstanceOf(ArgumentError)
+      expect(error.component).toBe('yo-layout--cloud-status-indicator')
+    })
+
+    test('with a state that is not one of the four, raises an ArgumentError', () => {
+      expect(() => CloudStatusIndicator.render({ values: { ...CONNECTED.values, state: 'offline' } })).toThrow(ArgumentError)
+    })
+
+    test('is exported by the layout index', () => {
+      expect(Layout.CloudStatusIndicator).toBe(CloudStatusIndicator)
+    })
+  })
+
+  describe('#check', () => {
+    test('runs the caller\'s method, also from a click on the icon', async () => {
+      const element = await mountRail()
+
+      element.click()
+      iconOf(element).dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+
+      expect(checks).toEqual(['check', 'check'])
+    })
+
+    test('a click on its tooltip never reaches the caller\'s method', async () => {
+      const element = await mountRail()
+
+      bubbleOf(element).click()
+
+      expect(checks).toEqual([])
+    })
+  })
+})

@@ -1,0 +1,113 @@
+import { expect, userEvent, waitFor } from 'storybook/test'
+import { playground } from '../../../.storybook/playground.js'
+import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
+import { html } from '../../lib/ui_framework/index.js'
+import Avatar from '../common/avatar_controller.js'
+import Icon from '../common/icon_controller.js'
+import CloudStatusIndicator from './cloud_status_indicator_controller.js'
+
+export default { title: 'Layout/CloudStatusIndicator', parameters: { layout: 'fullscreen' } }
+
+// Each state with the words a view would pass as its label.
+const STATES = [
+  ['connected', 'Connected', 'reMarkable cloud: connected'],
+  ['checking', 'Checking', 'reMarkable cloud: checking'],
+  ['notConnected', 'Not connected', 'reMarkable cloud: not connected'],
+  ['noAccess', 'No access', 'reMarkable cloud: no access']
+]
+const NAME = 'Alberto Hernandez'
+const PLACEMENTS = [['rail', 'Rail · 56 × 40'], ['topBar', 'Top bar · 40 × 40']]
+
+const indicator = (state, label, args = {}) => CloudStatusIndicator.render({ ...args, values: { state, label } })
+
+// The rail and the top bar are surfaces; the dot's ring is drawn in that colour.
+const onSurface = content => html`<div class="tw:border tw:border-line tw:bg-surface">${content}</div>`
+
+// Room for a tooltip to open into, so it never covers an example's caption.
+const roomRight = content => html`<div class="tw:pr-56">${content}</div>`
+
+// Large enough to compare the shapes side by side.
+const enlarged = content => html`<div class="tw:flex tw:size-40 tw:items-center tw:justify-center"><div class="tw:scale-300">${content}</div></div>`
+
+// What forced colours leave: one text colour for everything. The ring stays, in the background's colour.
+const withoutColour = content => html`<div class="tw:**:text-ink!">${content}</div>`
+
+const everyState = (args = {}) => examples(...STATES.map(([state, name, label]) => example(name, onSurface(indicator(state, label, args)))))
+
+const enlargedStates = () => examples(...STATES.map(([state, name, label]) => example(name, enlarged(onSurface(indicator(state, label))))))
+
+const placements = () => column(...PLACEMENTS.map(([placement, name]) => group(name, everyState({ placement }))))
+
+// Opens the first top bar tooltip as the pointer does, so the preview and the accessibility check show it open.
+// Below the top bar, it has room; to the right of a rail, it would cover the next one.
+const openFirstTopBarTooltip = async ({ canvasElement }) => {
+  const button = canvasElement.querySelector('[data-placement="topBar"]')
+  await userEvent.hover(button)
+  await waitFor(() => expect(button.querySelector('[role="tooltip"]').matches(':popover-open')).toBe(true))
+}
+
+export const Overview = {
+  render: () => showcase(section({
+    title: 'CloudStatusIndicator',
+    description: 'The tablet icon with a dot that says whether the reMarkable cloud answers. Each state has its ' +
+      'own colour and shape, so it is never told by colour alone; the tooltip says it in words. Pressing it ' +
+      'checks the connection again.'
+  }, appearances(placements)))
+}
+
+export const Playground = playground(CloudStatusIndicator, {
+  args: { label: 'reMarkable cloud: connected' },
+  frame: component => roomRight(onSurface(component))
+})
+
+export const States = {
+  render: () => showcase(
+    section({
+      title: 'States',
+      description: 'Connected is a filled square, checking an outlined square that blinks (still when less ' +
+        'motion is asked for), not connected a triangle, and no access a square cut by a diagonal. Shown at ' +
+        'three times their size.'
+    }, appearances(enlargedStates)),
+    section({
+      title: 'Without colour',
+      description: 'Close to how forced colours draw them: one colour, so the shape is all that tells the ' +
+        'states apart. At their real size, then three times larger.'
+    }, withoutColour(column(everyState(), enlargedStates()))))
+}
+
+// NavRail and TopBar are not on main yet (their own tickets): plain markup stands in for them here.
+const railItem = (name, label) => html`
+  <span class="tw:flex tw:h-10 tw:w-14 tw:items-center tw:justify-center tw:text-ink-muted" title=${label}>
+    ${Icon.render({ values: { name } })}
+  </span>`
+
+const rail = (state, name, label) => html`
+  <nav aria-label="Rail · ${name}" class="tw:flex tw:h-80 tw:w-14 tw:flex-col tw:items-center tw:gap-1 tw:border tw:border-line tw:bg-surface tw:py-3">
+    ${Avatar.render({ values: { name: NAME } })}
+    <div class="tw:mt-3 tw:flex tw:flex-col">
+      ${railItem('download', 'New download')}${railItem('list', 'Downloads')}${railItem('file', 'Documents')}
+    </div>
+    <div class="tw:mt-auto">${indicator(state, label)}</div>
+  </nav>`
+
+const topBar = (state, name, label) => html`
+  <nav aria-label="Top bar · ${name}" class="tw:flex tw:h-14 tw:items-center tw:gap-3 tw:border tw:border-line tw:bg-surface tw:px-4">
+    <span class="tw:font-content tw:text-lg tw:font-semibold">YoLeo</span>
+    <span class="tw:ml-auto"></span>
+    ${indicator(state, label, { placement: 'topBar' })}
+    ${Avatar.render({ values: { name: NAME } })}
+  </nav>`
+
+export const Placements = {
+  render: () => showcase(
+    section({
+      title: 'In the rail',
+      description: 'At the bottom of the 56px rail of the popup and side panel, with its tooltip to the right.'
+    }, appearances(appearance => examples(...STATES.map(([state, name, label]) => example(name, rail(state, `${name}, ${appearance}`, label)))))),
+    section({
+      title: 'In the top bar',
+      description: 'Before the avatar in the Manager\'s top bar, 40px square, with its tooltip below. The ' +
+        'first one shows its tooltip open.'
+    }, appearances(appearance => column(...STATES.map(([state, name, label]) => example(name, html`<div class="tw:pb-10">${topBar(state, `${name}, ${appearance}`, label)}</div>`)))))),
+  play: openFirstTopBarTooltip
+}

@@ -5,8 +5,8 @@ import { BackgroundWorker } from '../../../src/app/workers/background_worker.js'
 import { Lane } from '../../../src/app/workers/lane.js'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
 import { BaseModel } from '../../../src/lib/model/index.js'
-import { BaseStage, Pipeline } from '../../../src/lib/pipeline/index.js'
-import { Database } from '../../../src/lib/storage/index.js'
+import { BaseStage, InterruptionRefusedError, Pipeline } from '../../../src/lib/pipeline/index.js'
+import { Database, RecordNotFoundError } from '../../../src/lib/storage/index.js'
 
 const LINK = 'https://example.com/private-notes.pdf'
 const FETCH_CONCURRENCY = 3
@@ -15,19 +15,24 @@ const SEND_CONCURRENCY = 1
 const MOST_TURNS = 200
 
 /**
- * Stages that run until the test finishes them: which jobs are in each stage,
- * and the most there ever were at once.
+ * Stages that run until the test finishes them, or their signal aborts: which
+ * jobs are in each stage, the most there ever were at once, and every run.
  */
 class StageControl {
   #finishers = new Map()
   #running = new Map()
   #mostRunning = new Map()
+  #runs = []
 
-  async run (stage, name) {
+  async run (stage, name, { signal, resuming }) {
+    this.#runs.push({ stage, name, resuming })
     this.#running.set(stage, [...this.running(stage), name])
     this.#mostRunning.set(stage, Math.max(this.mostRunning(stage), this.running(stage).length))
     try {
-      return await new Promise((resolve, reject) => this.#finishers.set(`${stage} ${name}`, { resolve, reject }))
+      return await new Promise((resolve, reject) => {
+        this.#finishers.set(`${stage} ${name}`, { resolve, reject })
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+      })
     } finally {
       this.#running.set(stage, this.running(stage).filter(running => running !== name))
     }
@@ -48,6 +53,10 @@ class StageControl {
   mostRunning (stage) {
     return this.#mostRunning.get(stage) ?? 0
   }
+
+  runsOf (name) {
+    return this.#runs.filter(run => run.name === name)
+  }
 }
 
 let control
@@ -55,20 +64,23 @@ let control
 class FetchStage extends BaseStage {
   static {
     this.named('fetch')
+    this.pausable()
+    this.cancellable()
   }
 
-  async run ({ name }) {
-    return control.run('fetch', name)
+  async run ({ name }, tools) {
+    return control.run('fetch', name, tools)
   }
 }
 
+// Neither pausable nor cancellable: it ignores its signal.
 class SendStage extends BaseStage {
   static {
     this.named('send')
   }
 
-  async run ({ name }) {
-    return control.run('send', name)
+  async run ({ name }, { resuming }) {
+    return control.run('send', name, { signal: new AbortController().signal, resuming })
   }
 }
 
@@ -85,6 +97,11 @@ async function eventually (condition, turns = MOST_TURNS) {
 async function jobNamed (name) {
   const jobs = await Job.search()
   return jobs.find(job => job.input.name === name)
+}
+
+/** @returns {Promise<string>} the id of the stored job with that name */
+async function idOf (name) {
+  return (await jobNamed(name)).id
 }
 
 describe('BackgroundWorker', () => {
@@ -220,6 +237,212 @@ describe('BackgroundWorker', () => {
 
       const { id } = await jobNamed('a')
       expect(store.list().map(log => [log.context.jobId, log.context.lane])).toEqual(expect.arrayContaining([[id, 'fetch'], [id, 'send']]))
+      store.list().forEach(log => expect(`${log.content} ${JSON.stringify(log.context)}`).not.toContain(LINK))
+    })
+  })
+
+  describe('#pause', () => {
+    test('takes a pending job out of the line, so no pull starts it', async () => {
+      await queue('a')
+
+      await worker.pause(await idOf('a'))
+      await worker.pull()
+
+      expect((await jobNamed('a')).status).toBe('paused')
+      expect(control.runsOf('a')).toEqual([])
+    })
+
+    test('stops a job running a pausable stage, saves it paused where it stopped, and gives its slot to the next job', async () => {
+      await Promise.all(['a', 'b', 'c', 'd'].map(name => queue(name)))
+      await worker.pull()
+      await eventually(() => control.running('fetch').length === FETCH_CONCURRENCY)
+
+      await worker.pause(await idOf('a'))
+
+      expect(await jobNamed('a')).toMatchObject({ status: 'paused', lane: 'fetch', step: 'paused', resumeFrom: 'fetch', resumeMidStage: true })
+      await eventually(() => control.running('fetch').includes('d'))
+      expect(control.running('fetch')).not.toContain('a')
+    })
+
+    test('refuses while the job runs a stage that cannot be paused, and changes nothing', async () => {
+      await queue('a')
+      await worker.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      control.finish('fetch', 'a')
+      await eventually(() => control.running('send').includes('a'))
+
+      await expect(worker.pause(await idOf('a'))).rejects.toThrow(InterruptionRefusedError)
+
+      expect(await jobNamed('a')).toMatchObject({ status: 'running', lane: 'send' })
+      expect(control.running('send')).toEqual(['a'])
+    })
+
+    test("pauses a job in the next lane, before it starts, when asked as its lane's last stage ends", async () => {
+      await queue('a')
+      await worker.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      const id = await idOf('a')
+
+      control.finish('fetch', 'a', { format: 'pdf' })
+      await worker.pause(id)
+
+      expect(await jobNamed('a')).toMatchObject({ status: 'paused', lane: 'send', input: { format: 'pdf' }, resumeFrom: null })
+      expect(control.runsOf('a').map(run => run.stage)).toEqual(['fetch'])
+    })
+
+    test('is harmless twice', async () => {
+      await queue('a')
+      await worker.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      const id = await idOf('a')
+
+      await Promise.all([worker.pause(id), worker.pause(id)])
+      await worker.pause(id)
+
+      expect(await jobNamed('a')).toMatchObject({ status: 'paused', resumeFrom: 'fetch', resumeMidStage: true })
+    })
+
+    test('rejects for a job that does not exist', async () => {
+      await expect(worker.pause('missing')).rejects.toThrow(RecordNotFoundError)
+    })
+  })
+
+  describe('#resume', () => {
+    test('runs a job paused in the middle of a stage from that stage, telling it to continue', async () => {
+      await queue('a')
+      await worker.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      await worker.pause(await idOf('a'))
+
+      await worker.resume(await idOf('a'))
+      await eventually(() => control.running('fetch').includes('a'))
+
+      expect(control.runsOf('a').map(run => run.resuming)).toEqual([false, true])
+      expect((await jobNamed('a')).status).toBe('running')
+    })
+
+    test('runs a job paused while pending from the start of its lane', async () => {
+      await queue('a')
+      await worker.pause(await idOf('a'))
+
+      await worker.resume(await idOf('a'))
+      await eventually(() => control.running('fetch').includes('a'))
+
+      expect(control.runsOf('a').map(run => run.resuming)).toEqual([false])
+    })
+
+    test('puts it back in its place in line, with its priority and when it was queued unchanged', async () => {
+      await Promise.all(['a', 'b', 'c', 'd', 'e'].map(name => queue(name)))
+      const before = await jobNamed('a')
+      await worker.pull()
+      await eventually(() => control.running('fetch').length === FETCH_CONCURRENCY)
+      await worker.pause(before.id)
+      await eventually(() => control.running('fetch').includes('d'))
+
+      await worker.resume(before.id)
+      control.finish('fetch', 'b')
+      await eventually(() => control.running('fetch').includes('a'))
+
+      expect(await jobNamed('a')).toMatchObject({ priority: before.priority, queuedAt: before.queuedAt })
+      expect((await jobNamed('e')).status).toBe('pending')
+    })
+
+    test('does nothing to a job that is not paused', async () => {
+      await queue('a')
+      await worker.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+
+      await worker.resume(await idOf('a'))
+
+      expect((await jobNamed('a')).status).toBe('running')
+      expect(control.runsOf('a')).toHaveLength(1)
+    })
+  })
+
+  describe('#cancel', () => {
+    test('cancels a pending job, which never starts', async () => {
+      await queue('a')
+
+      await worker.cancel(await idOf('a'))
+      await worker.pull()
+
+      expect((await jobNamed('a')).status).toBe('cancelled')
+      expect(control.runsOf('a')).toEqual([])
+    })
+
+    test('cancels a paused job', async () => {
+      await queue('a')
+      await worker.pause(await idOf('a'))
+
+      await worker.cancel(await idOf('a'))
+
+      expect((await jobNamed('a')).status).toBe('cancelled')
+    })
+
+    test('stops a job running a cancellable stage, which goes to no later lane, and gives its slot to the next job', async () => {
+      await Promise.all(['a', 'b', 'c', 'd'].map(name => queue(name)))
+      await worker.pull()
+      await eventually(() => control.running('fetch').length === FETCH_CONCURRENCY)
+
+      await worker.cancel(await idOf('a'))
+
+      expect(await jobNamed('a')).toMatchObject({ status: 'cancelled', lane: 'fetch' })
+      await eventually(() => control.running('fetch').includes('d'))
+      expect(control.runsOf('a').map(run => run.stage)).toEqual(['fetch'])
+    })
+
+    test('refuses while the job runs a stage that cannot be cancelled', async () => {
+      await queue('a')
+      await worker.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      control.finish('fetch', 'a')
+      await eventually(() => control.running('send').includes('a'))
+
+      await expect(worker.cancel(await idOf('a'))).rejects.toThrow(InterruptionRefusedError)
+
+      expect((await jobNamed('a')).status).toBe('running')
+    })
+
+    test('cancels a job asked to cancel while it was pausing', async () => {
+      await queue('a')
+      await worker.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      const id = await idOf('a')
+
+      await Promise.all([worker.pause(id), worker.cancel(id)])
+
+      expect((await jobNamed('a')).status).toBe('cancelled')
+    })
+  })
+
+  describe('logging', () => {
+    test('logs a refusal at info level, with the job id, the lane and the stage', async () => {
+      await queue('a')
+      await worker.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      control.finish('fetch', 'a')
+      await eventually(() => control.running('send').includes('a'))
+      const id = await idOf('a')
+
+      await expect(worker.pause(id)).rejects.toThrow(InterruptionRefusedError)
+
+      expect(store.list().at(-1)).toMatchObject({ level: 'info', context: { jobId: id, lane: 'send', stage: 'send' } })
+    })
+
+    test('logs every pause, resume and cancel of a waiting job at info level, with its id and lane, never its input values', async () => {
+      await queue('a')
+      const id = await idOf('a')
+      const idle = new BackgroundWorker({ lanes: [], logger: new Logger({ store }) })
+
+      await idle.pause(id)
+      await idle.resume(id)
+      await idle.cancel(id)
+
+      expect(store.list().map(({ level, context }) => [level, context.jobId, context.lane])).toEqual([
+        ['info', id, 'fetch'],
+        ['info', id, 'fetch'],
+        ['info', id, 'fetch']
+      ])
       store.list().forEach(log => expect(`${log.content} ${JSON.stringify(log.context)}`).not.toContain(LINK))
     })
   })

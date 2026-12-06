@@ -1,11 +1,12 @@
 # The background worker
 
-`src/app/workers/` runs the jobs YoLeo keeps in the vault through their lanes, a few at a time. The [pipeline](pipeline.md) runs one job through a list of stages and knows nothing about the others; the worker decides which jobs run, how many at once, and where each one goes next. It covers [UC8](../requirements/use-cases.md#uc8), [PE-4](../requirements/non-functional-requirements.md#pe-4) (several files fetched at once, sent one at a time), [PE-5](../requirements/non-functional-requirements.md#pe-5) (any number of downloads, queued until their turn) and [DL-11](../requirements/functional-requirements.md#dl-11) (downloads go on while the user does other things). Ticket: [#146](https://github.com/AlbertoHdezCerezo/yoleo/issues/146).
+`src/app/workers/` runs the jobs YoLeo keeps in the vault through their lanes, a few at a time. The [pipeline](pipeline.md) runs one job through a list of stages and knows nothing about the others; the worker decides which jobs run, how many at once, and where each one goes next. It covers [UC8](../requirements/use-cases.md#uc8), [UC9](../requirements/use-cases.md#uc9), [UC10](../requirements/use-cases.md#uc10), [UC11](../requirements/use-cases.md#uc11), [PE-4](../requirements/non-functional-requirements.md#pe-4) (several files fetched at once, sent one at a time), [PE-5](../requirements/non-functional-requirements.md#pe-5) (any number of downloads, queued until their turn) [DL-11](../requirements/functional-requirements.md#dl-11) (downloads go on while the user does other things), and [DL-16](../requirements/functional-requirements.md#dl-16) and [DL-17](../requirements/functional-requirements.md#dl-17) (pause, resume and cancel). Tickets: [#146](https://github.com/AlbertoHdezCerezo/yoleo/issues/146), [#159](https://github.com/AlbertoHdezCerezo/yoleo/issues/159).
 
 ```
 src/app/workers/
   wait_queue.js         WaitQueue: the pending jobs of one lane, and which goes next
   lane.js               Lane: a pipeline, how many jobs it runs at once, the lane after it
+  running_job.js        RunningJob: a running job's abort controller and last status
   background_worker.js  BackgroundWorker: pulls pending jobs into free slots and runs them
 src/app/models/job.js   Job: one piece of background work, kept in the vault (see models.md)
 ```
@@ -18,6 +19,7 @@ A job records the lane it is in (`lane`) and how it is doing there (`status`):
               ┌─────── lane: fetch (3 at once) ───────┐     ┌──── lane: send (1 at once) ────┐
 new Job(…) → pending → running ───────────────────────→ pending → running ──────────────→ succeeded
                           ↘ failed                                    ↘ failed
+           ↘ paused ⇄ pending (resume)        ↘ cancelled
 ```
 
 1. Whoever starts the work saves a `Job` pending in its first lane, then calls `worker.pull()`.
@@ -41,7 +43,7 @@ const worker = new BackgroundWorker({
 
 A lane is one pipeline, at most `concurrency` jobs running in it at once, and the name of the lane a job goes on to (`next`, none for the last). Each lane's concurrency is one named constant, easy to change: fetch starts at 3, sending at 1, so documents are placed on the reMarkable one at a time while files are fetched in parallel ([PE-4](../requirements/non-functional-requirements.md#pe-4); [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Download pipeline as a state machine"). Splitting the work into lanes, rather than limiting stages inside one pipeline, keeps the pipeline unaware of the other jobs, and the statuses true: a job waiting to be sent is `pending` in the send lane, not shown as sending.
 
-A lane counts the jobs running in it (`occupy`, `release`, `hasFreeSlot`) and asks its `WaitQueue` for the next one (`nextJob`). Other kinds of jobs get their own lanes; the worker does not change.
+A lane keeps a `RunningJob` for each job running in it (`occupy`, `release`, `runningJob`, `hasFreeSlot`), and asks its `WaitQueue` for the next one (`nextJob`). A `RunningJob` holds the `AbortController` of the job's run and the last status its pipeline reported, so the worker knows the stage a job is in without reading the vault; `freed` resolves once its slot is. Other kinds of jobs get their own lanes; the worker does not change.
 
 ## Whose turn it is
 
@@ -49,16 +51,43 @@ A lane counts the jobs running in it (`occupy`, `release`, `hasFreeSlot`) and as
 
 ## Pulling
 
-`worker.pull()` fills every lane at once: each takes its next job while it has a free slot and a job pending. It is called at start-up, when a job is added, and by the worker itself when a job leaves a lane. Pulls run one after another, so two pulls never start the same job; a pull resolves once the jobs are started, not finished.
+`worker.pull()` fills every lane at once: each takes its next job while it has a free slot and a job pending. It is called at start-up, when a job is added, and by the worker itself when a job leaves a lane. A pull resolves once the jobs are started, not finished.
+
+Pulls, pauses, resumes, cancels and a job leaving its lane take turns, one after another. So two pulls never start the same job, a job is never started while it is being paused, and a pause never finds a job still in a lane it has already left.
 
 A job's run never rejects: a failing stage is a failed job. Only the vault can fail around it (saving a step or a move); the worker then logs it at error level, the job keeps its last saved state, and the other jobs go on.
 
+## Pausing, resuming and cancelling
+
+```js
+await worker.pause(jobId)    // paused in its lane; its slot is freed
+await worker.resume(jobId)   // pending again, in its place; runs from where it paused
+await worker.cancel(jobId)   // cancelled
+```
+
+| Method | When the job is… | What happens |
+|---|---|---|
+| `pause` | pending | `paused`: it leaves the line |
+| | running a pausable stage | its run's signal aborts with a `Pause`; when the stage stops, it is saved `paused` with `resumeFrom` and `resumeMidStage`, and its slot goes to the next job |
+| | running a stage that is not pausable (send) | `InterruptionRefusedError` naming the stage, straight away; nothing changes |
+| | between two lanes (its lane's last stage was ending) | `paused` in the next lane, before it starts; after the last lane, it succeeds |
+| | paused, or ended | nothing |
+| `resume` | paused | `pending` again; its `priority` and `queuedAt` are unchanged, so it keeps its place. When its turn comes, its lane runs it `from: resumeFrom`, with `resuming: resumeMidStage` |
+| | not paused | nothing |
+| `cancel` | pending or paused | `cancelled` at once |
+| | running a cancellable stage | its run's signal aborts with a `Cancel`; `cancelled` when the stage stops, going to no later lane |
+| | running a stage that is not cancellable | `InterruptionRefusedError` naming the stage |
+
+The worker asks the lane's pipeline (`validateInterruption`) with the `RunningJob`'s last status, so a refusal is immediate. `pause` and `cancel` resolve once the job is saved and its slot freed; `resume` once it is saved and the worker has pulled. A cancel that arrives while a pause is stopping the job applies once it is paused. An unknown job rejects with the vault's `RecordNotFoundError`.
+
+Which stages allow it is theirs to declare: today only fetching will be pausable and cancellable; sending declares neither, so once it starts it finishes ([DL-16](../requirements/functional-requirements.md#dl-16), [DL-17](../requirements/functional-requirements.md#dl-17)). A paused job is kept in the vault, but after a browser restart it starts again from the beginning: restoring it is the recovery ticket's ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)).
+
 ## Logging
 
-Each job logs to the worker's logger with `{ jobId, lane }` added to the context, so the pipeline's lines (`fetch: started`, `fetch: done in 2.4 s`) say which job and lane they belong to. No line carries the job's input, which may hold a link or a document name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+Each job logs to the worker's logger with `{ jobId, lane }` added to the context, so the pipeline's lines (`fetch: started`, `fetch: done in 2.4 s`, `fetch: paused`) say which job and lane they belong to. The worker adds its own at info level: `fetch: resumed`, `fetch: cancelled while pending`, `send: refused to be paused`. No line carries the job's input, which may hold a link or a document name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ## Later
 
 - **Memory limit:** holding at most 400 MB of files at once, and telling the user when a download waits for room ([PE-11](../requirements/non-functional-requirements.md#pe-11)). Parked: the worker controls concurrency only for now.
 - **Recovery:** at start-up, jobs left `running` by a background that stopped go back to `pending` in the lane they record.
-- **Retries, pause, resume and cancel:** statuses of their own on the job, which the worker respects.
+- **Retries:** a status of their own on the job, which the worker respects; pausing during a retry's delay comes with them.

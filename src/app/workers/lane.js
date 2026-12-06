@@ -1,3 +1,4 @@
+import { RunningJob } from './running_job.js'
 import { WaitQueue } from './wait_queue.js'
 
 /** @typedef {import('../../lib/pipeline/index.js').Pipeline} Pipeline */
@@ -12,12 +13,13 @@ import { WaitQueue } from './wait_queue.js'
  * const fetching = new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage, CheckStage] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
  * fetching.hasFreeSlot          // true
  * const job = await fetching.nextJob()
+ * const running = fetching.occupy(job.id)
  */
 export class Lane {
   /** @type {WaitQueue} */
   #queue
-  /** @type {Set<string>} the ids of the jobs running in the lane */
-  #running = new Set()
+  /** @type {Map<string, RunningJob>} the jobs running in the lane, by id */
+  #running = new Map()
 
   /**
    * @param {object} options
@@ -53,17 +55,29 @@ export class Lane {
    * Takes a slot for the job.
    *
    * @param {string} jobId
+   * @returns {RunningJob} what pauses or cancels its run, and knows its last status
    */
   occupy (jobId) {
-    this.#running.add(jobId)
+    const running = new RunningJob()
+    this.#running.set(jobId, running)
+    return running
   }
 
   /**
-   * Frees the job's slot.
+   * Frees the job's slot. Releasing a job that holds none does nothing.
    *
    * @param {string} jobId
    */
   release (jobId) {
+    this.#running.get(jobId)?.free()
     this.#running.delete(jobId)
+  }
+
+  /**
+   * @param {string} jobId
+   * @returns {RunningJob | null} the job, while it runs in the lane; null otherwise
+   */
+  runningJob (jobId) {
+    return this.#running.get(jobId) ?? null
   }
 }

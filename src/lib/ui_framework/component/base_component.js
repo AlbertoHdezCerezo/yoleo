@@ -4,13 +4,13 @@ import { HtmlTag } from '../html/html_tag.js'
 import { componentDirective, componentDirectiveOf } from './directive.js'
 import { componentHtmlTagFor } from './html_tag.js'
 import { ComponentRenderArguments } from './render_arguments.js'
-import { StimulusControllerDefinitionDsl } from './mixins/stimulus_controller_definition_dsl.js'
+import { ComponentDefinitionDsl } from './mixins/component_definition_dsl.js'
 import { extend } from '../../declarations/index.js'
 
 /**
  * The base class of every YoLeo component: a Stimulus controller that reads
  * the definition its `static {}` block declares (with the
- * StimulusControllerDefinitionDsl mixin) and renders itself from it. A
+ * ComponentDefinitionDsl mixin) and renders itself from it. A
  * parent places it in its template with `render()`. See
  * docs/design/components.md.
  *
@@ -23,7 +23,7 @@ import { extend } from '../../declarations/index.js'
  */
 export class BaseComponent extends Controller {
   static {
-    extend(this, StimulusControllerDefinitionDsl)
+    extend(this, ComponentDefinitionDsl)
   }
 
   /** @type {ReturnType<typeof componentDirectiveOf>} the directive that writes this component's element */

@@ -1,8 +1,8 @@
 import { CloudRejectedError, ProtocolError } from '../errors.js'
-import { NodeField } from './nodes/node_definition.js'
+import { NodeField } from './nodes/definition.js'
 
 /** @typedef {import('../http/response.js').HttpResponse} HttpResponse */
-/** @typedef {typeof import('./operation.js').GraphqlOperation} GraphqlOperation */
+/** @typedef {typeof import('./operations/base_operation.js').BaseOperation} BaseOperation */
 /** @typedef {import('./nodes/base_node.js').BaseNode} BaseNode */
 
 const UNAUTHORIZED = 401
@@ -25,7 +25,7 @@ const UNAUTHENTICATED = 'UNAUTHENTICATED'
  * if (!response.signedOut) return response.result   // a UserNode
  */
 export class OperationResponse {
-  /** @type {GraphqlOperation} */
+  /** @type {BaseOperation} */
   #operation
   /** @type {number} */
   #status
@@ -34,7 +34,7 @@ export class OperationResponse {
 
   /**
    * @param {object} attributes
-   * @param {GraphqlOperation} attributes.operation the operation answered
+   * @param {BaseOperation} attributes.operation the operation answered
    * @param {number} attributes.status the HTTP status
    * @param {{ data?: unknown, errors?: unknown } | null} attributes.answer its
    *   result, as the API sent it; null when the body was not read (HTTP 401)
@@ -50,7 +50,7 @@ export class OperationResponse {
    * once: one response per operation sent, in the order sent. A 401 means
    * signed out for all of them, and its body is not read.
    *
-   * @param {GraphqlOperation} operation the operation sent
+   * @param {BaseOperation} operation the operation sent
    * @param {HttpResponse} httpResponse what the HttpClient returned
    * @param {{ count: number }} sent how many times the request sent the operation
    * @returns {Promise<OperationResponse[]>}

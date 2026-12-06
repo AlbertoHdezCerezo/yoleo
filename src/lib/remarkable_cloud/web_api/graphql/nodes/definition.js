@@ -84,7 +84,7 @@ export class NodeField {
 
 /**
  * Everything a node declares in its static block: the API's `__typename` for
- * it, and its fields. The DSL (GraphqlNodeDefinitionDsl) writes it; the query
+ * it, and its fields. The DSL (NodeDefinitionDsl) writes it; the query
  * builder writes the node's selection from it, and `valuesFrom` reads an
  * answer with it.
  *

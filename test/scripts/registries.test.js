@@ -67,6 +67,14 @@ describe('Registry', () => {
       expect(index()).toBe(HEADER + "export { UserOperation as User } from './user_operation.js'\n")
     })
 
+    test('leaves out the base class kept next to the files', () => {
+      add('user_operation.js', 'base_operation.js')
+
+      registry().write()
+
+      expect(index()).toBe(HEADER + "export { UserOperation as User } from './user_operation.js'\n")
+    })
+
     test('leaves an index that already lists every file untouched, so watchers see no change', () => {
       add('user_operation.js')
       registry().write()

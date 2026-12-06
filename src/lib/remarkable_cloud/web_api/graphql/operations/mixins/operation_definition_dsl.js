@@ -1,5 +1,5 @@
-import { definitionDsl } from '../../../../declarations/index.js'
-import { OperationDefinition } from '../operation_definition.js'
+import { definitionDsl } from '../../../../../declarations/index.js'
+import { OperationDefinition } from '../definition.js'
 
 /**
  * The DSL, as a mixin of static members for an operation class: the
@@ -7,10 +7,10 @@ import { OperationDefinition } from '../operation_definition.js'
  * the class's definition (`this.definition`). A class's definition starts as
  * a copy of its parent's.
  *
- * GraphqlOperation extends itself with it (`extend`).
+ * BaseOperation extends itself with it (`extend`).
  *
  * @example
- * class CreateFolderOperation extends GraphqlOperation {
+ * class CreateFolderOperation extends BaseOperation {
  *   static {
  *     this.mutation('CreateFolder')
  *     this.endpoint('createFolder', { input: 'CreateFolderInput!' })
@@ -19,7 +19,7 @@ import { OperationDefinition } from '../operation_definition.js'
  *   }
  * }
  */
-export const GraphqlOperationDefinitionDsl = definitionDsl(OperationDefinition, {
+export const OperationDefinitionDsl = definitionDsl(OperationDefinition, {
   /**
    * A query: an operation that reads.
    *
@@ -79,7 +79,7 @@ export const GraphqlOperationDefinitionDsl = definitionDsl(OperationDefinition, 
    * and an item of another kind is a `ProtocolError`, as for any node whose
    * kind is checked. The node must declare its typename.
    *
-   * @param {import('../nodes/node_definition.js').FieldType} type
+   * @param {import('../../nodes/definition.js').FieldType} type
    * @param {{ nullable?: boolean, union?: boolean }} [options]
    */
   returns (type, options) {

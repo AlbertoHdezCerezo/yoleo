@@ -17,6 +17,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const INDEX = 'index.js'
+// The base class every member of a registry extends, kept next to them: never listed.
+const BASE_CLASS_PREFIX = 'base_'
 const HEADER = '// Written by scripts/registries.js from the files in this folder. Do not edit.\n'
 
 const pascalCase = (snakeCase) => snakeCase.split('_').map((word) => word[0].toUpperCase() + word.slice(1)).join('')
@@ -38,7 +40,8 @@ const writeIfChanged = (path, source) => {
  * A folder whose files ending with a suffix each export one class, named
  * after the file. Its index re-exports every one under its name without the
  * suffix, for callers to import the folder as a namespace; other files in
- * the folder (stories, helpers) are left out.
+ * the folder (stories, helpers) are left out, and so is the folder's base
+ * class (`base_operation.js`), which is not one of its members.
  *
  * @example
  * new Registry({ folder: '/…/graphql/operations', suffix: '_operation.js' }).write()
@@ -70,7 +73,9 @@ export class Registry {
 
   /** Writes the folder's index.js, unless it already lists every file. */
   write () {
-    const files = readdirSync(this.#folder).filter((file) => file.endsWith(this.#suffix)).sort()
+    const files = readdirSync(this.#folder)
+      .filter((file) => file.endsWith(this.#suffix) && !file.startsWith(BASE_CLASS_PREFIX))
+      .sort()
     writeIfChanged(join(this.#folder, INDEX), HEADER + files.map((file) => this.#exportLine(file)).join(''))
   }
 

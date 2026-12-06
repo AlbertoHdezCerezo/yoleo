@@ -1,15 +1,16 @@
-import { extend } from '../../../declarations/index.js'
-import { GraphqlOperationDefinitionDsl } from './mixins/graphql_operation_definition_dsl.js'
-import { queryText } from './query_builder.js'
+import { extend } from '../../../../declarations/index.js'
+import { queryText } from '../query_builder.js'
+import { OperationDefinitionDsl } from './mixins/operation_definition_dsl.js'
 
 /**
  * The base class of every GraphQL query or mutation of the web app's API.
  * An operation is a subclass that declares itself in its `static {}` block
- * (with the GraphqlOperationDefinitionDsl mixin): the endpoint it calls, its
+ * (with the OperationDefinitionDsl mixin): the endpoint it calls, its
  * arguments and what it returns. Its text is generated from them. Operations
- * are never instantiated: the `GraphqlClient` runs the classes. Every file in
- * `operations/` is in the `Operations` registry (`operations/index.js`,
- * written by scripts/registries.js). They carry no rules of YoLeo's:
+ * are never instantiated: the `GraphqlClient` runs the classes. Every
+ * `*_operation.js` file next to this one is in the `Operations` registry
+ * (`operations/index.js`, written by scripts/registries.js, which leaves this
+ * base class out). They carry no rules of YoLeo's:
  * what a value means and what must be checked is the domain classes' to say.
  *
  * Most operations show that YoLeo is signed out with an `UNAUTHENTICATED`
@@ -18,7 +19,7 @@ import { queryText } from './query_builder.js'
  * operation says how to tell with `signedOutWhen`.
  *
  * @example
- * export class DocumentOperation extends GraphqlOperation {
+ * export class DocumentOperation extends BaseOperation {
  *   static {
  *     this.query('Document')
  *     this.endpoint('document', { id: 'String!' })
@@ -27,9 +28,9 @@ import { queryText } from './query_builder.js'
  * }
  * const node = await graphqlClient.run(DocumentOperation, { id })
  */
-export class GraphqlOperation {
+export class BaseOperation {
   static {
-    extend(this, GraphqlOperationDefinitionDsl)
+    extend(this, OperationDefinitionDsl)
   }
 
   /** @type {string} its name, as in its text and in the logs (`'CreateFolder'`) */

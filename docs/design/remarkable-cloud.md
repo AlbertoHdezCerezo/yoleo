@@ -114,20 +114,26 @@ web_api/
     client.js               HttpClient: the only code that sends requests
     response.js             HttpResponse: status, final address, JSON body
   graphql/
-    operation.js            GraphqlOperation: the base class of every query or mutation
-    operation_definition.js OperationDefinition: what an operation declares
-    mixins/                 the DSLs of a static block, built with definitionDsl (docs/design/declarations.md):
-                            GraphqlOperationDefinitionDsl, GraphqlNodeDefinitionDsl
-    operations/             UserOperation, FoldersOperation, DocumentOperation, CreateFolderOperation,
+    operations/
+      base_operation.js     BaseOperation: the base class of every query or mutation
+      definition.js         OperationDefinition: what an operation declares
+      mixins/operation_definition_dsl.js
+                            OperationDefinitionDsl: the DSL of its static block, built with definitionDsl
+                            (docs/design/declarations.md)
+      *_operation.js        UserOperation, FoldersOperation, DocumentOperation, CreateFolderOperation,
                             LibraryGenerationOperation, GenerateUploadUrlOperation, CompleteUploadOperation,
                             RenameFileOperation, MoveFilesOperation, DeleteFilesRecursivelyOperation
       index.js              the Operations registry, written by scripts/registries.js (not committed)
     query_builder.js        writes an operation's text from its endpoint, arguments and node
     client.js               GraphqlClient: runs an operation, renewing the session when signed out; the GraphQL address
     operation_response.js   OperationResponse: what an answer means, read into nodes
-    nodes/                  BaseNode, NodeDefinition; PageInfoNode, PaginatedListNode,
-                            UserNode, FolderNode, DocumentNode, LibraryGenerationNode, UploadUrlNode,
-                            RenamedDocumentNode, MovedDocumentNode
+    nodes/
+      base_node.js          BaseNode: the base class of every node
+      definition.js         NodeDefinition, NodeField: what a node declares
+      mixins/node_definition_dsl.js
+                            NodeDefinitionDsl: the DSL of its static block, built with definitionDsl
+      *_node.js             PageInfoNode, PaginatedListNode, UserNode, FolderNode, DocumentNode,
+                            LibraryGenerationNode, UploadUrlNode, RenamedDocumentNode, MovedDocumentNode
 ```
 
 `WebApi.connect` wires them: one `HttpClient`, shared by the `Session` and the `GraphqlClient`; the account runs its operations through the `GraphqlClient`, and its folders PUT files to storage through the `GraphqlClient`'s `HttpClient` (`graphqlClient.httpClient`), the one request that is not an operation. The classes that mirror `BaseApi`'s carry `static name = 'WebApi.<Class>'`; the clients, the session and the GraphQL classes are not part of the interface and need no explicit name.
@@ -172,10 +178,10 @@ There is no list of hosts in the code: the manifest's host permissions are what 
 
 ### GraphQL
 
-An operation is a short declaration; everything generic lives once in `graphql/`, so adding an operation, or following a change in the web app, means changing a declaration. The GraphQL layer only sends operations and reads their answers into nodes: it holds no rule of YoLeo's. What a value means (`'root'`, `'trash'`) and what must be checked before or after a write is the domain classes' to say (`WebApi.Folder`, `WebApi.FileSystem`, `WebApi.Document`; see "File system"). Each operation is a subclass of `GraphqlOperation` in `operations/`, declaring itself in its `static {}` block with the `GraphqlOperationDefinitionDsl` mixin, the way nodes and components do. Operations are never instantiated: the client runs the classes. Every file in `operations/` is in the `Operations` registry, so adding an operation is adding its file: `scripts/registries.js` writes `operations/index.js` from the folder's file names (not committed; see "Registration, stories and tests" in `docs/design/components.md` for when it runs), and callers import it as a namespace (`import * as Operations from './graphql/operations/index.js'`; `Operations.CreateFolder` is `CreateFolderOperation`). A file there must be named `<name>_operation.js` and export `<Name>Operation`. Each ticket adds the operations it uses, and only those; the stub's answer to each (`test/support/remarkable_cloud/web_cloud_stub.js`) and its recording in `operations.json` are added with it.
+An operation is a short declaration; everything generic lives once in `graphql/`, so adding an operation, or following a change in the web app, means changing a declaration. The GraphQL layer only sends operations and reads their answers into nodes: it holds no rule of YoLeo's. What a value means (`'root'`, `'trash'`) and what must be checked before or after a write is the domain classes' to say (`WebApi.Folder`, `WebApi.FileSystem`, `WebApi.Document`; see "File system"). Each operation is a subclass of `BaseOperation` in `operations/`, declaring itself in its `static {}` block with the `OperationDefinitionDsl` mixin, the way nodes and components do. Operations are never instantiated: the client runs the classes. Every `*_operation.js` file in `operations/` is in the `Operations` registry, so adding an operation is adding its file: `scripts/registries.js` writes `operations/index.js` from the folder's file names (not committed; see "Registration, stories and tests" in `docs/design/components.md` for when it runs), and callers import it as a namespace (`import * as Operations from './graphql/operations/index.js'`; `Operations.CreateFolder` is `CreateFolderOperation`). A file there must be named `<name>_operation.js` and export `<Name>Operation`; the registry leaves out `base_operation.js`, the base class kept next to them, and the files that do not end in `_operation.js` (`definition.js`, `mixins/`). Each ticket adds the operations it uses, and only those; the stub's answer to each (`test/support/remarkable_cloud/web_cloud_stub.js`) and its recording in `operations.json` are added with it.
 
 ```js
-export class CreateFolderOperation extends GraphqlOperation {
+export class CreateFolderOperation extends BaseOperation {
   static {
     this.mutation('CreateFolder')                                          // or this.query(name)
     this.endpoint('createFolder', { input: 'CreateFolderInput!' })         // the server's function and its arguments' types
@@ -191,7 +197,7 @@ export class CreateFolderOperation extends GraphqlOperation {
 
 **Lists, unions and numbers.** What an endpoint answers is declared like a node's field, and read with the same `NodeField`. `this.returns([RenamedDocumentNode], { union: true })` declares a list answered through a union: `updateFiles` answers the files it changed, documents or folders, and only `__typename` can be asked of a union itself, so the node's fields go in an inline fragment on its typename, as the web app writes them: `updateFiles(ids: $ids, input: $input) { __typename ... on Document { id name } }`. An item of another kind (a `Folder`) is a `ProtocolError`, as for any node whose kind is checked. `this.returns(Number)` declares a plain whole number (`deleteFilesRecursively` answers how many items it deleted): no selection, and a value `Number.isSafeInteger` refuses is a `ProtocolError`.
 
-**Nodes.** A node declares the API's object YoLeo reads in its `static {}` block, with the `GraphqlNodeDefinitionDsl` mixin, the way a component declares itself (`docs/design/components.md`):
+**Nodes.** A node declares the API's object YoLeo reads in its `static {}` block, with the `NodeDefinitionDsl` mixin, the way a component declares itself (`docs/design/components.md`):
 
 ```js
 export class FolderNode extends BaseNode {

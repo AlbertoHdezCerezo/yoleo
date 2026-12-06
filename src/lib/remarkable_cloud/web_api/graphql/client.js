@@ -8,7 +8,7 @@ const GRAPHQL_URL = 'https://app.remarkable.com/api/graphql'
 /** @typedef {import('../../../logging/logger.js').Logger} Logger */
 /** @typedef {import('../http/client.js').HttpClient} HttpClient */
 /** @typedef {import('../session.js').Session} Session */
-/** @typedef {typeof import('./operation.js').GraphqlOperation} GraphqlOperation */
+/** @typedef {typeof import('./operations/base_operation.js').BaseOperation} BaseOperation */
 /** @typedef {import('./nodes/base_node.js').BaseNode} BaseNode */
 /** @typedef {import('./nodes/paginated_list_node.js').PaginatedListNode} PaginatedListNode */
 
@@ -62,7 +62,7 @@ export class GraphqlClient {
    * returns its result, read into the operation's node. Signed out, it has
    * the web session renewed and sends the operation again, once.
    *
-   * @param {GraphqlOperation} operation
+   * @param {BaseOperation} operation
    * @param {object} [input] the operation's input
    * @returns {Promise<BaseNode | null>} its result: null only when the operation is nullable
    * @throws {import('../errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
@@ -88,7 +88,7 @@ export class GraphqlClient {
    * @example
    * const nodes = await graphqlClient.runEach(Operations.Document, ids.map((id) => ({ id })))
    *
-   * @param {GraphqlOperation} operation
+   * @param {BaseOperation} operation
    * @param {object[]} inputs the operation's inputs, one per time it is sent
    * @returns {Promise<Array<BaseNode | null>>} one result per input: null only when the operation is nullable
    * @throws {import('../errors.js').NetworkError} on no answer, a timeout or HTTP 5xx
@@ -117,7 +117,7 @@ export class GraphqlClient {
    * page's offset is the previous one's plus `limit`, counted here rather
    * than read from the answer, so the offset always moves on.
    *
-   * @param {GraphqlOperation} operation an operation returning a `PaginatedListNode`
+   * @param {BaseOperation} operation an operation returning a `PaginatedListNode`
    * @param {{ limit: number }} page how many items each request asks for
    * @returns {Promise<PaginatedListNode[]>} every page, in order
    * @throws {ProtocolError} when a page holds the same items as the one before

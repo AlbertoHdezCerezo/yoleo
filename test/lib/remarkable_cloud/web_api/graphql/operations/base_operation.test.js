@@ -1,8 +1,8 @@
-import { GraphqlOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation.js'
-import { FolderNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
-import { UserNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
+import { BaseOperation } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/operations/base_operation.js'
+import { FolderNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
+import { UserNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
 
-class CreateFolder extends GraphqlOperation {
+class CreateFolder extends BaseOperation {
   static {
     this.mutation('CreateFolder')
     this.endpoint('createFolder', { input: 'CreateFolderInput!' })
@@ -11,7 +11,7 @@ class CreateFolder extends GraphqlOperation {
   }
 }
 
-class User extends GraphqlOperation {
+class User extends BaseOperation {
   static {
     this.query('User')
     this.endpoint('user')
@@ -20,7 +20,7 @@ class User extends GraphqlOperation {
   }
 }
 
-describe('GraphqlOperation', () => {
+describe('BaseOperation', () => {
   describe('.operationName', () => {
     test('is the declared name, not the class name', () => {
       expect(class Anything extends CreateFolder {}.operationName).toBe('CreateFolder')

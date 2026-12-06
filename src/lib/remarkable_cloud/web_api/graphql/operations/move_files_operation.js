@@ -1,4 +1,4 @@
-import { GraphqlOperation } from '../operation.js'
+import { BaseOperation } from './base_operation.js'
 import { MovedDocumentNode } from '../nodes/moved_document_node.js'
 
 /**
@@ -14,7 +14,7 @@ import { MovedDocumentNode } from '../nodes/moved_document_node.js'
  * document, out of the user's sight. So `WebApi.Document#moveTo` checks the
  * folder first.
  */
-export class MoveFilesOperation extends GraphqlOperation {
+export class MoveFilesOperation extends BaseOperation {
   static {
     this.mutation('MoveFiles')
     this.endpoint('updateFiles', { ids: '[String!]!', input: 'UpdateFileInput!' })

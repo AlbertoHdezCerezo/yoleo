@@ -1,5 +1,5 @@
-import { definitionDsl } from '../../../../declarations/index.js'
-import { NodeDefinition } from '../nodes/node_definition.js'
+import { definitionDsl } from '../../../../../declarations/index.js'
+import { NodeDefinition } from '../definition.js'
 
 /**
  * The DSL, as a mixin of static members for a node class: the declarations a
@@ -19,7 +19,7 @@ import { NodeDefinition } from '../nodes/node_definition.js'
  *   }
  * }
  */
-export const GraphqlNodeDefinitionDsl = definitionDsl(NodeDefinition, {
+export const NodeDefinitionDsl = definitionDsl(NodeDefinition, {
   /**
    * The API's name for the node (`'Folder'`): every answer must have it as
    * its `__typename`. Without it, the kind is not checked.
@@ -37,7 +37,7 @@ export const GraphqlNodeDefinitionDsl = definitionDsl(NodeDefinition, {
    * Never null, unless `nullable`.
    *
    * @param {string} name the API's name for it (`'parentId'`)
-   * @param {import('../nodes/node_definition.js').FieldType} type
+   * @param {import('../definition.js').FieldType} type
    * @param {{ nullable?: boolean }} [options]
    */
   field (name, type, options) {

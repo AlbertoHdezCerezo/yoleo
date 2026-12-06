@@ -1,4 +1,4 @@
-import { GraphqlOperation } from '../operation.js'
+import { BaseOperation } from './base_operation.js'
 import { FolderNode } from '../nodes/folder_node.js'
 
 /**
@@ -7,7 +7,7 @@ import { FolderNode } from '../nodes/folder_node.js'
  * name is a generic server error, and a missing or trashed parent is
  * accepted. `WebApi.Folder#createFolder` checks both first.
  */
-export class CreateFolderOperation extends GraphqlOperation {
+export class CreateFolderOperation extends BaseOperation {
   static {
     this.mutation('CreateFolder')
     this.endpoint('createFolder', { input: 'CreateFolderInput!' })

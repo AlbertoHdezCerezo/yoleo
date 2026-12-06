@@ -1,7 +1,7 @@
-import { NodeField } from './nodes/node_definition.js'
+import { NodeField } from './nodes/definition.js'
 
 /** @typedef {typeof import('./nodes/base_node.js').BaseNode} NodeClass */
-/** @typedef {import('./nodes/node_definition.js').FieldType} FieldType */
+/** @typedef {import('./nodes/definition.js').FieldType} FieldType */
 
 /**
  * The selection of a node: `__typename` when its kind is checked, then each

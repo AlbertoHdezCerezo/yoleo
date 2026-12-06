@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
-import { StimulusControllerDefinitionDsl } from '../../../../../src/lib/ui_framework/component/mixins/stimulus_controller_definition_dsl.js'
+import { ComponentDefinitionDsl } from '../../../../../src/lib/ui_framework/component/mixins/component_definition_dsl.js'
 import { ComponentDefinition } from '../../../../../src/lib/ui_framework/component/definition.js'
 import { VariantDefinition } from '../../../../../src/lib/ui_framework/component/variant_definition.js'
 import { DeclarationError } from '../../../../../src/lib/declarations/index.js'
@@ -8,7 +8,7 @@ import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/index.js
 // A Stimulus controller with the mixin attached, as BaseComponent attaches it.
 class DeclaringController extends Controller {
   static {
-    Object.defineProperties(this, Object.getOwnPropertyDescriptors(StimulusControllerDefinitionDsl))
+    Object.defineProperties(this, Object.getOwnPropertyDescriptors(ComponentDefinitionDsl))
   }
 }
 
@@ -42,7 +42,7 @@ class DangerButton extends Button {
   }
 }
 
-describe('StimulusControllerDefinitionDsl', () => {
+describe('ComponentDefinitionDsl', () => {
   describe('.identifier', () => {
     class Registered extends DeclaringController {
       static { this.identifier = 'yo-common--registered' }

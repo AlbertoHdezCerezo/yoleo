@@ -1,4 +1,4 @@
-import { GraphqlOperation } from '../operation.js'
+import { BaseOperation } from './base_operation.js'
 import { LibraryGenerationNode } from '../nodes/library_generation_node.js'
 
 /**
@@ -7,7 +7,7 @@ import { LibraryGenerationNode } from '../nodes/library_generation_node.js'
  * comes with a page of the `files` list, and no item of it is asked for.
  * Signed out, it answers `data: null` with an `UNAUTHENTICATED` error.
  */
-export class LibraryGenerationOperation extends GraphqlOperation {
+export class LibraryGenerationOperation extends BaseOperation {
   static {
     this.query('LibraryGeneration')
     this.endpoint('files', { limit: 'Int!' })

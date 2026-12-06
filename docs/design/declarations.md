@@ -24,7 +24,7 @@ src/lib/declarations/
 A library that declares its classes has three parts:
 
 1. **A definition**, `<Thing>Definition`: everything a class declares, with `declare…` methods the DSL calls, getters the library reads, and `copy(owner)` for a subclass. When its declarations can be wrong, it extends `BaseDefinition` and puts its checks in `validateDeclarations()`.
-2. **A DSL**, `<Thing>DefinitionDsl` in the library's `mixins/` folder: the static methods a class calls in its `static {}` block, each writing into `this.definition`. It is built with `definitionDsl`, which adds the `definition` getter.
+2. **A DSL**, `<Thing>DefinitionDsl` in the `mixins/` folder next to its definition: the static methods a class calls in its `static {}` block, each writing into `this.definition`. It is built with `definitionDsl`, which adds the `definition` getter.
 3. **A base class** that extends itself with the DSL (`extend`) and reads the definition to do its work.
 
 ```js

@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals'
 import { DeclarationError } from '../../../src/lib/declarations/index.js'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
-import { BaseStage, Pipeline } from '../../../src/lib/pipeline/index.js'
+import { BaseStage, Cancel, InterruptionRefusedError, Pause, Pipeline } from '../../../src/lib/pipeline/index.js'
 import { JobFailure } from '../../../src/lib/pipeline/job_failure.js'
 import { JobProgress } from '../../../src/lib/pipeline/job_progress.js'
 import { Outcome } from '../../../src/lib/pipeline/outcome.js'
@@ -73,6 +73,41 @@ class ProgressStage extends BaseStage {
   }
 }
 
+// Called when the download stage starts waiting; replaced by each test that needs it.
+let downloadStarted = () => {}
+
+/** Can be paused and cancelled: waits until its signal aborts, then stops; continues at once when resuming. */
+class DownloadStage extends BaseStage {
+  static {
+    this.named('download')
+    this.pausable()
+    this.cancellable()
+  }
+
+  async run (context, { signal, resuming }) {
+    events.push(['ran', 'download', { resuming }])
+    if (resuming) return { bytes: 10 }
+
+    downloadStarted()
+    return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))
+  }
+}
+
+// Finishes the send stage; set each time it starts.
+let finishSending = () => {}
+
+/** Can be neither paused nor cancelled: runs until the test finishes it, whatever its signal does. */
+class SendStage extends BaseStage {
+  static {
+    this.named('send')
+  }
+
+  async run () {
+    events.push(['ran', 'send'])
+    await new Promise(resolve => { finishSending = resolve })
+  }
+}
+
 /** A clock that moves one second forward each time it is read. */
 function steppingClock () {
   let seconds = 0
@@ -126,10 +161,10 @@ describe('Pipeline', () => {
   })
 
   describe('#statuses', () => {
-    test('lists the running statuses in stage order, then succeeded and failed', () => {
+    test('lists the running statuses in stage order, then succeeded, failed, paused and cancelled', () => {
       const pipeline = new Pipeline({ stages: [FetchStage, InspectStage, CheckStage] })
 
-      expect(pipeline.statuses).toEqual(['running:fetch', 'running:inspect', 'running:check', 'succeeded', 'failed'])
+      expect(pipeline.statuses).toEqual(['running:fetch', 'running:inspect', 'running:check', 'succeeded', 'failed', 'paused', 'cancelled'])
     })
   })
 
@@ -151,7 +186,7 @@ describe('Pipeline', () => {
         const outcome = await pipeline.run(job, { logger, onChange })
 
         expect(outcome).toBeInstanceOf(Outcome)
-        expect(outcome).toEqual({ status: 'succeeded', failure: null, output: { ...job.input, bytes: 10, format: 'pdf' } })
+        expect(outcome).toEqual({ status: 'succeeded', failure: null, output: { ...job.input, bytes: 10, format: 'pdf' }, resumeFrom: null, resumeMidStage: false })
       })
 
       test('reports every status in order, with the job id and the time of the change', async () => {
@@ -233,7 +268,9 @@ describe('Pipeline', () => {
         expect(outcome).toEqual({
           status: 'failed',
           failure: { stage: 'check', reason: 'TOO_LARGE', retryable: true, details: { size: 10, limit: 5 } },
-          output: null
+          output: null,
+          resumeFrom: null,
+          resumeMidStage: false
         })
       })
 
@@ -301,6 +338,107 @@ describe('Pipeline', () => {
       })
     })
 
+    describe('when its signal aborts with a Pause while a pausable stage runs', () => {
+      const pipeline = new Pipeline({ stages: [FetchStage, DownloadStage, CheckStage] })
+
+      const pausedRun = async () => {
+        const controller = new AbortController()
+        const started = new Promise(resolve => { downloadStarted = resolve })
+        const running = pipeline.run(job, { logger, onChange, signal: controller.signal })
+        await started
+        controller.abort(new Pause())
+        return running
+      }
+
+      test('resolves as paused in that stage, in the middle of it, with the context from the stages before it', async () => {
+        expect(await pausedRun()).toEqual({
+          status: 'paused',
+          failure: null,
+          output: { ...job.input, bytes: 10 },
+          resumeFrom: 'download',
+          resumeMidStage: true
+        })
+      })
+
+      test('runs no later stage, and reports paused as the last status change', async () => {
+        await pausedRun()
+
+        expect(events.filter(([kind]) => kind === 'ran').map(([, name]) => name)).toEqual(['fetch', 'download'])
+        expect(changes.at(-1).status).toBe('paused')
+      })
+
+      test('logs the pause at info level, with the stage', async () => {
+        await pausedRun()
+
+        expect(store.list().at(-1)).toMatchObject({ level: 'info', content: 'download: paused', context: { stage: 'download' } })
+      })
+    })
+
+    describe('when its signal aborts with a Cancel while a cancellable stage runs', () => {
+      test('resolves as cancelled, runs no later stage, and reports cancelled as the last status change', async () => {
+        const pipeline = new Pipeline({ stages: [DownloadStage, CheckStage] })
+        const controller = new AbortController()
+        const started = new Promise(resolve => { downloadStarted = resolve })
+        const running = pipeline.run(job, { logger, onChange, signal: controller.signal })
+        await started
+
+        controller.abort(new Cancel())
+
+        expect(await running).toEqual({ status: 'cancelled', failure: null, output: null, resumeFrom: null, resumeMidStage: false })
+        expect(events.filter(([kind]) => kind === 'ran').map(([, name]) => name)).toEqual(['download'])
+        expect(changes.at(-1).status).toBe('cancelled')
+      })
+    })
+
+    describe('when its signal aborts while a stage that does not allow it runs', () => {
+      test('lets the stage finish, then stops before the next one, to resume at its start', async () => {
+        const pipeline = new Pipeline({ stages: [FetchStage, SendStage, CheckStage] })
+        const controller = new AbortController()
+        const running = pipeline.run(job, { logger, onChange, signal: controller.signal })
+        await new Promise(resolve => setImmediate(resolve))
+
+        controller.abort(new Pause())
+        finishSending()
+
+        expect(await running).toMatchObject({ status: 'paused', output: { ...job.input, bytes: 10 }, resumeFrom: 'check', resumeMidStage: false })
+        expect(events.filter(([kind]) => kind === 'ran').map(([, name]) => name)).toEqual(['fetch', 'send'])
+      })
+    })
+
+    describe('when started from a stage', () => {
+      test('runs only that stage and the ones after it', async () => {
+        const pipeline = new Pipeline({ stages: [FetchStage, InspectStage, CheckStage] })
+
+        const outcome = await pipeline.run({ id: 'attempt-1', input: { ...job.input, bytes: 10 } }, { logger, onChange, from: 'inspect' })
+
+        expect(events.filter(([kind]) => kind === 'ran').map(([, name]) => name)).toEqual(['inspect', 'check'])
+        expect(outcome.status).toBe('succeeded')
+      })
+
+      test('tells that stage it is resuming when it was paused in the middle of it', async () => {
+        const pipeline = new Pipeline({ stages: [FetchStage, DownloadStage, CheckStage] })
+
+        const outcome = await pipeline.run(job, { logger, onChange, from: 'download', resuming: true })
+
+        expect(events.filter(([kind]) => kind === 'ran')).toEqual([
+          ['ran', 'download', { resuming: true }],
+          ['ran', 'check', expect.any(Object)]
+        ])
+        expect(outcome.status).toBe('succeeded')
+      })
+
+      test('keeps it to resume in the middle when paused again before it starts', async () => {
+        const pipeline = new Pipeline({ stages: [FetchStage, DownloadStage, CheckStage] })
+        const controller = new AbortController()
+        controller.abort(new Pause())
+
+        const outcome = await pipeline.run(job, { logger, onChange, signal: controller.signal, from: 'download', resuming: true })
+
+        expect(outcome).toMatchObject({ status: 'paused', resumeFrom: 'download', resumeMidStage: true })
+        expect(events.filter(([kind]) => kind === 'ran')).toEqual([])
+      })
+    })
+
     test('logs progress at debug level at most every 10% of a stage', async () => {
       const pipeline = new Pipeline({ stages: [ProgressStage] })
       const onProgress = jest.fn()
@@ -330,6 +468,26 @@ describe('Pipeline', () => {
         expect(line).not.toContain(LINK)
         expect(line).not.toContain(DOCUMENT_NAME)
       })
+    })
+  })
+
+  describe('#validateInterruption', () => {
+    const pipeline = new Pipeline({ stages: [DownloadStage, SendStage] })
+
+    test('accepts a pause or a cancel while a stage that allows it runs', () => {
+      expect(() => pipeline.validateInterruption(new Pause(), 'running:download')).not.toThrow()
+      expect(() => pipeline.validateInterruption(new Cancel(), 'running:download')).not.toThrow()
+    })
+
+    test('refuses a pause or a cancel while a stage that does not allow it runs, naming the stage', () => {
+      expect(() => pipeline.validateInterruption(new Pause(), 'running:send'))
+        .toThrow(expect.objectContaining({ name: 'InterruptionRefusedError', stage: 'send' }))
+      expect(() => pipeline.validateInterruption(new Cancel(), 'running:send')).toThrow(InterruptionRefusedError)
+    })
+
+    test('accepts one while no stage runs', () => {
+      expect(() => pipeline.validateInterruption(new Pause(), 'succeeded')).not.toThrow()
+      expect(() => pipeline.validateInterruption(new Pause(), null)).not.toThrow()
     })
   })
 })

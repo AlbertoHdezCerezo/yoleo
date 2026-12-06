@@ -70,4 +70,36 @@ describe('StageDefinitionDsl', () => {
       expect(CheckStage.definition.retryable('TOO_LARGE')).toBe(true)
     })
   })
+
+  describe('.pausable', () => {
+    test('lets a job be paused while the stage runs, and its subclasses', () => {
+      class DownloadStage extends BaseStage {
+        static {
+          this.named('download')
+          this.pausable()
+        }
+      }
+      class SlowDownloadStage extends DownloadStage {}
+
+      expect(DownloadStage.definition.pausable).toBe(true)
+      expect(SlowDownloadStage.definition.pausable).toBe(true)
+      expect(CheckStage.definition.pausable).toBe(false)
+    })
+  })
+
+  describe('.cancellable', () => {
+    test('lets a job be cancelled while the stage runs, and its subclasses', () => {
+      class DownloadStage extends BaseStage {
+        static {
+          this.named('download')
+          this.cancellable()
+        }
+      }
+      class SlowDownloadStage extends DownloadStage {}
+
+      expect(DownloadStage.definition.cancellable).toBe(true)
+      expect(SlowDownloadStage.definition.cancellable).toBe(true)
+      expect(CheckStage.definition.cancellable).toBe(false)
+    })
+  })
 })

@@ -14,11 +14,13 @@ function checkDefinition () {
 
 describe('StageDefinition', () => {
   describe('constructor', () => {
-    test('starts with no name, no label and no failure reasons', () => {
+    test('starts with no name, no label, no failure reasons, and neither pausable nor cancellable', () => {
       const definition = new StageDefinition(CheckStage)
 
       expect(definition.name).toBeNull()
       expect(definition.label).toBeNull()
+      expect(definition.pausable).toBe(false)
+      expect(definition.cancellable).toBe(false)
       expect(() => definition.retryable('TOO_LARGE')).toThrow(DeclarationError)
     })
   })
@@ -30,6 +32,16 @@ describe('StageDefinition', () => {
       expect(copy.name).toBe('check')
       expect(copy.label).toBe('Checking the document')
       expect(copy.retryable('TOO_LARGE')).toBe(true)
+    })
+
+    test('copies whether it is pausable and cancellable', () => {
+      const definition = checkDefinition()
+      definition.declarePausable()
+      definition.declareCancellable()
+
+      const copy = definition.copy(StrictCheckStage)
+
+      expect(copy).toMatchObject({ pausable: true, cancellable: true })
     })
 
     test('leaves the original unchanged when the copy is added to', () => {
@@ -55,6 +67,26 @@ describe('StageDefinition', () => {
   describe('#label', () => {
     test('is the declared label', () => {
       expect(checkDefinition().label).toBe('Checking the document')
+    })
+  })
+
+  describe('#pausable', () => {
+    test('is true once declared', () => {
+      const definition = checkDefinition()
+      definition.declarePausable()
+
+      expect(definition.pausable).toBe(true)
+      expect(definition.cancellable).toBe(false)
+    })
+  })
+
+  describe('#cancellable', () => {
+    test('is true once declared', () => {
+      const definition = checkDefinition()
+      definition.declareCancellable()
+
+      expect(definition.cancellable).toBe(true)
+      expect(definition.pausable).toBe(false)
     })
   })
 

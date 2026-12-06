@@ -12,8 +12,9 @@ const FAILURE_REASON_FORMAT = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/
 
 /**
  * Everything a stage declares in its static block: its name, its visible
- * label and the reasons it can fail for, each saying whether a retry may
- * help. The DSL (StageDefinitionDsl) writes it; the pipeline reads it.
+ * label, the reasons it can fail for, each saying whether a retry may help,
+ * and whether a job may be paused or cancelled while it runs. The DSL
+ * (StageDefinitionDsl) writes it; the pipeline reads it.
  * `validate()` enforces the rules a definition must follow, once.
  *
  * @example
@@ -29,6 +30,10 @@ export class StageDefinition extends BaseDefinition {
   #label = null
   /** @type {Map<string, boolean>} each declared reason → whether a retry may help */
   #failures = new Map()
+  /** @type {boolean} */
+  #pausable = false
+  /** @type {boolean} */
+  #cancellable = false
 
   /**
    * @param {Function} stage the subclass the copy belongs to
@@ -39,6 +44,8 @@ export class StageDefinition extends BaseDefinition {
     copy.#name = this.#name
     copy.#label = this.#label
     copy.#failures = new Map(this.#failures)
+    copy.#pausable = this.#pausable
+    copy.#cancellable = this.#cancellable
     return copy
   }
 
@@ -60,6 +67,14 @@ export class StageDefinition extends BaseDefinition {
     this.#failures.set(reason, retryable)
   }
 
+  declarePausable () {
+    this.#pausable = true
+  }
+
+  declareCancellable () {
+    this.#cancellable = true
+  }
+
   /** @returns {string | null} the stage's name, used in statuses and logs; null until declared */
   get name () {
     return this.#name
@@ -68,6 +83,16 @@ export class StageDefinition extends BaseDefinition {
   /** @returns {string | null} what the UI shows while a job is in this stage; null for a hidden stage */
   get label () {
     return this.#label
+  }
+
+  /** @returns {boolean} whether a job may be paused while the stage runs */
+  get pausable () {
+    return this.#pausable
+  }
+
+  /** @returns {boolean} whether a job may be cancelled while the stage runs */
+  get cancellable () {
+    return this.#cancellable
   }
 
   /**

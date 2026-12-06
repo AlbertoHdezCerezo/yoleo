@@ -168,6 +168,7 @@ The models themselves live in `src/app/models/`, one file each, built on `BaseMo
 ```
 src/app/models/
   account.js   Account
+  job.js       Job
   errors.js    DomainError and each model's errors
 ```
 
@@ -230,6 +231,34 @@ A move from any other status throws an `AccountStateError` and writes nothing. E
 **Times.** `connect` and `loseAccess` take an optional `now` clock, as the pipeline does, so tests set the times.
 
 Cancelling running downloads on disconnecting and telling the user are the managers'.
+
+## Job
+
+One piece of work YoLeo does in the background, such as a download ([UC8](../requirements/use-cases.md#uc8)). The [background worker](workers.md) moves it from lane to lane; every move is saved, so each step is recorded ([DA-2](../requirements/functional-requirements.md#da-2)) and nothing waiting is lost when the background stops.
+
+| Attribute | |
+|---|---|
+| `type` | Required. What kind of work it is (`'download'`); other kinds come with their own lanes. |
+| `lane` | Required. The name of the lane it waits in or runs in (`'fetch'`, `'send'`). |
+| `status` | `pending` (the default), `running`, `succeeded` or `failed`: how it is doing in its lane. |
+| `priority` | A number, 0 by default. Higher goes first; within a priority, the one queued first. Nothing raises it yet: it is there so downloads can be prioritised later. |
+| `input` | What the first stage of its lane receives; each lane hands its output on to the next. It may hold a link or a document name, so it is never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)). |
+| `step` | The last status its lane's pipeline reported (`running:fetch`); null between lanes. |
+| `failure` | Why it failed: the `JobFailure`'s stage, reason, whether a retry may help, and details, as plain data. Empty until then. |
+| `queuedAt` | Required. When it was queued, ISO 8601. |
+
+```js
+await new Job({ type: 'download', lane: 'fetch', input: { link }, queuedAt: now.toISOString() }).save()
+await Job.findByStatus('pending')     // every pending job, any lane, in no particular order
+
+await job.start()                     // running
+await job.recordStep('running:fetch')
+await job.moveTo('send', { input })   // pending in the next lane, its step cleared
+await job.succeed()
+await job.fail(failure)               // failed, with the JobFailure as plain data
+```
+
+Each move saves the job and returns whether it was valid and written, like `save()`. The worker is the only one that moves a job; which job goes next is the `WaitQueue`'s ([workers.md](workers.md#whose-turn-it-is)).
 
 ## Not yet
 

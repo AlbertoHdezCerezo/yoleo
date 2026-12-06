@@ -1,6 +1,6 @@
 # Declarations
 
-How YoLeo's libraries let a class declare itself in a `static {}` block, Rails-style: models (`docs/design/models.md`), pipeline stages (`docs/design/pipeline.md`), components (`docs/design/components.md`), GraphQL nodes and operations (`docs/design/remarkable-cloud.md`), and events next. Every one is built the same way, on `src/lib/declarations/`, so a new library writes only what it declares. A class that declares typed fields and rules of its own (a model, an event) also takes its fields, its validations and their errors from it. Tickets: [#213](https://github.com/AlbertoHdezCerezo/yoleo/issues/213) (the plumbing), [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations).
+How YoLeo's libraries let a class declare itself in a `static {}` block, Rails-style: models (`docs/design/models.md`), pipeline stages (`docs/design/pipeline.md`), components (`docs/design/components.md`), GraphQL nodes and operations (`docs/design/remarkable-cloud.md`), format parsers (`docs/design/files.md`), and events next. Every one is built the same way, on `src/lib/declarations/`, so a new library writes only what it declares. A class that declares typed fields and rules of its own (a model, an event) also takes its fields, its validations and their errors from it. Tickets: [#213](https://github.com/AlbertoHdezCerezo/yoleo/issues/213) (the plumbing), [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations).
 
 ```
 src/lib/declarations/
@@ -83,7 +83,7 @@ Each library has its own DSL rather than one shared by all, because their declar
 | `ownerName` | The name errors give the owner: its class name. A component's definition answers its identifier once registered, since class names do not survive minification. |
 | `raiseDslDeclarationErrorWith(message, { cause })` | Throws a `DeclarationError` whose `owner` is the `ownerName`, its message prefixed with it. Public, so the parts of a definition (its `Fields`, its `ValidationRules`) and the library's own code (a pipeline finding two stages with one name) raise it too. |
 
-The GraphQL definitions take their owner and copy like the others, but do not extend `BaseDefinition`: nothing about their declarations is checked yet.
+The GraphQL definitions and the format parser's definition take their owner and copy like the others, but do not extend `BaseDefinition`: nothing about their declarations is checked yet.
 
 ## Fields and validations
 

@@ -6,9 +6,13 @@ It is a plain library: no browser extension API, no network, no storage.
 
 ```
 src/lib/files/
-  file_parser.js            FileParser         reads the first bytes, picks the format parser
-  base_format_parser.js     BaseFormatParser   the base of the format parsers
-  parsed_file.js            ParsedFile         what was learnt: format, supported
+  file_parser.js            FileParser                 reads the first bytes, picks the format parser
+  base_format_parser.js     BaseFormatParser           the base of the format parsers
+  definition.js             FormatParserDefinition     what a format parser declares: its format
+  mixins/
+    format_parser_definition_dsl.js
+                            FormatParserDefinitionDsl  the DSL (format), which BaseFormatParser extends itself with
+  parsed_file.js            ParsedFile                 what was learnt: format, supported
   parsers/
     pdf_parser.js           PdfParser
     epub_parser.js          EpubParser
@@ -47,7 +51,7 @@ parsed.toObject()  // { format, supported }: plain data, to cross from the trans
 
 ## The format parsers
 
-Each format YoLeo can send has one format parser, which holds everything YoLeo knows about that format. A format parser extends `BaseFormatParser` and declares itself in its `static {}` block, like components and GraphQL operations:
+Each format YoLeo can send has one format parser, which holds everything YoLeo knows about that format. A format parser extends `BaseFormatParser` and declares itself in its `static {}` block, like models, components and GraphQL operations, with the same declarations library ([declarations.md](declarations.md)): `FormatParserDefinitionDsl` is built with `definitionDsl`, and each class's `FormatParserDefinition` (`Parser.definition`) starts as a copy of its parent's. Nothing about it is checked yet, so the definition does not extend `BaseDefinition`.
 
 ```js
 export class EpubParser extends BaseFormatParser {

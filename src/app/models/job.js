@@ -6,6 +6,8 @@ const PENDING = 'pending'
 const RUNNING = 'running'
 const SUCCEEDED = 'succeeded'
 const FAILED = 'failed'
+const PAUSED = 'paused'
+const CANCELLED = 'cancelled'
 
 // Without a priority, every job weighs the same and waits its turn.
 const DEFAULT_PRIORITY = 0
@@ -23,6 +25,8 @@ const DEFAULT_PRIORITY = 0
  * const job = new Job({ type: 'download', lane: 'fetch', input: { link }, queuedAt: now.toISOString() })
  * await job.save()          // pending in the fetch lane
  * await job.start()         // running
+ * await job.pause({ input: output, resumeFrom: 'fetch', resumeMidStage: true })
+ * await job.resume()        // pending again, in its place
  * await job.moveTo('send', { input: output })
  * await job.succeed()
  */
@@ -33,7 +37,7 @@ export class Job extends BaseModel {
     this.attribute('type', String, { required: true })
     // The name of the lane it waits in, or runs in.
     this.attribute('lane', String, { required: true })
-    this.attribute('status', String, { in: [PENDING, RUNNING, SUCCEEDED, FAILED], default: PENDING })
+    this.attribute('status', String, { in: [PENDING, RUNNING, SUCCEEDED, FAILED, PAUSED, CANCELLED], default: PENDING })
     // Higher goes first; jobs of the same priority go in the order they were queued.
     this.attribute('priority', Number, { default: DEFAULT_PRIORITY })
     // What the first stage of its lane receives.
@@ -44,10 +48,14 @@ export class Job extends BaseModel {
     this.attribute('failure', Object)
     // ISO 8601; with the priority, decides its turn.
     this.attribute('queuedAt', String, { required: true })
+    // The stage of its lane to resume in; null to start the lane from its beginning.
+    this.attribute('resumeFrom', String)
+    // Whether it was paused in the middle of that stage, which then continues.
+    this.attribute('resumeMidStage', Boolean, { default: false })
   }
 
   /**
-   * @param {'pending' | 'running' | 'succeeded' | 'failed'} status
+   * @param {'pending' | 'running' | 'succeeded' | 'failed' | 'paused' | 'cancelled'} status
    * @returns {Promise<Job[]>} every job with that status, in no particular order
    */
   static async findByStatus (status) {
@@ -76,7 +84,48 @@ export class Job extends BaseModel {
   }
 
   /**
-   * Puts it in line in the next lane, which receives `input`.
+   * Records that it was paused: it leaves the line, keeping its lane and its
+   * place. Paused while running, it records where to resume and what the
+   * stages before handed on; paused while pending, it keeps what it had.
+   *
+   * @param {object} [where]
+   * @param {Record<string, unknown>} [where.input] what the stage to resume in receives
+   * @param {string | null} [where.resumeFrom] the stage to resume in
+   * @param {boolean} [where.resumeMidStage] whether it stopped in the middle of that stage
+   * @returns {Promise<boolean>} whether it was valid and saved
+   */
+  async pause ({ input = this.input, resumeFrom = this.resumeFrom, resumeMidStage = this.resumeMidStage } = {}) {
+    this.status = PAUSED
+    this.input = input
+    this.resumeFrom = resumeFrom
+    this.resumeMidStage = resumeMidStage
+    return this.save()
+  }
+
+  /**
+   * Puts it back in line in its lane. Its priority and when it was queued are
+   * unchanged, so it keeps its place.
+   *
+   * @returns {Promise<boolean>} whether it was valid and saved
+   */
+  async resume () {
+    this.status = PENDING
+    return this.save()
+  }
+
+  /**
+   * Records that it was cancelled: it ends.
+   *
+   * @returns {Promise<boolean>} whether it was valid and saved
+   */
+  async cancel () {
+    this.status = CANCELLED
+    return this.save()
+  }
+
+  /**
+   * Puts it in line in the next lane, which receives `input`, from its first
+   * stage.
    *
    * @param {string} lane the next lane's name
    * @param {object} options
@@ -88,6 +137,8 @@ export class Job extends BaseModel {
     this.input = input
     this.status = PENDING
     this.step = null
+    this.resumeFrom = null
+    this.resumeMidStage = false
     return this.save()
   }
 

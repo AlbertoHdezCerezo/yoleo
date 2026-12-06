@@ -23,10 +23,10 @@ describe('Job', () => {
   })
 
   describe('constructor', () => {
-    test('starts pending, with the default priority, no step and an empty failure', () => {
+    test('starts pending, with the default priority, no step, an empty failure and nowhere to resume', () => {
       const job = new Job(validValues)
 
-      expect(job).toMatchObject({ status: 'pending', priority: 0, step: null, failure: {} })
+      expect(job).toMatchObject({ status: 'pending', priority: 0, step: null, failure: {}, resumeFrom: null, resumeMidStage: false })
       expect(job.validate()).toBe(true)
     })
 
@@ -42,7 +42,7 @@ describe('Job', () => {
     })
 
     test('refuses a status that is not one of its own', () => {
-      const job = new Job({ ...validValues, status: 'paused' })
+      const job = new Job({ ...validValues, status: 'waiting' })
 
       expect(job.validate()).toBe(false)
       expect(brokenRules(job)).toEqual([{ attribute: 'status', rule: 'in' }])
@@ -88,12 +88,50 @@ describe('Job', () => {
   })
 
   describe('#moveTo', () => {
-    test('saves it pending in the next lane, with the input handed on and no step', async () => {
-      const job = await savedJob({ status: 'running', step: 'succeeded' })
+    test('saves it pending in the next lane, from its start, with the input handed on and no step', async () => {
+      const job = await savedJob({ status: 'running', step: 'succeeded', resumeFrom: 'fetch', resumeMidStage: true })
 
       await job.moveTo('send', { input: { link: LINK, format: 'pdf' } })
 
-      expect((await Job.find(job.id))).toMatchObject({ lane: 'send', status: 'pending', step: null, input: { link: LINK, format: 'pdf' } })
+      expect((await Job.find(job.id))).toMatchObject({ lane: 'send', status: 'pending', step: null, input: { link: LINK, format: 'pdf' }, resumeFrom: null, resumeMidStage: false })
+    })
+  })
+
+  describe('#pause', () => {
+    test('saves it paused, with where to resume and what that stage receives', async () => {
+      const job = await savedJob({ status: 'running' })
+
+      expect(await job.pause({ input: { link: LINK, bytes: 10 }, resumeFrom: 'fetch', resumeMidStage: true })).toBe(true)
+
+      expect(await Job.find(job.id)).toMatchObject({ status: 'paused', lane: 'fetch', input: { link: LINK, bytes: 10 }, resumeFrom: 'fetch', resumeMidStage: true })
+    })
+
+    test('keeps its input and where to resume when given none', async () => {
+      const job = await savedJob({ resumeFrom: 'fetch', resumeMidStage: true })
+
+      await job.pause()
+
+      expect(await Job.find(job.id)).toMatchObject({ status: 'paused', input: { link: LINK }, resumeFrom: 'fetch', resumeMidStage: true })
+    })
+  })
+
+  describe('#resume', () => {
+    test('saves it pending again, in its place, keeping where to resume', async () => {
+      const job = await savedJob({ status: 'paused', priority: 2, resumeFrom: 'fetch', resumeMidStage: true })
+
+      await job.resume()
+
+      expect(await Job.find(job.id)).toMatchObject({ status: 'pending', priority: 2, queuedAt: validValues.queuedAt, resumeFrom: 'fetch', resumeMidStage: true })
+    })
+  })
+
+  describe('#cancel', () => {
+    test('saves it as cancelled', async () => {
+      const job = await savedJob({ status: 'paused' })
+
+      await job.cancel()
+
+      expect((await Job.find(job.id)).status).toBe('cancelled')
     })
   })
 

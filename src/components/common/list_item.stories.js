@@ -4,7 +4,6 @@ import { appearances, column, example, group, section, showcase } from '../../..
 import Button from './button_controller.js'
 import List from './list_controller.js'
 import ListItem from './list_item_controller.js'
-import ListItemDescription from './list_item_description_controller.js'
 import ProgressBar from './progress_bar_controller.js'
 import Text from './text_controller.js'
 
@@ -79,11 +78,6 @@ export const Playground = playground(ListItem, {
   // A row only sits in a list; List's items take a row's options, not a rendered row, so the list is drawn here.
   frame: component => html`
     <ul aria-label="Playground" data-selecting="false" class="tw:group/list tw:m-0 tw:w-[440px] tw:max-w-full tw:list-none tw:border-t tw:border-line tw:p-0">${component}</ul>`
-})
-
-export const DescriptionPlayground = playground(ListItemDescription, {
-  args: { slots: { icon: icon('folder'), default: '/YoLeo/Papers to read/2026/Spring semester' } },
-  frame: component => html`<div class="tw:w-[240px] tw:max-w-full">${component}</div>`
 })
 
 export const TitleAndDescriptions = story(

@@ -19,10 +19,13 @@ describe('Spinner', () => {
       expect(element.textContent).toBe('')
     })
 
-    test('size large swaps the 16px size for 24px', async () => {
-      const { element } = await mount(Spinner, { size: 'large' })
+    test.each([
+      ['small', 'tw:size-2.5'],
+      ['large', 'tw:size-6']
+    ])('size %s swaps the 16px size for its own', async (size, sizeClass) => {
+      const { element } = await mount(Spinner, { size })
 
-      expect(element.classList).toContain('tw:size-6')
+      expect(element.classList).toContain(sizeClass)
       expect(element.classList).not.toContain('tw:size-4')
     })
 

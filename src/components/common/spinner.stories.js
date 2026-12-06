@@ -19,6 +19,7 @@ export const Overview = {
     },
     appearances(() => [
       group('Sizes', examples(
+        example('Small · 10px', Spinner.render({ size: 'small' })),
         example('Medium · 16px', Spinner.render()),
         example('Large · 24px', Spinner.render({ size: 'large' })))),
       group('In use', examples(
@@ -30,8 +31,9 @@ export const Playground = playground(Spinner)
 
 export const Sizes = {
   render: () => showcase(
-    section({ title: 'Sizes', description: 'Medium next to words or inside a loading button; large only for a whole view or panel.' },
+    section({ title: 'Sizes', description: 'Small on the corner of an icon, where a status dot goes; medium next to words or inside a loading button; large only for a whole view or panel.' },
       examples(
+        example('Small · 10px', Spinner.render({ size: 'small' })),
         example('Medium · 16px', Spinner.render()),
         example('Large · 24px', Spinner.render({ size: 'large' })))))
 }

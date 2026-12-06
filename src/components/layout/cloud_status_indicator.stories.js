@@ -50,8 +50,8 @@ export const Overview = {
   render: () => showcase(section({
     title: 'CloudStatusIndicator',
     description: 'The tablet icon with a dot that says whether the reMarkable cloud answers. Each state has its ' +
-      'own colour and shape, so it is never told by colour alone, and the spinner shows while checking; the ' +
-      'tooltip says the state in words. Pressing it checks the connection again.'
+      'own colour and shape, so it is never told by colour alone; while checking, a small spinner turns where ' +
+      'the dot goes. The tooltip says the state in words. Pressing it checks the connection again.'
   }, appearances(placements)))
 }
 
@@ -65,8 +65,8 @@ export const States = {
     section({
       title: 'States',
       description: 'Connected is a filled square, not connected a triangle, and no access a square cut by a ' +
-        'diagonal. While checking, the spinner takes the place of the icon and its dot. Shown at three times ' +
-        'their size.'
+        'diagonal. While checking, a small spinner turns where the dot goes, and the tablet stays. Shown at ' +
+        'three times their size.'
     }, appearances(enlargedStates)),
     section({
       title: 'Without colour',

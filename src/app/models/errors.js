@@ -27,3 +27,7 @@ AccountAlreadyConnectedError.prototype.name = 'AccountAlreadyConnectedError'
 /** An account is asked for a move its status does not allow, such as clearing a connected account. */
 export class AccountStateError extends DomainError {}
 AccountStateError.prototype.name = 'AccountStateError'
+
+/** The default download configuration is asked to be destroyed: there is always one (CO-1). */
+export class DefaultDownloadConfigurationError extends DomainError {}
+DefaultDownloadConfigurationError.prototype.name = 'DefaultDownloadConfigurationError'

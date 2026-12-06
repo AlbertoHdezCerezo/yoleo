@@ -1,10 +1,10 @@
 # Models
 
-How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, and how it is kept in the vault. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model) and [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events).
+How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, and how it is kept in the vault. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model), [#168](https://github.com/AlbertoHdezCerezo/yoleo/issues/168) (the DownloadConfiguration model) and [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events).
 
 ## Models in YoLeo
 
-The design follows Rails. A **model** holds business data and the rules about it: an Account, the Configuration, a Download. Each has a small responsibility, and it acts as a form object: it can hold invalid values, it validates them on request, and it is saved once valid. A **library** under `src/lib/` holds the mechanics that are not business data: talking to the reMarkable cloud, logging, the vault, rendering components. A model uses libraries; a library knows no model.
+The design follows Rails. A **model** holds business data and the rules about it: an Account, the DownloadConfiguration, a Download. Each has a small responsibility, and it acts as a form object: it can hold invalid values, it validates them on request, and it is saved once valid. A **library** under `src/lib/` holds the mechanics that are not business data: talking to the reMarkable cloud, logging, the vault, rendering components. A model uses libraries; a library knows no model.
 
 ```
 src/lib/model/
@@ -75,13 +75,13 @@ Each attribute is a getter and a setter on the instance (`download.status = 'run
 An attribute that declares `normalize`, a function, keeps each value set through it: when the model is built (from `new` or from the vault) and each time the attribute is assigned, like Rails' `normalizes`. The model never holds a value that is not normalised, so its rules, `toObject()` and the vault see the normalised one, and no model overrides `validate()` or `save()` for it. `null` and `undefined` are kept as they are, without calling the function, so it can rely on a value.
 
 ```js
-class Configuration extends BaseModel {
+class DownloadConfiguration extends BaseModel {
   static {
     this.attribute('site', String, { normalize: site => site.toLowerCase().replace(/^www\./, '') })
   }
 }
 
-const configuration = new Configuration({ site: 'WWW.ArXiv.org' })
+const configuration = new DownloadConfiguration({ site: 'WWW.ArXiv.org' })
 configuration.site               // 'arxiv.org'
 configuration.site = 'Example.org'
 configuration.site               // 'example.org'
@@ -106,15 +106,15 @@ An attribute that breaks `required` is not checked further, and the model's own 
 Every rule about a model's values is a rule of its own, declared with `validates`, even one that compares the model with other stored records, such as "a website has at most one configuration". Such a rule is an async method; `validate()` awaits it, and `save()` returns `false` with the rule in `errors` like any other. The model's own rules run together and their errors keep the declared order.
 
 ```js
-class Configuration extends BaseModel {
+class DownloadConfiguration extends BaseModel {
   static {
-    this.storedIn('configurations')
+    this.storedIn('downloadConfigurations')
     this.attribute('site', String)
     this.validates('siteIsUnique', { field: 'site' })
   }
 
   async siteIsUnique () {
-    const matching = await Configuration.search({ site: this.site })
+    const matching = await DownloadConfiguration.search({ site: this.site })
     return matching.every(configuration => configuration.id === this.id)
   }
 }
@@ -204,9 +204,10 @@ The models themselves live in `src/app/models/`, one file each, built on `BaseMo
 
 ```
 src/app/models/
-  account.js   Account
-  job.js       Job
-  errors.js    DomainError and each model's errors
+  account.js                 Account
+  download_configuration.js  DownloadConfiguration
+  job.js                     Job
+  errors.js                  DomainError and each model's errors
 ```
 
 `DomainError` is the base of the business errors a model throws: a request that breaks a rule of the domain, such as connecting a second account. It is not a `ModelError`, which is about the library's mechanics. Each model adds its own errors to `errors.js`. Like a `ValidationError`, a domain error's message never holds a value that is the user's, such as an e-mail address ([SE-5](../requirements/non-functional-requirements.md#se-5)).
@@ -216,6 +217,7 @@ src/app/models/
 | `NoAccountError` | `Account.connected()` | No account is connected ([DL-15](../requirements/functional-requirements.md#dl-15)). |
 | `AccountAlreadyConnectedError` | `Account.connect()` | An account is already in use ([PA-3](../requirements/functional-requirements.md#pa-3), [PA-6](../requirements/functional-requirements.md#pa-6)). |
 | `AccountStateError` | `#loseAccess`, `#clear`, `#disconnect` | The account's status does not allow the move. |
+| `DefaultDownloadConfigurationError` | `DownloadConfiguration#destroy()` | The default is asked to be destroyed. |
 
 ## Account
 
@@ -268,6 +270,55 @@ A move from any other status throws an `AccountStateError` and writes nothing. E
 **Times.** `connect` and `loseAccess` take an optional `now` clock, as the pipeline does, so tests set the times.
 
 Cancelling running downloads on disconnecting and telling the user are the managers'.
+
+## DownloadConfiguration
+
+Named for downloads, so it is not mistaken for the user's own settings (the profile, [PR-1](../requirements/functional-requirements.md#pr-1)). Where a download goes and what it accepts ([UC36](../requirements/use-cases.md#uc36)–[UC39](../requirements/use-cases.md#uc39)): a folder on the reMarkable, an optional size limit and the formats it accepts. Every download uses the configuration in use for its link ([UC8](../requirements/use-cases.md#uc8)): the fetch and check stages are to read its `sizeLimit` ([DL-14](../requirements/functional-requirements.md#dl-14)) and its `acceptedFormats` ([CO-4](../requirements/functional-requirements.md#co-4)).
+
+| Attribute | |
+|---|---|
+| `kind` | Required. `default` or `site`. |
+| `site` | The website, for a site configuration only: a host name, stored in lower case without a leading `www.` (`arxiv.org`). |
+| `folderPath` | Required. The folder documents go to, from the top level of the reMarkable (`/YoLeo`, `/Papers/2026`). |
+| `sizeLimit` | In bytes; `null` for no limit. |
+| `acceptedFormats` | `['pdf']`, `['epub']` or both; `null` for every supported format. |
+
+```js
+const configuration = await DownloadConfiguration.forLink('https://arxiv.org/pdf/1706.03762.pdf')
+configuration.folderPath          // '/Papers' from the site's configuration, or '/YoLeo' from the default
+
+await DownloadConfiguration.default()     // the default, created with CO-1's values on first use
+await DownloadConfiguration.forSite('arxiv.org')  // the site's configuration, or null
+
+const site = new DownloadConfiguration({ kind: 'site', site: 'arxiv.org', folderPath: '/Papers', acceptedFormats: ['pdf'] })
+await site.save()                 // false with errors when invalid (CO-2, CO-3)
+await site.destroy()              // its links follow the default again (CO-5)
+```
+
+**One default, one per website.** There is always exactly one default configuration. `DownloadConfiguration.default()` returns it, and creates and stores it the first time with [CO-1](../requirements/functional-requirements.md#co-1)'s values: the folder `/YoLeo`, no size limit, every supported format. Calls made while it is being looked up share that lookup, so downloads started together never create two. A website has at most one configuration ([CO-3](../requirements/functional-requirements.md#co-3)). Both are rules of the model's own that read the vault ([Rules that read the vault](#rules-that-read-the-vault)): saving a second default breaks `isTheOnlyDefault`, and a second configuration for a website breaks `siteIsUnique`, so `save()` returns `false` with the reason and writes nothing. Destroying the default is not a save, so it throws a `DefaultDownloadConfigurationError`.
+
+**The one in use.** `DownloadConfiguration.forLink(link)` is the configuration of the link's website when there is one, otherwise the default ([CO-3](../requirements/functional-requirements.md#co-3)); a link that is not a URL gets the default too, and its fetch fails later with its own reason. A website is matched by its exact host name apart from a leading `www.`: `arxiv.org` covers `www.arxiv.org`, not `export.arxiv.org`. `site` declares `normalize` ([Normalising](#normalising)) to the same form, so `WWW.ArXiv.org` is held and stored as `arxiv.org` as soon as it is set.
+
+**Rules.** Each is a validation of the model's own, so an invalid change is refused with the reason and the stored values stay ([CO-2](../requirements/functional-requirements.md#co-2)):
+
+| Rule | On | Broken by |
+|---|---|---|
+| `folderPathIsAbsolute` | `folderPath` | a path that does not start with `/` |
+| `folderPathHasNoEmptyName` | `folderPath` | a nameless folder, `/YoLeo//Papers` or `/YoLeo/`; `/` alone is the top level |
+| `sizeLimitIsPositive` | `sizeLimit` | anything but a whole number above 0, or `null` |
+| `acceptedFormatsAreSupported` | `acceptedFormats` | a format other than `pdf` and `epub` |
+| `acceptedFormatsAreNotEmpty` | `acceptedFormats` | `[]`: at least one format, or `null` for all |
+| `siteIsAHostName` | `site` | a link, a path or a port (`https://arxiv.org`, `arxiv.org/pdf`) |
+| `siteIsRequiredForSites` | `site` | a site configuration with no website |
+| `siteOnlyForSites` | `site` | a website on the default |
+| `siteIsUnique` | `site` | another configuration stored for the same website |
+| `isTheOnlyDefault` | the whole configuration | another default stored |
+
+`acceptedFormats` is `null` rather than a list of every format, as the design asks, so "every supported format" stays true when a format is added.
+
+**No folder ids.** Only the path is kept: the Uploader finds the folder by its path each time and creates it when missing ([#133](https://github.com/AlbertoHdezCerezo/yoleo/issues/133), [CO-1](../requirements/functional-requirements.md#co-1)), so a folder renamed or deleted on the reMarkable never leaves a configuration pointing at nothing.
+
+Links and website names are the user's: never logged nor put in an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)). The managers that show and edit configurations come with UC36–UC40.
 
 ## Job
 

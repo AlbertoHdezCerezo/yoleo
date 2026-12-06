@@ -45,5 +45,25 @@ export const StageDefinitionDsl = definitionDsl(StageDefinition, {
    */
   fails (reason, { retryable }) {
     this.definition.declareFailure(reason, { retryable })
+  },
+
+  /**
+   * Lets a job be paused while this stage runs. The stage must then stop
+   * promptly when its `signal` aborts, rejecting with `signal.reason`, and
+   * continue when it runs again with `resuming: true`. Without it, the stage
+   * finishes and the job pauses before the next one.
+   */
+  pausable () {
+    this.definition.declarePausable()
+  },
+
+  /**
+   * Lets a job be cancelled while this stage runs. The stage must then stop
+   * promptly when its `signal` aborts, rejecting with `signal.reason`.
+   * Without it, the stage finishes and the job is cancelled before the next
+   * one.
+   */
+  cancellable () {
+    this.definition.declareCancellable()
   }
 })

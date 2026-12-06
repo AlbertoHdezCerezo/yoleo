@@ -2,6 +2,8 @@ import { extend } from '../declarations/index.js'
 import { StageFailure } from './errors.js'
 import { StageDefinitionDsl } from './mixins/stage_definition_dsl.js'
 
+/** @typedef {import('./interruption.js').Interruption} Interruption */
+
 /**
  * Progress within a stage: the fraction done, from 0 to 1, and, when the
  * stage counts something (bytes, pages), how many of how many.
@@ -15,7 +17,8 @@ import { StageDefinitionDsl } from './mixins/stage_definition_dsl.js'
 /**
  * The base class of every pipeline stage. A stage declares, in its
  * `static {}` block (with the DSL in StageDefinitionDsl), its name, its
- * visible label and the reasons it can fail for; its `run` does the work. A
+ * visible label, the reasons it can fail for and whether a job may be paused
+ * or cancelled while it runs; its `run` does the work. A
  * class's definition starts as a copy of its parent's, so a subclass adds to
  * it without changing the parent. See docs/design/pipeline.md.
  *
@@ -58,11 +61,16 @@ export class BaseStage {
    * Does the stage's work. Every stage implements it.
    *
    * @param {Record<string, unknown>} context the job's input merged with what the earlier stages returned
-   * @param {{ onProgress: (progress: StageProgress) => void }} tools `onProgress` reports progress within the stage
+   * @param {object} tools
+   * @param {(progress: StageProgress) => void} tools.onProgress reports progress within the stage
+   * @param {AbortSignal} tools.signal aborts with a `Pause` or a `Cancel`; only a stage that declared it
+   *   allows one needs to listen
+   * @param {boolean} tools.resuming whether the stage was paused in the middle and runs again to continue
    * @returns {Promise<Record<string, unknown> | void>} what to merge into the context for the next stage
    * @throws {StageFailure} built with {@link BaseStage#failure}, to fail the job for a declared reason
+   * @throws {Interruption} `signal.reason`, when the stage stops because its signal aborted
    */
-  async run (context, { onProgress }) {
+  async run (context, { onProgress, signal, resuming }) {
     this.constructor.definition.raiseDslDeclarationErrorWith('does not implement run')
   }
 }

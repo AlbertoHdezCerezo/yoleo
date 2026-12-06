@@ -1,10 +1,10 @@
 import { extend } from '../../../../declarations/index.js'
-import { GraphqlNodeDefinitionDsl } from '../mixins/graphql_node_definition_dsl.js'
+import { NodeDefinitionDsl } from './mixins/node_definition_dsl.js'
 
 /**
  * An object of the web app's GraphQL API, as YoLeo asks for it: a subclass
  * declares its typename and its fields in its `static {}` block (with the
- * GraphqlNodeDefinitionDsl mixin), and the query text is generated from them
+ * NodeDefinitionDsl mixin), and the query text is generated from them
  * (`query_builder.js`), so YoLeo asks only for the fields it reads.
  * `fromGraphql` reads an answer into a frozen instance, and fails with a
  * ProtocolError (SH-8) when the answer is not that object.
@@ -22,7 +22,7 @@ import { GraphqlNodeDefinitionDsl } from '../mixins/graphql_node_definition_dsl.
  */
 export class BaseNode {
   static {
-    extend(this, GraphqlNodeDefinitionDsl)
+    extend(this, NodeDefinitionDsl)
   }
 
   /**

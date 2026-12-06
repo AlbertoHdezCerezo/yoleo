@@ -1,4 +1,4 @@
-import { GraphqlOperation } from '../operation.js'
+import { BaseOperation } from './base_operation.js'
 import { RenamedDocumentNode } from '../nodes/renamed_document_node.js'
 
 /**
@@ -7,7 +7,7 @@ import { RenamedDocumentNode } from '../nodes/renamed_document_node.js'
  * time. An unknown id is a `NOT_FOUND` error, and an empty name a generic
  * server error (HTTP 500), so `WebApi.Document#rename` checks the name first.
  */
-export class RenameFileOperation extends GraphqlOperation {
+export class RenameFileOperation extends BaseOperation {
   static {
     this.mutation('RenameFile')
     this.endpoint('updateFiles', { ids: '[String!]!', input: 'UpdateFileInput!' })

@@ -17,7 +17,7 @@ A layer uses only the layers below it.
 `component/` separates what a component **declares** from how it **renders**:
 
 ```
-mixins/stimulus_controller_definition_dsl.js  the DSL, a mixin: this.value(), this.variants(), … each write into the class's definition
+mixins/component_definition_dsl.js            ComponentDefinitionDsl, the DSL, a mixin: this.value(), this.variants(), … each write into the class's definition
 mixins/component_template_tools.js            what a template builds with, a mixin: this.htmlTag(), this.stimulus, this.boundMethodToChildComponent()
 definition.js                                 ComponentDefinition: what a component declares, and the rules a definition follows
 variant_definition.js                         one variant: its keys, their classes and its default
@@ -29,7 +29,7 @@ stimulus_attributes.js                        ComponentStimulusAttributes: this.
 base_component.js                             BaseComponent: render() for a parent's template, and the live controller
 ```
 
-`BaseComponent` extends Stimulus's `Controller`, with the DSL attached as a mixin of static members (`StimulusControllerDefinitionDsl`, built with the declarations library's `definitionDsl`, which BaseComponent extends itself with through `extend`; see `docs/design/declarations.md`). Each class has its own definition, which starts as a copy of its parent's. The DSL only writes the definition; `BaseComponent.render()` reads it, together with the caller's validated render arguments, to build the element. Stimulus reads the values and targets from the definition too. A component never writes an attribute string by hand: it declares attributes, and `render()` builds them through the attribute classes, which validate every name and value.
+`BaseComponent` extends Stimulus's `Controller`, with the DSL attached as a mixin of static members (`ComponentDefinitionDsl`, built with the declarations library's `definitionDsl`, which BaseComponent extends itself with through `extend`; see `docs/design/declarations.md`). Each class has its own definition, which starts as a copy of its parent's. The DSL only writes the definition; `BaseComponent.render()` reads it, together with the caller's validated render arguments, to build the element. Stimulus reads the values and targets from the definition too. A component never writes an attribute string by hand: it declares attributes, and `render()` builds them through the attribute classes, which validate every name and value.
 
 ## A component, start to finish
 

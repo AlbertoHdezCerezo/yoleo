@@ -1,13 +1,13 @@
-import { GraphqlOperationDefinitionDsl } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/mixins/graphql_operation_definition_dsl.js'
-import { OperationDefinition } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_definition.js'
-import { DocumentNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
-import { FolderNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
-import { UserNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
+import { OperationDefinitionDsl } from '../../../../../../../src/lib/remarkable_cloud/web_api/graphql/operations/mixins/operation_definition_dsl.js'
+import { OperationDefinition } from '../../../../../../../src/lib/remarkable_cloud/web_api/graphql/operations/definition.js'
+import { DocumentNode } from '../../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
+import { FolderNode } from '../../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
+import { UserNode } from '../../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/user_node.js'
 
-// A class with the mixin attached, as GraphqlOperation attaches it.
+// A class with the mixin attached, as BaseOperation attaches it.
 class DeclaringOperation {
   static {
-    Object.defineProperties(this, Object.getOwnPropertyDescriptors(GraphqlOperationDefinitionDsl))
+    Object.defineProperties(this, Object.getOwnPropertyDescriptors(OperationDefinitionDsl))
   }
 }
 
@@ -59,7 +59,7 @@ class CreateFolderOrNothing extends CreateFolder {
   }
 }
 
-describe('GraphqlOperationDefinitionDsl', () => {
+describe('OperationDefinitionDsl', () => {
   describe('.definition', () => {
     test('is the class\'s own definition, the same on every read', () => {
       expect(CreateFolder.definition).toBeInstanceOf(OperationDefinition)

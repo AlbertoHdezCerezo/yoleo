@@ -1,10 +1,10 @@
-import { GraphqlNodeDefinitionDsl } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/mixins/graphql_node_definition_dsl.js'
-import { NodeDefinition } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/node_definition.js'
+import { NodeDefinitionDsl } from '../../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/mixins/node_definition_dsl.js'
+import { NodeDefinition } from '../../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/definition.js'
 
 // A class with the mixin attached, as BaseNode attaches it.
 class DeclaringNode {
   static {
-    Object.defineProperties(this, Object.getOwnPropertyDescriptors(GraphqlNodeDefinitionDsl))
+    Object.defineProperties(this, Object.getOwnPropertyDescriptors(NodeDefinitionDsl))
   }
 }
 
@@ -24,7 +24,7 @@ class BookshelfNode extends ShelfNode {
 
 const fieldNames = (Node) => Node.definition.fields.map(({ name }) => name)
 
-describe('GraphqlNodeDefinitionDsl', () => {
+describe('NodeDefinitionDsl', () => {
   describe('.definition', () => {
     test('is the class\'s own definition, the same on every read', () => {
       expect(ShelfNode.definition).toBeInstanceOf(NodeDefinition)

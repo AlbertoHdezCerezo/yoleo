@@ -1,11 +1,11 @@
-/** @typedef {import('./nodes/node_definition.js').FieldType} FieldType */
+/** @typedef {import('../nodes/definition.js').FieldType} FieldType */
 
 /**
  * Everything an operation declares in its static block: whether it is a
  * query or a mutation, its name, the endpoint it calls and its arguments,
  * how its input becomes variables, what it returns, and when its data means
- * signed out. The DSL (GraphqlOperationDefinitionDsl) writes it;
- * GraphqlOperation reads it.
+ * signed out. The DSL (OperationDefinitionDsl) writes it;
+ * BaseOperation reads it.
  *
  * @example
  * const definition = new OperationDefinition(DocumentOperation)

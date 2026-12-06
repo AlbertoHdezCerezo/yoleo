@@ -1,4 +1,4 @@
-import { GraphqlOperation } from '../operation.js'
+import { BaseOperation } from './base_operation.js'
 
 /**
  * The last of an upload's three steps, once the file is in storage: input
@@ -8,7 +8,7 @@ import { GraphqlOperation } from '../operation.js'
  * API accepts a parent that does not exist, so `WebApi.Folder#upload` checks
  * the folder first.
  */
-export class CompleteUploadOperation extends GraphqlOperation {
+export class CompleteUploadOperation extends BaseOperation {
   static {
     this.mutation('CompleteUpload')
     this.endpoint('completeUpload', { input: 'CompleteUploadInput!' })

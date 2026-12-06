@@ -1,4 +1,4 @@
-import { GraphqlOperation } from '../operation.js'
+import { BaseOperation } from './base_operation.js'
 import { UploadUrlNode } from '../nodes/upload_url_node.js'
 
 /**
@@ -7,7 +7,7 @@ import { UploadUrlNode } from '../nodes/upload_url_node.js'
  * limit, but accepts any content type, `text/plain` included, so
  * `WebApi.Folder#upload` checks the file first.
  */
-export class GenerateUploadUrlOperation extends GraphqlOperation {
+export class GenerateUploadUrlOperation extends BaseOperation {
   static {
     this.mutation('GenerateUploadUrl')
     this.endpoint('generateUploadUrl', { input: 'GenerateUploadUrlInput!' })

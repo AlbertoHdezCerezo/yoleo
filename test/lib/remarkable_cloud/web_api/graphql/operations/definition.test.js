@@ -1,5 +1,5 @@
-import { OperationDefinition } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_definition.js'
-import { DocumentNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
+import { OperationDefinition } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/operations/definition.js'
+import { DocumentNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
 
 describe('OperationDefinition', () => {
   describe('constructor', () => {

@@ -1,4 +1,4 @@
-import { GraphqlOperation } from '../operation.js'
+import { BaseOperation } from './base_operation.js'
 
 /**
  * Deletes files for good: input `{ ids }`. It answers how many items it
@@ -8,7 +8,7 @@ import { GraphqlOperation } from '../operation.js'
  * a move to the trash, it may miss the item, or answer a wrong count.
  * `WebApi.Document#delete` deals with all of these.
  */
-export class DeleteFilesRecursivelyOperation extends GraphqlOperation {
+export class DeleteFilesRecursivelyOperation extends BaseOperation {
   static {
     this.mutation('DeleteFilesRecursively')
     this.endpoint('deleteFilesRecursively', { ids: '[String!]!' })

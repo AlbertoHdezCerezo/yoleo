@@ -63,7 +63,7 @@ const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimul
 /**
  * Everything a component declares in its static block: its tag, values,
  * variants, props, classes, attributes, ARIA, data, targets, slots, actions
- * and validations. The DSL (StimulusControllerDefinitionDsl) writes it; the component
+ * and validations. The DSL (ComponentDefinitionDsl) writes it; the component
  * reads it to render itself. `validate()` enforces the rules a definition must
  * follow, once.
  *

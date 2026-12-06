@@ -23,7 +23,7 @@ import { VariantDefinition } from '../variant_definition.js'
  *   press () {}
  * }
  */
-export const StimulusControllerDefinitionDsl = definitionDsl(ComponentDefinition, {
+export const ComponentDefinitionDsl = definitionDsl(ComponentDefinition, {
   /**
    * The Stimulus identifier, `yo-<namespace>--<name>`, which the registry
    * sets from the file path. Kept in the class's own definition, so a

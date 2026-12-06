@@ -1,6 +1,6 @@
 import { WebApi } from '../../../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { BaseNode } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/base_node.js'
-import { NodeDefinition, NodeField } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/node_definition.js'
+import { NodeDefinition, NodeField } from '../../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/definition.js'
 
 class TagNode extends BaseNode {
   static {

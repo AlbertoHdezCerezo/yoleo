@@ -1,4 +1,4 @@
-import { GraphqlOperation } from '../operation.js'
+import { BaseOperation } from './base_operation.js'
 import { FolderNode } from '../nodes/folder_node.js'
 import { PaginatedListNode } from '../nodes/paginated_list_node.js'
 
@@ -7,7 +7,7 @@ import { PaginatedListNode } from '../nodes/paginated_list_node.js'
  * ones included. Input: `limit`, `offset`. Not sent by the web app: found by
  * probing.
  */
-export class FoldersOperation extends GraphqlOperation {
+export class FoldersOperation extends BaseOperation {
   /** How many folders each request asks for. */
   static PAGE_SIZE = 100
 

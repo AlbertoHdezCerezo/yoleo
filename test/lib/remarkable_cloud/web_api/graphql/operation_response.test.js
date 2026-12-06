@@ -2,7 +2,7 @@ import { WebApi } from '../../../../../src/lib/remarkable_cloud/web_api/web_api.
 import { HttpResponse } from '../../../../../src/lib/remarkable_cloud/web_api/http/response.js'
 import { OperationResponse } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation_response.js'
 import * as Operations from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations/index.js'
-import { GraphqlOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operation.js'
+import { BaseOperation } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/operations/base_operation.js'
 import { DocumentNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/document_node.js'
 import { FolderNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/folder_node.js'
 import { PaginatedListNode } from '../../../../../src/lib/remarkable_cloud/web_api/graphql/nodes/paginated_list_node.js'
@@ -21,7 +21,7 @@ const { User: USER, Folders: FOLDERS, Document: DOCUMENT, CreateFolder: CREATE_F
 const CREATED = RECORDED_OPERATIONS.CreateFolder.response
 
 // An operation whose endpoint answers a plain value.
-class CompleteUploadOperation extends GraphqlOperation {
+class CompleteUploadOperation extends BaseOperation {
   static {
     this.mutation('CompleteUpload')
     this.endpoint('completeUpload', { input: 'CompleteUploadInput!' })
@@ -30,7 +30,7 @@ class CompleteUploadOperation extends GraphqlOperation {
 }
 
 // An operation whose endpoint answers a whole number.
-class DeleteFilesRecursivelyOperation extends GraphqlOperation {
+class DeleteFilesRecursivelyOperation extends BaseOperation {
   static {
     this.mutation('DeleteFilesRecursively')
     this.endpoint('deleteFilesRecursively', { ids: '[String!]!' })
@@ -39,7 +39,7 @@ class DeleteFilesRecursivelyOperation extends GraphqlOperation {
 }
 
 // An operation whose endpoint answers a list of documents and folders.
-class UpdateFilesOperation extends GraphqlOperation {
+class UpdateFilesOperation extends BaseOperation {
   static {
     this.mutation('UpdateFiles')
     this.endpoint('updateFiles', { ids: '[String!]!', input: 'UpdateFileInput!' })

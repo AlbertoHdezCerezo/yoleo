@@ -1,6 +1,6 @@
 # The pipeline engine
 
-`src/lib/pipeline/` runs a job through a list of stages, one after the other. Each stage is a class that declares its name, its visible label and the reasons it can fail for; the engine gives the job one status at a time, reports every change, logs it, and ends the job as succeeded or failed with a reason. It knows nothing about downloads: the download stages are written on top of it.
+`src/lib/pipeline/` runs a job through a list of stages, one after the other. Each stage is a class that declares its name, its visible label and the reasons it can fail for; the engine gives the job one status at a time, reports every change, logs it, and ends the job as succeeded or failed with a reason. It knows nothing about downloads, nor about other jobs: the download stages are written on top of it, and the [background worker](workers.md) decides which jobs run and how many at once.
 
 It is built in-house, not with XState, to keep dependencies few ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Download pipeline as a state machine", "More answers", "Level 4 · pipeline decisions"). It covers [UC8](../requirements/use-cases.md#uc8), [DA-2](../requirements/functional-requirements.md#da-2) (every step recorded), [SH-1](../requirements/functional-requirements.md#sh-1) and [SH-2](../requirements/functional-requirements.md#sh-2) (every failure has a reason and says whether a retry may help). Ticket: [#123](https://github.com/AlbertoHdezCerezo/yoleo/issues/123).
 
@@ -122,8 +122,7 @@ A success ends with `info succeeded in <seconds> s`. Progress is logged at debug
 
 Each later ticket replaces its line with its own section.
 
-- **Queue:** waiting for a slot (`waiting:<stage>` statuses, a waiting label per stage), stages that run in parallel up to a limit or one at a time.
-- **Memory budget:** a job waits while the files in memory would go over the budget.
+- **Memory budget:** a job waits while the files in memory would go over the budget ([PE-11](../requirements/non-functional-requirements.md#pe-11)); parked, see [workers.md](workers.md#later).
 - **Retries:** automatic retries of retryable failures.
 - **Pause, resume and cancel:** the `paused` and `cancelled` statuses, and stages that can be paused or cancelled.
 - **Recovery:** restoring a job after the background stopped.

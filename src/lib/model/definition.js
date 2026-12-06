@@ -11,7 +11,7 @@ import { BaseDefinition, Fields, ValidationRules } from '../declarations/index.j
  * const definition = new ModelDefinition(Download)
  * definition.fields.declare(new Field('name', String, { required: true }))
  * definition.validationRules.declare(['nameHasNoSlash'], { field: 'name' })
- * definition.errorsFor(download) // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
+ * await definition.errorsFor(download) // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
  */
 export class ModelDefinition extends BaseDefinition {
   /** @type {Fields} */
@@ -55,13 +55,14 @@ export class ModelDefinition extends BaseDefinition {
 
   /**
    * Validates a model's values: each attribute's built-in rules, then the
-   * model's own rules (see `ValidationRules#errorsFor`).
+   * model's own rules, awaited, so a rule may be an async method (see
+   * `ValidationRules#awaitErrorsFor`).
    *
    * @param {object} model an instance of the model this definition belongs to
-   * @returns {import('../declarations/index.js').ValidationError[]} the rules broken, in order
+   * @returns {Promise<import('../declarations/index.js').ValidationError[]>} the rules broken, in order
    */
-  errorsFor (model) {
-    return this.#validationRules.errorsFor(model, { fields: this.#fields, owner: this.ownerName })
+  async errorsFor (model) {
+    return this.#validationRules.awaitErrorsFor(model, { fields: this.#fields, owner: this.ownerName })
   }
 
   /**

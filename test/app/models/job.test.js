@@ -23,17 +23,17 @@ describe('Job', () => {
   })
 
   describe('constructor', () => {
-    test('starts pending, with the default priority, no step, an empty failure and nowhere to resume', () => {
+    test('starts pending, with the default priority, no step, an empty failure and nowhere to resume', async () => {
       const job = new Job(validValues)
 
       expect(job).toMatchObject({ status: 'pending', priority: 0, step: null, failure: {}, resumeFrom: null, resumeMidStage: false })
-      expect(job.validate()).toBe(true)
+      expect(await job.validate()).toBe(true)
     })
 
-    test('requires the type, the lane and when it was queued', () => {
+    test('requires the type, the lane and when it was queued', async () => {
       const job = new Job()
 
-      expect(job.validate()).toBe(false)
+      expect(await job.validate()).toBe(false)
       expect(brokenRules(job)).toEqual(expect.arrayContaining([
         { field: 'type', rule: 'required' },
         { field: 'lane', rule: 'required' },
@@ -41,10 +41,10 @@ describe('Job', () => {
       ]))
     })
 
-    test('refuses a status that is not one of its own', () => {
+    test('refuses a status that is not one of its own', async () => {
       const job = new Job({ ...validValues, status: 'waiting' })
 
-      expect(job.validate()).toBe(false)
+      expect(await job.validate()).toBe(false)
       expect(brokenRules(job)).toEqual([{ field: 'status', rule: 'in' }])
     })
   })

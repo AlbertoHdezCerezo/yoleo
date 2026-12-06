@@ -135,39 +135,37 @@ describe('BaseModel', () => {
   })
 
   describe('#validate', () => {
-    test('returns true for a valid model, with no errors', () => {
+    test('returns true for a valid model, with no errors', async () => {
       const download = new Download(values)
 
-      expect(download.validate()).toBe(true)
+      expect(await download.validate()).toBe(true)
       expect(download.errors).toEqual([])
     })
 
-    test('returns false and fills errors with a ValidationError per rule broken', () => {
+    test('returns false and fills errors with a ValidationError per rule broken', async () => {
       const download = new Download({ ...values, status: 'paused' })
 
-      expect(download.validate()).toBe(false)
+      expect(await download.validate()).toBe(false)
       expect(download.errors).toHaveLength(1)
       expect(download.errors[0]).toBeInstanceOf(ValidationError)
       expect(download.errors[0].field).toBe('status')
       expect(download.errors[0].rule).toBe('in')
     })
 
-    test('never puts the value in an error\'s message', () => {
+    test('never puts the value in an error\'s message', async () => {
       const download = new Download({ ...values, name: 'secret-report/2026', size: 'secret-size' })
-      download.validate()
+      await download.validate()
 
       download.errors.forEach(error => {
         expect(error.message).not.toContain('secret')
       })
     })
 
-    test('breaks required with null, undefined and an empty string', () => {
-      [null, undefined, ''].forEach(link => {
-        const download = new Download({ ...values, link })
-        download.validate()
+    test.each([null, undefined, ''])('breaks required with %p', async link => {
+      const download = new Download({ ...values, link })
+      await download.validate()
 
-        expect(brokenRules(download)).toEqual([{ field: 'link', rule: 'required' }])
-      })
+      expect(brokenRules(download)).toEqual([{ field: 'link', rule: 'required' }])
     })
 
     test.each([
@@ -175,17 +173,17 @@ describe('BaseModel', () => {
       ['size', 12, '12'],
       ['attempts', ['first'], 'first'],
       ['settings', { theme: 'dark' }, ['dark']]
-    ])('checks the type of %p', (attribute, right, wrong) => {
+    ])('checks the type of %p', async (attribute, right, wrong) => {
       const valid = new Download({ ...values, [attribute]: right })
       const invalid = new Download({ ...values, [attribute]: wrong })
-      valid.validate()
-      invalid.validate()
+      await valid.validate()
+      await invalid.validate()
 
       expect(brokenRules(valid)).toEqual([])
       expect(brokenRules(invalid)).toContainEqual({ field: attribute, rule: 'type' })
     })
 
-    test('checks the type of a Boolean', () => {
+    test('checks the type of a Boolean', async () => {
       class Account extends BaseModel {
         static {
           this.attribute('paired', Boolean)
@@ -194,35 +192,35 @@ describe('BaseModel', () => {
       const valid = new Account({ paired: true })
       const invalid = new Account({ paired: 'yes' })
 
-      expect(valid.validate()).toBe(true)
-      expect(invalid.validate()).toBe(false)
+      expect(await valid.validate()).toBe(true)
+      expect(await invalid.validate()).toBe(false)
       expect(brokenRules(invalid)).toEqual([{ field: 'paired', rule: 'type' }])
     })
 
-    test('breaks in with a value outside the allowed ones', () => {
+    test('breaks in with a value outside the allowed ones', async () => {
       const download = new Download({ ...values, status: 'paused' })
-      download.validate()
+      await download.validate()
 
       expect(brokenRules(download)).toEqual([{ field: 'status', rule: 'in' }])
     })
 
-    test('runs a rule of the model\'s own pointing at an attribute', () => {
+    test('runs a rule of the model\'s own pointing at an attribute', async () => {
       const download = new Download({ ...values, name: 'a/b' })
-      download.validate()
+      await download.validate()
 
       expect(brokenRules(download)).toEqual([{ field: 'name', rule: 'nameHasNoSlash' }])
     })
 
-    test('runs a rule of the model\'s own about the whole model', () => {
+    test('runs a rule of the model\'s own about the whole model', async () => {
       const download = new Download({ ...values, status: 'succeeded' })
-      download.validate()
+      await download.validate()
 
       expect(brokenRules(download)).toEqual([{ field: null, rule: 'succeededHasAttempts' }])
     })
 
-    test('lists the errors by attribute in declared order, then the model\'s own rules in declared order', () => {
+    test('lists the errors by attribute in declared order, then the model\'s own rules in declared order', async () => {
       const download = new Download({ link: '', name: 'a/b', status: 'succeeded', size: 'big' })
-      download.validate()
+      await download.validate()
 
       expect(brokenRules(download)).toEqual([
         { field: 'link', rule: 'required' },
@@ -232,19 +230,36 @@ describe('BaseModel', () => {
       ])
     })
 
-    test('skips the other rules of an attribute that broke required', () => {
+    test('skips the other rules of an attribute that broke required', async () => {
       const download = new Download({ ...values, name: null })
-      download.validate()
+      await download.validate()
 
       expect(brokenRules(download)).toEqual([{ field: 'name', rule: 'required' }])
     })
 
-    test('resets errors on each call', () => {
+    test('awaits a rule of the model\'s own that is async', async () => {
+      class Bookmark extends BaseModel {
+        static {
+          this.attribute('name', String)
+          this.validates('nameIsFree', { field: 'name' })
+        }
+
+        async nameIsFree () { return this.name !== 'taken.pdf' }
+      }
+
+      const taken = new Bookmark({ name: 'taken.pdf' })
+
+      expect(await taken.validate()).toBe(false)
+      expect(brokenRules(taken)).toEqual([{ field: 'name', rule: 'nameIsFree' }])
+      expect(await new Bookmark({ name: 'a.pdf' }).validate()).toBe(true)
+    })
+
+    test('resets errors on each call', async () => {
       const download = new Download({ ...values, status: 'paused' })
-      download.validate()
+      await download.validate()
       download.status = 'running'
 
-      expect(download.validate()).toBe(true)
+      expect(await download.validate()).toBe(true)
       expect(download.errors).toEqual([])
     })
   })

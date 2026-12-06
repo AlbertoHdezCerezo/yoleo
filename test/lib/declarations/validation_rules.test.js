@@ -4,6 +4,7 @@ class Download {
   get errors () { throw new Error('read on the prototype') }
   nameHasNoSlash () { return !this.name.includes('/') }
   succeededHasAttempts () { return this.status !== 'succeeded' || this.attempts.length > 0 }
+  async nameIsFree () { return this.name !== 'taken.pdf' }
 }
 
 const download = values => Object.assign(new Download(), { attempts: [], ...values })
@@ -23,6 +24,7 @@ describe('ValidationRules', () => {
   })
 
   const errorsFor = subject => rules.errorsFor(subject, { fields, owner: 'Download' })
+  const awaitErrorsFor = subject => rules.awaitErrorsFor(subject, { fields, owner: 'Download' })
   const values = { link: 'https://example.com/a.pdf', name: 'a.pdf', status: 'queued' }
 
   describe('#declare', () => {
@@ -104,6 +106,44 @@ describe('ValidationRules', () => {
       rules.declare(['nameHasNoSlash'], { field: 'name' })
 
       expect(brokenRules(errorsFor(download({ ...values, name: null })))).toEqual([{ field: 'name', rule: 'required' }])
+    })
+  })
+
+  describe('#awaitErrorsFor', () => {
+    test('is empty when no rule is broken', async () => {
+      rules.declare(['nameIsFree', 'nameHasNoSlash'], { field: 'name' })
+
+      expect(await awaitErrorsFor(download(values))).toEqual([])
+    })
+
+    test('awaits an async rule of its own, and runs the synchronous ones as errorsFor does', async () => {
+      rules.declare(['nameIsFree'], { field: 'name' })
+      rules.declare(['succeededHasAttempts'])
+
+      const errors = await awaitErrorsFor(download({ ...values, name: 'taken.pdf', status: 'succeeded' }))
+
+      expect(errors[0]).toBeInstanceOf(ValidationError)
+      expect(errors.map(error => error.toObject())).toEqual([
+        { owner: 'Download', field: 'name', rule: 'nameIsFree' },
+        { owner: 'Download', field: null, rule: 'succeededHasAttempts' }
+      ])
+    })
+
+    test("lists the fields' built-in rules first, then the own rules in declared order", async () => {
+      rules.declare(['succeededHasAttempts'])
+      rules.declare(['nameIsFree'], { field: 'name' })
+
+      expect(brokenRules(await awaitErrorsFor(download({ ...values, name: 'taken.pdf', status: 'succeeded', size: 'big' })))).toEqual([
+        { field: 'size', rule: 'type' },
+        { field: null, rule: 'succeededHasAttempts' },
+        { field: 'name', rule: 'nameIsFree' }
+      ])
+    })
+
+    test('skips the own rules pointing at a field that broke required', async () => {
+      rules.declare(['nameIsFree'], { field: 'name' })
+
+      expect(brokenRules(await awaitErrorsFor(download({ ...values, name: null })))).toEqual([{ field: 'name', rule: 'required' }])
     })
   })
 })

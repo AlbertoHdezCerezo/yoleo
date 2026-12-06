@@ -48,16 +48,16 @@ describe('Account', () => {
       expect(new Account(validValues).status).toBe('connected')
     })
 
-    test('accepts valid values', () => {
+    test('accepts valid values', async () => {
       const account = new Account({ ...validValues, status: 'accessLost', accessLostAt: '2026-12-05T11:00:00.000Z', accessLostReason: 'another-account' })
 
-      expect(account.validate()).toBe(true)
+      expect(await account.validate()).toBe(true)
     })
 
-    test('requires the cloud account id, the e-mail address and when it connected', () => {
+    test('requires the cloud account id, the e-mail address and when it connected', async () => {
       const account = new Account()
 
-      expect(account.validate()).toBe(false)
+      expect(await account.validate()).toBe(false)
       expect(brokenRules(account)).toEqual([
         { field: 'cloudAccountId', rule: 'required' },
         { field: 'email', rule: 'required' },
@@ -65,19 +65,19 @@ describe('Account', () => {
       ])
     })
 
-    test('refuses a status or an access-lost reason outside the allowed ones', () => {
+    test('refuses a status or an access-lost reason outside the allowed ones', async () => {
       const account = new Account({ ...validValues, status: 'paired', accessLostReason: 'expired' })
 
-      expect(account.validate()).toBe(false)
+      expect(await account.validate()).toBe(false)
       expect(brokenRules(account)).toEqual([
         { field: 'status', rule: 'in' },
         { field: 'accessLostReason', rule: 'in' }
       ])
     })
 
-    test('never puts the e-mail address in a validation error', () => {
+    test('never puts the e-mail address in a validation error', async () => {
       const account = new Account({ ...validValues, cloudAccountId: '', status: 'paired', accessLostReason: 'expired' })
-      account.validate()
+      await account.validate()
 
       expect(account.errors).toHaveLength(3)
       account.errors.forEach(error => expect(error.message).not.toContain(EMAIL))

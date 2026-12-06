@@ -7,7 +7,7 @@ import { Database } from '../../../src/lib/storage/index.js'
 
 const LINK = 'https://example.com/private-notes.pdf'
 
-const brokenRules = model => model.errors.map(({ attribute, rule }) => ({ attribute, rule }))
+const brokenRules = model => model.errors.map(({ field, rule }) => ({ field, rule }))
 const validValues = { type: 'download', lane: 'fetch', input: { link: LINK }, queuedAt: '2026-12-06T10:00:00.000Z' }
 
 async function savedJob (values = {}) {
@@ -35,9 +35,9 @@ describe('Job', () => {
 
       expect(job.validate()).toBe(false)
       expect(brokenRules(job)).toEqual(expect.arrayContaining([
-        { attribute: 'type', rule: 'required' },
-        { attribute: 'lane', rule: 'required' },
-        { attribute: 'queuedAt', rule: 'required' }
+        { field: 'type', rule: 'required' },
+        { field: 'lane', rule: 'required' },
+        { field: 'queuedAt', rule: 'required' }
       ]))
     })
 
@@ -45,7 +45,7 @@ describe('Job', () => {
       const job = new Job({ ...validValues, status: 'paused' })
 
       expect(job.validate()).toBe(false)
-      expect(brokenRules(job)).toEqual([{ attribute: 'status', rule: 'in' }])
+      expect(brokenRules(job)).toEqual([{ field: 'status', rule: 'in' }])
     })
   })
 

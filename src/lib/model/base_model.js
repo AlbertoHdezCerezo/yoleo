@@ -16,7 +16,7 @@ import { SavedValues } from './saved_values.js'
  *     this.storedIn('downloads')
  *     this.attribute('name', String, { required: true })
  *     this.attribute('status', String, { in: ['queued', 'running', 'succeeded'], default: 'queued' })
- *     this.validates('nameHasNoSlash', { attribute: 'name' })
+ *     this.validates('nameHasNoSlash', { field: 'name' })
  *   }
  *
  *   nameHasNoSlash () { return !this.name.includes('/') }
@@ -25,7 +25,7 @@ import { SavedValues } from './saved_values.js'
  * const download = new Download({ name: 'a/b' })
  * download.status     // 'queued'
  * download.validate() // false
- * download.errors     // [ValidationError { attribute: 'name', rule: 'nameHasNoSlash' }]
+ * download.errors     // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
  * await download.save() // false: nothing written
  */
 export class BaseModel {
@@ -45,7 +45,7 @@ export class BaseModel {
    * @returns {BaseModel} an instance of the class it is called on
    */
   static fromObject (object) {
-    return new this(Object.fromEntries(Object.entries(object).filter(([key]) => this.definition.declares(key))))
+    return new this(Object.fromEntries(Object.entries(object).filter(([key]) => this.definition.fields.declares(key))))
   }
 
   /**
@@ -117,13 +117,13 @@ export class BaseModel {
    */
   static #keysMustBeAttributes (model, values) {
     Object.keys(values)
-      .filter(key => !model.definition.declares(key))
+      .filter(key => !model.definition.fields.declares(key))
       .forEach(key => { throw new ArgumentError(`${model.name}: "${key}" is not one of its attributes`) })
   }
 
   /** @type {Map<string, unknown>} attribute name → value */
   #values = new Map()
-  /** @type {import('./errors.js').ValidationError[]} */
+  /** @type {import('../declarations/index.js').ValidationError[]} */
   #errors = []
   /** @type {boolean} */
   #draft = true
@@ -145,9 +145,9 @@ export class BaseModel {
     definition.validate()
     BaseModel.#keysMustBeAttributes(this.#model, values)
 
-    definition.attributes.forEach(attribute => {
-      const { name } = attribute
-      this.#values.set(name, Object.hasOwn(values, name) ? values[name] : attribute.initialValue)
+    definition.fields.all.forEach(field => {
+      const { name } = field
+      this.#values.set(name, Object.hasOwn(values, name) ? values[name] : field.initialValue)
       Object.defineProperty(this, name, {
         get: () => this.#values.get(name),
         set: value => this.#values.set(name, value),
@@ -166,7 +166,7 @@ export class BaseModel {
     return this.#errors.length === 0
   }
 
-  /** @returns {import('./errors.js').ValidationError[]} the rules the values broke at the last `validate()`, in order */
+  /** @returns {import('../declarations/index.js').ValidationError[]} the rules the values broke at the last `validate()`, in order */
   get errors () {
     return this.#errors
   }

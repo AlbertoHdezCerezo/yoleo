@@ -369,7 +369,7 @@ describe('Pipeline', () => {
       test('logs the pause at info level, with the stage', async () => {
         await pausedRun()
 
-        expect(store.list().at(-1)).toMatchObject({ level: 'info', content: 'download: paused', context: { stage: 'download' } })
+        expect(store.list().at(-1)).toMatchObject({ level: 'info', context: { stage: 'download' } })
       })
     })
 

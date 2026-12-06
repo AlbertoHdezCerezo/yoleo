@@ -237,12 +237,14 @@ One piece of work YoLeo does in the background, such as a download ([UC8](../req
 |---|---|
 | `type` | Required. What kind of work it is (`'download'`); other kinds come with their own lanes. |
 | `lane` | Required. The name of the lane it waits in or runs in (`'fetch'`, `'send'`). |
-| `status` | `pending` (the default), `running`, `succeeded` or `failed`: how it is doing in its lane. |
+| `status` | `pending` (the default), `running`, `succeeded`, `failed`, `paused` or `cancelled`: how it is doing in its lane. |
 | `priority` | A number, 0 by default. Higher goes first; within a priority, the one queued first. Nothing raises it yet: it is there so downloads can be prioritised later. |
 | `input` | What the first stage of its lane receives; each lane hands its output on to the next. It may hold a link or a document name, so it is never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)). |
 | `step` | The last status its lane's pipeline reported (`running:fetch`); null between lanes. |
 | `failure` | Why it failed: the `JobFailure`'s stage, reason, whether a retry may help, and details, as plain data. Empty until then. |
 | `queuedAt` | Required. When it was queued, ISO 8601. |
+| `resumeFrom` | The stage of its lane to resume in once paused while running; null to start the lane from its beginning. |
+| `resumeMidStage` | Whether it was paused in the middle of `resumeFrom`, which then continues (`resuming: true`); false by default. |
 
 ```js
 await new Job({ type: 'download', lane: 'fetch', input: { link }, queuedAt: now.toISOString() }).save()
@@ -250,7 +252,10 @@ await Job.findByStatus('pending')     // every pending job, any lane, in no part
 
 await job.start()                     // running
 await job.recordStep('running:fetch')
-await job.moveTo('send', { input })   // pending in the next lane, its step cleared
+await job.pause({ input, resumeFrom: 'fetch', resumeMidStage: true })  // paused; a pending job keeps what it had
+await job.resume()                    // pending again, in its place
+await job.cancel()                    // cancelled
+await job.moveTo('send', { input })   // pending in the next lane, its step and resume point cleared
 await job.succeed()
 await job.fail(failure)               // failed, with the JobFailure as plain data
 ```

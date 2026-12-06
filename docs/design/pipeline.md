@@ -44,6 +44,8 @@ class CheckStage extends BaseStage {
 | `this.named(name)` | Its name, used in statuses and logs (`'fetch'`). Required, and unique within a pipeline. |
 | `this.label(text)` | Optional. What the UI shows while the job is in this stage. A stage without a label is hidden: the UI keeps showing the last visible label. Plain, non-technical words; never "upload". |
 | `this.fails(reason, { retryable })` | A reason this stage can fail for, in capitals (`'SITE_UNREACHABLE'`), and whether a retry may help. Try again is only offered for retryable reasons. `INTERNAL` is reserved (see Failures). |
+| `this.pausable()` | A job may be paused while this stage runs (see Pause, resume and cancel). |
+| `this.cancellable()` | A job may be cancelled while this stage runs. |
 
 A subclass starts from a copy of its parent's definition and adds to it without changing the parent; declaring a reason again replaces it.
 
@@ -51,7 +53,7 @@ The definition is validated when a pipeline is built with the stage: a stage wit
 
 The labels are plain English for now; they become translation keys when the internationalisation library arrives. The UI only ever shows them, never the reason codes.
 
-### `run(context, { onProgress })`
+### `run(context, { onProgress, signal, resuming })`
 
 Does the work. Every stage implements it.
 
@@ -59,6 +61,8 @@ Does the work. Every stage implements it.
 - It returns an object that is merged into the context for the next stage, or nothing.
 - `onProgress({ fraction, done, total })` reports progress within the stage: `fraction` from 0 to 1; `done` and `total` when the stage counts something (bytes, pages).
 - To fail, it throws `this.failure(reason, details)`: a `StageFailure` carrying a declared reason and technical details for the log (codes, sizes, never a token, a link or a name, SE-5). A reason the stage did not declare raises a `DeclarationError`.
+- `signal` aborts with a `Pause` or a `Cancel`. A stage that declared it allows one stops promptly and rejects with `signal.reason`; any other can ignore it.
+- `resuming` is true when the stage was paused in the middle and runs again to continue.
 
 ## Statuses
 
@@ -66,10 +70,10 @@ A job has one status at a time, a string that holds both where it is and how it 
 
 ```
 running:fetch → running:check → running:send → succeeded
-                                             ↘ failed
+      ↘ paused, cancelled                    ↘ failed
 ```
 
-`pipeline.statuses` lists them in order (the running statuses in stage order, then `succeeded` and `failed`), so a model can declare its status attribute with `in: pipeline.statuses`.
+`pipeline.statuses` lists them in order (the running statuses in stage order, then `succeeded`, `failed`, `paused` and `cancelled`), so a model can declare its status attribute with `in: pipeline.statuses`.
 
 ## Running a job
 
@@ -80,7 +84,7 @@ const outcome = await pipeline.run(
   { logger, onChange: async (change) => save(change), onProgress: (progress) => publish(progress) }
 )
 outcome          // an Outcome
-outcome.status   // 'succeeded' | 'failed'
+outcome.status   // 'succeeded' | 'failed' | 'paused' | 'cancelled'
 outcome.failure  // JobFailure { stage: 'check', reason: 'TOO_LARGE', retryable: true, details: { size, limit } }, or null
 outcome.output   // the final context when succeeded, or null
 ```
@@ -89,7 +93,7 @@ outcome.output   // the final context when succeeded, or null
 2. The stage runs. Its progress goes to `onProgress`, as a `JobProgress` `{ jobId, stage, fraction, done, total }`, which is not awaited and not stored on every call: the caller decides how often to store it. An `onProgress` that throws or rejects is logged as a warning and does not fail the job.
 3. When every stage has returned, the status becomes `succeeded`, with the final context as the outcome's `output`.
 4. When a stage fails, the status becomes `failed` and no later stage runs (see Failures).
-5. `run` resolves with an `Outcome` `{ status, failure, output }`. It never rejects for a stage's failure. It only rejects when `onChange` itself fails, with `onChange`'s error, because then the stored state can't be trusted.
+5. `run` resolves with an `Outcome` `{ status, failure, output, resumeFrom, resumeMidStage }`. It never rejects for a stage's failure. It only rejects when `onChange` itself fails, with `onChange`'s error, because then the stored state can't be trusted.
 
 Each change passed to `onChange` is a `StatusChange` `{ jobId, status, label, at, failure }`: `label` is the last visible label (null until a stage with a label runs), `at` an ISO time from the pipeline's clock (`new Pipeline({ stages, now })`, the system clock by default), and `failure` null until the job fails.
 
@@ -101,6 +105,31 @@ A failed job's `failure` is a `JobFailure` `{ stage, reason, retryable, details 
 
 - A stage that throws `this.failure(reason, details)` fails with that reason, whether a retry may help as it declared, and the details.
 - Anything else a stage throws (a bug, an unexpected exception) fails with the reason `'INTERNAL'`, not retryable, and `details: { error: <the error's name> }` (null when what was thrown is not an `Error`). It is YoLeo's own error, so the UI will offer support (SH-3). Only the error's name is kept: its message may hold a link or a name (SE-5).
+
+## Pause, resume and cancel
+
+[DL-16](../requirements/functional-requirements.md#dl-16) and [DL-17](../requirements/functional-requirements.md#dl-17); ticket [#159](https://github.com/AlbertoHdezCerezo/yoleo/issues/159). Whoever runs the job stops it through an `AbortController`, aborting with a `Pause` or a `Cancel` (both `Interruption`s, in `interruption.js`):
+
+```js
+const controller = new AbortController()
+const running = pipeline.run(job, { logger, onChange, signal: controller.signal })
+controller.abort(new Pause())
+const outcome = await running
+outcome.status          // 'paused'
+outcome.resumeFrom      // 'fetch': the stage to resume in
+outcome.resumeMidStage  // true: it stopped in the middle of it
+outcome.output          // the context from the stages before it
+
+await pipeline.run({ id, input: outcome.output }, { logger, onChange, from: outcome.resumeFrom, resuming: outcome.resumeMidStage })
+```
+
+- A stage that declared it allows the interruption stops, and rejects with `signal.reason`. The run ends `paused`, to resume in that stage, in the middle of it; or `cancelled`, with no output.
+- A stage that does not allow it finishes. The pipeline looks at the signal before every stage, so the job stops before the next one, to resume at its start. After the last stage, the job has already succeeded.
+- `from` starts the run at that stage; `resuming` tells it that it had started, so it continues (`resuming: true`). A job paused again before that stage starts keeps `resumeMidStage: true`.
+- `pipeline.validateInterruption(interruption, status)` throws `InterruptionRefusedError`, naming the stage, when the status is running a stage that does not allow the interruption; any other status is accepted. The [background worker](workers.md#pausing-resuming-and-cancelling) asks it before it aborts, so the user is told straight away that sending cannot be stopped.
+- Each interruption logs at info level: `fetch: paused`, or `check: paused before it started`.
+
+Pausing during a retry's delay comes with retries ([#147](https://github.com/AlbertoHdezCerezo/yoleo/issues/147)).
 
 ## Logging
 
@@ -122,5 +151,4 @@ Each later ticket replaces its line with its own section.
 
 - **Memory budget:** a job waits while the files in memory would go over the budget ([PE-11](../requirements/non-functional-requirements.md#pe-11)); parked, see [workers.md](workers.md#later).
 - **Retries:** automatic retries of retryable failures.
-- **Pause, resume and cancel:** the `paused` and `cancelled` statuses, and stages that can be paused or cancelled.
 - **Recovery:** restoring a job after the background stopped.

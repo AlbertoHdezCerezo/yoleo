@@ -2,6 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 
 import { Job } from '../../../src/app/models/job.js'
 import { Lane } from '../../../src/app/workers/lane.js'
+import { RunningJob } from '../../../src/app/workers/running_job.js'
 import { BaseModel } from '../../../src/lib/model/index.js'
 import { BaseStage, Pipeline } from '../../../src/lib/pipeline/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
@@ -37,12 +38,14 @@ describe('Lane', () => {
   })
 
   describe('#occupy', () => {
-    test('takes a slot for the job', () => {
+    test('takes a slot for the job, and keeps it as running', () => {
       const lane = new Lane({ name: 'send', pipeline, concurrency: 1 })
 
-      lane.occupy('attempt-1')
+      const running = lane.occupy('attempt-1')
 
+      expect(running).toBeInstanceOf(RunningJob)
       expect(lane.hasFreeSlot).toBe(false)
+      expect(lane.runningJob('attempt-1')).toBe(running)
     })
   })
 
@@ -57,6 +60,28 @@ describe('Lane', () => {
 
       lane.occupy('attempt-3')
       expect(lane.hasFreeSlot).toBe(false)
+    })
+
+    test('tells the running job its slot is freed, and forgets it', async () => {
+      const lane = new Lane({ name: 'send', pipeline, concurrency: 1 })
+      const running = lane.occupy('attempt-1')
+
+      lane.release('attempt-1')
+
+      await expect(running.freed).resolves.toBeUndefined()
+      expect(lane.runningJob('attempt-1')).toBeNull()
+    })
+
+    test('does nothing for a job that holds no slot', () => {
+      const lane = new Lane({ name: 'send', pipeline, concurrency: 1 })
+
+      expect(() => lane.release('attempt-1')).not.toThrow()
+    })
+  })
+
+  describe('#runningJob', () => {
+    test('is null for a job that is not running in the lane', () => {
+      expect(new Lane({ name: 'send', pipeline, concurrency: 1 }).runningJob('attempt-1')).toBeNull()
     })
   })
 

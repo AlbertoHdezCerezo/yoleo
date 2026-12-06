@@ -32,7 +32,7 @@ The References are how whoever picks the ticket up finds its context: they read 
 - Issues are read on GitHub, so links are absolute: `https://github.com/AlbertoHdezCerezo/yoleo/blob/main/docs/...`. Find the right entry with `grep -rn '^### DL-2$' docs/requirements/`.
 - The milestone is always a link, not just a name. Related issues and PRs as `#N`.
 - `docs/requirements/` is generated from the specification sources and never edited by hand. If a requirement is missing, wrong or contradicts the design, raise it with Alberto; the fix goes into the specification first.
-- Parked requirements (SE-1 – SE-3, PA-8, PA-9 and UC57 while encryption is deferred) are not referenced as covered.
+- Parked requirements (SE-1 – SE-3, PA-8, PA-9 and UC57 while encryption is deferred; PE-11 while the memory cap is deferred) are not referenced as covered.
 
 ### What
 What the ticket is about and what we will do, in plain words. One short paragraph.

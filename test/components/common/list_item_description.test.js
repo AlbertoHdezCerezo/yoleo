@@ -2,7 +2,8 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import { render } from 'lit-html'
+import { html, render } from 'lit-html'
+import ListItem from '../../../src/components/common/list_item_controller.js'
 import ListItemDescription from '../../../src/components/common/list_item_description_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -40,27 +41,47 @@ const textOf = element => element.querySelector(':scope > [data-controller="yo-c
 const stateOf = element => textOf(element).querySelector('[data-controller="yo-common--text"]')
 const shownPathOf = element => element.querySelector('[data-yo-common--list-item-description-target="shortenedPath"]')
 const wholePathOf = element => element.querySelector('[data-yo-common--list-item-description-target="wholePath"]')
+// Every component gets a generated id of its own, so two copies of one line differ only there.
+const markupOf = element => element.outerHTML.replace(/ id="[^"]*"/g, '')
 
-/** Mounts a line inside a host whose own render() can place it again with other options, as a ListItem does. */
-const mountRerenderable = async (args) => {
+/** @type {{ application: Application, container: HTMLElement }[]} what mountTemplate() started, stopped after each test */
+const mounted = []
+
+/**
+ * Renders a template in the document with Stimulus started, as a caller's own render() places it, and waits until its
+ * components have connected and measured. Stopped and removed after each test.
+ *
+ * @param {import('lit-html').TemplateResult} template
+ * @returns {Promise<HTMLElement>} the container the template is rendered in
+ */
+const mountTemplate = async (template) => {
   const container = document.createElement('div')
   document.body.append(container)
   const application = new Application(container)
+  mounted.push({ application, container })
   register(application, Components)
-  render(ListItemDescription.render(args), container)
+  render(template, container)
   await application.start()
   await nextTick()
+  return container
+}
+
+/** Mounts a line inside a host whose own render() can place it again with other options, as a ListItem does. */
+const mountRerenderable = async (args) => {
+  const container = await mountTemplate(ListItemDescription.render(args))
   return {
     element: container.firstElementChild,
     rerender: async (newArgs) => {
       render(ListItemDescription.render(newArgs), container)
       await nextTick()
-    },
-    stop: () => {
-      application.stop()
-      container.remove()
     }
   }
+}
+
+/** Mounts lines on their own, stacked in a caller's column as a details pane stacks them, outside any ListItem. */
+const mountStacked = async (...lines) => {
+  const container = await mountTemplate(html`<div class="tw:flex tw:flex-col tw:gap-1.5">${lines.map(line => ListItemDescription.render(line))}</div>`)
+  return [...container.firstElementChild.children]
 }
 
 describe('ListItemDescription', () => {
@@ -70,6 +91,10 @@ describe('ListItemDescription', () => {
   })
 
   afterEach(() => {
+    mounted.splice(0).forEach(({ application, container }) => {
+      application.stop()
+      container.remove()
+    })
     delete window.HTMLDivElement.prototype.getBoundingClientRect
     delete window.HTMLSpanElement.prototype.getBoundingClientRect
   })
@@ -176,6 +201,14 @@ describe('ListItemDescription', () => {
       expect(wholePathOf(element).textContent).toBe(PATH)
       expect(wholePathOf(element).classList).toContain('tw:sr-only')
     })
+
+    test('on its own, draws the same icon cell, state word and text as in a ListItem\'s descriptions', async () => {
+      const line = { tone: 'danger', slots: { icon: { values: { name: 'no-access' } }, state: 'Failed', default: 'PDF · 4.8 MB' } }
+      const { element } = await mount(ListItemDescription, line)
+      const { element: row } = await mount(ListItem, { id: 'row', slots: { default: 'Annual report 2025', descriptions: [line] } })
+
+      expect(markupOf(element)).toBe(markupOf(row.querySelector('[data-controller="yo-common--list-item-description"]')))
+    })
   })
 
   describe('#shortenedPathValueChanged', () => {
@@ -190,6 +223,17 @@ describe('ListItemDescription', () => {
 
       expect(shownPathOf(element).textContent).toBe(shortened)
       expect(wholePathOf(element).textContent).toBe(PATH)
+    })
+
+    test('on its own, in a caller\'s column, shortens its path to its own width and leaves the whole path to screen readers', async () => {
+      layOut(25)
+      const [facts, folder] = await mountStacked({ slots: { default: 'PDF · 4.8 MB' } }, { path: true, slots: { default: PATH } })
+
+      expect(textOf(facts).textContent.trim()).toBe('PDF · 4.8 MB')
+      expect(shownPathOf(folder).textContent).toBe('/YoLeo/…/2026/Spring')
+      expect(shownPathOf(folder).getAttribute('aria-hidden')).toBe('true')
+      expect(wholePathOf(folder).textContent).toBe(PATH)
+      expect(wholePathOf(folder).classList).toContain('tw:sr-only')
     })
   })
 
@@ -207,6 +251,18 @@ describe('ListItemDescription', () => {
       expect(shownPathOf(element).textContent).toBe('/YoLeo/…/2026/Spring')
     })
 
+    test('on its own, in a caller\'s column, measures again when its room changes', async () => {
+      layOut(16)
+      const [folder] = await mountStacked({ path: true, slots: { default: PATH } })
+
+      layOut(200)
+      FakeResizeObserver.resize(folder)
+      await nextFrame()
+      await nextTick()
+
+      expect(shownPathOf(folder).textContent).toBe(PATH)
+    })
+
     test('measures a new path from whole', async () => {
       layOut(16)
       const line = await mountRerenderable({ path: true, slots: { default: PATH } })
@@ -215,7 +271,6 @@ describe('ListItemDescription', () => {
 
       expect(shownPathOf(line.element).textContent).toBe('/Notes/2026')
       expect(wholePathOf(line.element).textContent).toBe('/Notes/2026')
-      line.stop()
     })
   })
 

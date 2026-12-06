@@ -7,10 +7,17 @@ import Text from './text_controller.js'
 const ELLIPSIS = '…'
 
 /**
- * One line under a ListItem's title: an optional icon in a 16px column, an
+ * One line of secondary information: an optional icon in a 16px column, an
  * optional state word in the line's tone, then the text, small, muted and
- * with tabular figures, cut with … at the end unless it wraps. Only used
- * through a ListItem's `descriptions` slot.
+ * with tabular figures, cut with … at the end unless it wraps.
+ *
+ * **Where it goes.** Under a ListItem's title, through its `descriptions`
+ * slot, or on its own wherever a view draws the same line outside a row: a
+ * download's details, the current download in the side panel, a finished
+ * batch. A caller that stacks several lines puts them in a flex column with
+ * the 6px gap ListItem uses (`tw:flex tw:flex-col tw:gap-1.5`), so the lines
+ * look the same in a row and outside it. A line fills the width it is
+ * given, and a path is shortened to that width.
  *
  * A line without an icon keeps the empty column, so it lines up with the
  * ones above (a failure reason under its state). The tone colours the icon
@@ -29,6 +36,13 @@ const ELLIPSIS = '…'
  * { tone: 'danger', slots: { icon: { values: { name: 'no-access' } }, state: 'Failed', default: 'PDF · 4.8 MB · /YoLeo' } }
  * { wrap: true, slots: { default: 'The site asked for a sign-in, so the page could not be read.' } }
  * { path: true, slots: { icon: { values: { name: 'folder' } }, default: '/YoLeo/Papers to read/2026' } }
+ *
+ * @example
+ * // on its own, two lines stacked as in a row
+ * html`<div class="tw:flex tw:flex-col tw:gap-1.5">
+ *   ${ListItemDescription.render({ tone: 'success', slots: { icon: { values: { name: 'check' } }, state: 'On your reMarkable', default: 'PDF · 4.8 MB' } })}
+ *   ${ListItemDescription.render({ path: true, slots: { icon: { values: { name: 'folder' } }, default: '/YoLeo/Papers to read/2026' } })}
+ * </div>`
  */
 export default class ListItemDescription extends BaseComponent {
   static {

@@ -110,13 +110,21 @@ describe('CloudStatusIndicator', () => {
       expect([...dotOf(element).classList]).toEqual(expect.arrayContaining(['tw:forced-colors:forced-color-adjust-none', 'tw:forced-colors:text-[CanvasText]']))
     })
 
-    test('checking, writes its state and shows the spinner, hidden from screen readers, in place of the icon and its dot', async () => {
+    test('checking, writes its state and keeps the tablet icon, with a small spinner, hidden from screen readers, in place of the dot', async () => {
       const { element } = await mount(CloudStatusIndicator, { values: { ...CONNECTED.values, state: 'checking' } })
 
       expect(element.getAttribute('data-yo-layout--cloud-status-indicator-state-value')).toBe('checking')
+      expect(iconOf(element).getAttribute('data-yo-common--icon-name-value')).toBe('tablet')
+      expect(spinnerOf(element).dataset.size).toBe('small')
+      expect([...spinnerOf(element).classList]).toEqual(expect.arrayContaining(['tw:absolute', 'tw:-top-1', 'tw:-right-1.5']))
       expect(spinnerOf(element).getAttribute('aria-hidden')).toBe('true')
-      expect(iconOf(element)).toBeNull()
       expect(dotOf(element)).toBeNull()
+    })
+
+    test('checking, in forced colours, draws the spinner\'s halo in the background colour', async () => {
+      const { element } = await mount(CloudStatusIndicator, { values: { ...CONNECTED.values, state: 'checking' } })
+
+      expect(spinnerOf(element).classList).toContain('tw:forced-colors:outline-[Canvas]')
     })
 
     test('is named by a label tooltip inside it, whose bubble shows the label', async () => {

@@ -1,9 +1,10 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 
 /**
- * The round busy indicator: 16px next to words or inside a loading button,
- * 24px for a whole view. The arc follows the text colour, the rest of the
- * ring is the `track` token.
+ * The round busy indicator: 10px in an icon's corner, where a status dot
+ * goes, 16px next to words or inside a loading button, 24px for a whole
+ * view. The arc follows the text colour, the rest of the ring is the
+ * `track` token.
  *
  * Decorative by default: the words next to it say what is happening. With
  * `srText` it stands alone and is a polite status that screen readers
@@ -15,6 +16,7 @@ import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_f
  * @example
  * html`${Spinner.render()} <span>Reading the document…</span>`
  * Spinner.render({ size: 'large', values: { srText: 'Loading your documents' } })
+ * Spinner.render({ size: 'small', classes: 'tw:absolute tw:-top-1 tw:-right-1.5' })   // on an icon's corner
  * Spinner.render({ delay: 'short' })   // appears only if the wait passes 300 ms
  */
 export default class Spinner extends BaseComponent {
@@ -27,7 +29,7 @@ export default class Spinner extends BaseComponent {
     this.classes('tw:inline-block tw:shrink-0 tw:rounded-full tw:border-2 tw:border-track tw:border-t-current tw:animate-spin ' +
       'tw:motion-reduce:[animation-duration:3s] ' +
       'tw:forced-colors:forced-color-adjust-none tw:forced-colors:border-[color:GrayText] tw:forced-colors:border-t-[color:CanvasText]')
-    this.variants('size', { medium: 'tw:size-4', large: 'tw:size-6' }, { default: 'medium' })
+    this.variants('size', { small: 'tw:size-2.5', medium: 'tw:size-4', large: 'tw:size-6' }, { default: 'medium' })
     // CSS only: starts transparent (@starting-style); the transition delay shows it,
     // counted from when the spinner is added to the page.
     this.variants('delay', {

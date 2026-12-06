@@ -12,6 +12,7 @@ A browser extension (Chrome and Firefox, Manifest V3) that sends a document link
 ## Rules
 - **Alberto is always the author.** Never sign, tag or credit the assistant in branches, commits, PRs or issues. See the `git-workflow` skill.
 - **Encryption is deferred** in the first version: no YoLeo password, no lock. SE-1 – SE-3, PA-8, PA-9 and UC57 are parked.
+- **The memory cap is deferred**: the background worker limits how many jobs run in each lane, not the memory they hold. PE-11 (400 MB, "Waiting: YoLeo is already holding as much as it can") is parked.
 - Never commit, log or show tokens, pairing codes or keys (SE-5). Tests against the real reMarkable cloud use the test account only, and run on demand.
 - Ask before adding any dependency.
 - To the user it is always a "download", never an "upload".

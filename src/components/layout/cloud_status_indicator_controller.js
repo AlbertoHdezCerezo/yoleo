@@ -1,0 +1,130 @@
+import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import { BUTTON_CLASSES, BUTTON_VARIANTS, TOOLTIP_CURSOR } from '../common/button_controller.js'
+import Icon from '../common/icon_controller.js'
+import Spinner from '../common/spinner_controller.js'
+import Tooltip from '../common/tooltip_controller.js'
+
+/** The states; while checking, the Spinner shows in place of the icon and its dot. */
+const STATES = ['connected', 'checking', 'notConnected', 'noAccess']
+
+/** The dot's colour in each state that has one, which forced colours replace with CanvasText. */
+const DOT_COLOURS = {
+  connected: 'tw:not-forced-colors:text-success',
+  notConnected: 'tw:not-forced-colors:text-attention',
+  noAccess: 'tw:not-forced-colors:text-danger'
+}
+
+/**
+ * The dot's shape in each state that has one, in a 10 × 10 box, so the
+ * states differ without colour too, and in forced colours, where the shape
+ * is all that is left: a filled square, a triangle, and a square cut by a
+ * diagonal (the no-access sign).
+ */
+const DOT_SHAPES = {
+  connected: 'M0 0H10V10H0Z',
+  notConnected: 'M5 0L10 10H0Z',
+  noAccess: 'M0 1.5V10H8.5Z M1.5 0H10V8.5Z'
+}
+
+/** Where the tooltip opens in each placement: away from the rail's edge, below the top bar. */
+const TOOLTIP_DIRECTION_BY_PLACEMENT = { rail: 'e', topBar: 's' }
+
+/**
+ * The tablet icon with a small dot that says whether the reMarkable cloud
+ * answers: connected, not connected or no access, each with its own dot
+ * colour and shape, so it is never told by colour alone; while checking,
+ * the Spinner shows in their place. The `label`, which the caller
+ * translates, says the state in words: it names the button and shows in its
+ * tooltip. Pressing it asks the view to check the connection again; the
+ * view passes `checking` while it does, then the new state. Nothing is
+ * announced from here when the state changes.
+ *
+ * It renders its own button rather than an IconButton: IconButton draws
+ * only its Icon inside, with no place for the dot.
+ *
+ * @example
+ * CloudStatusIndicator.render({
+ *   placement: 'rail',
+ *   values: { state: 'notConnected', label: 'reMarkable cloud: not connected' },
+ *   actions: { check: this.boundMethodToChildComponent('checkConnection') }
+ * })
+ */
+export default class CloudStatusIndicator extends BaseComponent {
+  static {
+    this.defaultTag('button', { allowed: ['button'] })
+    this.attribute({ type: 'button' })
+
+    // group: the dot's halo follows the button's hover and press fills
+    this.classes(`${BUTTON_CLASSES} ${BUTTON_VARIANTS.invisible} tw:group tw:h-10 tw:justify-center`)
+    this.variants('placement', { rail: 'tw:w-14', topBar: 'tw:w-10' }, { default: 'rail' })
+
+    this.value('state', StimulusValueTypes.String, { default: 'connected', in: STATES })
+    this.value('label', StimulusValueTypes.String, { default: '' })
+
+    this.aria({ labelledby: ({ id }) => `${id}-tooltip-bubble` })
+    this.actions({ check: 'click' })
+
+    this.validates('labelMustBeGiven')
+  }
+
+  /**
+   * The state in words is the button's only name.
+   *
+   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
+   * @returns {boolean}
+   */
+  static labelMustBeGiven ({ label }) {
+    return label !== ''
+  }
+
+  static template () {
+    return html`
+      ${this.state === 'checking' ? Spinner.render({ classes: 'tw:text-ink-muted' }) : CloudStatusIndicator.tabletWithDot(this)}
+      ${Tooltip.render({
+        id: `${this.id}-tooltip`,
+        classes: TOOLTIP_CURSOR,
+        values: { type: 'label', direction: TOOLTIP_DIRECTION_BY_PLACEMENT[this.placement] },
+        slots: { default: this.label }
+      })}`
+  }
+
+  /**
+   * The tablet icon with the state's dot on its top right corner. A halo in
+   * the button's fill, drawn as the shape's stroke under its fill, keeps the
+   * dot apart from the icon and follows the shape, 2px all round, so it
+   * hides no more of the icon than the dot needs. Forced colours keep an SVG's own colours:
+   * the icon's muted colour gives way there, so it takes the button's system
+   * colour, and the dot sets the system ones itself.
+   *
+   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
+   * @returns {import('lit-html').TemplateResult}
+   */
+  static tabletWithDot ({ state }) {
+    return html`
+      <span class="tw:relative tw:inline-flex">
+        ${Icon.render({ classes: 'tw:not-forced-colors:text-ink-muted', values: { name: 'tablet' } })}
+        <svg class="tw:absolute tw:-top-1 tw:-right-1.5 tw:size-2.5 tw:overflow-visible tw:fill-current
+                    tw:[stroke-width:4] tw:[stroke-linejoin:round] tw:[paint-order:stroke] tw:not-forced-colors:stroke-surface
+                    tw:not-forced-colors:group-hover:group-not-active:stroke-sunk tw:not-forced-colors:group-active:stroke-track
+                    tw:forced-colors:forced-color-adjust-none tw:forced-colors:text-[CanvasText] tw:forced-colors:stroke-[Canvas]
+                    ${DOT_COLOURS[state]}"
+             viewBox="0 0 10 10" focusable="false" aria-hidden="true">
+          <path d=${DOT_SHAPES[state]}></path>
+        </svg>
+      </span>`
+  }
+
+  /**
+   * The check action's own method, before the caller's: a click on the
+   * tooltip, which sits inside the button, is not a press, and while the
+   * view checks, a press would only start the same check again.
+   *
+   * @param {MouseEvent} event
+   */
+  check (event) {
+    if (this.stateValue === 'checking' || event.target.closest('[role="tooltip"]')) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+  }
+}

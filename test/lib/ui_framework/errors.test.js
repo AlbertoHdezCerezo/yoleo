@@ -1,4 +1,4 @@
-import { ArgumentError, AttributeError, DeclarationError, FrameworkError, describe as describeValue } from '../../../src/lib/ui_framework/errors.js'
+import { ArgumentError, AttributeError, FrameworkError, describe as describeValue } from '../../../src/lib/ui_framework/errors.js'
 
 describe('FrameworkError', () => {
   describe('constructor', () => {
@@ -37,7 +37,6 @@ describe('AttributeError', () => {
 })
 
 describe.each([
-  ['DeclarationError', DeclarationError],
   ['ArgumentError', ArgumentError]
 ])('%s', (name, ErrorClass) => {
   describe('constructor', () => {

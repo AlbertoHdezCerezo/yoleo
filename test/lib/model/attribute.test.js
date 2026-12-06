@@ -1,5 +1,6 @@
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
 import { Attribute } from '../../../src/lib/model/attribute.js'
-import { DeclarationError } from '../../../src/lib/model/errors.js'
+import { ModelDefinition } from '../../../src/lib/model/definition.js'
 
 describe('Attribute', () => {
   describe('#name', () => {
@@ -119,32 +120,34 @@ describe('Attribute', () => {
   })
 
   describe('#validateDeclaration', () => {
+    const definition = new ModelDefinition(class Download {})
+
     test('passes for a valid declaration', () => {
       const status = new Attribute('status', String, { in: ['queued'], default: 'queued' })
 
-      expect(() => status.validateDeclaration('Download')).not.toThrow()
+      expect(() => status.validateDeclaration(definition)).not.toThrow()
     })
 
     test('refuses a type outside the supported ones', () => {
-      expect(() => new Attribute('createdAt', Date).validateDeclaration('Download')).toThrow(DeclarationError)
+      expect(() => new Attribute('createdAt', Date).validateDeclaration(definition)).toThrow(DeclarationError)
     })
 
     test('refuses a default outside its allowed values', () => {
       const status = new Attribute('status', String, { in: ['queued'], default: 'paused' })
 
-      expect(() => status.validateDeclaration('Download')).toThrow(DeclarationError)
+      expect(() => status.validateDeclaration(definition)).toThrow(DeclarationError)
     })
 
     test('refuses a default function returning a value outside its allowed values', () => {
       const status = new Attribute('status', String, { in: ['queued'], default: () => 'paused' })
 
-      expect(() => status.validateDeclaration('Download')).toThrow(DeclarationError)
+      expect(() => status.validateDeclaration(definition)).toThrow(DeclarationError)
     })
 
     test('accepts allowed values without a default', () => {
       const status = new Attribute('status', String, { in: ['queued'] })
 
-      expect(() => status.validateDeclaration('Download')).not.toThrow()
+      expect(() => status.validateDeclaration(definition)).not.toThrow()
     })
   })
 })

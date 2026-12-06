@@ -1,5 +1,5 @@
 import { StageDefinition } from '../../../src/lib/pipeline/definition.js'
-import { DeclarationError } from '../../../src/lib/pipeline/index.js'
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
 
 class CheckStage {}
 class StrictCheckStage {}
@@ -108,7 +108,7 @@ describe('StageDefinition', () => {
     })
 
     test('names the stage in the error', () => {
-      expect(() => new StageDefinition(CheckStage).validate()).toThrow(expect.objectContaining({ stage: 'CheckStage' }))
+      expect(() => new StageDefinition(CheckStage).validate()).toThrow(expect.objectContaining({ owner: 'CheckStage' }))
     })
   })
 })

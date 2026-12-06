@@ -1,0 +1,73 @@
+import { DeclarationError } from '../../../../src/lib/declarations/index.js'
+import { BaseStage } from '../../../../src/lib/pipeline/index.js'
+
+class CheckStage extends BaseStage {
+  static {
+    this.named('check')
+    this.label('Checking the document')
+    this.fails('UNSUPPORTED_FORMAT', { retryable: false })
+    this.fails('TOO_LARGE', { retryable: true })
+  }
+}
+
+class StrictCheckStage extends CheckStage {
+  static {
+    this.named('strict-check')
+    this.fails('TOO_LARGE', { retryable: false })
+    this.fails('ENCRYPTED', { retryable: false })
+  }
+}
+
+describe('StageDefinitionDsl', () => {
+  describe('.definition', () => {
+    test('is kept per class', () => {
+      expect(CheckStage.definition).toBe(CheckStage.definition)
+      expect(StrictCheckStage.definition).not.toBe(CheckStage.definition)
+    })
+
+    test("starts a subclass's from its parent's", () => {
+      class LabelledCheckStage extends CheckStage {}
+
+      expect(LabelledCheckStage.definition.name).toBe('check')
+      expect(LabelledCheckStage.definition.label).toBe('Checking the document')
+      expect(LabelledCheckStage.definition.retryable('TOO_LARGE')).toBe(true)
+    })
+
+    test("lets a subclass add to its parent's without changing it", () => {
+      expect(StrictCheckStage.definition.name).toBe('strict-check')
+      expect(StrictCheckStage.definition.retryable('TOO_LARGE')).toBe(false)
+      expect(StrictCheckStage.definition.retryable('ENCRYPTED')).toBe(false)
+
+      expect(CheckStage.definition.name).toBe('check')
+      expect(CheckStage.definition.retryable('TOO_LARGE')).toBe(true)
+      expect(() => CheckStage.definition.retryable('ENCRYPTED')).toThrow(DeclarationError)
+    })
+  })
+
+  describe('.named', () => {
+    test('declares the name', () => {
+      expect(CheckStage.definition.name).toBe('check')
+    })
+  })
+
+  describe('.label', () => {
+    test('declares the label', () => {
+      expect(CheckStage.definition.label).toBe('Checking the document')
+    })
+
+    test('leaves a stage without one hidden', () => {
+      class SaveStage extends BaseStage {
+        static { this.named('save') }
+      }
+
+      expect(SaveStage.definition.label).toBeNull()
+    })
+  })
+
+  describe('.fails', () => {
+    test('declares each failure reason and whether a retry may help', () => {
+      expect(CheckStage.definition.retryable('UNSUPPORTED_FORMAT')).toBe(false)
+      expect(CheckStage.definition.retryable('TOO_LARGE')).toBe(true)
+    })
+  })
+})

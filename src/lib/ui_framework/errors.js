@@ -1,6 +1,7 @@
 /**
- * Base class of every error the UI framework raises. The message is the
- * human-readable explanation; every other field passed in (the offending
+ * Base class of the errors the UI framework raises; a component's wrong
+ * declarations raise the declarations library's DeclarationError instead.
+ * The message is the human-readable explanation; every other field passed in (the offending
  * attribute, value, tag…) is copied onto the error so callers and tests can
  * inspect it.
  */
@@ -20,10 +21,6 @@ FrameworkError.prototype.name = 'FrameworkError'
 /** An invalid attribute name or value. */
 export class AttributeError extends FrameworkError {}
 AttributeError.prototype.name = 'AttributeError'
-
-/** A component's static block declares something wrong; checked when the component is registered. */
-export class DeclarationError extends FrameworkError {}
-DeclarationError.prototype.name = 'DeclarationError'
 
 /** A caller passes a component something it does not declare, or a value it refuses. */
 export class ArgumentError extends FrameworkError {}

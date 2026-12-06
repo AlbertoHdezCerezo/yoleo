@@ -1,6 +1,7 @@
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
 import { Attribute } from '../../../src/lib/model/attribute.js'
 import { ModelDefinition } from '../../../src/lib/model/definition.js'
-import { DeclarationError, ValidationError } from '../../../src/lib/model/errors.js'
+import { ValidationError } from '../../../src/lib/model/errors.js'
 
 class Download {
   nameHasNoSlash () { return !this.name.includes('/') }

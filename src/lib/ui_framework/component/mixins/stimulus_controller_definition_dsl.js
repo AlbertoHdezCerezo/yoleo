@@ -1,8 +1,6 @@
+import { definitionDsl } from '../../../declarations/index.js'
 import { ComponentDefinition } from '../definition.js'
 import { VariantDefinition } from '../variant_definition.js'
-
-/** @type {WeakMap<Function, ComponentDefinition>} */
-const definitions = new WeakMap()
 
 /**
  * The DSL, as a mixin of static members for a Stimulus controller class: the
@@ -11,10 +9,7 @@ const definitions = new WeakMap()
  * a copy of its parent's, so a subclass adds to it without changing the
  * parent. Stimulus reads the class's values and targets from the definition.
  * Reading the rest of the definition is the component's job (see BaseComponent).
- *
- * Attach it to a class with `Object.defineProperties(Class,
- * Object.getOwnPropertyDescriptors(StimulusControllerDefinitionDsl))`, which
- * keeps its getters as getters.
+ * BaseComponent extends itself with it (`extend`), which keeps its getters as getters.
  *
  * @example
  * class Button extends BaseComponent {
@@ -28,24 +23,14 @@ const definitions = new WeakMap()
  *   press () {}
  * }
  */
-export const StimulusControllerDefinitionDsl = {
-  /** @returns {ComponentDefinition} what this class declares, its parent's declarations included */
-  get definition () {
-    if (!definitions.has(this)) {
-      // the first class with the mixin starts empty; its subclasses from their parent's
-      const inherited = Object.getPrototypeOf(this).definition
-      definitions.set(this, inherited ? inherited.copy(this) : new ComponentDefinition(this))
-    }
-    return definitions.get(this)
-  },
-
+export const StimulusControllerDefinitionDsl = definitionDsl(ComponentDefinition, {
   /**
    * The Stimulus identifier, `yo-<namespace>--<name>`, which the registry
    * sets from the file path. Kept in the class's own definition, so a
    * subclass never answers with its parent's.
    *
    * @returns {string}
-   * @throws {import('../../errors.js').DeclarationError} when the class is not registered yet
+   * @throws {import('../../../declarations/index.js').DeclarationError} when the class is not registered yet
    */
   get identifier () {
     return this.definition.identifier
@@ -216,4 +201,4 @@ export const StimulusControllerDefinitionDsl = {
   validates (...names) {
     this.definition.declareValidations(names)
   }
-}
+})

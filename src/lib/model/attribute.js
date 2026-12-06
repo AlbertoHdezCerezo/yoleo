@@ -1,5 +1,3 @@
-import { DeclarationError } from './errors.js'
-
 /**
  * The types an attribute can declare. Times are ISO 8601 strings.
  *
@@ -100,28 +98,28 @@ export class Attribute {
    * Validates the declaration itself: its type is one of the supported ones,
    * and its default, when it declares one, is one of its allowed values.
    *
-   * @param {string} owner the name of the model (or event) declaring it, for the error message
-   * @throws {DeclarationError} naming the owner and the attribute
+   * @param {import('../declarations/index.js').BaseDefinition} definition the definition declaring it, which raises the error
+   * @throws {import('../declarations/index.js').DeclarationError} naming the owner and the attribute
    */
-  validateDeclaration (owner) {
-    this.#typeMustBeSupported(owner)
-    this.#defaultMustBeOneOfTheAllowedValues(owner)
+  validateDeclaration (definition) {
+    this.#typeMustBeSupported(definition)
+    this.#defaultMustBeOneOfTheAllowedValues(definition)
   }
 
-  #typeMustBeSupported (owner) {
+  #typeMustBeSupported (definition) {
     if (!VALUE_IS_OF_TYPE.has(this.#type)) {
-      this.#fail(owner, 'its type is not one of String, Number, Boolean, Array or Object')
+      this.#fail(definition, 'its type is not one of String, Number, Boolean, Array or Object')
     }
   }
 
-  #defaultMustBeOneOfTheAllowedValues (owner) {
+  #defaultMustBeOneOfTheAllowedValues (definition) {
     if (this.#default !== undefined && this.#allowed && !this.#allowed.includes(this.initialValue)) {
-      this.#fail(owner, 'its default is not one of its allowed values')
+      this.#fail(definition, 'its default is not one of its allowed values')
     }
   }
 
-  #fail (owner, message) {
-    throw new DeclarationError(`${owner}: attribute "${this.#name}": ${message}`)
+  #fail (definition, message) {
+    definition.raiseDslDeclarationErrorWith(`attribute "${this.#name}": ${message}`)
   }
 }
 

@@ -1,5 +1,5 @@
 import { BaseComponent } from '../../../src/lib/ui_framework/component/base_component.js'
-import { DeclarationError } from '../../../src/lib/ui_framework/errors.js'
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import * as Components from '../../../src/components/index.js'
 

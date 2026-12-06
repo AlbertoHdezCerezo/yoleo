@@ -5,6 +5,7 @@ import { componentDirective, componentDirectiveOf } from './directive.js'
 import { componentHtmlTagFor } from './html_tag.js'
 import { ComponentRenderArguments } from './render_arguments.js'
 import { StimulusControllerDefinitionDsl } from './mixins/stimulus_controller_definition_dsl.js'
+import { extend } from '../../declarations/index.js'
 
 /**
  * The base class of every YoLeo component: a Stimulus controller that reads
@@ -22,7 +23,7 @@ import { StimulusControllerDefinitionDsl } from './mixins/stimulus_controller_de
  */
 export class BaseComponent extends Controller {
   static {
-    Object.defineProperties(this, Object.getOwnPropertyDescriptors(StimulusControllerDefinitionDsl))
+    extend(this, StimulusControllerDefinitionDsl)
   }
 
   /** @type {ReturnType<typeof componentDirectiveOf>} the directive that writes this component's element */
@@ -44,7 +45,7 @@ export class BaseComponent extends Controller {
    * @returns {import('lit-html').TemplateResult}
    * @throws {import('../errors.js').ArgumentError} when the caller passes something the component does not declare, or a value it
    *   refuses, including in a slot its template completes
-   * @throws {import('../errors.js').DeclarationError} when the component is not registered yet
+   * @throws {import('../../declarations/index.js').DeclarationError} when the component is not registered yet
    */
   static render (passed = {}) {
     const renderArguments = new ComponentRenderArguments(this, passed)

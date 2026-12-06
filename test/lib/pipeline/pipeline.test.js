@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals'
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
-import { BaseStage, DeclarationError, Pipeline } from '../../../src/lib/pipeline/index.js'
+import { BaseStage, Pipeline } from '../../../src/lib/pipeline/index.js'
 import { JobFailure } from '../../../src/lib/pipeline/job_failure.js'
 import { JobProgress } from '../../../src/lib/pipeline/job_progress.js'
 import { Outcome } from '../../../src/lib/pipeline/outcome.js'
@@ -116,11 +117,11 @@ describe('Pipeline', () => {
       expect(() => new Pipeline({ stages: [SloppyStage] })).toThrow(DeclarationError)
     })
 
-    test('refuses two stages with the same name', () => {
+    test('refuses two stages with the same name, naming the second', () => {
       class SecondFetchStage extends FetchStage {}
 
       expect(() => new Pipeline({ stages: [FetchStage, SecondFetchStage] }))
-        .toThrow(expect.objectContaining({ name: 'DeclarationError', stage: 'fetch' }))
+        .toThrow(expect.objectContaining({ name: 'DeclarationError', owner: 'SecondFetchStage' }))
     })
   })
 

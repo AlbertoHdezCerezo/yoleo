@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus'
 import { StimulusControllerDefinitionDsl } from '../../../../../src/lib/ui_framework/component/mixins/stimulus_controller_definition_dsl.js'
 import { ComponentDefinition } from '../../../../../src/lib/ui_framework/component/definition.js'
 import { VariantDefinition } from '../../../../../src/lib/ui_framework/component/variant_definition.js'
-import { DeclarationError } from '../../../../../src/lib/ui_framework/errors.js'
+import { DeclarationError } from '../../../../../src/lib/declarations/index.js'
 import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/index.js'
 
 // A Stimulus controller with the mixin attached, as BaseComponent attaches it.

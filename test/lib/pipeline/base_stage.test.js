@@ -1,4 +1,5 @@
-import { BaseStage, DeclarationError, StageFailure } from '../../../src/lib/pipeline/index.js'
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
+import { BaseStage, StageFailure } from '../../../src/lib/pipeline/index.js'
 
 class CheckStage extends BaseStage {
   static {
@@ -18,58 +19,6 @@ class StrictCheckStage extends CheckStage {
 }
 
 describe('BaseStage', () => {
-  describe('.definition', () => {
-    test('is kept per class', () => {
-      expect(CheckStage.definition).toBe(CheckStage.definition)
-      expect(StrictCheckStage.definition).not.toBe(CheckStage.definition)
-    })
-
-    test("starts a subclass's from its parent's", () => {
-      class LabelledCheckStage extends CheckStage {}
-
-      expect(LabelledCheckStage.definition.name).toBe('check')
-      expect(LabelledCheckStage.definition.label).toBe('Checking the document')
-      expect(LabelledCheckStage.definition.retryable('TOO_LARGE')).toBe(true)
-    })
-
-    test("lets a subclass add to its parent's without changing it", () => {
-      expect(StrictCheckStage.definition.name).toBe('strict-check')
-      expect(StrictCheckStage.definition.retryable('TOO_LARGE')).toBe(false)
-      expect(StrictCheckStage.definition.retryable('ENCRYPTED')).toBe(false)
-
-      expect(CheckStage.definition.name).toBe('check')
-      expect(CheckStage.definition.retryable('TOO_LARGE')).toBe(true)
-      expect(() => CheckStage.definition.retryable('ENCRYPTED')).toThrow(DeclarationError)
-    })
-  })
-
-  describe('.named', () => {
-    test('declares the name', () => {
-      expect(CheckStage.definition.name).toBe('check')
-    })
-  })
-
-  describe('.label', () => {
-    test('declares the label', () => {
-      expect(CheckStage.definition.label).toBe('Checking the document')
-    })
-
-    test('leaves a stage without one hidden', () => {
-      class SaveStage extends BaseStage {
-        static { this.named('save') }
-      }
-
-      expect(SaveStage.definition.label).toBeNull()
-    })
-  })
-
-  describe('.fails', () => {
-    test('declares each failure reason and whether a retry may help', () => {
-      expect(CheckStage.definition.retryable('UNSUPPORTED_FORMAT')).toBe(false)
-      expect(CheckStage.definition.retryable('TOO_LARGE')).toBe(true)
-    })
-  })
-
   describe('#failure', () => {
     test('builds a StageFailure for a declared reason, with its details', () => {
       const failure = new CheckStage().failure('TOO_LARGE', { size: 12582912, limit: 10485760 })
@@ -99,6 +48,10 @@ describe('BaseStage', () => {
   describe('#run', () => {
     test('rejects until the stage implements it', async () => {
       await expect(new CheckStage().run({}, { onProgress: () => {} })).rejects.toThrow(DeclarationError)
+    })
+
+    test('names the stage in the error', async () => {
+      await expect(new CheckStage().run({}, { onProgress: () => {} })).rejects.toMatchObject({ owner: 'CheckStage' })
     })
   })
 })

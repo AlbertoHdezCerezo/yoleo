@@ -62,6 +62,12 @@ describe('NodeDefinition', () => {
       expect(copy.fields.map(({ name }) => name)).toContain('extra')
       expect(definition.fields.map(({ name }) => name)).not.toContain('extra')
     })
+
+    test('belongs to the subclass it is copied for', () => {
+      class ShelfNode extends BaseNode {}
+
+      expect(aShelfDefinition().copy(ShelfNode).owner).toBe(ShelfNode)
+    })
   })
 
   describe('#valuesFrom', () => {

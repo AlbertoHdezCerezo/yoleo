@@ -1,4 +1,4 @@
-import { DeclarationError } from './errors.js'
+import { BaseDefinition } from '../declarations/index.js'
 
 /**
  * The reason the pipeline gives a job that a stage failed without one of its
@@ -13,8 +13,8 @@ const FAILURE_REASON_FORMAT = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/
 /**
  * Everything a stage declares in its static block: its name, its visible
  * label and the reasons it can fail for, each saying whether a retry may
- * help. The DSL of BaseStage writes it; the pipeline reads it. `validate()`
- * enforces the rules a definition must follow.
+ * help. The DSL (StageDefinitionDsl) writes it; the pipeline reads it.
+ * `validate()` enforces the rules a definition must follow, once.
  *
  * @example
  * const definition = new StageDefinition(CheckStage)
@@ -22,9 +22,7 @@ const FAILURE_REASON_FORMAT = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/
  * definition.declareFailure('TOO_LARGE', { retryable: true })
  * definition.retryable('TOO_LARGE') // true
  */
-export class StageDefinition {
-  /** @type {{ name: string }} the stage class this definition belongs to */
-  #stage
+export class StageDefinition extends BaseDefinition {
   /** @type {string | null} */
   #name = null
   /** @type {string | null} */
@@ -33,15 +31,8 @@ export class StageDefinition {
   #failures = new Map()
 
   /**
-   * @param {{ name: string }} stage the stage class this definition belongs to
-   */
-  constructor (stage) {
-    this.#stage = stage
-  }
-
-  /**
-   * @param {{ name: string }} stage the subclass the copy belongs to
-   * @returns {StageDefinition} a copy to add to without changing this one
+   * @param {Function} stage the subclass the copy belongs to
+   * @returns {StageDefinition} a copy to add to without changing this one, not validated yet
    */
   copy (stage) {
     const copy = new StageDefinition(stage)
@@ -82,44 +73,40 @@ export class StageDefinition {
   /**
    * @param {string} reason
    * @returns {boolean} whether a retry may help after a failure for this reason
-   * @throws {DeclarationError} when the stage did not declare the reason
+   * @throws {import('../declarations/index.js').DeclarationError} when the stage did not declare the reason
    */
   retryable (reason) {
     if (!this.#failures.has(reason)) {
-      this.#fail(`failure reason "${reason}" is not declared; declare it with this.fails('${reason}', { retryable })`)
+      this.raiseDslDeclarationErrorWith(`failure reason "${reason}" is not declared; declare it with this.fails('${reason}', { retryable })`)
     }
     return this.#failures.get(reason)
   }
 
   /**
-   * Validates the definition against the rules a definition must follow.
-   * Called when a pipeline is built with the stage.
+   * The rules a stage's declarations must follow; checked the first time a
+   * pipeline is built with the stage.
    *
-   * @throws {DeclarationError} naming the stage and what is wrong
+   * @throws {import('../declarations/index.js').DeclarationError} naming the stage and what is wrong
    */
-  validate () {
+  validateDeclarations () {
     this.#nameMustBeDeclared()
     this.#failureReasonsMustBeInCapitals()
     this.#failureReasonsCannotBeTheInternalReason()
   }
 
   #nameMustBeDeclared () {
-    if (!this.#name) this.#fail('has no name; declare it with this.named(name)')
+    if (!this.#name) this.raiseDslDeclarationErrorWith('has no name; declare it with this.named(name)')
   }
 
   #failureReasonsMustBeInCapitals () {
     [...this.#failures.keys()]
       .filter(reason => !FAILURE_REASON_FORMAT.test(reason))
-      .forEach(reason => this.#fail(`failure reason "${reason}" is not in capitals (SITE_UNREACHABLE)`))
+      .forEach(reason => this.raiseDslDeclarationErrorWith(`failure reason "${reason}" is not in capitals (SITE_UNREACHABLE)`))
   }
 
   #failureReasonsCannotBeTheInternalReason () {
     if (this.#failures.has(INTERNAL_REASON)) {
-      this.#fail(`failure reason "${INTERNAL_REASON}" is reserved: the pipeline gives it to unexpected errors`)
+      this.raiseDslDeclarationErrorWith(`failure reason "${INTERNAL_REASON}" is reserved: the pipeline gives it to unexpected errors`)
     }
-  }
-
-  #fail (message) {
-    throw new DeclarationError({ message: `${this.#stage.name}: ${message}`, stage: this.#stage.name })
   }
 }

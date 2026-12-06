@@ -1,0 +1,53 @@
+import { BaseComponent, html } from '../../lib/ui_framework/index.js'
+import Blankslate from '../common/blankslate_controller.js'
+
+/** The Blankslate size closest to the boards' placeholder (a 17px title, a 13px sentence). */
+const PLACEHOLDER_SIZE = 'normal'
+
+/**
+ * The Manager's split under the area header: a 480px column on the left
+ * with the area's list, and a pane on the right with what the view shows
+ * for the chosen item (its details, an editor, a preview). While nothing is
+ * chosen, the pane shows the placeholder, a Blankslate saying what to
+ * select. Each side scrolls on its own, and the split fills what is left of
+ * its parent's height (a column flex box, as ManagerPage is).
+ *
+ * The two sides are plain containers: the landmarks belong to ManagerPage.
+ * The layout never moves focus: when the view opens an item, focus stays on
+ * the row the user acted on, and only the view moves it to the pane.
+ *
+ * The layout sets the placeholder's size itself, replacing any the caller
+ * passes, so every area's placeholder looks the same.
+ *
+ * @example
+ * Layout.ListDetailLayout.render({
+ *   slots: {
+ *     list: html`${searchFilterBar}${downloadsList}`,
+ *     detail: this.openDownload ? downloadDetails : null,
+ *     placeholder: {
+ *       slots: {
+ *         visual: { values: { name: 'list' } },
+ *         heading: 'Select a download',
+ *         description: 'Its details and log appear here.'
+ *       }
+ *     }
+ *   }
+ * })
+ */
+export default class ListDetailLayout extends BaseComponent {
+  static {
+    this.defaultTag('div', { allowed: ['div'] })
+    this.classes('tw:flex-1 tw:flex tw:min-h-0')
+
+    this.rendersOne('list', { required: true })
+    this.rendersOne('detail')
+    this.rendersOne('placeholder', { component: Blankslate, required: true })
+  }
+
+  static template () {
+    const { list, detail, placeholder } = this.slots
+    const column = this.htmlTag('div', { classes: 'tw:w-[480px] tw:shrink-0 tw:overflow-y-auto tw:border-r tw:border-line' })
+    const pane = this.htmlTag('div', { classes: 'tw:flex-1 tw:min-w-0 tw:overflow-y-auto tw:px-10 tw:py-8' })
+    return html`${column.render(list)}${pane.render(detail ?? placeholder.render({ size: PLACEHOLDER_SIZE }))}`
+  }
+}

@@ -47,3 +47,23 @@ export class StageFailure extends PipelineError {
   }
 }
 StageFailure.prototype.name = 'StageFailure'
+
+/**
+ * A job was asked to pause, or to cancel, while it runs a stage that does
+ * not allow it (sending, once started, always finishes: DL-16, DL-17).
+ *
+ * @example
+ * pipeline.validateInterruption(new Pause(), 'running:send')
+ * // → InterruptionRefusedError { stage: 'send' }
+ */
+export class InterruptionRefusedError extends PipelineError {
+  /**
+   * @param {object} attributes
+   * @param {string} attributes.stage the name of the stage running
+   * @param {string} attributes.status what the job was asked to become (`'paused'`)
+   */
+  constructor ({ stage, status }) {
+    super({ message: `${stage}: a job cannot be ${status} while this stage runs`, stage })
+  }
+}
+InterruptionRefusedError.prototype.name = 'InterruptionRefusedError'

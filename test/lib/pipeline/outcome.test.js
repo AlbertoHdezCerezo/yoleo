@@ -20,5 +20,15 @@ describe('Outcome', () => {
       expect(outcome.failure).toBe(failure)
       expect(outcome.output).toBeNull()
     })
+
+    test('keeps where a paused job resumes, with the context so far', () => {
+      const outcome = new Outcome({ status: 'paused', failure: null, output: { bytes: 10 }, resumeFrom: 'fetch', resumeMidStage: true })
+
+      expect(outcome).toMatchObject({ status: 'paused', output: { bytes: 10 }, resumeFrom: 'fetch', resumeMidStage: true })
+    })
+
+    test('has no place to resume unless paused', () => {
+      expect(new Outcome({ status: 'succeeded', failure: null, output: {} })).toMatchObject({ resumeFrom: null, resumeMidStage: false })
+    })
   })
 })

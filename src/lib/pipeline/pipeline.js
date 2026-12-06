@@ -1,4 +1,5 @@
-import { DeclarationError } from './errors.js'
+import { DeclarationError, InterruptionRefusedError } from './errors.js'
+import { CANCELLED, Interruption, PAUSED } from './interruption.js'
 import { JobFailure } from './job_failure.js'
 import { JobProgress } from './job_progress.js'
 import { Outcome } from './outcome.js'
@@ -28,7 +29,8 @@ const MILLISECONDS_PER_SECOND = 1000
  * Runs a job through a list of stages, one after the other. The job has one
  * status at a time; every change is reported to `onChange`, which is awaited
  * so the caller stores it before the next stage runs, and logged. The job
- * ends as succeeded, or failed with a reason. It knows nothing about
+ * ends as succeeded, or failed with a reason, or stops early when its signal
+ * aborts with a `Pause` or a `Cancel`. It knows nothing about
  * downloads: the download stages are written on top of it. See
  * docs/design/pipeline.md.
  *
@@ -38,7 +40,7 @@ const MILLISECONDS_PER_SECOND = 1000
  *   { id: 'attempt-1', input: { link } },
  *   { logger, onChange: async (change) => save(change), onProgress: (progress) => publish(progress) }
  * )
- * outcome.status // 'succeeded' | 'failed'
+ * outcome.status // 'succeeded' | 'failed' | 'paused' | 'cancelled'
  */
 export class Pipeline {
   /** @type {StageClass[]} */
@@ -62,19 +64,24 @@ export class Pipeline {
 
   /**
    * Every status a job can have, in order: running in each stage, then
-   * succeeded and failed. A model declares its status attribute with
+   * succeeded, failed, paused and cancelled. A model declares its status attribute with
    * `in: pipeline.statuses`.
    *
    * @returns {string[]}
    */
   get statuses () {
-    return [...this.#stages.map(stage => runningStatus(stage.definition.name)), SUCCEEDED, FAILED]
+    return [...this.#stages.map(stage => runningStatus(stage.definition.name)), SUCCEEDED, FAILED, PAUSED, CANCELLED]
   }
 
   /**
    * Runs the job through every stage, in order. Each stage receives the job's
    * input merged with what the earlier stages returned. A stage that fails
    * ends the job: no later stage runs.
+   *
+   * When `signal` aborts with a `Pause` or a `Cancel`, a stage that allows it
+   * stops; one that does not finishes, and the job stops before the next
+   * stage. A paused run says where to resume: run the job again with `from`
+   * and `resuming` from its outcome, and its context as the input.
    *
    * @param {Job} job
    * @param {object} options
@@ -83,11 +90,29 @@ export class Pipeline {
    *   change, and awaited before the job goes on
    * @param {(progress: JobProgress) => Promise<void> | void} [options.onProgress] called with the
    *   stages' progress; not awaited
+   * @param {AbortSignal} [options.signal] aborts the run with a `Pause` or a `Cancel`
+   * @param {string | null} [options.from] the name of the stage to start at; null for the first
+   * @param {boolean} [options.resuming] whether that stage was paused in the middle, so it continues
    * @returns {Promise<Outcome>} never rejected for a stage's failure
    * @throws {unknown} what `onChange` throws: the stored state can no longer be trusted
    */
-  async run (job, { logger, onChange, onProgress = () => {} }) {
-    return new JobRun({ job, stages: this.#stages, logger, onChange, onProgress, now: this.#now }).perform()
+  async run (job, { logger, onChange, onProgress = () => {}, signal = new AbortController().signal, from = null, resuming = false }) {
+    return new JobRun({ job, stages: this.#stages, logger, onChange, onProgress, signal, from, resuming, now: this.#now }).perform()
+  }
+
+  /**
+   * Validates that a job with this status may be paused, or cancelled: only
+   * a stage that does not allow it refuses, while it runs.
+   *
+   * @param {Interruption} interruption a `Pause` or a `Cancel`
+   * @param {string | null} status the job's last status (`'running:send'`)
+   * @throws {InterruptionRefusedError} naming the stage, when it runs and does not allow the interruption
+   */
+  validateInterruption (interruption, status) {
+    const Stage = this.#stages.find(stage => runningStatus(stage.definition.name) === status)
+    if (Stage === undefined || interruption.allowedIn(Stage.definition)) return
+
+    throw new InterruptionRefusedError({ stage: Stage.definition.name, status: interruption.status })
   }
 
   #stagesMustBeValid () {
@@ -105,8 +130,9 @@ export class Pipeline {
 }
 
 /**
- * One job going through the stages: its context, its last visible label and
- * the progress logged so far in the current stage.
+ * One job going through the stages: its context, its last visible label,
+ * the progress logged so far in the current stage, and the signal that may
+ * stop it.
  */
 class JobRun {
   /** @type {Job} */
@@ -119,6 +145,12 @@ class JobRun {
   #onChange
   /** @type {(progress: JobProgress) => Promise<void> | void} */
   #onProgress
+  /** @type {AbortSignal} */
+  #signal
+  /** @type {string | null} */
+  #from
+  /** @type {boolean} */
+  #resuming
   /** @type {() => Date} */
   #now
   /** @type {Record<string, unknown>} */
@@ -135,14 +167,20 @@ class JobRun {
    * @param {Logger} options.logger
    * @param {(change: StatusChange) => Promise<void> | void} options.onChange
    * @param {(progress: JobProgress) => Promise<void> | void} options.onProgress
+   * @param {AbortSignal} options.signal
+   * @param {string | null} options.from
+   * @param {boolean} options.resuming
    * @param {() => Date} options.now
    */
-  constructor ({ job, stages, logger, onChange, onProgress, now }) {
+  constructor ({ job, stages, logger, onChange, onProgress, signal, from, resuming, now }) {
     this.#job = job
     this.#stages = stages
     this.#logger = logger
     this.#onChange = onChange
     this.#onProgress = onProgress
+    this.#signal = signal
+    this.#from = from
+    this.#resuming = resuming
     this.#now = now
     this.#context = { ...job.input }
   }
@@ -152,9 +190,13 @@ class JobRun {
     const startedAt = this.#now()
 
     // A loop rather than an array method: each stage awaits the previous one, and a failure stops the rest.
-    for (const Stage of this.#stages) {
-      const failure = await this.#runStage(Stage)
-      if (failure) return this.#fail(failure)
+    for (const [position, Stage] of this.#remainingStages().entries()) {
+      const resuming = position === 0 && this.#resuming
+      // Also when the stage before did not allow the interruption, and finished.
+      if (this.#signal.aborted) return this.#interrupt(this.#signal.reason, { stage: Stage.definition.name, midStage: resuming })
+
+      const ending = await this.#runStage(Stage, { resuming })
+      if (ending) return ending
     }
 
     this.#logger.info(`${SUCCEEDED} in ${secondsSince(startedAt, this.#now())} s`)
@@ -162,11 +204,19 @@ class JobRun {
     return new Outcome({ status: SUCCEEDED, failure: null, output: this.#context })
   }
 
+  /** @returns {StageClass[]} the stages from the one to start at */
+  #remainingStages () {
+    if (this.#from === null) return this.#stages
+    return this.#stages.slice(this.#stages.findIndex(stage => stage.definition.name === this.#from))
+  }
+
   /**
    * @param {StageClass} Stage
-   * @returns {Promise<JobFailure | null>} why the stage failed, or null when it returned
+   * @param {object} options
+   * @param {boolean} options.resuming whether the stage continues where it was paused
+   * @returns {Promise<Outcome | null>} how the job ended when the stage failed or stopped; null when it returned
    */
-  async #runStage (Stage) {
+  async #runStage (Stage, { resuming }) {
     const { name, label } = Stage.definition
     this.#label = label ?? this.#label
     this.#loggedProgressStep = 0
@@ -177,14 +227,31 @@ class JobRun {
 
     try {
       const result = await new Stage().run(this.#context, {
-        onProgress: (progress) => this.#reportProgress(name, progress)
+        onProgress: (progress) => this.#reportProgress(name, progress),
+        signal: this.#signal,
+        resuming
       })
       this.#context = { ...this.#context, ...result }
       this.#logger.info(`${name}: done in ${secondsSince(startedAt, this.#now())} s`, { stage: name })
       return null
     } catch (error) {
-      return JobFailure.fromError(name, error)
+      if (error instanceof Interruption) return this.#interrupt(error, { stage: name, midStage: true })
+      return this.#fail(JobFailure.fromError(name, error))
     }
+  }
+
+  /**
+   * @param {Interruption} interruption
+   * @param {object} where
+   * @param {string} where.stage the stage it stopped in, or before
+   * @param {boolean} where.midStage whether that stage had started
+   * @returns {Promise<Outcome>}
+   */
+  async #interrupt (interruption, { stage, midStage }) {
+    const { status } = interruption
+    this.#logger.info(`${stage}: ${status}${midStage ? '' : ' before it started'}`, { stage })
+    await this.#changeStatus(status, null)
+    return interruption.outcome({ stage, midStage, context: this.#context })
   }
 
   /**

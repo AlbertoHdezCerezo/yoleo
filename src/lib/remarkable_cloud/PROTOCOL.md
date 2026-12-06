@@ -390,7 +390,9 @@ Every sync call during the spike succeeded. The status codes for an expired sess
 
 ## Observing the cloud
 
-How to watch the traffic again, to answer an open question, to check that a protocol change broke nothing (SH-8, MA-5), to check YoLeo's own traffic (SE-6), or to compare a document YoLeo made with one reMarkable made. Takes about ten minutes to set up. Raw captures hold tokens, cookies and the names of the user's documents: keep them outside the repo and delete them when done.
+**YoLeo's own requests are checked with the recorder** (`npm run record:cloud`): a development-only extension that runs the library's scenarios against the real cloud, inside `/YoLeo-test`, behind the safeguards of "Test account", and saves each recording sanitised, for Jest to replay with no network (SH-8, MA-5, SE-6). How it works, and when to record again: ["Recorded scenarios" in the library's design](../../../docs/design/remarkable-cloud.md#recorded-scenarios). A replay that fails after a web-app release shows exactly which request changed.
+
+The rest of this section is how to watch **other clients'** traffic (the web app, an open client), to answer an open question or to compare a document YoLeo made with one reMarkable made. Takes about ten minutes to set up. Raw captures hold tokens, cookies and the names of the user's documents: keep them outside the repo and delete them when done.
 
 ### Set up (macOS)
 
@@ -437,7 +439,7 @@ mitmdump --mode 'local:Google Chrome' --mode regular@127.0.0.1:8080 \
 ### Sanitise
 
 ```bash
-node scripts/sanitise_capture.js ~/captures/session.har test/fixtures/remarkable_cloud/recordings/upload_pdf.json \
+node scripts/sanitise_capture.js ~/captures/session.har ~/captures/upload-pdf.json \
   --scenario upload-pdf --keep-ids <ids of the items the session created> \
   --from 2026-12-03T11:25:00Z --to 2026-12-03T11:25:40Z \
   --events ~/captures/events.log --from-local 12:25:00 --to-local 12:25:40

@@ -1,6 +1,6 @@
 # Declarations
 
-How YoLeo's libraries let a class declare itself in a `static {}` block, Rails-style: models (`docs/design/models.md`), pipeline stages (`docs/design/pipeline.md`), components (`docs/design/components.md`), GraphQL nodes and operations (`docs/design/remarkable-cloud.md`), and events next. Every one is built the same way, on `src/lib/declarations/`, so a new library writes only what it declares. Ticket: [#213](https://github.com/AlbertoHdezCerezo/yoleo/issues/213).
+How YoLeo's libraries let a class declare itself in a `static {}` block, Rails-style: models (`docs/design/models.md`), pipeline stages (`docs/design/pipeline.md`), components (`docs/design/components.md`), GraphQL nodes and operations (`docs/design/remarkable-cloud.md`), and events (`docs/design/events.md`). Every one is built the same way, on `src/lib/declarations/`, so a new library writes only what it declares. Ticket: [#213](https://github.com/AlbertoHdezCerezo/yoleo/issues/213).
 
 ```
 src/lib/declarations/

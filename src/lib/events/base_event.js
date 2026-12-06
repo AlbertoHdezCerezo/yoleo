@@ -1,0 +1,183 @@
+import { extend } from '../declarations/index.js'
+import { ArgumentError } from './errors.js'
+import { EventDefinitionDsl } from './mixins/event_definition_dsl.js'
+
+/** What `toMessage()` puts in `kind`, telling an event from other messages. */
+const MESSAGE_KIND = 'event'
+
+/**
+ * Where an event was sent from: `'popup'`, `'sidePanel'`, `'manager'` or `'background'`.
+ *
+ * @typedef {string} EventSender
+ */
+
+/**
+ * The plain data an event becomes to cross the browser (structured clone).
+ *
+ * @typedef {object} EventMessage
+ * @property {'event'} kind
+ * @property {string} name the event's declared name
+ * @property {string | null} requestId
+ * @property {EventSender} sender
+ * @property {string} sentAt ISO 8601 time
+ * @property {Record<string, unknown>} payload the declared fields by name
+ */
+
+/**
+ * The base class of every event YoLeo sends between its pages and its
+ * background. Its `static {}` block declares the event's name, its payload
+ * fields and its own rules, with the DSL in EventDefinitionDsl. An instance is read-only: an event says what
+ * happened, it does not change. Its context (the request it belongs to, who
+ * sent it and when) is set by YoLeo, never taken from the payload. See
+ * docs/design/events.md.
+ *
+ * @example
+ * class DownloadChanged extends BaseEvent {
+ *   static {
+ *     this.named('download.changed')
+ *     this.field('id', String, { required: true })
+ *     this.field('status', String, { required: true, in: ['queued', 'running:fetch', 'succeeded'] })
+ *     this.field('percent', Number)
+ *     this.validates('percentOnlyWhileRunning', { field: 'percent' })
+ *   }
+ *
+ *   percentOnlyWhileRunning () { return this.percent === null || this.status.startsWith('running:') }
+ * }
+ *
+ * const event = new DownloadChanged({ id: 'd1', status: 'running:fetch' }, { sender: 'background' })
+ * event.validate()  // true
+ * event.toMessage() // { kind: 'event', name: 'download.changed', requestId: null, sender: 'background', … }
+ */
+export class BaseEvent {
+  static {
+    extend(this, EventDefinitionDsl)
+  }
+
+  /**
+   * Builds the event back from the message `toMessage()` returned, on the
+   * other side of the browser, and validates it: check `validate()`'s result
+   * in `errors`.
+   *
+   * @param {EventMessage} message
+   * @param {EventSender} sender who sent it, from the browser's own sender information; never read from the message
+   * @returns {BaseEvent} an instance of the class it is called on, validated
+   * @throws {ArgumentError} when the message is for another event, or its payload has a field the event does not carry
+   */
+  static fromMessage ({ name, requestId, sentAt, payload }, sender) {
+    if (name !== this.definition.name) {
+      throw new ArgumentError(`${this.name}: the message is for "${name}", not "${this.definition.name}"`)
+    }
+
+    const event = new this(payload, { requestId, sender, sentAt })
+    event.validate()
+    return event
+  }
+
+  /** @type {Map<string, unknown>} field name → value */
+  #values = new Map()
+  /** @type {string | null} */
+  #requestId
+  /** @type {EventSender} */
+  #sender
+  /** @type {string} */
+  #sentAt
+  /** @type {import('../model/index.js').ValidationError[]} */
+  #errors = []
+
+  /**
+   * Sets each field the event carries from `fields`, its default otherwise,
+   * and freezes the event. The fields are not validated: call `validate()`.
+   *
+   * @param {Record<string, unknown>} [fields]
+   * @param {object} [context] set by YoLeo, never taken from the payload
+   * @param {string | null} [context.requestId] the request the event answers or belongs to
+   * @param {EventSender} [context.sender] where it was sent from
+   * @param {string} [context.sentAt] ISO 8601 time; now, without it
+   * @throws {import('../declarations/index.js').DeclarationError} the first time the event is used, when its definition is wrong
+   * @throws {ArgumentError} when `fields` has a key the event does not carry
+   */
+  constructor (fields = {}, { requestId = null, sender, sentAt = new Date().toISOString() } = {}) {
+    const { definition } = this.#event
+    definition.validate()
+    const carried = definition.fieldsFor(fields)
+    this.#keysMustBeCarried(fields, carried)
+
+    this.#requestId = requestId
+    this.#sender = sender
+    this.#sentAt = sentAt
+    carried.forEach(field => {
+      const { name } = field
+      this.#values.set(name, Object.hasOwn(fields, name) ? fields[name] : field.initialValue)
+      Object.defineProperty(this, name, { get: () => this.#values.get(name), enumerable: true })
+    })
+    Object.freeze(this)
+  }
+
+  /** @returns {string | null} the request the event answers or belongs to */
+  get requestId () {
+    return this.#requestId
+  }
+
+  /** @returns {EventSender} where the event was sent from */
+  get sender () {
+    return this.#sender
+  }
+
+  /** @returns {string} when the event was sent, ISO 8601 */
+  get sentAt () {
+    return this.#sentAt
+  }
+
+  /**
+   * Validates the fields, filling `errors`.
+   *
+   * @returns {boolean} whether the fields break no rule
+   */
+  validate () {
+    this.#errors = this.#event.definition.errorsFor(this)
+    return this.#errors.length === 0
+  }
+
+  /** @returns {import('../model/index.js').ValidationError[]} the rules the fields broke at the last `validate()`, in order */
+  get errors () {
+    return this.#errors
+  }
+
+  /** @returns {Record<string, unknown>} the fields the event carries, by name, as a plain object */
+  get payload () {
+    return Object.fromEntries(this.#values)
+  }
+
+  /** @returns {EventMessage} the plain data that crosses the browser */
+  toMessage () {
+    return {
+      kind: MESSAGE_KIND,
+      name: this.#event.definition.name,
+      requestId: this.#requestId,
+      sender: this.#sender,
+      sentAt: this.#sentAt,
+      payload: this.payload
+    }
+  }
+
+  /** @returns {string} the name, the request and the sender, for logs; never the payload (SE-5) */
+  toString () {
+    return `${this.#event.definition.name} (request ${this.#requestId}, from ${this.#sender})`
+  }
+
+  /** @returns {typeof BaseEvent} */
+  get #event () {
+    return /** @type {typeof BaseEvent} */ (this.constructor)
+  }
+
+  /**
+   * @param {Record<string, unknown>} fields
+   * @param {import('../model/attribute.js').Attribute[]} carried
+   * @throws {ArgumentError} naming the first key the event does not carry
+   */
+  #keysMustBeCarried (fields, carried) {
+    Object.keys(fields)
+      .filter(key => !carried.some(({ name }) => name === key))
+      .forEach(key => { throw new ArgumentError(`${this.#event.name}: "${key}" is not one of the fields it carries`) })
+  }
+}

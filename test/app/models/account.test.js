@@ -11,7 +11,7 @@ const CLOUD_ACCOUNT_ID = 'auth0|reader-fixture'
 const OTHER_CLOUD_ACCOUNT_ID = 'auth0|other-reader-fixture'
 
 const at = iso => () => new Date(iso)
-const brokenRules = model => model.errors.map(({ attribute, rule }) => ({ attribute, rule }))
+const brokenRules = model => model.errors.map(({ field, rule }) => ({ field, rule }))
 const validValues = {
   cloudAccountId: CLOUD_ACCOUNT_ID,
   email: EMAIL,
@@ -59,9 +59,9 @@ describe('Account', () => {
 
       expect(account.validate()).toBe(false)
       expect(brokenRules(account)).toEqual([
-        { attribute: 'cloudAccountId', rule: 'required' },
-        { attribute: 'email', rule: 'required' },
-        { attribute: 'connectedAt', rule: 'required' }
+        { field: 'cloudAccountId', rule: 'required' },
+        { field: 'email', rule: 'required' },
+        { field: 'connectedAt', rule: 'required' }
       ])
     })
 
@@ -70,8 +70,8 @@ describe('Account', () => {
 
       expect(account.validate()).toBe(false)
       expect(brokenRules(account)).toEqual([
-        { attribute: 'status', rule: 'in' },
-        { attribute: 'accessLostReason', rule: 'in' }
+        { field: 'status', rule: 'in' },
+        { field: 'accessLostReason', rule: 'in' }
       ])
     })
 
@@ -151,7 +151,7 @@ describe('Account', () => {
       const account = await connect({ email: '' })
 
       expect(account.draft).toBe(true)
-      expect(brokenRules(account)).toEqual([{ attribute: 'email', rule: 'required' }])
+      expect(brokenRules(account)).toEqual([{ field: 'email', rule: 'required' }])
       expect(await Account.search()).toEqual([])
     })
   })

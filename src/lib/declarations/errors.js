@@ -1,5 +1,6 @@
 /**
- * Base class of every error the declarations library raises.
+ * Base class of every error of the declarations library: those it raises,
+ * and the ValidationErrors an instance's values are reported with.
  *
  * @example
  * try {

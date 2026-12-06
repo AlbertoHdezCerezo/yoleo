@@ -1,7 +1,7 @@
 /**
- * The types an attribute can declare. Times are ISO 8601 strings.
+ * The types a field can declare. Times are ISO 8601 strings.
  *
- * @typedef {StringConstructor | NumberConstructor | BooleanConstructor | ArrayConstructor | ObjectConstructor} AttributeType
+ * @typedef {StringConstructor | NumberConstructor | BooleanConstructor | ArrayConstructor | ObjectConstructor} FieldType
  */
 
 // Only what survives a round trip through the vault: no NaN or Infinity, no class instances.
@@ -13,32 +13,33 @@ const VALUE_IS_OF_TYPE = new Map([
   [Object, value => isPlainObject(value)]
 ])
 
-// What an attribute without a declared default starts as.
+// What a field without a declared default starts as.
 const EMPTY_VALUES = new Map([
   [Array, () => []],
   [Object, () => ({})]
 ])
 
-const RULES = {
+/** The names of a field's built-in rules, as `rulesBrokenBy` answers them. */
+export const BUILT_IN_RULES = {
   required: 'required',
   type: 'type',
   in: 'in'
 }
 
 /**
- * One declared attribute of a model (or of an event): its name, its type,
- * whether it is required, its allowed values and the default it starts with,
- * and its built-in rules, `required`, `type` and `in`.
+ * One declared field of a class (a model's attribute, an event's field): its
+ * name, its type, whether it is required, its allowed values and the default
+ * it starts with, and its built-in rules, `required`, `type` and `in`.
  *
  * @example
- * const status = new Attribute('status', String, { in: ['queued', 'running'], default: 'queued' })
+ * const status = new Field('status', String, { in: ['queued', 'running'], default: 'queued' })
  * status.initialValue            // 'queued'
  * status.rulesBrokenBy('paused') // ['in']
  */
-export class Attribute {
+export class Field {
   /** @type {string} */
   #name
-  /** @type {AttributeType} */
+  /** @type {FieldType} */
   #type
   /** @type {boolean} */
   #required
@@ -49,7 +50,7 @@ export class Attribute {
 
   /**
    * @param {string} name
-   * @param {AttributeType} type
+   * @param {FieldType} type
    * @param {object} [options]
    * @param {boolean} [options.required] whether `null`, `undefined` and `''` break it
    * @param {unknown} [options.default] the value it starts with, or a function returning a fresh one each time;
@@ -69,7 +70,7 @@ export class Attribute {
     return this.#name
   }
 
-  /** @returns {unknown} the value the attribute starts with, built fresh on each call */
+  /** @returns {unknown} the value the field starts with, built fresh on each call */
   get initialValue () {
     if (typeof this.#default === 'function') return this.#default()
     return this.#default ?? EMPTY_VALUES.get(this.#type)?.() ?? null
@@ -85,12 +86,12 @@ export class Attribute {
    * @returns {string[]} the names of the rules the value breaks, in order
    */
   rulesBrokenBy (value) {
-    if (this.#required && isBlank(value)) return [RULES.required]
+    if (this.#required && isBlank(value)) return [BUILT_IN_RULES.required]
     if (isMissing(value)) return []
 
     return [
-      ...(VALUE_IS_OF_TYPE.get(this.#type)(value) ? [] : [RULES.type]),
-      ...(!this.#allowed || this.#allowed.includes(value) ? [] : [RULES.in])
+      ...(VALUE_IS_OF_TYPE.get(this.#type)(value) ? [] : [BUILT_IN_RULES.type]),
+      ...(!this.#allowed || this.#allowed.includes(value) ? [] : [BUILT_IN_RULES.in])
     ]
   }
 
@@ -98,8 +99,8 @@ export class Attribute {
    * Validates the declaration itself: its type is one of the supported ones,
    * and its default, when it declares one, is one of its allowed values.
    *
-   * @param {import('../declarations/index.js').BaseDefinition} definition the definition declaring it, which raises the error
-   * @throws {import('../declarations/index.js').DeclarationError} naming the owner and the attribute
+   * @param {import('./base_definition.js').BaseDefinition} definition the definition declaring it, which raises the error
+   * @throws {import('./errors.js').DeclarationError} naming the owner and the field
    */
   validateDeclaration (definition) {
     this.#typeMustBeSupported(definition)
@@ -119,7 +120,7 @@ export class Attribute {
   }
 
   #fail (definition, message) {
-    definition.raiseDslDeclarationErrorWith(`attribute "${this.#name}": ${message}`)
+    definition.raiseDslDeclarationErrorWith(`field "${this.#name}": ${message}`)
   }
 }
 

@@ -1,62 +1,23 @@
-import { BaseDefinition, duplicatesIn, propertyDescriptorOf } from '../declarations/index.js'
-import { ValidationError } from './errors.js'
+import { BaseDefinition, Fields, ValidationRules } from '../declarations/index.js'
 
 /**
- * One rule of a model's own: an instance method named after the rule that
- * returns `false` when the model breaks it, and the attribute its error
- * points at.
- */
-class ModelValidation {
-  /** @type {string} */
-  #rule
-  /** @type {string | null} */
-  #attribute
-
-  /**
-   * @param {string} rule the name of the rule, and of the model's method
-   * @param {string | null} attribute `null` when the rule is about the whole model
-   */
-  constructor (rule, attribute) {
-    this.#rule = rule
-    this.#attribute = attribute
-  }
-
-  /** @returns {string} */
-  get rule () {
-    return this.#rule
-  }
-
-  /** @returns {string | null} */
-  get attribute () {
-    return this.#attribute
-  }
-
-  /**
-   * @param {object} model
-   * @returns {boolean} whether the model's method of the rule's name returns false
-   */
-  isBrokenBy (model) {
-    return !model[this.#rule]()
-  }
-}
-
-/**
- * Everything a model declares in its static block: its attributes, its
- * own validations and the store it lives in. The DSL (ModelDefinitionDsl)
- * writes it; the model reads it to set its values and to validate them.
- * `validate()` enforces the rules a definition must follow, once.
+ * Everything a model declares in its static block: its attributes (the
+ * declarations library's fields), its own validation rules and the store it
+ * lives in. The DSL (ModelDefinitionDsl) writes it; the model reads it to set
+ * its values and to validate them. `validate()` enforces the rules a
+ * definition must follow, once.
  *
  * @example
  * const definition = new ModelDefinition(Download)
- * definition.declareAttribute(new Attribute('name', String, { required: true }))
- * definition.declareValidations(['nameHasNoSlash'], { attribute: 'name' })
- * definition.errorsFor(download) // [ValidationError { attribute: 'name', rule: 'nameHasNoSlash' }]
+ * definition.fields.declare(new Field('name', String, { required: true }))
+ * definition.validationRules.declare(['nameHasNoSlash'], { field: 'name' })
+ * definition.errorsFor(download) // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
  */
 export class ModelDefinition extends BaseDefinition {
-  /** @type {import('./attribute.js').Attribute[]} */
-  #attributes = []
-  /** @type {ModelValidation[]} */
-  #validations = []
+  /** @type {Fields} */
+  #fields = new Fields()
+  /** @type {ValidationRules} */
+  #validationRules = new ValidationRules()
   /** @type {string | null} */
   #storeName = null
 
@@ -66,24 +27,10 @@ export class ModelDefinition extends BaseDefinition {
    */
   copy (model) {
     const copy = new ModelDefinition(model)
-    copy.#attributes = [...this.#attributes]
-    copy.#validations = [...this.#validations]
+    copy.#fields = this.#fields.copy()
+    copy.#validationRules = this.#validationRules.copy()
     copy.#storeName = this.#storeName
     return copy
-  }
-
-  /** @param {import('./attribute.js').Attribute} attribute */
-  declareAttribute (attribute) {
-    this.#attributes.push(attribute)
-  }
-
-  /**
-   * @param {string[]} rules instance methods of the model, each returning false when the model breaks its rule
-   * @param {object} [options]
-   * @param {string | null} [options.attribute] the attribute the errors point at; without it, the whole model
-   */
-  declareValidations (rules, { attribute = null } = {}) {
-    this.#validations.push(...rules.map(rule => new ModelValidation(rule, attribute)))
   }
 
   /** @param {string} name the vault store the model's records live in */
@@ -96,68 +43,35 @@ export class ModelDefinition extends BaseDefinition {
     return this.#storeName
   }
 
-  /** @returns {import('./attribute.js').Attribute[]} in declared order */
-  get attributes () {
-    return this.#attributes
+  /** @returns {Fields} the model's attributes, in declared order */
+  get fields () {
+    return this.#fields
+  }
+
+  /** @returns {ValidationRules} the model's own rules, in declared order */
+  get validationRules () {
+    return this.#validationRules
   }
 
   /**
-   * @param {string} name
-   * @returns {boolean} whether the model declares an attribute of that name
-   */
-  declares (name) {
-    return this.#attributes.some(attribute => attribute.name === name)
-  }
-
-  /**
-   * Validates a model's values: each attribute's built-in rules in declared
-   * order (`required`, `type`, `in`), then the model's own rules in declared
-   * order. A rule pointing at an attribute that broke `required` is skipped.
+   * Validates a model's values: each attribute's built-in rules, then the
+   * model's own rules (see `ValidationRules#errorsFor`).
    *
    * @param {object} model an instance of the model this definition belongs to
-   * @returns {ValidationError[]} the rules broken, in that order
+   * @returns {import('../declarations/index.js').ValidationError[]} the rules broken, in order
    */
   errorsFor (model) {
-    const builtIn = this.#attributes.flatMap(attribute =>
-      attribute.rulesBrokenBy(model[attribute.name]).map(rule => this.#errorFor(attribute.name, rule)))
-    const blank = builtIn.filter(error => error.rule === 'required').map(error => error.attribute)
-    const own = this.#validations
-      .filter(validation => !blank.includes(validation.attribute))
-      .filter(validation => validation.isBrokenBy(model))
-      .map(validation => this.#errorFor(validation.attribute, validation.rule))
-
-    return [...builtIn, ...own]
+    return this.#validationRules.errorsFor(model, { fields: this.#fields, owner: this.ownerName })
   }
 
   /**
-   * The rules a model's declarations must follow; checked the first time the
-   * model is built.
+   * The rules a model's declarations must follow, its attributes first, then
+   * its own rules; checked the first time the model is built.
    *
    * @throws {import('../declarations/index.js').DeclarationError} naming the model and the declaration
    */
   validateDeclarations () {
-    this.#attributeNamesMustBeUnique()
-    this.#attributeDeclarationsMustBeValid()
-    this.#validationsMustBeMethodsOfTheModel()
-  }
-
-  #attributeNamesMustBeUnique () {
-    duplicatesIn(this.#attributes.map(attribute => attribute.name))
-      .forEach(name => this.raiseDslDeclarationErrorWith(`attribute "${name}" is declared twice`))
-  }
-
-  #attributeDeclarationsMustBeValid () {
-    this.#attributes.forEach(attribute => attribute.validateDeclaration(this))
-  }
-
-  #validationsMustBeMethodsOfTheModel () {
-    // propertyDescriptorOf, so BaseModel's `errors` getter is never read on a prototype
-    this.#validations
-      .filter(({ rule }) => typeof propertyDescriptorOf(this.owner.prototype, rule)?.value !== 'function')
-      .forEach(({ rule }) => this.raiseDslDeclarationErrorWith(`validation "${rule}" has no method of that name`))
-  }
-
-  #errorFor (attribute, rule) {
-    return new ValidationError({ model: this.owner.name, attribute, rule })
+    this.#fields.validateDeclarations(this)
+    this.#validationRules.validateDeclarations(this)
   }
 }

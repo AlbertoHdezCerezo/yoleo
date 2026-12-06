@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals'
-import { DeclarationError } from '../../../src/lib/declarations/index.js'
-import { ArgumentError, BaseModel, ValidationError } from '../../../src/lib/model/index.js'
+import { DeclarationError, ValidationError } from '../../../src/lib/declarations/index.js'
+import { ArgumentError, BaseModel } from '../../../src/lib/model/index.js'
 
 class Download extends BaseModel {
   static {
@@ -11,7 +11,7 @@ class Download extends BaseModel {
     this.attribute('settings', Object)
     this.attribute('size', Number)
     this.attribute('createdAt', String, { default: () => new Date().toISOString() })
-    this.validates('nameHasNoSlash', { attribute: 'name' })
+    this.validates('nameHasNoSlash', { field: 'name' })
     this.validates('succeededHasAttempts')
   }
 
@@ -20,7 +20,7 @@ class Download extends BaseModel {
 }
 
 const values = { link: 'https://example.com/a.pdf', name: 'a.pdf' }
-const brokenRules = model => model.errors.map(({ attribute, rule }) => ({ attribute, rule }))
+const brokenRules = model => model.errors.map(({ field, rule }) => ({ field, rule }))
 
 describe('BaseModel', () => {
   describe('constructor', () => {
@@ -131,7 +131,7 @@ describe('BaseModel', () => {
       expect(download.validate()).toBe(false)
       expect(download.errors).toHaveLength(1)
       expect(download.errors[0]).toBeInstanceOf(ValidationError)
-      expect(download.errors[0].attribute).toBe('status')
+      expect(download.errors[0].field).toBe('status')
       expect(download.errors[0].rule).toBe('in')
     })
 
@@ -149,7 +149,7 @@ describe('BaseModel', () => {
         const download = new Download({ ...values, link })
         download.validate()
 
-        expect(brokenRules(download)).toEqual([{ attribute: 'link', rule: 'required' }])
+        expect(brokenRules(download)).toEqual([{ field: 'link', rule: 'required' }])
       })
     })
 
@@ -165,7 +165,7 @@ describe('BaseModel', () => {
       invalid.validate()
 
       expect(brokenRules(valid)).toEqual([])
-      expect(brokenRules(invalid)).toContainEqual({ attribute, rule: 'type' })
+      expect(brokenRules(invalid)).toContainEqual({ field: attribute, rule: 'type' })
     })
 
     test('checks the type of a Boolean', () => {
@@ -179,28 +179,28 @@ describe('BaseModel', () => {
 
       expect(valid.validate()).toBe(true)
       expect(invalid.validate()).toBe(false)
-      expect(brokenRules(invalid)).toEqual([{ attribute: 'paired', rule: 'type' }])
+      expect(brokenRules(invalid)).toEqual([{ field: 'paired', rule: 'type' }])
     })
 
     test('breaks in with a value outside the allowed ones', () => {
       const download = new Download({ ...values, status: 'paused' })
       download.validate()
 
-      expect(brokenRules(download)).toEqual([{ attribute: 'status', rule: 'in' }])
+      expect(brokenRules(download)).toEqual([{ field: 'status', rule: 'in' }])
     })
 
     test('runs a rule of the model\'s own pointing at an attribute', () => {
       const download = new Download({ ...values, name: 'a/b' })
       download.validate()
 
-      expect(brokenRules(download)).toEqual([{ attribute: 'name', rule: 'nameHasNoSlash' }])
+      expect(brokenRules(download)).toEqual([{ field: 'name', rule: 'nameHasNoSlash' }])
     })
 
     test('runs a rule of the model\'s own about the whole model', () => {
       const download = new Download({ ...values, status: 'succeeded' })
       download.validate()
 
-      expect(brokenRules(download)).toEqual([{ attribute: null, rule: 'succeededHasAttempts' }])
+      expect(brokenRules(download)).toEqual([{ field: null, rule: 'succeededHasAttempts' }])
     })
 
     test('lists the errors by attribute in declared order, then the model\'s own rules in declared order', () => {
@@ -208,10 +208,10 @@ describe('BaseModel', () => {
       download.validate()
 
       expect(brokenRules(download)).toEqual([
-        { attribute: 'link', rule: 'required' },
-        { attribute: 'size', rule: 'type' },
-        { attribute: 'name', rule: 'nameHasNoSlash' },
-        { attribute: null, rule: 'succeededHasAttempts' }
+        { field: 'link', rule: 'required' },
+        { field: 'size', rule: 'type' },
+        { field: 'name', rule: 'nameHasNoSlash' },
+        { field: null, rule: 'succeededHasAttempts' }
       ])
     })
 
@@ -219,7 +219,7 @@ describe('BaseModel', () => {
       const download = new Download({ ...values, name: null })
       download.validate()
 
-      expect(brokenRules(download)).toEqual([{ attribute: 'name', rule: 'required' }])
+      expect(brokenRules(download)).toEqual([{ field: 'name', rule: 'required' }])
     })
 
     test('resets errors on each call', () => {

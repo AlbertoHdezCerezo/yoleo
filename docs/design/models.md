@@ -1,6 +1,6 @@
 # Models
 
-How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, and how it is kept in the vault. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) and [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model).
+How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, and how it is kept in the vault. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model) and [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events).
 
 ## Models in YoLeo
 
@@ -13,16 +13,13 @@ src/lib/model/
   mixins/model_definition_dsl.js
                   ModelDefinitionDsl: the DSL (storedIn, attribute, validates), which BaseModel extends itself with
   definition.js   ModelDefinition: what a model declares, and the rules a definition follows
-  attribute.js    Attribute: one declared attribute and its built-in rules
   model_store.js  ModelStore: what a model asks of the vault
   saved_values.js SavedValues: a model's values as last read or saved, and which attributes changed since
-  errors.js       ModelError, ArgumentError, ValidationError, PersistenceError
+  errors.js       ModelError, ArgumentError, PersistenceError
   index.js        what a model imports
 ```
 
-`Attribute` is exported on its own too: events declare their fields with the same rules, so the rules live in one place.
-
-The DSL, the per-class definition and the `DeclarationError` come from the declarations library, shared with stages and components (`docs/design/declarations.md`): `ModelDefinitionDsl` is built with `definitionDsl`, and `ModelDefinition` extends `BaseDefinition`.
+The DSL, the per-class definition, the attributes, the validations and their errors come from the declarations library, shared with stages, components and events (`docs/design/declarations.md`): `ModelDefinitionDsl` is built with `definitionDsl(ModelDefinition, ValidationsDsl, { storedIn, attribute })`, and `ModelDefinition` extends `BaseDefinition`. A model's attributes are the library's `Field`s, kept in a `Fields`; its own rules are kept in a `ValidationRules`; a broken rule is a `ValidationError`; a wrong declaration raises a `DeclarationError`. Events declare their fields and rules with the same classes, so the rules and the error shape live in one place.
 
 ## A model, start to finish
 
@@ -35,7 +32,7 @@ class Download extends BaseModel {
     this.attribute('name', String, { required: true })
     this.attribute('status', String, { in: ['queued', 'running', 'succeeded'], default: 'queued' })
     this.attribute('attempts', Array)
-    this.validates('nameHasNoSlash', { attribute: 'name' })
+    this.validates('nameHasNoSlash', { field: 'name' })
   }
 
   nameHasNoSlash () { return !this.name.includes('/') }
@@ -44,7 +41,7 @@ class Download extends BaseModel {
 const download = new Download({ link: 'https://example.com/a.pdf', name: 'a/b' })
 download.status     // 'queued' (the default)
 download.validate() // false
-download.errors     // [ValidationError { attribute: 'name', rule: 'nameHasNoSlash' }]
+download.errors     // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
 download.toObject() // { link: 'https://example.com/a.pdf', name: 'a/b', status: 'queued', attempts: [] }
 ```
 
@@ -55,8 +52,8 @@ In the model's `static {}` block, the same declaration style as a component's (s
 | Declaration | What it does |
 |---|---|
 | `this.storedIn(name)` | The vault store the model's records live in, and an `id` attribute (see [Persistence](#persistence)). A model that is never stored does not declare it. |
-| `this.attribute(name, type, { required, default, in })` | One attribute, read and written as `model.<name>`. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`; times are ISO 8601 strings. `default` is a value, or a function for one built fresh each time; without it the attribute starts as `null`, or as `[]` for `Array` and `{}` for `Object`. `in` lists the allowed values (an enum). |
-| `this.validates(...names, { attribute })` | Rules of the model's own, each an instance method named after the rule that returns `false` when the model breaks it. `attribute` says which attribute an error points at; without it the error is about the whole model. |
+| `this.attribute(name, type, { required, default, in })` | One attribute (a `Field`), read and written as `model.<name>`. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`; times are ISO 8601 strings. `default` is a value, or a function for one built fresh each time; without it the attribute starts as `null`, or as `[]` for `Array` and `{}` for `Object`. `in` lists the allowed values (an enum). |
+| `this.validates(...names, { field })` | Rules of the model's own, each an instance method named after the rule that returns `false` when the model breaks it. `field` names the attribute an error points at; without it the error is about the whole model. From the declarations library's `ValidationsDsl`. |
 
 **Inheritance.** Each class's definition (`Model.definition`, a `ModelDefinition`) starts as a copy of its parent's, so a subclass adds attributes and rules without changing its parent.
 
@@ -75,7 +72,7 @@ Each attribute is a getter and a setter on the instance (`download.status = 'run
 
 ## `validate()` and `errors`
 
-`validate()` fills `errors` and returns whether it is empty. It runs, in order:
+`validate()` fills `errors` and returns whether it is empty. The definition's `errorsFor(model)` asks its `ValidationRules`, which runs, in order:
 
 1. each attribute's built-in rules, attribute by attribute in declared order:
    - `required`: the value is not `null`, `undefined` or `''`;
@@ -85,12 +82,13 @@ Each attribute is a getter and a setter on the instance (`download.status = 'run
 
 An attribute that breaks `required` is not checked further, and the model's own rules pointing at it are skipped: they can rely on it being there. `type` and `in` accept a value that is not there (`null` or `undefined`) on an attribute that is not required.
 
-Each error is a `ValidationError`, extending `ModelError`, with two fields of its own:
+Each error is the declarations library's `ValidationError` (not a `ModelError`), with three fields of its own:
 
-- `attribute`: the attribute it is attached to, `null` when it is about the whole model;
+- `owner`: the model's name;
+- `field`: the attribute it is attached to, `null` when it is about the whole model;
 - `rule`: the rule broken, `'required'`, `'type'`, `'in'` or the name of one of the model's own.
 
-Its `message` names the model, the attribute and the rule (`Download name: nameHasNoSlash`), never the value, which may be the user's (SE-5). Errors are kept, not thrown. The rule names are what the UI will translate later ("the name can't contain /").
+Its `message` names the model, the attribute and the rule (`Download name: nameHasNoSlash`), never the value, which may be the user's ([SE-5](../requirements/non-functional-requirements.md#se-5)). Errors are kept, not thrown. The rule names are what the UI will translate later ("the name can't contain /"). `toObject()` gives an error's plain form, `{ owner, field, rule }`, and `ValidationError.fromObject()` builds it back (see [declarations.md](declarations.md#validationerror)).
 
 ## `toObject()` and `fromObject()`
 
@@ -142,7 +140,7 @@ Reading or writing a model before a database is set, or a model that declares no
 ### Writing
 
 - **Drafts.** `draft` is `true` for a model built with `new` that was never saved, and `false` once saved or when read with `find` or `search`, like Active Record's `new_record?`.
-- **Validating before saving.** `validate()` says whether a model is valid without saving it. `save()` runs the same validations first: when they fail it writes nothing and returns `false`, with `errors` listing every broken rule as `ValidationError`s (each with its `attribute` and `rule`), as in Active Record. Otherwise it writes and returns `true`, with `errors` empty.
+- **Validating before saving.** `validate()` says whether a model is valid without saving it. `save()` runs the same validations first: when they fail it writes nothing and returns `false`, with `errors` listing every broken rule as `ValidationError`s (each with its `field` and `rule`), as in Active Record. Otherwise it writes and returns `true`, with `errors` empty.
 - **Saving a draft** gives it an id and puts the whole record in the store.
 - **Saving a stored model** writes only the attributes changed since it was read or last saved, with the vault's `update`, in one transaction. The pipeline saving a download's status and the user changing another attribute of the same download each read it, change one attribute and save; writing the whole model would put back the value the other one changed. Values are compared as JSON, so an array changed in place (`attempts.push(…)`) counts as changed. Keys of the record the model no longer declares stay in the vault.
 - **Destroying** deletes the record. A destroyed model cannot be saved again (`PersistenceError`): build a new one.
@@ -153,12 +151,11 @@ Vault errors (`StorageError`, `StorageFullError`, `RecordNotFoundError`) pass th
 
 ## Errors
 
-`src/lib/model/errors.js` has the library's errors, all extending `ModelError`. A wrong definition raises the declarations library's `DeclarationError` instead (`src/lib/declarations/errors.js`), the first time the model is built.
+`src/lib/model/errors.js` has the library's errors, all extending `ModelError`. A wrong definition raises the declarations library's `DeclarationError` instead (`src/lib/declarations/errors.js`), the first time the model is built, and a broken rule is the declarations library's `ValidationError`.
 
 | Error | When |
 |---|---|
 | `ArgumentError` | A caller passes `new Model()` or `Model.search()` a key the model does not declare. |
-| `ValidationError` | A value breaks a rule; kept in `errors` by `validate()`, never thrown. |
 | `PersistenceError` | A model reads or writes the vault when no database is set or it declares no store, or a destroyed model is saved. |
 
 ## The app's models

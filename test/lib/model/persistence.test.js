@@ -21,7 +21,7 @@ class Note extends BaseModel {
 }
 
 const values = { link: 'https://example.com/a.pdf', name: 'a.pdf' }
-const brokenRules = model => model.errors.map(({ attribute, rule }) => ({ attribute, rule }))
+const brokenRules = model => model.errors.map(({ field, rule }) => ({ field, rule }))
 
 /** @returns {Promise<unknown>} what the promise rejected with */
 async function rejectionOf (promise) {
@@ -50,7 +50,7 @@ describe('BaseModel', () => {
 
   describe('.storedIn', () => {
     test('gives the model an id attribute', () => {
-      expect(Download.definition.declares('id')).toBe(true)
+      expect(Download.definition.fields.declares('id')).toBe(true)
       expect(new Download(values).id).toBeNull()
     })
 
@@ -129,9 +129,9 @@ describe('BaseModel', () => {
 
       expect(await download.save()).toBe(false)
       expect(brokenRules(download)).toEqual([
-        { attribute: 'link', rule: 'required' },
-        { attribute: 'name', rule: 'required' },
-        { attribute: 'status', rule: 'in' }
+        { field: 'link', rule: 'required' },
+        { field: 'name', rule: 'required' },
+        { field: 'status', rule: 'in' }
       ])
       expect(download.draft).toBe(true)
       expect(download.id).toBeNull()

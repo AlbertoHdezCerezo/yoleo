@@ -8,10 +8,11 @@ const ELLIPSIS = '…'
 
 /**
  * One line of secondary information: an optional icon in a 16px column, an
- * optional state word in the line's tone, then the text, small, muted and
- * with tabular figures, cut with … at the end unless it wraps. A line with
- * a state word may leave the text out: the word then stands alone, with no
- * " · " after it (a document's details, "On your reMarkable").
+ * optional state word in the line's tone and at its size, then the text,
+ * small, muted and with tabular figures, cut with … at the end unless it
+ * wraps. A line with a state word may leave the text out: the word then
+ * stands alone, with no " · " after it (a document's details, "On your
+ * reMarkable").
  *
  * **Where it goes.** Under a ListItem's title, through its `descriptions`
  * slot, or on its own wherever a view draws the same line outside a row: a
@@ -103,7 +104,7 @@ export default class ListItemDescription extends BaseComponent {
   static template () {
     const separator = this.slots.default == null ? nothing : ' · '
     const state = this.slots.state
-      ? html`${Text.render({ tone: this.tone === 'ink' ? 'default' : this.tone, slots: { default: this.slots.state } })}${separator}`
+      ? html`${Text.render({ size: 'small', tone: this.tone === 'ink' ? 'default' : this.tone, slots: { default: this.slots.state } })}${separator}`
       : nothing
     return html`
       <span class="tw:flex">${this.slots.icon ?? nothing}</span>

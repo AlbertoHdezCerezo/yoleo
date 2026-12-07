@@ -204,6 +204,13 @@ describe('ListItemDescription', () => {
       expect(textOf(element).textContent.trim()).toBe('On your reMarkable')
     })
 
+    test('the state word is the size of the text: only its tone sets it apart', async () => {
+      const { element } = await mount(ListItemDescription, { tone: 'danger', slots: { state: 'Failed', default: '2 attempts' } })
+
+      expect(stateOf(element).dataset.size).toBe('small')
+      expect(stateOf(element).dataset.size).toBe(textOf(element).dataset.size)
+    })
+
     test('a path that fits is shown whole, hidden from screen readers, with the whole path for them', async () => {
       layOut(200)
       const { element } = await mount(ListItemDescription, { path: true, slots: { default: PATH } })

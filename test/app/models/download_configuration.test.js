@@ -255,6 +255,22 @@ describe('DownloadConfiguration', () => {
     })
   })
 
+  describe('.sites', () => {
+    test("is every website's configuration by the website's name, without the default", async () => {
+      await DownloadConfiguration.default()
+      const other = await storedSite({ site: OTHER_SITE })
+      const site = await storedSite()
+
+      expect((await DownloadConfiguration.sites()).map(({ id }) => id)).toEqual([site.id, other.id])
+    })
+
+    test('is empty when no website has one', async () => {
+      await DownloadConfiguration.default()
+
+      expect(await DownloadConfiguration.sites()).toEqual([])
+    })
+  })
+
   describe('#save', () => {
     test('stores a valid site configuration with its website normalised', async () => {
       const configuration = new DownloadConfiguration(siteValues({ site: 'www.ArXiv.org', acceptedFormats: ['pdf'] }))

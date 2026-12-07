@@ -4,7 +4,6 @@
 import CurrentDownloadCard from '../../../src/components/downloads/current_download_card_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
-import { FakeResizeObserver } from '../../support/resize_observer.js'
 
 const card = ({ values = {}, slots = {} } = {}) => ({
   values: { state: 'sending', format: 'PDF', progressText: '64%', ...values },
@@ -18,21 +17,9 @@ const card = ({ values = {}, slots = {} } = {}) => ({
   }
 })
 
-const errorFrom = (attempt) => {
-  try {
-    attempt()
-  } catch (error) {
-    return error
-  }
-}
-
 const linesOf = element => [...element.querySelectorAll('[data-component="common--list-item-description"]')]
 const barOf = element => element.querySelector('[role="progressbar"]')
 const percentageOf = element => barOf(element).nextElementSibling
-
-beforeAll(() => {
-  window.ResizeObserver = FakeResizeObserver
-})
 
 describe('CurrentDownloadCard', () => {
   describe('.render', () => {
@@ -104,11 +91,11 @@ describe('CurrentDownloadCard', () => {
     })
 
     test.each(['queued', 'failed', 'onYourRemarkable', 'running'])('raises an ArgumentError for a download %s', (state) => {
-      expect(errorFrom(() => CurrentDownloadCard.render(card({ values: { state } })))).toBeInstanceOf(ArgumentError)
+      expect(() => CurrentDownloadCard.render(card({ values: { state } }))).toThrow(ArgumentError)
     })
 
     test.each(['', '  '])('raises an ArgumentError for the progress text %j', (progressText) => {
-      expect(errorFrom(() => CurrentDownloadCard.render(card({ values: { progressText } })))).toBeInstanceOf(ArgumentError)
+      expect(() => CurrentDownloadCard.render(card({ values: { progressText } }))).toThrow(ArgumentError)
     })
   })
 })

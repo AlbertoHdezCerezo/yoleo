@@ -66,6 +66,11 @@ export default class StateLabel {
     return labelFrom(DOCUMENT_STATES, 'document', state)
   }
 
+  /** @returns {string[]} the states a document can be in, for a view's value to check against */
+  static get documentStates () {
+    return Object.keys(DOCUMENT_STATES)
+  }
+
   /**
    * How a notice of that kind looks.
    *

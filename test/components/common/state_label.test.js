@@ -79,6 +79,13 @@ describe('StateLabel', () => {
     })
   })
 
+  describe('.documentStates', () => {
+    test('lists every state forDocument knows', () => {
+      expect(StateLabel.documentStates).toEqual(['onYourRemarkable', 'nearing50Days', 'gone', 'untraceable'])
+      StateLabel.documentStates.forEach(state => expect(StateLabel.forDocument(state)).toBeInstanceOf(StateLabel))
+    })
+  })
+
   describe('.forNotice', () => {
     test.each([
       ['onYourRemarkable', 'success', 'check'],

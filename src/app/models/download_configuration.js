@@ -4,8 +4,8 @@ import { DefaultDownloadConfigurationError } from './errors.js'
 const DEFAULT = 'default'
 const SITE = 'site'
 
-/** The formats YoLeo can send to the reMarkable. */
-const SUPPORTED_FORMATS = ['pdf', 'epub']
+/** The formats YoLeo can send to the reMarkable, in the order the configuration editor lists them. */
+export const SUPPORTED_FORMATS = Object.freeze(['pdf', 'epub'])
 
 /** Where documents go right after connecting, as CO-1 asks. */
 const DEFAULT_FOLDER_PATH = '/YoLeo'

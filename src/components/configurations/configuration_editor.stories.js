@@ -1,5 +1,9 @@
+import { IDBFactory } from 'fake-indexeddb'
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
+import { DownloadConfiguration } from '../../app/models/download_configuration.js'
+import { BaseModel } from '../../lib/model/index.js'
+import { Database } from '../../lib/storage/index.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
 import { PickerFolder } from '../common/folder_picker_controller.js'
 import Heading from '../common/heading_controller.js'
@@ -298,4 +302,85 @@ export const Surfaces = {
     example('In a popup row · 480px (Cp03)', popupRow('surfaces-popup')),
     example('In the side panel\'s pinned area · 400px (Cs02)', pinned('surfaces-side-panel')),
     example('In a Manager pane · up to 520px (Cm02)', managerPane('surfaces-manager')))))
+}
+
+/** The words a view passes optionsFor, with each rule's message keyed by its name. */
+const WORDS = {
+  site: { label: 'Site', caption: SITE_CAPTION, placeholder: 'example.org' },
+  folder: { label: 'Folder', hint: 'Only folders are listed, never your documents.', treeLabel: 'Folders on your reMarkable', loadingText: 'Loading folders' },
+  sizeLimit: { label: 'Size limit', noLimit: 'No limit', unit: 'MB', inputLabel: 'Limit in MB' },
+  formats: { label: 'Formats', pdf: 'PDF', epub: 'EPUB' },
+  buttons: { save: 'Save', cancel: 'Cancel', delete: 'Delete' },
+  errors: {
+    required: 'Choose a folder.',
+    type: 'Enter a number.',
+    siteIsAHostName: NOT_A_SITE,
+    siteIsRequiredForSites: NOT_A_SITE,
+    siteIsUnique: html`arxiv.org already has a configuration. ${Link.render({ attributes: { href: '#arxiv-org' }, slots: { default: 'Edit it' } })}`,
+    folderPathIsAbsolute: 'Choose a folder from the top of your reMarkable.',
+    folderPathHasNoEmptyName: 'Every folder needs a name.',
+    sizeLimitIsPositive: WRONG_SIZE,
+    acceptedFormatsAreSupported: NO_FORMAT,
+    acceptedFormatsAreNotEmpty: NO_FORMAT
+  }
+}
+
+/**
+ * Builds and saves each configuration in a vault of the story's own, in memory, as the Configurations view will find
+ * them; the last is refused, since arxiv.org has one already and 0 MB is no size.
+ *
+ * @returns {Promise<{ configurations: Record<string, DownloadConfiguration> }>}
+ */
+const savedConfigurations = async () => {
+  // the vault every model uses in this Storybook tab from now on: a story that reads models sets its own
+  BaseModel.useDatabase(await Database.open({ version: 1, stores: ['downloadConfigurations'], indexedDB: new IDBFactory() }))
+  const saved = async (values) => {
+    const configuration = new DownloadConfiguration(values)
+    await configuration.save()
+    return configuration
+  }
+  return {
+    configurations: {
+      default: await saved({ kind: 'default', folderPath: '/YoLeo' }),
+      limited: await saved({ kind: 'site', site: 'arxiv.org', folderPath: '/YoLeo/Papers', sizeLimit: 20_000_000 }),
+      someFormats: await saved({ kind: 'site', site: 'example.org', folderPath: '/Books', acceptedFormats: ['epub'] }),
+      failed: await saved({ kind: 'site', site: 'arxiv.org', folderPath: '/Papers', sizeLimit: 0 })
+    }
+  }
+}
+
+/**
+ * A titled editor drawn from a configuration through optionsFor.
+ *
+ * @param {string} id the title's id
+ * @param {string} words the title
+ * @param {DownloadConfiguration} configuration
+ * @param {object} [values] the editor's values beyond optionsFor's
+ * @returns {import('lit-html').TemplateResult}
+ */
+const fromModel = (id, words, configuration, values = {}) => {
+  const options = ConfigurationEditor.optionsFor(configuration, { words: WORDS, folders: folders() })
+  return card(html`<div class="tw:flex tw:flex-col tw:gap-4">${title(id, words)}${ConfigurationEditor.render({
+    ...options,
+    aria: { labelledby: id },
+    values: { ...options.values, ...values }
+  })}</div>`)
+}
+
+export const FromTheModel = {
+  name: 'From the model',
+  parameters: SEVERAL_FORMS,
+  loaders: [savedConfigurations],
+  render: (_, { loaded: { configurations } }) => showcase(section({
+    title: 'From the model',
+    description: 'Each editor is drawn from a DownloadConfiguration with optionsFor: its kind, site, folder, size ' +
+      'limit in MB and formats fill the fields, and its errors, after a failed save, mark the fields they are about.'
+  }, column(
+    example('The default · every format, no limit', fromModel('model-default', 'Default', configurations.default)),
+    example('A site with a limit · 20,000,000 bytes is 20 MB', fromModel('model-limited', 'arxiv.org', configurations.limited)),
+    example('A site with some formats · EPUB only', fromModel('model-formats', 'example.org', configurations.someFormats)),
+    // submissions: as after pressing Save, so the Site field's message shows too
+    example('A site whose save failed · siteIsUnique and sizeLimitIsPositive (Cp05, Cp07)',
+      fromModel('model-failed', 'New site', configurations.failed, { submissions: 1 }))
+  )))
 }

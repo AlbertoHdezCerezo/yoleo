@@ -1,4 +1,6 @@
+import { SUPPORTED_FORMATS } from '../../app/models/download_configuration.js'
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
 import Button from '../common/button_controller.js'
 import CheckboxGroup from '../common/checkbox_group_controller.js'
 import FormControl, { FORM_CONTROL_LABEL_WIDTHS, FORM_CONTROL_LAYOUTS } from '../common/form_control_controller.js'
@@ -34,6 +36,49 @@ const BUTTONS = 'tw:flex tw:flex-wrap tw:items-center tw:gap-2'
 /** Delete sits at the end of the row. */
 const AT_THE_END = 'tw:ml-auto'
 
+/** 1 MB is 1,000,000 bytes: the field shows megabytes, and the DownloadConfiguration holds bytes. */
+const BYTES_IN_A_MEGABYTE = 1_000_000
+
+/** The DownloadConfiguration's attributes each kind's editor has a field for, so the ones whose errors it shows. */
+const EDITED_ATTRIBUTES = Object.freeze({
+  default: ['folderPath', 'sizeLimit', 'acceptedFormats'],
+  site: ['site', 'folderPath', 'sizeLimit', 'acceptedFormats']
+})
+
+/**
+ * @param {import('../common/folder_picker_controller.js').PickerFolder[]} folders
+ * @param {string} path
+ * @returns {import('../common/folder_picker_controller.js').PickerFolder | undefined} the folder at that path, at
+ *   any depth of what is listed
+ */
+const folderAt = (folders, path) => folders
+  .map(folder => folder.path === path ? folder : folderAt(folder.children ?? [], path))
+  .find(Boolean)
+
+/**
+ * The words the editor shows, translated by the view (CU-1).
+ *
+ * @typedef {object} ConfigurationEditorWords
+ * @property {{ label: string, caption: string, placeholder: string }} site the Site field
+ * @property {{ label: string, hint: string, treeLabel: string, loadingText: string }} folder the Folder field
+ * @property {{ label: string, noLimit: string, unit: string, inputLabel: string }} sizeLimit the Size limit row,
+ *   and the number field's name
+ * @property {{ label: string } & Record<string, string>} formats the Formats row, and each supported format's name
+ *   by its key (`pdf`, `epub`)
+ * @property {{ save: string, cancel: string, delete: string }} buttons
+ * @property {Record<string, unknown>} [errors] the message for each rule the configuration may break, keyed by the
+ *   rule's name (`siteIsAHostName`, `siteIsUnique`, `required`, …): words, or a template such as siteIsUnique's with
+ *   its "Edit it" link (Cp05)
+ */
+
+/**
+ * What the user typed that the configuration can't hold yet, as typed.
+ *
+ * @typedef {object} ConfigurationEditorDraft
+ * @property {string} [site] the Site field's text, before the model normalises it
+ * @property {string} [sizeLimit] the number field's text, such as `abc`, `0` or an empty field
+ */
+
 /**
  * The form for the default configuration or a site's: the Site field (a
  * site only), the Folder field, the Size limit (a switch, then "No limit" or
@@ -51,8 +96,11 @@ const AT_THE_END = 'tw:ml-auto'
  * in a row, and describes the number field by its message; and it gives the
  * buttons their variants and size. Each replaces what the caller passes.
  *
- * The field shows megabytes and the DownloadConfiguration stores bytes: the
- * view converts, 1 MB being 1,000,000 bytes.
+ * `ConfigurationEditor.optionsFor(configuration, { words, draft, folders })`
+ * gives the options for a DownloadConfiguration: the model drives the
+ * fields and their messages, and the view passes the words, what the user
+ * is still typing and the folders it listed. The field shows megabytes and
+ * the model holds bytes: `optionsFor` converts, 1 MB being 1,000,000 bytes.
  *
  * It is a real `<form>`: Save, or Enter in the Site field, submits it, and
  * `save` runs without the page navigating. On saving, the fields count as
@@ -61,7 +109,15 @@ const AT_THE_END = 'tw:ml-auto'
  * passes them: the view decides when.
  *
  * @example
- * // a saved site with a size limit that is wrong (Cp07)
+ * // from the model, after a failed save
+ * ConfigurationEditor.render(ConfigurationEditor.optionsFor(this.configuration, {
+ *   words: { site: { label: 'Site', … }, …, errors: { sizeLimitIsPositive: 'Enter a size above 0 MB.', … } },
+ *   draft: { sizeLimit: '0' },
+ *   folders: this.folders
+ * }))
+ *
+ * @example
+ * // the same options, passed directly: a saved site with a size limit that is wrong (Cp07)
  * ConfigurationEditor.render({
  *   kind: 'site',
  *   sizeLimited: true,
@@ -109,6 +165,148 @@ export default class ConfigurationEditor extends BaseComponent {
 
     this.validates('wordsMustBeGiven', 'siteNeedsItsSiteField', 'defaultHasNoSiteField', 'defaultHasNoDelete',
       'sizeLimitedNeedsItsInput')
+  }
+
+  /**
+   * The editor's options for a DownloadConfiguration. The model drives the
+   * fields: its kind picks the variant, and its site, folder, size limit (in
+   * megabytes, none when `null`) and formats (every supported one when
+   * `null`) fill them; a saved site gets Delete. Its errors, after a failed
+   * `save()` or `validate()`, drive the messages: each field with one is
+   * invalid and shows the words of its first. Errors about the kind, the
+   * whole configuration or, on the default, a site have no field here.
+   * Whether Save is inactive stays the view's. What the user typed that the model can't hold yet stays the view's,
+   * in `draft`, and wins over the model for its field.
+   *
+   * The Site and Folder messages still wait for the field to be touched, or
+   * for a save, as the editor's own do. The folder picker lists `folders`,
+   * which the view lists from the reMarkable: neither the model nor words.
+   * The folder at the configuration's path is marked once it is listed.
+   *
+   * @param {import('../../app/models/download_configuration.js').DownloadConfiguration} configuration
+   * @param {object} options
+   * @param {ConfigurationEditorWords} options.words
+   * @param {ConfigurationEditorDraft} [options.draft]
+   * @param {import('../common/folder_picker_controller.js').PickerFolder[]} options.folders the folder picker's
+   *   folders, from the top level
+   * @returns {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} the editor's
+   *   options, to which the view adds its id, its title's id, its actions, whether the folders are loading and
+   *   whether Save is inactive
+   * @throws {ArgumentError} when the configuration breaks a rule the words have no message for
+   */
+  static optionsFor (configuration, { words, draft = {}, folders }) {
+    const messages = ConfigurationEditor.#messagesFor(configuration, words.errors ?? {})
+    const message = attribute => messages.has(attribute)
+      ? { variant: 'danger', slots: { default: messages.get(attribute) } }
+      : null
+    const site = configuration.kind === 'site'
+    const sizeLimit = draft.sizeLimit ?? ConfigurationEditor.#megabytesIn(configuration.sizeLimit)
+    const sizeLimited = sizeLimit !== null
+    const acceptedFormats = configuration.acceptedFormats ?? SUPPORTED_FORMATS
+    // the model's draft: never saved, unlike the view's draft of what the user typed
+    const saved = !configuration.draft
+    const folderPath = configuration.folderPath ?? ''
+
+    return {
+      kind: configuration.kind,
+      sizeLimited,
+      values: {
+        sizeLimitLabel: words.sizeLimit.label,
+        noLimitText: words.sizeLimit.noLimit,
+        unitText: words.sizeLimit.unit,
+        formatsLabel: words.formats.label
+      },
+      slots: {
+        site: site
+          ? {
+              invalid: messages.has('site'),
+              slots: {
+                label: words.site.label,
+                caption: words.site.caption,
+                textInput: { size: 'small', values: { value: draft.site ?? configuration.site ?? '', placeholder: words.site.placeholder } },
+                validation: message('site')
+              }
+            }
+          : null,
+        folder: {
+          invalid: messages.has('folderPath'),
+          slots: {
+            label: words.folder.label,
+            folderPicker: {
+              values: {
+                path: folderPath,
+                selectedId: folderAt(folders, folderPath)?.id ?? '',
+                treeLabel: words.folder.treeLabel,
+                loadingText: words.folder.loadingText
+              },
+              props: { folders },
+              slots: { hint: words.folder.hint }
+            },
+            validation: message('folderPath')
+          }
+        },
+        sizeLimit: { values: { checked: sizeLimited } },
+        sizeLimitInput: sizeLimited
+          ? { invalid: messages.has('sizeLimit'), values: { value: sizeLimit, label: words.sizeLimit.inputLabel, inputmode: 'numeric' } }
+          : null,
+        sizeLimitValidation: sizeLimited ? message('sizeLimit') : null,
+        formats: {
+          slots: {
+            checkboxes: SUPPORTED_FORMATS.map(format => ({
+              invalid: messages.has('acceptedFormats'),
+              values: { checked: acceptedFormats.includes(format), value: format },
+              slots: { default: words.formats[format] }
+            })),
+            validation: message('acceptedFormats')
+          }
+        },
+        submit: { slots: { default: words.buttons.save } },
+        cancel: { slots: { default: words.buttons.cancel } },
+        delete: site && saved
+          ? { slots: { default: words.buttons.delete, leadingVisual: { values: { name: 'trash' } } } }
+          : null
+      }
+    }
+  }
+
+  /**
+   * @param {number | null} bytes
+   * @returns {string | null} the size in megabytes, as the number field shows it; `null` for no limit
+   */
+  static #megabytesIn (bytes) {
+    return bytes === null ? null : String(bytes / BYTES_IN_A_MEGABYTE)
+  }
+
+  /**
+   * @param {import('../../app/models/download_configuration.js').DownloadConfiguration} configuration
+   * @param {Record<string, unknown>} errorWords each rule's message, by the rule's name
+   * @returns {Map<string, unknown>} the message each edited attribute shows: its first error's
+   * @throws {ArgumentError} when an error the editor shows has no words
+   */
+  static #messagesFor (configuration, errorWords) {
+    const edited = EDITED_ATTRIBUTES[configuration.kind] ?? []
+    const shown = configuration.errors.filter(({ field }) => edited.includes(field))
+    ConfigurationEditor.#validateEveryRuleShownHasItsWords(shown, errorWords)
+    // reversed, so the first error of each attribute is the one the Map keeps
+    return new Map(shown.map(({ field, rule }) => [field, errorWords[rule]]).reverse())
+  }
+
+  /**
+   * No error is ever shown without a message.
+   *
+   * @param {import('../../lib/declarations/index.js').ValidationError[]} errors the errors the editor shows
+   * @param {Record<string, unknown>} errorWords
+   * @throws {ArgumentError}
+   */
+  static #validateEveryRuleShownHasItsWords (errors, errorWords) {
+    const unworded = errors.find(({ rule }) => !Object.hasOwn(errorWords, rule))
+    if (unworded !== undefined) {
+      throw new ArgumentError({
+        message: `ConfigurationEditor: no words for the rule ${describe(unworded.rule)} on ${describe(unworded.field)}`,
+        rule: unworded.rule,
+        field: unworded.field
+      })
+    }
   }
 
   /**

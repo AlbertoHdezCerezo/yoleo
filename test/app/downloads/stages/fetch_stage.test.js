@@ -1,0 +1,204 @@
+import { jest } from '@jest/globals'
+import { FETCH_CONCURRENCY, FetchStage } from '../../../../src/app/downloads/stages/fetch_stage.js'
+import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
+import { Pipeline, StageFailure } from '../../../../src/lib/pipeline/index.js'
+import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
+import { FileTooLargeError, HeldFile, NetworkError, SiteRefusedError, TransferError } from '../../../../src/lib/transfer/index.js'
+import { FakeTransferHost } from '../../../support/transfer/fake_transfer_host.js'
+import { FILE_LINK } from '../../../support/transfer/fake_site.js'
+
+const CLOUD_LIMIT = WebApi.FILE_SIZE_LIMIT
+const SIZE_LIMIT = 10_485_760
+const context = { link: FILE_LINK, sizeLimit: SIZE_LIMIT }
+
+// Runs a FetchStage fetching through `transfers`, for the job `job-1`.
+function runStage ({ transfers = new FakeTransferHost(), online = true, input = context, onProgress = () => {} } = {}) {
+  const stage = new FetchStage({ transfers, isOnline: () => online })
+  return stage.run(input, { jobId: 'job-1', onProgress, signal: new AbortController().signal, resuming: false })
+}
+
+// What the stage fails with when the transfer host rejects with `error`.
+async function failureFor (error, { online = true } = {}) {
+  const failure = await runStage({ transfers: new FakeTransferHost({ error }), online }).catch((thrown) => thrown)
+  expect(failure).toBeInstanceOf(StageFailure)
+  return failure
+}
+
+describe('FETCH_CONCURRENCY', () => {
+  test('runs three fetches at a time in the fetch lane', () => {
+    expect(FETCH_CONCURRENCY).toBe(3)
+  })
+})
+
+describe('FetchStage', () => {
+  describe('.definition', () => {
+    const { definition } = FetchStage
+
+    test('is named fetch, with the label the user sees', () => {
+      expect(definition.name).toBe('fetch')
+      expect(definition.label).toBe('Getting the document')
+    })
+
+    test.each([
+      ['NO_CONNECTION', true, true],
+      ['SITE_UNREACHABLE', true, true],
+      ['SIGN_IN_NEEDED', true, false],
+      ['NOT_FOUND', false, false],
+      ['SITE_REFUSED', false, false],
+      ['OVER_SIZE_LIMIT', true, false],
+      ['OVER_CLOUD_LIMIT', false, false]
+    ])('fails for %s, retryable: %s, transient: %s', (reason, retryable, transient) => {
+      expect(definition.retryable(reason)).toBe(retryable)
+      expect(definition.transient(reason)).toBe(transient)
+    })
+  })
+
+  describe('constructor', () => {
+    const onLine = Object.getOwnPropertyDescriptor(navigator, 'onLine')
+    const setOnLine = (value) => Object.defineProperty(navigator, 'onLine', { value, configurable: true })
+
+    afterEach(() => {
+      if (onLine === undefined) delete navigator.onLine
+      else Object.defineProperty(navigator, 'onLine', onLine)
+    })
+
+    test.each([
+      [true, 'SITE_UNREACHABLE'],
+      [false, 'NO_CONNECTION']
+    ])('reads whether the browser is online from navigator.onLine unless told: %s → %s', async (online, reason) => {
+      setOnLine(online)
+      const stage = new FetchStage({ transfers: new FakeTransferHost({ error: new NetworkError('dropped') }) })
+
+      await expect(stage.run(context, { jobId: 'job-1', onProgress: () => {} })).rejects.toMatchObject({ reason })
+    })
+  })
+
+  describe('.using', () => {
+    const job = { id: 'job-1', input: context }
+    const run = (Stage) => new Pipeline({ stages: [Stage], wait: async () => {} })
+      .run(job, { logger: new Logger({ store: new MemoryLogStore() }), onChange: () => {} })
+
+    test('builds a stage class the pipeline runs, fetching through the given host', async () => {
+      const transfers = new FakeTransferHost({ size: 16 })
+
+      const outcome = await run(FetchStage.using({ transfers }))
+
+      expect(outcome.status).toBe('succeeded')
+      expect(outcome.output.file).toEqual(new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' }))
+    })
+
+    test('leaves an error that is not a fetch\'s to the pipeline, which fails the job as INTERNAL', async () => {
+      const transfers = new FakeTransferHost({ error: new TransferError('job job-1 already has a file') })
+
+      const outcome = await run(FetchStage.using({ transfers }))
+
+      expect(outcome.failure).toMatchObject({ stage: 'fetch', reason: 'INTERNAL', retryable: false })
+    })
+  })
+
+  describe('.maxBytes', () => {
+    test("is the cloud's limit when the configuration has none", () => {
+      expect(FetchStage.maxBytes({ sizeLimit: null })).toBe(CLOUD_LIMIT)
+    })
+
+    test("is the configuration's limit when it is below the cloud's", () => {
+      expect(FetchStage.maxBytes({ sizeLimit: SIZE_LIMIT })).toBe(SIZE_LIMIT)
+    })
+
+    test("is the cloud's limit when the configuration's is above it", () => {
+      expect(FetchStage.maxBytes({ sizeLimit: CLOUD_LIMIT + 1 })).toBe(CLOUD_LIMIT)
+    })
+  })
+
+  describe('#run', () => {
+    test('has the host download the link for the job, up to the largest size accepted', async () => {
+      const transfers = new FakeTransferHost()
+
+      await runStage({ transfers })
+
+      expect(transfers.downloads).toEqual([{ jobId: 'job-1', link: FILE_LINK, maxBytes: SIZE_LIMIT }])
+    })
+
+    test('resolves with the file the host holds', async () => {
+      const transfers = new FakeTransferHost({ size: 16, type: 'application/pdf' })
+
+      await expect(runStage({ transfers })).resolves.toEqual({ file: new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' }) })
+    })
+
+    test('reports the progress as it comes, with the fraction done', async () => {
+      const transfers = new FakeTransferHost({ progress: [{ done: 8, total: 16 }, { done: 16, total: 16 }] })
+      const onProgress = jest.fn()
+
+      await runStage({ transfers, onProgress })
+
+      expect(onProgress.mock.calls).toEqual([
+        [{ fraction: 0.5, done: 8, total: 16 }],
+        [{ fraction: 1, done: 16, total: 16 }]
+      ])
+    })
+
+    test('reports a fraction of 0 while the site has not said the size', async () => {
+      const transfers = new FakeTransferHost({ progress: [{ done: 8, total: null }] })
+      const onProgress = jest.fn()
+
+      await runStage({ transfers, onProgress })
+
+      expect(onProgress.mock.calls).toEqual([[{ fraction: 0, done: 8 }]])
+    })
+
+    describe('when the fetch fails', () => {
+      test.each([
+        ['NO_CONNECTION', 'a network error while offline', new NetworkError('no connection'), false, {}],
+        ['SITE_UNREACHABLE', 'a network error while online', new NetworkError('status 503'), true, {}],
+        ['SIGN_IN_NEEDED', 'the site refusing with 401', new SiteRefusedError('status 401', { status: 401 }), true, { status: 401 }],
+        ['SIGN_IN_NEEDED', 'the site refusing with 403', new SiteRefusedError('status 403', { status: 403 }), true, { status: 403 }],
+        ['NOT_FOUND', 'the site refusing with 404', new SiteRefusedError('status 404', { status: 404 }), true, { status: 404 }],
+        ['NOT_FOUND', 'the site refusing with 410', new SiteRefusedError('status 410', { status: 410 }), true, { status: 410 }],
+        ['SITE_REFUSED', 'the site refusing with another status', new SiteRefusedError('status 400', { status: 400 }), true, { status: 400 }],
+        [
+          'OVER_SIZE_LIMIT', "a file over the configuration's limit",
+          new FileTooLargeError('too large', { size: SIZE_LIMIT + 1, limit: SIZE_LIMIT }), true, { size: SIZE_LIMIT + 1, limit: SIZE_LIMIT }
+        ],
+        [
+          'OVER_CLOUD_LIMIT', "a file over the cloud's limit",
+          new FileTooLargeError('too large', { size: CLOUD_LIMIT + 1, limit: CLOUD_LIMIT }), true, { size: CLOUD_LIMIT + 1, limit: CLOUD_LIMIT }
+        ]
+      ])('fails for %s on %s, with its details', async (reason, _, error, online, details) => {
+        const failure = await failureFor(error, { online })
+
+        expect(failure).toMatchObject({
+          stage: 'fetch',
+          reason,
+          retryable: FetchStage.definition.retryable(reason),
+          transient: FetchStage.definition.transient(reason),
+          details
+        })
+      })
+
+      test("puts no link in the failure's details", async () => {
+        const failures = await Promise.all([
+          failureFor(new NetworkError('dropped')),
+          failureFor(new SiteRefusedError('status 404', { status: 404 })),
+          failureFor(new FileTooLargeError('too large', { size: SIZE_LIMIT + 1, limit: SIZE_LIMIT }))
+        ])
+
+        failures.forEach((failure) => expect(JSON.stringify(failure)).not.toContain(FILE_LINK))
+      })
+
+      test("fails for OVER_CLOUD_LIMIT when the configuration's limit is above the cloud's", async () => {
+        const transfers = new FakeTransferHost({ error: new FileTooLargeError('too large', { size: CLOUD_LIMIT + 1, limit: CLOUD_LIMIT }) })
+
+        const failure = await runStage({ transfers, input: { link: FILE_LINK, sizeLimit: CLOUD_LIMIT * 2 } }).catch((thrown) => thrown)
+
+        expect(failure).toMatchObject({ reason: 'OVER_CLOUD_LIMIT' })
+        expect(transfers.downloads[0].maxBytes).toBe(CLOUD_LIMIT)
+      })
+
+      test('rethrows any other error unchanged', async () => {
+        const error = new TransferError('job job-1 already has a file')
+
+        await expect(runStage({ transfers: new FakeTransferHost({ error }) })).rejects.toBe(error)
+      })
+    })
+  })
+})

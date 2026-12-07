@@ -242,7 +242,7 @@ export class WriteGuard {
  *
  * @example
  * await RecordingWorkspace.trashLeftovers({ testFolder, fileSystem, graphqlClient })
- * const workspace = await RecordingWorkspace.create({ testFolder, fileSystem, scenarioName: 'upload-pdf' })
+ * const workspace = await RecordingWorkspace.create({ testFolder, graphqlClient, scenarioName: 'upload-pdf' })
  * await workspace.remove({ fileSystem, graphqlClient, createdIds: guard.createdIds })
  */
 export class RecordingWorkspace {
@@ -264,20 +264,21 @@ export class RecordingWorkspace {
    * Creates the run's workspace inside `/YoLeo-test`, named
    * `Recording <scenario> <time>`, and waits until the cloud lists it: a new
    * folder is listed a moment later, and the scenario finds its workspace
-   * among the folders.
+   * among the folders. It reads `Folders` itself, as the file system that
+   * created the workspace lists it before the cloud does.
    *
    * @param {object} options
    * @param {Folder} options.testFolder `/YoLeo-test`
-   * @param {FileSystem} options.fileSystem lists the folders
+   * @param {GraphqlClient} options.graphqlClient reads what the cloud lists
    * @param {string} options.scenarioName
    * @returns {Promise<RecordingWorkspace>}
    * @throws {SafeguardError} when the cloud still does not list it after two minutes: it is lagging, record later
    */
-  static async create ({ testFolder, fileSystem, scenarioName }) {
+  static async create ({ testFolder, graphqlClient, scenarioName }) {
     const name = `${WORKSPACE_PREFIX}${scenarioName} ${new Date().toISOString()}`
     const folder = await testFolder.createFolder(name)
     const workspace = new RecordingWorkspace(folder.id, name)
-    await workspace.#waitUntilListed(fileSystem)
+    await workspace.#waitUntilListed(graphqlClient)
     return workspace
   }
 
@@ -344,11 +345,11 @@ export class RecordingWorkspace {
     if (answer?.errors?.length) throw new SafeguardError('the cloud refused to move the run\'s workspace to the trash: delete it by hand')
   }
 
-  async #waitUntilListed (fileSystem, [waitMs, ...waits] = LISTED_WAITS_MS) {
+  async #waitUntilListed (graphqlClient, [waitMs, ...waits] = LISTED_WAITS_MS) {
     await wait(waitMs)
-    if ((await fileSystem.listFolders()).some(({ id }) => id === this.#id)) return
+    if (await this.#isStillThere(graphqlClient)) return
     if (waits.length === 0) throw new SafeguardError('the cloud does not list the run\'s workspace yet: it is lagging, record again later')
-    return this.#waitUntilListed(fileSystem, waits)
+    return this.#waitUntilListed(graphqlClient, waits)
   }
 
   async #deleteUntilGone (graphqlClient, attempt = 1) {
@@ -360,7 +361,8 @@ export class RecordingWorkspace {
     return this.#deleteUntilGone(graphqlClient, attempt + 1)
   }
 
-  // In the trash or not: `listFolders` would leave a trashed folder out.
+  // Whether `Folders` lists it, in the trash or not: `listFolders` would leave a
+  // trashed folder out, and list one its file system created before the cloud does.
   async #isStillThere (graphqlClient) {
     const pages = await graphqlClient.runAllPages(Operations.Folders, { limit: Operations.Folders.PAGE_SIZE })
     return pages.some(({ nodes }) => nodes.some(({ id }) => id === this.#id))

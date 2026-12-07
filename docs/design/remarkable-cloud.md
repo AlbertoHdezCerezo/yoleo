@@ -269,11 +269,14 @@ await fs.findDocumentsByIds(ids)             // a Document or null per id, in th
 - when a level has two folders with the same name, the one with the smallest id is used and a warning is logged, so the answer is always the same;
 - a missing level gives `null`. Creating the missing folders of a path (UC8) is decided above the library, with `findFolderByPath` and `createFolder`.
 
+**Folders just created.** The `Folders` listing trails the cloud's writes: in the [#149](https://github.com/AlbertoHdezCerezo/yoleo/issues/149) S-D check a folder just created was still missing minutes later, and the [recorder](#the-recorder) saw lags of a minute or more, and stalls of twenty to forty minutes when no client listens to the account's events. So `WebApi.FileSystem` remembers each folder created through it (`Folder#createFolder` hands it over with `rememberCreatedFolder`), and `listFolders` adds it to what `Folders` answers until `Folders` lists it too, then forgets it ([#292](https://github.com/AlbertoHdezCerezo/yoleo/issues/292)). Everything that reads `listFolders` sees it: `findFolderByPath` finds it, so a retry does not create it again, and `Folder#validateIsStillInTheCloud` passes, so a download into it, or a folder inside it, works at once. The memory lasts as long as the file system, so one connection to the account: a folder created before the background restarts and still not listed after could be created again. A folder created here and trashed on another device before the listing shows it still counts as there until the listing shows it in the trash; one deleted for good before the listing ever shows it counts as there for the rest of the connection. The log line says how many it adds (`listed 3 folders (1 just created, not listed yet) in 1 request`), by count only.
+
 **Creating a folder.** The web API creates a folder under any parent id, even one that does not exist or is in the trash, where the user would never see it. So `createFolder`:
 
 1. refuses a blank name (empty or only spaces) before any request (`BaseApi.ArgumentError`): the API answers an empty one with a generic server error;
-2. unless it is the top level, checks that the folder it is called on is still in `listFolders()`, so neither deleted nor in the trash; otherwise `BaseApi.ArgumentError` and nothing is created. This costs requests: one `Folders` request per 100 folders before the write. A folder trashed between that listing and the write cannot be caught, and the API does not check. `FolderDetails` cannot do this check: it answers a trashed folder exactly like a top-level one;
-3. sends `CreateFolder` with `parentId` (`'root'` at the top level) and checks the answer is a folder with that name and parent, or throws `WebApi.ProtocolError`.
+2. unless it is the top level, checks that the folder it is called on is still in `listFolders()` (which counts the folders created through this file system, above), so neither deleted nor in the trash; otherwise `BaseApi.ArgumentError` and nothing is created. This costs requests: one `Folders` request per 100 folders before the write. A folder trashed between that listing and the write cannot be caught, and the API does not check. `FolderDetails` cannot do this check: it answers a trashed folder exactly like a top-level one;
+3. sends `CreateFolder` with `parentId` (`'root'` at the top level) and checks the answer is a folder with that name and parent, or throws `WebApi.ProtocolError`;
+4. hands the new folder to the file system to remember, until the listing shows it.
 
 **Finding a document.** `findDocumentById` reads `Document`. An id the cloud does not know gives `null` ([DM-10](../requirements/functional-requirements.md#dm-10)); so does a folder's id, because the web API answers both the same way, and YoLeo only asks for documents it sent.
 
@@ -296,7 +299,7 @@ document   // WebApi.Document({ id, name: 'Dune', folderId: folder.id (null at t
 reMarkable's server writes the document's files itself, so YoLeo never builds a cloud file and cannot undo another device's change ([SH-7](../requirements/functional-requirements.md#sh-7)). But the API checks almost nothing (PROTOCOL.md, "Writing"), so `upload`:
 
 1. **checks the file, before any request**, each rule a named `validate…` method: its `type` is `application/pdf` or `application/epub+zip` ([DL-3](../requirements/functional-requirements.md#dl-3)); it is not empty; its first bytes match its type (`%PDF-`, or a ZIP header `PK\x03\x04`), which only catches a caller that gave the wrong type; it is at most `WebApi.FILE_SIZE_LIMIT` (209,715,200 bytes, 200 MiB), otherwise `WebApi.FileTooLargeError` with `size` and `limit` so the user is told both ([DL-18](../requirements/functional-requirements.md#dl-18), [PE-3](../requirements/non-functional-requirements.md#pe-3)); and the name is not blank. Every other failure is `BaseApi.ArgumentError`;
-2. **checks the folder** is still in `listFolders()`, unless it is the top level, as `createFolder` does: the API would put the document under a missing or trashed parent, out of the user's sight;
+2. **checks the folder** is still in `listFolders()`, unless it is the top level, as `createFolder` does: the API would put the document under a missing or trashed parent, out of the user's sight. A folder this connection just created passes before the cloud lists it (see "Folders just created" above);
 3. runs **`GenerateUploadUrl`** with the content type and size. The address must be HTTPS on `storage.googleapis.com`, otherwise `WebApi.ProtocolError` before anything is sent: a new host is noticed and granted on purpose, as the event stream's is;
 4. **PUTs** the file there through the `HttpClient` (below);
 5. runs **`CompleteUpload`** with `fileName: '<name>.pdf'` (or `.epub`), the content type and `parentId` (`'root'` at the top level). The answer is the new id: `returns(String)` makes an empty or non-string one a `ProtocolError`;
@@ -343,7 +346,7 @@ Every action turns a `NOT_FOUND` answer ("Files not found: <id>") into `WebApi.D
   3. sends `DeleteFilesRecursively`, whose count is not trusted: right after a move to the trash, deleting may miss the item or count wrong;
   4. **reads back** with `Document` until it answers null, after 1 s, 2 s, then 4 s. Still there, it sends `DeleteFilesRecursively` once more and reads back the same way. Still there after that → `WebApi.NetworkError` (retryable): the deletion is not confirmed, and the document is at worst still in the trash, never half-deleted.
 
-Logs carry the document's and folder's ids only, never a name ([SH-6](../requirements/functional-requirements.md#sh-6)). In the tests, `webCloudStub` answers the three operations as the recorded API does (no parent check, delete only from the trash, a folder deleted with its contents), and its `lagging` option makes the next delete miss the item (`'delete'`) or leave it readable once (`'read'`).
+Logs carry the document's and folder's ids only, never a name ([SH-6](../requirements/functional-requirements.md#sh-6)). In the tests, `webCloudStub` answers the three operations as the recorded API does (no parent check, delete only from the trash, a folder deleted with its contents), and its `lagging` option makes the next delete miss the item (`'delete'`) or leave it readable once (`'read'`). Its `listingLag` option makes `Folders` leave out a folder `CreateFolder` just made for that many reads (`Infinity` for a stalled listing).
 
 ### Logs
 
@@ -499,7 +502,7 @@ A scenario is one thing a user does with the library, written once and run both 
 | `connect` | `WebApi.connect`: who is signed in |
 | `connectivity` | `checkConnectivity` passes ([#140](https://github.com/AlbertoHdezCerezo/yoleo/issues/140)) |
 | `list-folders` | `listFolders`, with every page |
-| `create-folder` | a folder in the workspace, then found in `listFolders` |
+| `create-folder` | a folder in the workspace, then found in `listFolders` of a file system of its own, which reads what the cloud lists (the account's lists the folder it created at once) |
 | `upload-pdf`, `upload-epub` | `Folder#upload`, then read back with `findDocumentById` ([DL-10](../requirements/functional-requirements.md#dl-10)) |
 | `rename`, `move`, `trash`, `delete` | each `Document` action on a document the scenario downloaded, then read back |
 | `find-documents` | `findDocumentsByIds` after a rename and a delete ([#60](https://github.com/AlbertoHdezCerezo/yoleo/issues/60)) |

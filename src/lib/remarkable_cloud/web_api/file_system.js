@@ -29,6 +29,12 @@ const TOP_LEVEL_NAME = 'My files'
  * never see it; so `Folder#createFolder` and `Folder#upload` check their
  * folder is still listed first.
  *
+ * **Folders just created.** The `Folders` listing trails the cloud's writes,
+ * by a minute or more, and by much longer when no client listens to the
+ * account's events. So the file system remembers each folder created through
+ * it, and lists it until `Folders` does: a download into a folder just
+ * created finds it, and finding it by its path does not create it again.
+ *
  * @example
  * const fileSystem = account.fileSystem
  * await fileSystem.listFolders()                 // every folder not in the trash
@@ -51,6 +57,8 @@ export class FileSystem extends BaseApi.FileSystem {
   #logger
   /** @type {Folder} */
   #topLevelFolder
+  /** @type {Map<string, Folder>} folders created through this file system that `Folders` has not listed yet, by id */
+  #unlistedFolders = new Map()
 
   /**
    * @param {object} dependencies
@@ -76,7 +84,9 @@ export class FileSystem extends BaseApi.FileSystem {
 
   /**
    * Every folder of the library outside the trash, read with `Folders`,
-   * 100 at a time, until the last page. No document is requested or received.
+   * 100 at a time, until the last page, together with the folders created
+   * through this file system that `Folders` does not list yet. No document
+   * is requested or received.
    *
    * @returns {Promise<Folder[]>}
    * @throws {import('./errors.js').ProtocolError} when an answer is not a list of folders
@@ -85,7 +95,9 @@ export class FileSystem extends BaseApi.FileSystem {
    */
   async listFolders () {
     const lists = await this.#graphqlClient.runAllPages(Operations.Folders, { limit: Operations.Folders.PAGE_SIZE })
-    const nodes = lists.flatMap((list) => list.nodes)
+    const listedNodes = lists.flatMap((list) => list.nodes)
+    listedNodes.forEach(({ id }) => this.#unlistedFolders.delete(id))
+    const nodes = [...listedNodes, ...this.#unlistedFolders.values()]
     const parentIds = new Map(nodes.map(({ id, parentId }) => [id, parentId]))
 
     const folders = nodes
@@ -93,8 +105,23 @@ export class FileSystem extends BaseApi.FileSystem {
       .map((node) => this.#folderFrom(node))
 
     const requests = lists.length
-    this.#logger.info(`listed ${folders.length} folders in ${requests} ${requests === 1 ? 'request' : 'requests'}`, LOG_CONTEXT)
+    const unlisted = this.#unlistedFolders.size
+    const notListedYet = unlisted > 0 ? ` (${unlisted} just created, not listed yet)` : ''
+    this.#logger.info(`listed ${folders.length} folders${notListedYet} in ${requests} ${requests === 1 ? 'request' : 'requests'}`, LOG_CONTEXT)
     return folders
+  }
+
+  /**
+   * Remembers a folder `Folder#createFolder` just created, so `listFolders`
+   * lists it, and so `findFolderByPath` and `Folder#validateIsStillInTheCloud`
+   * find it, until `Folders` lists it too. Kept for as long as this file
+   * system, so one connection to the account.
+   *
+   * @param {Folder} folder the new folder
+   * @returns {void}
+   */
+  rememberCreatedFolder (folder) {
+    this.#unlistedFolders.set(folder.id, folder)
   }
 
   /**

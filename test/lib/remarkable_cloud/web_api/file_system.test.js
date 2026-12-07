@@ -125,6 +125,64 @@ describe('FileSystem', () => {
 
       await expect(aFileSystemOf(cloud).fileSystem.listFolders()).rejects.toThrow(WebApi.ProtocolError)
     })
+
+    describe('when the listing lags behind a folder created through it', () => {
+      test('lists the new folder, logging no name (SE-5, SH-6)', async () => {
+        const cloud = webCloudStub({ library: LIBRARY, listingLag: Infinity })
+        const { fileSystem, store } = aFileSystemOf(cloud)
+        const papers = await fileSystem.topLevelFolder.createFolder('Papers')
+
+        const folders = await fileSystem.listFolders()
+
+        expect(folders.map(({ id }) => id)).toEqual([BOOKS.id, NOVELS.id, papers.id])
+        expect(folders[2]).toBeInstanceOf(WebApi.Folder)
+        expect(folders[2]).toMatchObject({ name: 'Papers', parentId: null })
+        expect(loggedText(store)).not.toMatch(/Papers/)
+      })
+
+      test('lists it once, when the listing shows it too', async () => {
+        const cloud = webCloudStub({ library: LIBRARY, listingLag: 1 })
+        const { fileSystem } = aFileSystemOf(cloud)
+        const papers = await fileSystem.topLevelFolder.createFolder('Papers')
+
+        await fileSystem.listFolders()
+        const ids = (await fileSystem.listFolders()).map(({ id }) => id)
+
+        expect(ids.filter((id) => id === papers.id)).toHaveLength(1)
+      })
+
+      test('leaves it out once the listing shows it in the trash', async () => {
+        const cloud = webCloudStub({ library: LIBRARY, listingLag: 1 })
+        const { fileSystem } = aFileSystemOf(cloud)
+        const papers = await fileSystem.topLevelFolder.createFolder('Papers')
+        await fileSystem.listFolders()
+
+        cloud.library.find(({ id }) => id === papers.id).parentId = 'trash'
+
+        expect((await fileSystem.listFolders()).map(({ id }) => id)).not.toContain(papers.id)
+      })
+
+      test('does not list a folder created through another file system', async () => {
+        const cloud = webCloudStub({ library: LIBRARY, listingLag: Infinity })
+        const papers = await aFileSystemOf(cloud).fileSystem.topLevelFolder.createFolder('Papers')
+
+        expect((await aFileSystemOf(cloud).fileSystem.listFolders()).map(({ id }) => id)).not.toContain(papers.id)
+      })
+    })
+  })
+
+  describe('#rememberCreatedFolder', () => {
+    test('lists the folder, until the listing shows it, without a request of its own', async () => {
+      const cloud = webCloudStub({ library: LIBRARY })
+      const { graphqlClient, logger } = webApiClients({ fetch: cloud.fetch })
+      const fileSystem = new WebApi.FileSystem({ graphqlClient, logger })
+      const papers = new WebApi.Folder({ id: 'dada0000-0000-4000-8000-00000000000a', name: 'Papers', parentId: BOOKS.id, fileSystem, graphqlClient, logger })
+
+      fileSystem.rememberCreatedFolder(papers)
+
+      expect(cloud.requests).toEqual([])
+      expect((await fileSystem.listFolders()).map(({ id }) => id)).toEqual([BOOKS.id, NOVELS.id, papers.id])
+    })
   })
 
   describe('#findFolderByPath', () => {
@@ -133,6 +191,13 @@ describe('FileSystem', () => {
 
       expect(await fileSystem.findFolderByPath('/Books/Novels')).toMatchObject({ id: NOVELS.id })
       expect(await fileSystem.findFolderByPath('/Old')).toBeNull()
+    })
+
+    test('finds a folder created through it that the listing does not show yet', async () => {
+      const { fileSystem } = aFileSystemOf(webCloudStub({ library: LIBRARY, listingLag: Infinity }))
+      const papers = await (await fileSystem.findFolderByPath('/Books')).createFolder('Papers')
+
+      expect(await fileSystem.findFolderByPath('/Books/Papers')).toMatchObject({ id: papers.id })
     })
   })
 

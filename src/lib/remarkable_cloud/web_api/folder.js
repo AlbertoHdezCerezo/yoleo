@@ -103,7 +103,9 @@ export class Folder extends BaseApi.Folder {
    * Creates a folder inside this one, with `CreateFolder`. Unless this is the
    * top level, it first checks that this folder is still among the library's
    * folders (`listFolders`), so not deleted or in the trash: the API would
-   * create the new folder there anyway, out of the user's sight.
+   * create the new folder there anyway, out of the user's sight. The file
+   * system remembers the new folder, so it is found, and can be created in or
+   * uploaded into, before the cloud's listing shows it.
    *
    * @param {string} name the new folder's name, never empty
    * @returns {Promise<Folder>} the new folder
@@ -120,7 +122,9 @@ export class Folder extends BaseApi.Folder {
     this.#validateAnswerIsTheNewFolder(created, name)
 
     this.#logger.info(`created folder ${created.id} inside ${this.id}`, LOG_CONTEXT)
-    return Folder.fromNode(created, { fileSystem: this.#fileSystem, graphqlClient: this.#graphqlClient, logger: this.#logger })
+    const folder = Folder.fromNode(created, { fileSystem: this.#fileSystem, graphqlClient: this.#graphqlClient, logger: this.#logger })
+    this.#fileSystem.rememberCreatedFolder(folder)
+    return folder
   }
 
   /**
@@ -189,8 +193,10 @@ export class Folder extends BaseApi.Folder {
   }
 
   /**
-   * Checks this folder is still among the library's folders (`listFolders`),
-   * so neither deleted nor in the trash, before anything is written into it:
+   * Checks this folder is still among the library's folders (`listFolders`,
+   * which counts a folder created through the same file system before the
+   * cloud lists it), so neither deleted nor in the trash, before anything is
+   * written into it:
    * the API writes under any parent id, even a missing or trashed one, out of
    * the user's sight. The top level is always there, so nothing is read for
    * it. `createFolder`, `upload` and `Document#moveTo` call it first.

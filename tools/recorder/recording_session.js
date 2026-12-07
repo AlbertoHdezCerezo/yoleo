@@ -117,7 +117,7 @@ export class RecordingSession {
     const testFolder = await findTestFolder(fileSystem)
     const before = await FolderSnapshot.take(fileSystem, testFolder.id)
     await RecordingWorkspace.trashLeftovers({ testFolder, fileSystem, graphqlClient })
-    const workspace = await RecordingWorkspace.create({ testFolder, fileSystem, scenarioName: scenario.name })
+    const workspace = await RecordingWorkspace.create({ testFolder, graphqlClient, scenarioName: scenario.name })
 
     const recordingFetch = new RecordingFetch(this.#fetch)
     const guard = new WriteGuard({ fetch: recordingFetch.fetch, workspaceId: workspace.id })

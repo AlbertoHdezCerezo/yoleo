@@ -1,7 +1,13 @@
 // How the scenarios wait for the cloud. On the real cloud a write shows a
 // second or so later; in the specs the same waits run on Jest's fake timers.
 
+import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
+import { GraphqlClient } from '../../../../src/lib/remarkable_cloud/web_api/graphql/client.js'
+import { HttpClient } from '../../../../src/lib/remarkable_cloud/web_api/http/client.js'
+import { Session } from '../../../../src/lib/remarkable_cloud/web_api/session.js'
+
 /** @typedef {import('../../../../src/lib/remarkable_cloud/web_api/file_system.js').FileSystem} FileSystem */
+/** @typedef {import('../../../../src/lib/logging/logger.js').Logger} Logger */
 /** @typedef {import('../../../../src/lib/remarkable_cloud/web_api/document.js').Document} Document */
 /** @typedef {import('../../../../src/lib/remarkable_cloud/web_api/folder.js').Folder} Folder */
 
@@ -29,6 +35,22 @@ export async function readBackUntil (fileSystem, id, isDone, [waitMs, ...waits] 
   const document = await fileSystem.findDocumentById(id)
   if (isDone(document) || waits.length === 0) return document
   return readBackUntil(fileSystem, id, isDone, waits)
+}
+
+/**
+ * A file system of its own on `fetch`, for what the cloud itself lists: the
+ * account's file system lists the folders it created before the cloud does.
+ * It sends nothing until asked.
+ *
+ * @param {object} options
+ * @param {typeof fetch} options.fetch what the account sends with
+ * @param {Logger} options.logger
+ * @returns {FileSystem}
+ */
+export function aFileSystemOfItsOwn ({ fetch, logger }) {
+  const httpClient = new HttpClient({ logger, fetch })
+  const graphqlClient = new GraphqlClient({ httpClient, session: new Session({ httpClient, logger }), logger })
+  return new WebApi.FileSystem({ graphqlClient, logger })
 }
 
 /**

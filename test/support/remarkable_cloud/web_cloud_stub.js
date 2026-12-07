@@ -91,6 +91,20 @@ const TRASH_ID = 'trash'
 /** Per cloud, the items a lagging delete removed that the next read of each still answers. */
 const lingeringItems = new WeakMap()
 
+/** Per cloud, the folders `CreateFolder` made that `Folders` leaves out, with how many more reads leave each out. */
+const unlistedFolders = new WeakMap()
+
+/** The folders of the cloud `Folders` answers: those not left out; each read counts down what is left out. */
+function listedFolders (cloud) {
+  const unlisted = unlistedFolders.get(cloud) ?? new Map()
+  const folders = cloud.library.filter(({ id, type }) => type === 'folder' && !unlisted.has(id))
+  unlisted.forEach((reads, id) => {
+    if (reads > 1) unlisted.set(id, reads - 1)
+    else unlisted.delete(id)
+  })
+  return folders
+}
+
 /** The answer to an update of ids the library does not hold, as recorded in the notes of 4 Dec 2026. */
 const filesNotFound = (ids) => ({
   errors: [{ message: `Files not found: ${ids.join(', ')}`, extensions: { code: 'NOT_FOUND' } }],
@@ -122,8 +136,9 @@ export const RECORDED_GENERATION = OPERATIONS.LibraryGeneration.response.data.fi
 const operationAnswers = {
   User: () => ({ data: { user: FAKE_USER } }),
 
-  Folders: ({ library }, { limit, offset }) => {
-    const folders = library.filter(({ type }) => type === 'folder')
+  // A folder `CreateFolder` just made is left out of the next `listingLag` reads.
+  Folders: (cloud, { limit, offset }) => {
+    const folders = listedFolders(cloud)
     const nodes = folders.slice(offset, offset + limit).map(({ id, name, parentId }) => (
       { __typename: 'Folder', id, name, parentId, hash: `hash-${id}`, count: 0, updatedAt: '2026-12-04T08:36:14.953Z' }
     ))
@@ -143,9 +158,13 @@ const operationAnswers = {
     return { data: { document: { __typename: 'Document', id, name, type: 'PDF', hash: `hash-${id}`, parentId } } }
   },
 
-  CreateFolder: ({ library }, { input: { name, parentId } }) => {
+  CreateFolder: (cloud, { input: { name, parentId } }) => {
     const id = randomUUID()
-    library.push({ id, type: 'folder', name, parentId: parentId === TOP_LEVEL_ID ? null : parentId })
+    cloud.library.push({ id, type: 'folder', name, parentId: parentId === TOP_LEVEL_ID ? null : parentId })
+    if (cloud.listingLag > 0) {
+      if (!unlistedFolders.has(cloud)) unlistedFolders.set(cloud, new Map())
+      unlistedFolders.get(cloud).set(id, cloud.listingLag)
+    }
     return {
       data: {
         createFolder: { id, name, parentId, updatedAt: '2026-12-04T08:36:14.953Z', __typename: 'Folder', pinned: false }
@@ -307,6 +326,10 @@ function anEventStream (url, signal) {
  *   right after a move to the trash: `'delete'` (it misses, answering 0) or
  *   `'read'` (it deletes, but the next `Document` read of each item still
  *   answers it). Only that one lags; a test sets it again as `cloud.lagging`.
+ * - `listingLag`: how many `Folders` reads leave out a folder `CreateFolder`
+ *   makes, as the cloud's listing trails its writes (0 unless given;
+ *   `Infinity` for a cloud whose listing has stalled); a test changes it as
+ *   `cloud.listingLag`, for the folders created after.
  *
  * The login answers after a timer, like the real redirects take a moment, so
  * requests sent together all find YoLeo signed out before it is renewed. A
@@ -326,10 +349,10 @@ function anEventStream (url, signal) {
  * const stream = await cloud.openedStream(0)   // the first stream opened
  * stream.write(RECORDED_EVENTS)
  *
- * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in', library?: LibraryItem[], generation?: number, lagging?: 'delete' | 'read' | null }} [cloud]
- * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[], generation: number, lagging: 'delete' | 'read' | null, uploads: Map<string, object>, streams: StubEventStream[], openedStream: (index: number) => Promise<StubEventStream> }}
+ * @param {{ signedIn?: boolean, login?: 'renews' | 'signed-out' | 'renews-without-signing-in', library?: LibraryItem[], generation?: number, lagging?: 'delete' | 'read' | null, listingLag?: number }} [cloud]
+ * @returns {{ fetch: typeof fetch, requests: Array<{ url: string } & RequestInit>, library: LibraryItem[], generation: number, lagging: 'delete' | 'read' | null, listingLag: number, uploads: Map<string, object>, streams: StubEventStream[], openedStream: (index: number) => Promise<StubEventStream> }}
  */
-export function webCloudStub ({ signedIn = true, login = 'renews', library = [], generation = RECORDED_GENERATION, lagging = null } = {}) {
+export function webCloudStub ({ signedIn = true, login = 'renews', library = [], generation = RECORDED_GENERATION, lagging = null, listingLag = 0 } = {}) {
   const requests = []
   const issuedAddresses = new Set()
   const usedAddresses = new Set()
@@ -405,6 +428,7 @@ export function webCloudStub ({ signedIn = true, login = 'renews', library = [],
     library: library.map((item) => ({ ...item })),
     generation,
     lagging,
+    listingLag,
     uploads,
     streams: [],
     openedStream

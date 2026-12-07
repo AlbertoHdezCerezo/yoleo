@@ -30,9 +30,11 @@ reply.replyTo                      // the sent event's eventId
 
 // background
 const router = new EventRouter({ runtime: browser.runtime, logger })
-router.handle('downloads.start', async (message, { sender }) => replyEvent)   // the managers (#157) register these
+router.handle('downloads.start', async (message, { sender }) => replyEvent)   // the initialiser registers the managers (managers.md)
 router.listen()   // at the top level of the background script, synchronously
 ```
+
+**`MessageClient#sender`** is the page the client runs in, the sender of the events it sends; a manager's `trigger` builds its event with it ([managers.md](managers.md#triggering-on-a-page)).
 
 **`MessageClient#send(event, replies)`** resolves with the reply event. `replies` lists the classes the reply may be; `EventRejected` and `EventFailed` always may. It never rejects, so a button the UI disabled always comes back ([PE-1](../requirements/non-functional-requirements.md#pe-1)):
 
@@ -101,4 +103,4 @@ Logs name an event by its `toString()` (its name, its ids, its sender) or, befor
 
 ## Not yet
 
-The managers and the replies each declares ([#157](https://github.com/AlbertoHdezCerezo/yoleo/issues/157)); the events each area sends; page scripts' restricted list, with the widget; the application context itself, which holds a page's `MessageClient` (Extension skeleton); the side panel and Manager pages, whose paths `sender.js` names ahead of them.
+The events each area sends; page scripts' restricted list, with the widget; the application context itself, which holds a page's `MessageClient` (Extension skeleton); the side panel and Manager pages, whose paths `sender.js` names ahead of them.

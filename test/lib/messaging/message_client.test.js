@@ -63,6 +63,12 @@ const started = message => new DownloadStarted({ id: 'd1' }, { replyTo: message.
 const changed = (context = {}) => new DownloadChanged({ id: 'd1' }, { sender: 'background', ...context })
 
 describe('MessageClient', () => {
+  describe('#sender', () => {
+    test('is the page it runs in', () => {
+      expect(aClient().client.sender).toBe('popup')
+    })
+  })
+
   describe('#send', () => {
     test('sends the event and resolves with the reply as an instance of its class', async () => {
       const { background, popup, client } = aClient()

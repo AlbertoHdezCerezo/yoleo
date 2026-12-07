@@ -1,0 +1,65 @@
+# The download stages
+
+`src/app/downloads/stages/` holds the stages a download goes through: fetch, then check, then send ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Download pipeline as a state machine", "Level 4 · pipeline decisions"). Each is a [pipeline](pipeline.md) stage; the [background worker](workers.md) runs fetch and check in its fetch lane, three downloads at a time, and send in its send lane, one at a time. The bytes never pass through a stage: the [transfer host](transfer.md#the-transfer-host) holds them, and a stage only sees the `HeldFile` it answers with. They cover [UC8](../requirements/use-cases.md#uc8) and its failures, [SH-1](../requirements/functional-requirements.md#sh-1) (every failure has a reason the user understands) and [SH-2](../requirements/functional-requirements.md#sh-2) (and says whether Try again can help).
+
+```
+src/app/downloads/stages/
+  fetch_stage.js     FetchStage and FETCH_CONCURRENCY (#150)
+```
+
+Each stage turns the errors of the library it wraps into its own failure reasons, so the UI never sees a library's error. Anything a stage does not expect is left to the pipeline, which fails the job as `INTERNAL` ([pipeline.md](pipeline.md#failures)). A failure's details carry status codes and sizes for the log, never the link, the folder or the name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+## Giving a stage what it uses
+
+The pipeline builds a new instance of each stage for every run, with no arguments. A stage that needs a dependency, such as the transfer host, takes it in its constructor, and offers `using(dependencies)`: a subclass, with the same declarations, whose instances are built with them. That subclass is what goes in the pipeline, where the background worker is wired ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)):
+
+```js
+new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers }), CheckStage] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
+```
+
+The transfer host keeps a job's file under the job's id, which the pipeline gives every stage (`run(context, { jobId, … })`).
+
+## Fetch
+
+`FetchStage` has the transfer host fetch the file at the job's link and hold it ([UC8](../requirements/use-cases.md#uc8)), reporting progress as it comes ([DL-12](../requirements/functional-requirements.md#dl-12)). Ticket: [#150](https://github.com/AlbertoHdezCerezo/yoleo/issues/150).
+
+| | |
+|---|---|
+| Name | `fetch` |
+| Label | "Getting the document" |
+| Input | `link`, and `sizeLimit`: the configuration's size limit in bytes, or `null` for none ([CO-1](../requirements/functional-requirements.md#co-1)'s default) |
+| Output | `{ file }`, the `HeldFile` (`jobId`, `size`, `type`); the bytes stay in the transfer host |
+| Dependencies | `transfers`, the `TransferHost`; `isOnline`, `() => navigator.onLine` unless given |
+| Lane | fetch, `FETCH_CONCURRENCY` (3) at once ([PE-4](../requirements/non-functional-requirements.md#pe-4)) |
+
+### The size it stops at
+
+`FetchStage.maxBytes({ sizeLimit })` is the smaller of the configuration's limit ([DL-14](../requirements/functional-requirements.md#dl-14)) and the cloud's, `WebApi.FILE_SIZE_LIMIT`, 200 MiB ([DL-18](../requirements/functional-requirements.md#dl-18), [PE-3](../requirements/non-functional-requirements.md#pe-3); [PROTOCOL.md](../../src/lib/remarkable_cloud/PROTOCOL.md) › "Size limit"). The Downloader stops reading as soon as the file goes over it, so a file the cloud would refuse is never held whole.
+
+### Progress
+
+The Downloader's progress, `{ done, total }` in bytes, goes to `onProgress` with `fraction` = `done / total`. While the site has not said the file's size (no `Content-Length`), `fraction` is 0 and only `done` is given.
+
+There is no memory reservation: the 400 MB cap ([PE-11](../requirements/non-functional-requirements.md#pe-11)) is parked, and the fetch lane limits how many fetches run at once ([workers.md](workers.md)).
+
+### Failure reasons
+
+| Reason | From | Retryable | Transient |
+|---|---|---|---|
+| `NO_CONNECTION` | a `NetworkError` while the browser is offline (`isOnline()` is false) | yes | yes |
+| `SITE_UNREACHABLE` | a `NetworkError` while online: no answer, dropped, idle timeout, 5xx, 408, 429 | yes | yes |
+| `SIGN_IN_NEEDED` | a `SiteRefusedError` with 401 or 403: the site wants the reader signed in | yes | no |
+| `NOT_FOUND` | a `SiteRefusedError` with 404 or 410 | no | no |
+| `SITE_REFUSED` | any other `SiteRefusedError` | no | no |
+| `OVER_SIZE_LIMIT` | a `FileTooLargeError` whose limit is the configuration's, below the cloud's ([DL-14](../requirements/functional-requirements.md#dl-14)): raising it lets the file pass | yes | no |
+| `OVER_CLOUD_LIMIT` | a `FileTooLargeError` at the cloud's limit ([DL-18](../requirements/functional-requirements.md#dl-18)) | no | no |
+
+A transient reason is retried by the pipeline on its own, three times, before the job fails ([PE-6](../requirements/non-functional-requirements.md#pe-6); [pipeline.md](pipeline.md#retries)). The details carry the status (`{ status }`) or the sizes (`{ size, limit }`); a network failure has none. Anything else the host throws, such as its `TransferError` for a job that already holds a file (a bug), is left to the pipeline: `INTERNAL`.
+
+What it does not catch: a page returned instead of the file (a sign-in page with status 200). The check stage reads the bytes and tells.
+
+### Still to come
+
+- **Site access.** A site whose access the user has not granted fails as a `NetworkError` while online, like a dropped connection ([transfer.md](transfer.md#checks-in-the-real-browser), S-A), so it is `SITE_UNREACHABLE` and retried. Telling it apart, with its own reason, goes with asking the reader for a site's access.
+- **Pause and cancel**: the fetch is neither pausable nor cancellable yet, so it finishes; continuing a paused fetch where it stopped is [#160](https://github.com/AlbertoHdezCerezo/yoleo/issues/160).
+- **The words the UI shows** for each reason, with the internationalisation library.

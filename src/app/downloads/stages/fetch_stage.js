@@ -1,0 +1,155 @@
+import { BaseStage } from '../../../lib/pipeline/index.js'
+import { WebApi } from '../../../lib/remarkable_cloud/web_api/web_api.js'
+import { FileTooLargeError, NetworkError, SiteRefusedError } from '../../../lib/transfer/index.js'
+
+/** @typedef {import('../../../lib/transfer/index.js').TransferHost} TransferHost */
+/** @typedef {import('../../../lib/transfer/index.js').HeldFile} HeldFile */
+/** @typedef {import('../../../lib/transfer/downloader.js').DownloadProgress} DownloadProgress */
+/** @typedef {import('../../../lib/pipeline/base_stage.js').StageProgress} StageProgress */
+
+/** How many fetches the background worker's fetch lane runs at once (PE-4). */
+export const FETCH_CONCURRENCY = 3
+
+// The statuses a site answers with when it wants the reader signed in, and when the file is not there.
+const SIGN_IN_STATUSES = [401, 403]
+const NOT_FOUND_STATUSES = [404, 410]
+
+/**
+ * The first stage of a download: the transfer host fetches the file at the
+ * job's link and holds it, and every way the fetch can fail becomes a reason
+ * the user understands, saying whether Try again can help (SH-1, SH-2). A
+ * lost connection is retried on its own (PE-6). See docs/design/downloads.md.
+ *
+ * The transfer host is given when the pipeline is built, with
+ * `FetchStage.using`, since the pipeline builds a stage for each run itself.
+ * The link is the user's: used, never logged (SE-5).
+ *
+ * @example
+ * const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers }), CheckStage] })
+ * // context { link, sizeLimit } → { file }, a HeldFile
+ */
+export class FetchStage extends BaseStage {
+  static {
+    this.named('fetch')
+    this.label('Getting the document')
+    this.fails('NO_CONNECTION', { retryable: true, transient: true })
+    this.fails('SITE_UNREACHABLE', { retryable: true, transient: true })
+    this.fails('SIGN_IN_NEEDED', { retryable: true })
+    this.fails('NOT_FOUND', { retryable: false })
+    this.fails('SITE_REFUSED', { retryable: false })
+    this.fails('OVER_SIZE_LIMIT', { retryable: true })
+    this.fails('OVER_CLOUD_LIMIT', { retryable: false })
+  }
+
+  /** @type {TransferHost} */
+  #transfers
+  /** @type {() => boolean} */
+  #isOnline
+
+  /**
+   * The stage class to give the pipeline: a FetchStage whose every instance
+   * fetches through `transfers`.
+   *
+   * @param {object} dependencies
+   * @param {TransferHost} dependencies.transfers fetches and holds the files
+   * @param {() => boolean} [dependencies.isOnline] whether the browser has a connection
+   * @returns {typeof FetchStage}
+   */
+  static using ({ transfers, isOnline }) {
+    return class extends this {
+      constructor () {
+        super({ transfers, isOnline })
+      }
+    }
+  }
+
+  /**
+   * The largest file the fetch accepts: the configuration's size limit
+   * (DL-14), but never more than the cloud takes (DL-18, PE-3). The
+   * Downloader stops at it.
+   *
+   * @param {object} context
+   * @param {number | null} context.sizeLimit the configuration's size limit in bytes; null for none
+   * @returns {number} in bytes
+   */
+  static maxBytes ({ sizeLimit }) {
+    return Math.min(sizeLimit ?? Infinity, WebApi.FILE_SIZE_LIMIT)
+  }
+
+  /**
+   * @param {object} dependencies
+   * @param {TransferHost} dependencies.transfers fetches and holds the files
+   * @param {() => boolean} [dependencies.isOnline] whether the browser has a connection; `navigator.onLine` unless given
+   */
+  constructor ({ transfers, isOnline = () => navigator.onLine }) {
+    super()
+    this.#transfers = transfers
+    this.#isOnline = isOnline
+  }
+
+  /**
+   * Has the transfer host fetch the file and hold it for the job, reporting
+   * its progress as it comes.
+   *
+   * @param {object} context
+   * @param {string} context.link the file's address; never logged
+   * @param {number | null} context.sizeLimit the configuration's size limit in bytes; null for none
+   * @param {object} tools
+   * @param {string} tools.jobId the job the file is held for
+   * @param {(progress: StageProgress) => void} tools.onProgress
+   * @returns {Promise<{ file: HeldFile }>} merged into the context for the check stage
+   * @throws {import('../../../lib/pipeline/index.js').StageFailure} for one of the reasons declared above
+   * @throws {unknown} anything else the host throws, unchanged: the pipeline makes it `INTERNAL`
+   */
+  async run ({ link, sizeLimit }, { jobId, onProgress }) {
+    try {
+      const file = await this.#transfers.download(jobId, link, {
+        maxBytes: FetchStage.maxBytes({ sizeLimit }),
+        onProgress: (progress) => onProgress(stageProgressOf(progress))
+      })
+      return { file }
+    } catch (error) {
+      throw this.#failureFor(error)
+    }
+  }
+
+  /**
+   * @param {unknown} error what the transfer host threw
+   * @returns {unknown} the stage's failure for it, or the error itself when it is not a fetch's
+   */
+  #failureFor (error) {
+    if (error instanceof NetworkError) return this.failure(this.#isOnline() ? 'SITE_UNREACHABLE' : 'NO_CONNECTION')
+    if (error instanceof SiteRefusedError) return this.failure(refusalReasonFor(error.status), { status: error.status })
+    if (error instanceof FileTooLargeError) return this.failure(oversizeReasonFor(error.limit), { size: error.size, limit: error.limit })
+    return error
+  }
+}
+
+/**
+ * @param {DownloadProgress} progress
+ * @returns {StageProgress} with a fraction of 0 while the site has not said the file's size
+ */
+function stageProgressOf ({ done, total }) {
+  if (total === null) return { fraction: 0, done }
+  return { fraction: done / total, done, total }
+}
+
+/**
+ * @param {number} status the site's HTTP status
+ * @returns {string}
+ */
+function refusalReasonFor (status) {
+  if (SIGN_IN_STATUSES.includes(status)) return 'SIGN_IN_NEEDED'
+  if (NOT_FOUND_STATUSES.includes(status)) return 'NOT_FOUND'
+  return 'SITE_REFUSED'
+}
+
+/**
+ * Only a limit below the cloud's is the configuration's, which the user can raise.
+ *
+ * @param {number} limit the size the file went over
+ * @returns {string}
+ */
+function oversizeReasonFor (limit) {
+  return limit < WebApi.FILE_SIZE_LIMIT ? 'OVER_SIZE_LIMIT' : 'OVER_CLOUD_LIMIT'
+}

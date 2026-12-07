@@ -29,7 +29,9 @@ const ABOVE_THE_ROW = 'tw:relative tw:z-10'
  * and unread (`marker`: a bold title, a small ink square and a word for
  * screen readers). An `interactive` row opens something as a whole: its
  * title is a button stretched over the row, under the checkbox, the
- * trailing buttons and `extra`.
+ * trailing buttons and `extra`. An `expandable` row that opens in place
+ * shows its `panel` under the whole row while `expanded`, and its title
+ * button points at it with `aria-controls`.
  *
  * The title is a ListItemTitle: a cut title shows in full in a Tooltip on
  * hover and, in interactive rows, on keyboard focus of the title button;
@@ -52,10 +54,16 @@ const ABOVE_THE_ROW = 'tw:relative tw:z-10'
  * }
  *
  * @example
- * // a row that opens in place
+ * // a row that opens in place, holding a form while open
  * {
- *   values: { interactive: true, expandable: true, expanded: false },
- *   slots: { default: 'arxiv.org', leadingVisual: { values: { name: 'globe' } }, trailingVisual: { values: { name: 'chevron-right' } } },
+ *   id: 'site-arxiv',
+ *   values: { interactive: true, expandable: true, expanded: true },
+ *   slots: {
+ *     default: 'arxiv.org',
+ *     leadingVisual: { values: { name: 'globe' } },
+ *     trailingVisual: { values: { name: 'chevron-down' } },
+ *     panel: this.editorFor(site)
+ *   },
  *   actions: { open: this.boundMethodToChildComponent('edit') }
  * }
  */
@@ -84,10 +92,11 @@ export default class ListItem extends BaseComponent {
     this.rendersOne('trailingMenu', { component: Menu })
     this.rendersOne('trailingVisual', { component: Icon })
     this.rendersOne('extra')
+    this.rendersOne('panel')
 
     this.actions({ select: 'yo-common--list-item:select', open: 'yo-common--list-item:open' })
 
-    this.validates('cannotHaveBothLeadingVisualAndThumbnail', 'selectedNeedsASelectLabel', 'expandableMustBeInteractive')
+    this.validates('cannotHaveBothLeadingVisualAndThumbnail', 'selectedNeedsASelectLabel', 'expandableMustBeInteractive', 'panelNeedsAnExpandableRow')
   }
 
   /**
@@ -121,19 +130,30 @@ export default class ListItem extends BaseComponent {
   }
 
   /**
+   * Only a row that opens in place has something to show under it.
+   *
+   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
+   * @returns {boolean}
+   */
+  static panelNeedsAnExpandableRow ({ expandable, slots }) {
+    return !slots.panel || expandable
+  }
+
+  /**
    * The current row's bar and the unread square, then the row: the
    * checkbox, the leading visual or the cover, the main column (the title's
-   * line, the descriptions, the extra) and the trailing visual.
+   * line, the descriptions, the extra) and the trailing visual; then, while
+   * open, the panel across the whole row.
    *
    * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const { leadingVisual, thumbnail, descriptions, trailingVisual, extra } = this.slots
+    const { leadingVisual, thumbnail, descriptions, trailingVisual, extra, panel } = this.slots
     const bar = this.htmlTag('span', { aria: { hidden: true }, classes: 'tw:absolute tw:inset-y-0 tw:left-0 tw:w-1 tw:bg-ink' })
     const square = this.htmlTag('span', { aria: { hidden: true }, classes: 'tw:absolute tw:left-3 tw:top-[26px] tw:size-2 tw:bg-ink' })
-    // a cover gives the row a little more room
-    const row = this.htmlTag('div', { classes: thumbnail ? 'tw:flex tw:gap-4 tw:px-8 tw:py-5' : 'tw:flex tw:gap-3 tw:px-8 tw:py-4' })
+    // a cover gives the row a little more room; the row holds the title button's stretch, so the panel stays out of it
+    const row = this.htmlTag('div', { classes: thumbnail ? 'tw:relative tw:flex tw:gap-4 tw:px-8 tw:py-5' : 'tw:relative tw:flex tw:gap-3 tw:px-8 tw:py-4' })
     const titleLine = html`<div class="tw:flex tw:items-start tw:gap-2 tw:pb-0.5">${ListItem.titleFor(this)}${ListItem.trailingFor(this)}</div>`
     const extraLine = extra
       ? html`<div class="tw:grid tw:grid-cols-[16px_minmax(0,1fr)] tw:gap-x-2.5"><span></span><div class=${ABOVE_THE_ROW}>${extra}</div></div>`
@@ -146,7 +166,8 @@ export default class ListItem extends BaseComponent {
         ${leadingVisual ? html`<span class=${VISUAL_HOLDER}>${leadingVisual}</span>` : nothing}
         ${thumbnail ? html`<div class="tw:w-14 tw:shrink-0">${thumbnail}</div>` : nothing}
         <div class="tw:flex-1 tw:min-w-0 tw:flex tw:flex-col tw:gap-1.5">${titleLine}${descriptions}${extraLine}</div>
-        ${trailingVisual ? html`<span class=${VISUAL_HOLDER}>${trailingVisual}</span>` : nothing}`)}`
+        ${trailingVisual ? html`<span class=${VISUAL_HOLDER}>${trailingVisual}</span>` : nothing}`)}
+      ${ListItem.showsPanel(this) ? html`<div id="${this.id}-panel" class="tw:px-8 tw:pt-2 tw:pb-7">${panel}</div>` : nothing}`
   }
 
   /**
@@ -191,13 +212,26 @@ export default class ListItem extends BaseComponent {
     if (!item.interactive) return title
     const button = item.htmlTag('button', {
       attributes: { type: 'button' },
-      aria: { expanded: item.expandable ? item.expanded : null },
+      aria: {
+        expanded: item.expandable ? item.expanded : null,
+        controls: ListItem.showsPanel(item) ? `${item.id}-panel` : null
+      },
       classes: 'tw:flex-1 tw:min-w-0 tw:p-0 tw:bg-transparent tw:border-0 tw:text-left tw:text-ink tw:cursor-pointer ' +
         'tw:after:absolute tw:after:inset-0 tw:focus-visible:outline-none ' +
         'tw:focus-visible:after:outline-2 tw:focus-visible:after:outline-edge tw:focus-visible:after:-outline-offset-2',
       stimulus: [item.stimulus.action('click', 'requestOpen')]
     })
     return button.render(title)
+  }
+
+  /**
+   * Whether the row shows its panel: it has one, and it is open.
+   *
+   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} item
+   * @returns {boolean}
+   */
+  static showsPanel (item) {
+    return Boolean(item.slots.panel) && item.expanded
   }
 
   /**

@@ -1,0 +1,272 @@
+{
+  "scenario": "events",
+  "recordedAt": "2026-12-07",
+  "workspaceId": "0c6e6955-a935-45fe-8a5e-4b5127bdf42e",
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "User",
+            "variables": {},
+            "query": "query User { user { __typename sub email } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "user": {
+                "__typename": "User",
+                "sub": "auth0|000000000000000000000000",
+                "email": "test@example.com"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "0c6e6955-a935-45fe-8a5e-4b5127bdf42e",
+                    "name": "Recording events 2026-12-07T12:40:19.949Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://app.remarkable.com/api/events/url",
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/events/url",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": {
+          "sseUrl": "https://web.eu.tectonic.remarkable.com/doc/v2/events/EVENTS-ID"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://web.eu.tectonic.remarkable.com/doc/v2/events/EVENTS-ID",
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "url": "https://web.eu.tectonic.remarkable.com/doc/v2/events/EVENTS-ID",
+        "headers": {
+          "content-type": "text/event-stream"
+        },
+        "stream": {
+          "chunks": [
+            {
+              "afterMs": 2864,
+              "text": "event: libUpdate\ndata: 1796647224255004\n\n\nevent: libUpdateV2\ndata: {\"latestGeneration\":1796647224255004,\"entriesChanged\":[\"0dfc8fb2-e3a9-4cb8-b9c2-7129afe22047\"]}\n\n\n"
+            }
+          ],
+          "end": "open"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "LibraryGeneration",
+            "variables": {
+              "limit": 1
+            },
+            "query": "query LibraryGeneration($limit: Int!) { files(limit: $limit) { __typename generation } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "files": {
+                "__typename": "PaginatedFiles",
+                "generation": 1796647220507462
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "0c6e6955-a935-45fe-8a5e-4b5127bdf42e",
+                    "name": "Recording events 2026-12-07T12:40:19.949Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "CreateFolder",
+            "variables": {
+              "input": {
+                "name": "Recorded events folder",
+                "parentId": "0c6e6955-a935-45fe-8a5e-4b5127bdf42e"
+              }
+            },
+            "query": "mutation CreateFolder($input: CreateFolderInput!) { createFolder(input: $input) { __typename id name parentId } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "createFolder": {
+                "__typename": "Folder",
+                "id": "0dfc8fb2-e3a9-4cb8-b9c2-7129afe22047",
+                "name": "Recorded events folder",
+                "parentId": "0c6e6955-a935-45fe-8a5e-4b5127bdf42e"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

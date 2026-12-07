@@ -1,0 +1,290 @@
+{
+  "scenario": "upload-epub",
+  "recordedAt": "2026-12-07",
+  "workspaceId": "d3b15408-dd86-40aa-af80-7e273fca20e8",
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "User",
+            "variables": {},
+            "query": "query User { user { __typename sub email } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "user": {
+                "__typename": "User",
+                "sub": "auth0|000000000000000000000000",
+                "email": "test@example.com"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "d3b15408-dd86-40aa-af80-7e273fca20e8",
+                    "name": "Recording upload-epub 2026-12-07T12:36:21.649Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "d3b15408-dd86-40aa-af80-7e273fca20e8",
+                    "name": "Recording upload-epub 2026-12-07T12:36:21.649Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "GenerateUploadUrl",
+            "variables": {
+              "input": {
+                "contentType": "application/epub+zip",
+                "contentLength": 1299
+              }
+            },
+            "query": "mutation GenerateUploadUrl($input: GenerateUploadUrlInput!) { generateUploadUrl(input: $input) { uploadUrl gcsPath uploadToken } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "generateUploadUrl": {
+                "uploadUrl": "https://storage.googleapis.com/rm-client-file-imports-eu-4667/uploads%2F00000000-0000-4000-8000-000000000003?X-Goog-Algorithm=REDACTED&X-Goog-Credential=REDACTED&X-Goog-Date=REDACTED&X-Goog-Expires=REDACTED&X-Goog-SignedHeaders=REDACTED&X-Goog-Signature=REDACTED",
+                "gcsPath": "uploads/00000000-0000-4000-8000-000000000003",
+                "uploadToken": "UPLOAD-TOKEN"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "url": "https://storage.googleapis.com/rm-client-file-imports-eu-4667/uploads%2F00000000-0000-4000-8000-000000000003?X-Goog-Algorithm=REDACTED&X-Goog-Credential=REDACTED&X-Goog-Date=REDACTED&X-Goog-Expires=REDACTED&X-Goog-SignedHeaders=REDACTED&X-Goog-Signature=REDACTED",
+        "headers": {
+          "content-type": "application/epub+zip"
+        },
+        "binary": {
+          "bytes": 1299
+        }
+      },
+      "response": {
+        "status": 200,
+        "url": "https://storage.googleapis.com/rm-client-file-imports-eu-4667/uploads%2F00000000-0000-4000-8000-000000000003?X-Goog-Algorithm=REDACTED&X-Goog-Credential=REDACTED&X-Goog-Date=REDACTED&X-Goog-Expires=REDACTED&X-Goog-SignedHeaders=REDACTED&X-Goog-Signature=REDACTED",
+        "headers": {
+          "content-type": "text/html; charset=UTF-8"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "CompleteUpload",
+            "variables": {
+              "input": {
+                "gcsPath": "uploads/00000000-0000-4000-8000-000000000003",
+                "uploadToken": "UPLOAD-TOKEN",
+                "fileName": "Recorded EPUB.epub",
+                "contentType": "application/epub+zip",
+                "parentId": "d3b15408-dd86-40aa-af80-7e273fca20e8"
+              }
+            },
+            "query": "mutation CompleteUpload($input: CompleteUploadInput!) { completeUpload(input: $input) }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "completeUpload": "d04823e0-66f7-46d0-a37a-c9b536f2236a"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Document",
+            "variables": {
+              "id": "d04823e0-66f7-46d0-a37a-c9b536f2236a"
+            },
+            "query": "query Document($id: String!) { document(id: $id) { __typename id name parentId } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "document": {
+                "__typename": "Document",
+                "id": "d04823e0-66f7-46d0-a37a-c9b536f2236a",
+                "name": "Recorded EPUB",
+                "parentId": "d3b15408-dd86-40aa-af80-7e273fca20e8"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

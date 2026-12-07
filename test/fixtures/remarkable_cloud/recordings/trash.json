@@ -1,0 +1,370 @@
+{
+  "scenario": "trash",
+  "recordedAt": "2026-12-07",
+  "workspaceId": "58a81f57-b91e-48ce-b4ae-7299801468c3",
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "User",
+            "variables": {},
+            "query": "query User { user { __typename sub email } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "user": {
+                "__typename": "User",
+                "sub": "auth0|000000000000000000000000",
+                "email": "test@example.com"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "58a81f57-b91e-48ce-b4ae-7299801468c3",
+                    "name": "Recording trash 2026-12-07T12:38:16.894Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "58a81f57-b91e-48ce-b4ae-7299801468c3",
+                    "name": "Recording trash 2026-12-07T12:38:16.894Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "GenerateUploadUrl",
+            "variables": {
+              "input": {
+                "contentType": "application/pdf",
+                "contentLength": 589
+              }
+            },
+            "query": "mutation GenerateUploadUrl($input: GenerateUploadUrlInput!) { generateUploadUrl(input: $input) { uploadUrl gcsPath uploadToken } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "generateUploadUrl": {
+                "uploadUrl": "https://storage.googleapis.com/rm-client-file-imports-eu-4667/uploads%2F00000000-0000-4000-8000-000000000003?X-Goog-Algorithm=REDACTED&X-Goog-Credential=REDACTED&X-Goog-Date=REDACTED&X-Goog-Expires=REDACTED&X-Goog-SignedHeaders=REDACTED&X-Goog-Signature=REDACTED",
+                "gcsPath": "uploads/00000000-0000-4000-8000-000000000003",
+                "uploadToken": "UPLOAD-TOKEN"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "url": "https://storage.googleapis.com/rm-client-file-imports-eu-4667/uploads%2F00000000-0000-4000-8000-000000000003?X-Goog-Algorithm=REDACTED&X-Goog-Credential=REDACTED&X-Goog-Date=REDACTED&X-Goog-Expires=REDACTED&X-Goog-SignedHeaders=REDACTED&X-Goog-Signature=REDACTED",
+        "headers": {
+          "content-type": "application/pdf"
+        },
+        "binary": {
+          "bytes": 589
+        }
+      },
+      "response": {
+        "status": 200,
+        "url": "https://storage.googleapis.com/rm-client-file-imports-eu-4667/uploads%2F00000000-0000-4000-8000-000000000003?X-Goog-Algorithm=REDACTED&X-Goog-Credential=REDACTED&X-Goog-Date=REDACTED&X-Goog-Expires=REDACTED&X-Goog-SignedHeaders=REDACTED&X-Goog-Signature=REDACTED",
+        "headers": {
+          "content-type": "text/html; charset=UTF-8"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "CompleteUpload",
+            "variables": {
+              "input": {
+                "gcsPath": "uploads/00000000-0000-4000-8000-000000000003",
+                "uploadToken": "UPLOAD-TOKEN",
+                "fileName": "Recorded PDF.pdf",
+                "contentType": "application/pdf",
+                "parentId": "58a81f57-b91e-48ce-b4ae-7299801468c3"
+              }
+            },
+            "query": "mutation CompleteUpload($input: CompleteUploadInput!) { completeUpload(input: $input) }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "completeUpload": "8eced648-df3f-46fc-8e11-4e794a89fba2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Document",
+            "variables": {
+              "id": "8eced648-df3f-46fc-8e11-4e794a89fba2"
+            },
+            "query": "query Document($id: String!) { document(id: $id) { __typename id name parentId } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "document": {
+                "__typename": "Document",
+                "id": "8eced648-df3f-46fc-8e11-4e794a89fba2",
+                "name": "Recorded PDF",
+                "parentId": "58a81f57-b91e-48ce-b4ae-7299801468c3"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "MoveFiles",
+            "variables": {
+              "ids": [
+                "8eced648-df3f-46fc-8e11-4e794a89fba2"
+              ],
+              "input": {
+                "parent": "trash"
+              }
+            },
+            "query": "mutation MoveFiles($ids: [String!]!, $input: UpdateFileInput!) { updateFiles(ids: $ids, input: $input) { __typename ... on Document { id parentId } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "updateFiles": [
+                {
+                  "__typename": "Document",
+                  "id": "8eced648-df3f-46fc-8e11-4e794a89fba2",
+                  "parentId": "trash"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Document",
+            "variables": {
+              "id": "8eced648-df3f-46fc-8e11-4e794a89fba2"
+            },
+            "query": "query Document($id: String!) { document(id: $id) { __typename id name parentId } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "document": {
+                "__typename": "Document",
+                "id": "8eced648-df3f-46fc-8e11-4e794a89fba2",
+                "name": "Recorded PDF",
+                "parentId": "trash"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+import { readdirSync } from 'node:fs'
+
+import { DATABASE_STORES } from '../../src/background/database_schema.js'
+import { BaseModel } from '../../src/lib/model/index.js'
+
+const MODELS = new URL('../../src/app/models/', import.meta.url)
+
+/** @returns {Promise<Array<typeof BaseModel>>} every model `src/app/models/` exports */
+async function appModels () {
+  const files = readdirSync(MODELS).filter(file => file.endsWith('.js'))
+  const modules = await Promise.all(files.map(file => import(new URL(file, MODELS))))
+  return modules.flatMap(exports => Object.values(exports)).filter(exported => exported.prototype instanceof BaseModel)
+}
+
+describe('DATABASE_STORES', () => {
+  test('holds the store of every model in src/app/models/', async () => {
+    const stores = (await appModels()).map(model => model.definition.storeName).filter(store => store !== null)
+
+    expect(stores).not.toHaveLength(0)
+    stores.forEach(store => expect(DATABASE_STORES).toContain(store))
+  })
+})

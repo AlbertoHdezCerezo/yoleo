@@ -30,7 +30,7 @@ The design's first draft gave every manager a `dependsOn`, reactions to other ma
 
 - **No `dependsOn`**: a manager depends on nothing but its models, so there is no start-up order to work out.
 - **Reactions belong to models**: what must happen when something changes is the model's logic, not a manager listening to another.
-- **Start-up work belongs to background services** (the worker, recovery), started by the background entry point ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)), not by managers.
+- **Start-up work belongs to background services** (the worker, recovery), started by the background entry point ([background.md](background.md)), not by managers.
 
 ## A manager, start to finish
 
@@ -115,7 +115,7 @@ Logs name the manager and the events by their `toString()` (name, ids, sender), 
 
 Managers are found like the components: `scripts/registries.js` writes `src/app/managers/index.js`, one namespace per area folder, from the files ending in `_manager.js`. `downloads/start_manager.js`, which exports `StartManager`, is `Managers.Downloads.Start`. Adding a manager is adding its file.
 
-`new Initializer({ managers, router, broadcaster, logger }).start()`, called synchronously at the top level of the background script:
+`new Initializer({ managers, router, broadcaster, logger }).start()`, called synchronously at the top level of the background script, by `startBackground` ([background.md](background.md)):
 
 1. validates every manager's definition; two managers triggered by the same event raise a `DeclarationError` naming both;
 2. registers each one with the router, `router.handle(trigger's name, (message, context) => new Manager({ broadcaster, logger }).handle(message, context))`;
@@ -136,4 +136,4 @@ Pages import a manager class only for `trigger`. Importing a manager, or the mod
 
 ## Not yet
 
-The managers and events of each area; the background entry point ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)); background services (the worker, recovery) and their start-up; the page's application context; the restricted list of what page scripts may trigger, with the widget.
+The managers and events of each area; background services (the worker, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); the page's application context; the restricted list of what page scripts may trigger, with the widget.

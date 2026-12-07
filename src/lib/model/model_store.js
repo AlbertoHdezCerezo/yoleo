@@ -11,7 +11,7 @@ import { PersistenceError } from './errors.js'
  * await store.update('d1', { status: 'running' })
  */
 export class ModelStore {
-  /** @type {import('../storage/index.js').Database | null} */
+  /** @type {import('../storage/index.js').Database | Promise<import('../storage/index.js').Database> | null} */
   #database
   /** @type {string} */
   #model
@@ -20,7 +20,8 @@ export class ModelStore {
 
   /**
    * @param {object} options
-   * @param {import('../storage/index.js').Database | null} options.database the one `BaseModel.useDatabase` set, if any
+   * @param {import('../storage/index.js').Database | Promise<import('../storage/index.js').Database> | null} options.database
+   *   the one `BaseModel.useDatabase` set, if any: a database, or one still opening
    * @param {string} options.model the model's name, for error messages
    * @param {string | null} options.name the store the model declared with `storedIn`, if any
    * @throws {PersistenceError} when no database is set, or the model declared no store
@@ -39,7 +40,8 @@ export class ModelStore {
    * @throws {RecordNotFoundError} when there is no record with that id
    */
   async find (id) {
-    const record = await this.#store.find(id)
+    const store = await this.#store()
+    const record = await store.find(id)
     if (record === null) {
       throw new RecordNotFoundError(`Could not find ${this.#model} "${id}" in store "${this.#name}": there is no such record`)
     }
@@ -48,7 +50,8 @@ export class ModelStore {
 
   /** @returns {Promise<import('../storage/store.js').StorageRecord[]>} every record of the store */
   async all () {
-    return this.#store.all()
+    const store = await this.#store()
+    return store.all()
   }
 
   /**
@@ -56,7 +59,8 @@ export class ModelStore {
    * @returns {Promise<void>}
    */
   async insert (record) {
-    await this.#store.put(record)
+    const store = await this.#store()
+    await store.put(record)
   }
 
   /**
@@ -69,7 +73,8 @@ export class ModelStore {
    * @throws {RecordNotFoundError} when there is no record with that id
    */
   async update (id, changes) {
-    await this.#store.update(id, (record) => ({ ...record, ...changes }))
+    const store = await this.#store()
+    await store.update(id, (record) => ({ ...record, ...changes }))
   }
 
   /**
@@ -77,12 +82,19 @@ export class ModelStore {
    * @returns {Promise<void>}
    */
   async delete (id) {
-    await this.#store.delete(id)
+    const store = await this.#store()
+    await store.delete(id)
   }
 
-  /** @returns {import('../storage/index.js').Store} */
-  get #store () {
-    return this.#database.store(this.#name)
+  /**
+   * Waits for the database when it is still opening.
+   *
+   * @returns {Promise<import('../storage/index.js').Store>}
+   * @throws {import('../storage/index.js').StorageError} when the database could not open
+   */
+  async #store () {
+    const database = await this.#database
+    return database.store(this.#name)
   }
 
   #validateDatabaseIsSet () {

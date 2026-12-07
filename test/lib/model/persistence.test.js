@@ -1,8 +1,9 @@
+import { jest } from '@jest/globals'
 import { IDBFactory } from 'fake-indexeddb'
 
 import { DeclarationError } from '../../../src/lib/declarations/index.js'
 import { ArgumentError, BaseModel, PersistenceError } from '../../../src/lib/model/index.js'
-import { Database, RecordNotFoundError } from '../../../src/lib/storage/index.js'
+import { Database, RecordNotFoundError, StorageError } from '../../../src/lib/storage/index.js'
 
 class Download extends BaseModel {
   static {
@@ -33,11 +34,15 @@ async function rejectionOf (promise) {
   throw new Error('expected the promise to reject')
 }
 
+/** @returns {Promise<void>} once the tasks already queued (IndexedDB's among them) have run */
+const queuedTasksRun = () => new Promise(resolve => setImmediate(resolve))
+
 describe('BaseModel', () => {
+  let database
   let downloads
 
   beforeEach(async () => {
-    const database = await Database.open({ version: 1, stores: ['downloads'], indexedDB: new IDBFactory() })
+    database = await Database.open({ version: 1, stores: ['downloads'], indexedDB: new IDBFactory() })
     downloads = database.store('downloads')
     BaseModel.useDatabase(database)
   })
@@ -87,6 +92,35 @@ describe('BaseModel', () => {
       const download = await savedDownload()
 
       expect(await downloads.find(download.id)).toEqual({ ...values, id: download.id, status: 'queued', attempts: [] })
+    })
+    test('waits for a database still opening, in find, search, save and destroy', async () => {
+      const stored = await savedDownload()
+      const destroyed = await savedDownload({ name: 'b.pdf' })
+      let finishOpening
+      BaseModel.useDatabase(new Promise(resolve => { finishOpening = resolve }))
+      const settled = jest.fn()
+
+      const operations = [Download.find(stored.id), Download.search(), new Download(values).save(), destroyed.destroy()]
+      operations.forEach(operation => operation.then(settled, settled))
+      await queuedTasksRun()
+      expect(settled).not.toHaveBeenCalled()
+
+      finishOpening(database)
+      const [found, searched, saved] = await Promise.all(operations)
+      expect(found.id).toBe(stored.id)
+      expect(searched.map(download => download.id).sort()).toEqual([stored.id, destroyed.id].sort())
+      expect(saved).toBe(true)
+      expect(await downloads.find(destroyed.id)).toBeNull()
+    })
+
+    test('rejects find, search, save and destroy with the StorageError of a database that could not open', async () => {
+      const stored = await savedDownload()
+      BaseModel.useDatabase(Promise.reject(new StorageError('Could not open the database fixture')))
+
+      expect(await rejectionOf(Download.find(stored.id))).toBeInstanceOf(StorageError)
+      expect(await rejectionOf(Download.search())).toBeInstanceOf(StorageError)
+      expect(await rejectionOf(new Download(values).save())).toBeInstanceOf(StorageError)
+      expect(await rejectionOf(stored.destroy())).toBeInstanceOf(StorageError)
     })
   })
 

@@ -157,7 +157,7 @@ Two problems the checks found on the way, for the stages and the Uploader to sol
 
 - **Continuing after a pause** with a `Range` request, starting where the paused fetch stopped: with pause and resume (#160).
 - **The memory budget** of 400 MB across fetches ([PE-11](../requirements/non-functional-requirements.md#pe-11)): parked; the background worker controls how many fetches run at once, not the memory they hold ([workers.md](workers.md#later)).
-- **Wiring the host**: the background entry point builds the `TransferHost`.
+- **Wiring the host**: the background entry point ([background.md](background.md)) builds the `TransferHost`, with the worker ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)).
 - **Interrupted jobs** (#206): a job whose file was lost when the background stopped starts again from its first lane.
 - **The offscreen document** in Chrome ([#263](https://github.com/AlbertoHdezCerezo/yoleo/issues/263)), so a held file outlives the background.
 - **The send stage**: wraps the Uploader and turns the cloud's errors into its failure reasons.

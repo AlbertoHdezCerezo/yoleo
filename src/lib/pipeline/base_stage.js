@@ -70,6 +70,7 @@ export class BaseStage {
    *
    * @param {Record<string, unknown>} context the job's input merged with what the earlier stages returned
    * @param {object} tools
+   * @param {string} tools.jobId the id of the job the stage runs for, the same in every stage and run of it
    * @param {(progress: StageProgress) => void} tools.onProgress reports progress within the stage
    * @param {AbortSignal} tools.signal aborts with a `Pause` or a `Cancel`; only a stage that declared it
    *   allows one needs to listen
@@ -78,7 +79,7 @@ export class BaseStage {
    * @throws {StageFailure} built with {@link BaseStage#failure}, to fail the job for a declared reason
    * @throws {Interruption} `signal.reason`, when the stage stops because its signal aborted
    */
-  async run (context, { onProgress, signal, resuming }) {
+  async run (context, { jobId, onProgress, signal, resuming }) {
     this.constructor.definition.raiseDslDeclarationErrorWith('does not implement run')
   }
 }

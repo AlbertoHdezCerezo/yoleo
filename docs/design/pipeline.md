@@ -58,11 +58,12 @@ The definition is validated once, the first time a pipeline is built with the st
 
 The labels are plain English for now; they become translation keys when the internationalisation library arrives. The UI only ever shows them, never the reason codes.
 
-### `run(context, { onProgress, signal, resuming })`
+### `run(context, { jobId, onProgress, signal, resuming })`
 
 Does the work. Every stage implements it.
 
 - `context` is the job's input merged with what the earlier stages returned.
+- `jobId` is the id of the job it runs for, the same in every stage and every run of the job: what the transfer host keeps a job's file under ([transfer.md](transfer.md#the-transfer-host)).
 - It returns an object that is merged into the context for the next stage, or nothing.
 - `onProgress({ fraction, done, total })` reports progress within the stage: `fraction` from 0 to 1; `done` and `total` when the stage counts something (bytes, pages).
 - To fail, it throws `this.failure(reason, details)`: a `StageFailure` carrying a declared reason and technical details for the log (codes, sizes, never a token, a link or a name, SE-5). A reason the stage did not declare raises a `DeclarationError`.

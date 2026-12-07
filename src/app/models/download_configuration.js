@@ -112,6 +112,12 @@ export class DownloadConfiguration extends BaseModel {
     return configuration ?? null
   }
 
+  /** @returns {Promise<DownloadConfiguration[]>} every website's configuration, by the website's name */
+  static async sites () {
+    const sites = await DownloadConfiguration.search({ kind: SITE })
+    return sites.toSorted((one, other) => one.site.localeCompare(other.site))
+  }
+
   /**
    * Deletes a website's configuration: its documents follow the default from
    * then on (CO-5).

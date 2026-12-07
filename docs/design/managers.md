@@ -134,6 +134,28 @@ Pages import a manager class only for `trigger`. Importing a manager, or the mod
 | `DeclarationError` (declarations library) | A manager's definition is wrong, or two managers share a trigger. |
 | `ManagerError` | A manager replies with an event it does not declare, or does not define `run`. Replied to with an `EventFailed`. |
 
+## The Configurations managers
+
+The first real managers, behind the Configurations view ([UC36](../requirements/use-cases.md#uc36)–[UC40](../requirements/use-cases.md#uc40)); ticket [#309](https://github.com/AlbertoHdezCerezo/yoleo/issues/309). They show the pattern every area follows: the events in `src/app/events/<area>/`, the managers in `src/app/managers/<area>/`, and the model doing the work, so each `run` only finds, changes and saves a `DownloadConfiguration` ([models.md](models.md#downloadconfiguration)).
+
+```
+src/app/events/configurations/    ListConfigurations, ConfigurationsListed, SaveConfiguration, ConfigurationSaved,
+                                  ConfigurationRefused, DeleteConfigurations, ConfigurationsDeleted
+src/app/managers/configurations/  list_manager.js, save_manager.js, delete_manager.js
+```
+
+| Manager | Trigger | Replies |
+|---|---|---|
+| `Configurations.List` | `ListConfigurations` (`configurations.list`) | `ConfigurationsListed { configurations }`: the default first, created if needed ([CO-1](../requirements/functional-requirements.md#co-1)), then the websites' by name, each as its `toObject()` with its `id`. |
+| `Configurations.Save` | `SaveConfiguration { configuration }` (`configurations.save`) | `ConfigurationSaved { configuration }`, or `ConfigurationRefused { validationErrors }` with nothing saved. |
+| `Configurations.Delete` | `DeleteConfigurations { ids }` (`configurations.delete`), at least one id | `ConfigurationsDeleted { succeeded, failed }`. |
+
+- **Saving.** Without an `id`, `configuration` is a new configuration, built as sent; the model refuses a second default (`isTheOnlyDefault`). With one, the stored configuration is found and only its `site`, `folderPath`, `sizeLimit` and `acceptedFormats` change: its `kind` never does.
+- **Validation errors are a refusal reply,** not an `EventRejected`: the trigger was valid, the configuration it carries is not. `ConfigurationRefused`'s `validationErrors` are the model's `errors` as their `toObject()`, `{ owner, field, rule }`, so they cross the browser as plain data. A website that has a configuration already breaks `siteIsUnique` on `site`, so the view can offer to edit it (UC37). An `id` with no configuration, a `RecordNotFoundError` the manager `rescues`, breaks `exists` on `id`: the view's list was out of date.
+- **A batch replies `{ succeeded, failed }`,** the shape every batch in the catalogue gives ([#281](https://github.com/AlbertoHdezCerezo/yoleo/issues/281)): `succeeded` the ids done, `failed` one `{ id, reason }` for each other one. `Configurations.Delete` deletes each id in turn and never stops at a failure ([SH-5](../requirements/functional-requirements.md#sh-5)); its reasons are `'DEFAULT'` (the default is never deleted) and `'NOT_FOUND'`, exported with `ConfigurationsDeleted`.
+
+No other page is told that a configuration changed: no broadcast until a view needs one. Website names and folder paths are the user's: they are in the payloads, never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
 ## Not yet
 
 The managers and events of each area; background services (the worker, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); the page's application context; the restricted list of what page scripts may trigger, with the widget.

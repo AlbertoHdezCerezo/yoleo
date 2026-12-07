@@ -289,6 +289,7 @@ configuration.folderPath          // '/Papers' from the site's configuration, or
 
 await DownloadConfiguration.default()     // the default, created with CO-1's values on first use
 await DownloadConfiguration.forSite('arxiv.org')  // the site's configuration, or null
+await DownloadConfiguration.sites()       // every website's configuration, by the website's name
 
 const site = new DownloadConfiguration({ kind: 'site', site: 'arxiv.org', folderPath: '/Papers', acceptedFormats: ['pdf'] })
 await site.save()                 // false with errors when invalid (CO-2, CO-3)

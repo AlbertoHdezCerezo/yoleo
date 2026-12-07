@@ -1,6 +1,6 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Icon from './icon_controller.js'
-import Tooltip from './tooltip_controller.js'
+import IconButton from './icon_button_controller.js'
 
 /** The variants that stand for a state: tinted, and always with a leading icon. */
 const STATES = ['success', 'attention', 'danger']
@@ -40,8 +40,9 @@ const NEVER_SOLID = ['default', 'pending']
 export default class Label extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
+    // a token grows to hold its 24px remove button
     this.classes('tw:inline-flex tw:items-center tw:whitespace-nowrap tw:border ' +
-      'tw:font-ui tw:leading-none tw:font-semibold tw:tracking-[0.01em] tw:tabular-nums')
+      'tw:font-ui tw:leading-none tw:font-semibold tw:tracking-[0.01em] tw:tabular-nums tw:has-[>button]:h-auto')
     this.variants('size', {
       small: 'tw:h-4.5 tw:px-1.25 tw:gap-0.75 tw:text-[11px]',
       medium: 'tw:h-5.5 tw:px-1.75 tw:gap-1 tw:text-xs',
@@ -115,21 +116,16 @@ export default class Label extends BaseComponent {
     const label = html`${Label.smallIcon(leadingVisual)}${text}${Label.smallIcon(trailingVisual)}`
     if (!this.removeLabel) return label
 
-    // Named, like an icon-only button, by a label tooltip showing the same words. The button is the tooltip's
-    // trigger, not its parent, so a click on the open bubble never reaches the button.
-    const tooltipId = `${this.id}-remove-tooltip`
-    const remove = this.htmlTag('button', {
-      attributes: { type: 'button' },
-      aria: { labelledby: `${tooltipId}-bubble` },
-      classes: 'tw:inline-flex tw:items-center tw:justify-center tw:size-4 tw:-mr-1 tw:ml-0.5 tw:p-0 ' +
-        'tw:border-0 tw:bg-transparent tw:text-current tw:cursor-pointer tw:hover:bg-sunk ' +
-        'tw:focus-visible:outline-2 tw:focus-visible:outline-ink',
-      stimulus: [this.stimulus.action('click', 'requestRemove')]
-    })
-    return html`${label}${Tooltip.render({
-      id: tooltipId,
-      values: { type: 'label' },
-      slots: { trigger: remove.render(Icon.render({ size: 'small', values: { name: 'x' } })), default: this.removeLabel }
+    // An invisible IconButton at the 24px target size, flush with a small token's right edge (filter tokens are
+    // small), in the token's colour, and named by its label tooltip.
+    return html`${label}${IconButton.render({
+      id: `${this.id}-remove`,
+      variant: 'invisible',
+      size: 'xsmall',
+      classes: { 'tw:text-ink': false, 'tw:text-current tw:-mr-1.25 tw:ml-0.5': true },
+      values: { label: this.removeLabel },
+      slots: { icon: { size: 'small', values: { name: 'x' } } },
+      actions: { press: this.boundMethodToChildComponent('requestRemove') }
     })}`
   }
 

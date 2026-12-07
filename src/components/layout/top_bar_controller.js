@@ -1,14 +1,16 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Avatar from '../common/avatar_controller.js'
-import { BUTTON_CLASSES, BUTTON_VARIANTS, TOOLTIP_CURSOR } from '../common/button_controller.js'
+import Button, { BUTTON_SIZES } from '../common/button_controller.js'
 import Link from '../common/link_controller.js'
 import Text from '../common/text_controller.js'
-import Tooltip from '../common/tooltip_controller.js'
 import CloudStatusIndicator from './cloud_status_indicator_controller.js'
 import TopBarTab from './top_bar_tab_controller.js'
 
-/** The medium Avatar at the 36px the boards draw, its initials at 11px, as NavRail's: Avatar has no such size. */
-const AVATAR_36 = { 'tw:size-8': false, 'tw:size-9': true, 'tw:text-xs': false, 'tw:text-[11px]': true }
+/** The profile Button is a 40px square, the cloud status's size: its whole medium size gives way. */
+const PROFILE_BUTTON = { [BUTTON_SIZES.medium]: false, 'tw:size-10': true }
+
+/** The wordmark is 18px: Text's large size, one step up, here only. */
+const WORDMARK_SIZE = { 'tw:text-base tw:leading-[26px]': false, 'tw:text-lg': true }
 
 /** The product's name, never translated, as AppFooter shows it. */
 const WORDMARK = 'YoLeo'
@@ -114,8 +116,8 @@ export default class TopBar extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const wordmark = this.htmlTag('span', { classes: 'tw:font-content tw:text-lg tw:font-semibold' })
-    return html`${wordmark.render(WORDMARK)}${this.mode === 'setup' ? TopBar.setupParts(this) : TopBar.areaParts(this)}`
+    const wordmark = Text.render({ size: 'large', weight: 'semibold', classes: WORDMARK_SIZE, slots: { default: WORDMARK } })
+    return html`${wordmark}${this.mode === 'setup' ? TopBar.setupParts(this) : TopBar.areaParts(this)}`
   }
 
   /**
@@ -145,25 +147,21 @@ export default class TopBar extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static profileButton (renderArguments) {
-    const { id, profileLabel, slots, stimulus } = renderArguments
-    const tooltipId = `${id}-profile-tooltip`
-    const avatarId = `${id}-avatar`
-    const button = renderArguments.htmlTag('button', {
-      id: `${id}-profile`,
-      attributes: { type: 'button' },
-      aria: { labelledby: `${tooltipId}-bubble ${avatarId}-initials` },
-      classes: `${BUTTON_CLASSES} ${BUTTON_VARIANTS.invisible} tw:justify-center tw:size-10 tw:p-0`,
-      stimulus: [stimulus.action('click', 'requestOpenProfile')]
-    })
-    return button.render(html`
-      ${slots.avatar.render({ id: avatarId, classes: AVATAR_36 })}
-      ${Tooltip.render({
-        id: tooltipId,
-        classes: TOOLTIP_CURSOR,
+    const buttonId = `${renderArguments.id}-profile`
+    const avatarId = `${renderArguments.id}-avatar`
+    return Button.render({
+      id: buttonId,
+      variant: 'invisible',
+      classes: PROFILE_BUTTON,
+      // a label tooltip names the button, rather than describing it
+      aria: { labelledby: `${buttonId}-tooltip-bubble ${avatarId}-initials`, describedby: null },
+      slots: {
+        default: renderArguments.slots.avatar.render({ id: avatarId, size: 'mediumLarge' }),
         // at the bar's far end, so it opens below, lined up on its right edge
-        values: { type: 'label', direction: 'sw' },
-        slots: { default: profileLabel }
-      })}`)
+        tooltip: { values: { type: 'label', direction: 'sw' }, slots: { default: renderArguments.profileLabel } }
+      },
+      actions: { press: renderArguments.boundMethodToChildComponent('requestOpenProfile') }
+    })
   }
 
   /**
@@ -178,14 +176,8 @@ export default class TopBar extends BaseComponent {
       ${slots.help.render({ variant: 'muted', classes: 'tw:ml-auto' })}`
   }
 
-  /**
-   * The profile button's press: fires the bar's own `openProfile` event. A
-   * click on its tooltip, which sits inside the button, is not a press.
-   *
-   * @param {MouseEvent} event
-   */
-  requestOpenProfile (event) {
-    if (event.target.closest('[role="tooltip"]')) return
+  /** The profile button's press: fires the bar's own `open-profile` event. Button ignores clicks on its tooltip. */
+  requestOpenProfile () {
     this.dispatch('open-profile')
   }
 

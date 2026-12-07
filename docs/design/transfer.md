@@ -1,13 +1,15 @@
 # The transfer library
 
-`src/lib/transfer/` moves a document's bytes: from the website into memory, and from memory to the reMarkable. It has two halves, neither of which knows about the download pipeline's stages; the fetch and send stages wrap them.
+`src/lib/transfer/` moves a document's bytes: from the website into memory, and from memory to the reMarkable. It has two halves, neither of which knows about the download pipeline's stages; the fetch and send stages wrap them. Both run in the transfer host, where the bytes stay while a download runs; the background drives it.
 
 ```
 src/lib/transfer/
-  downloader.js   Downloader   website → Blob (#132)
-  uploader.js     Uploader     Blob → reMarkable, through the cloud library (#133)
-  errors.js       TransferError and its kinds
-  log_context.js  { area: 'transfer' }, the context of every log of both halves
+  downloader.js          Downloader          website → Blob (#132)
+  uploader.js            Uploader            Blob → reMarkable, through the cloud library (#133)
+  transfer_host.js       TransferHost        holds each job's Blob; runs the two halves for the background (#149)
+  held_file.js           HeldFile            jobId, size, type: a file the host holds (#149)
+  errors.js              TransferError and its kinds
+  log_context.js         { area: 'transfer' }, the context of every log of the library
 ```
 
 It follows the "Level 3 · Transfer host" section (Fetcher: "streaming fetch with an abort signal"; Cloud upload) and the memory budget (O3) of the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc), C4 model, consolidated for level 4.
@@ -28,7 +30,7 @@ blob.type   // the site's Content-Type
 
 What it does:
 
-- Sends a `GET` with `credentials: 'include'`, so a document behind the site's own login is fetched when the browser attaches the site's cookies. Whether it does from the transfer host is spike S-D, checked in the transfer-host ticket.
+- Sends a `GET` with `credentials: 'include'`, so a document behind the site's own login is fetched when the browser attaches the site's cookies. What the transfer host's requests carry is in [Checks in the real browser](#checks-in-the-real-browser).
 - Reads the body as a stream, chunk by chunk, and calls `onProgress({ done, total })` after each chunk (DL-12). `total` is the `Content-Length`, or `null`. A site that compresses its answer sends the compressed size, so `done` can end up over `total`.
 - Stops early when the file is over `maxBytes` (DL-14, DL-18, PE-11): before reading the body when the `Content-Length` is already over it, otherwise as soon as the bytes read pass it. It never holds more than `maxBytes` plus one chunk.
 - Stops when `signal` is aborted, and rejects with `signal.reason` unchanged, so the caller can tell its own reasons apart (cancel, pause).
@@ -95,9 +97,62 @@ The Downloader throws these; the Uploader passes the cloud library's through ins
 
 All extend `TransferError`.
 
+## The transfer host
+
+The transfer host is where a job's file lives while a download runs: it fetches the file with the Downloader, keeps the `Blob` under the job's id, sends it with the Uploader, and drops it when the job releases it. Only a `HeldFile`, what the stages need to know, leaves it. It follows the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc), C4 model, consolidated for level 4: Level 3 · Transfer host (Job runner: "it takes no decisions"), with the revision of #57: with the web API the upload runs where the file is, carrying the browser's login cookie, so there is no token to hand over.
+
+```js
+// background
+const transfers = new TransferHost({ downloader, uploader, connect: WebApi.connect, logger })
+
+const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
+file.size; file.type          // a HeldFile: the bytes stay in the host
+const documentId = await transfers.upload('attempt-1', { folderPath: '/YoLeo', name: 'Dune', onProgress })
+transfers.release('attempt-1')
+```
+
+| Method | The host | Resolves with |
+|---|---|---|
+| `download` | fetches `link` with the Downloader, and keeps the `Blob` under `jobId` | a `HeldFile` (`jobId`, `size`, `type`) |
+| `upload` | connects (`connect({ logger })`, kept while it works) and sends the job's `Blob` with the Uploader | the new document's id |
+| `release` | drops the job's `Blob` | nothing |
+
+`onProgress` gets the Downloader's or the Uploader's progress (`done`, `total`) unchanged: the caller knows which job it asked for. `download`'s `signal` goes to the Downloader, so an aborted download rejects with `signal.reason` unchanged.
+
+The host takes no decisions: it never picks a folder or a name, never retries and never reads storage. A `download` for a job that already has a file or is downloading one, or an `upload` or `release` for a job holding none, is a `TransferError`: a bug in the caller. The Downloader's and the cloud library's errors pass through unchanged. When an upload fails with an `AccessLostError`, the host forgets the account, so the next upload connects again (the browser may have signed in to another account).
+
+### Where it runs
+
+In the background, in Chrome and Firefox alike, for now (Alberto, 7 Dec 2026). The technical design puts it in an offscreen document in Chrome, because Chrome stops the background after 30 seconds with no extension activity, and a held file goes with it. The first version keeps it in the background to get a pipeline working without a second context:
+
+- A running download or upload keeps the background awake only through extension calls: the background must broadcast its progress to the pages (an `EventBroadcaster#publish`, which calls `runtime.sendMessage`) at least once every 30 seconds while it runs. Reading the response or sending the file does not count.
+- A job waiting with its file held and no extension activity for 30 seconds (in a lane, or on a slow cloud) can lose its file when Chrome stops the background, as can any job when Chrome stops it for an update or memory. That job is taken up as interrupted and starts again from its first lane (#206).
+
+Moving the host to an offscreen document, so the file outlives the background, is [#263](https://github.com/AlbertoHdezCerezo/yoleo/issues/263); a working version is on the branch `feat/transfer-host-offscreen`.
+
+### Never logged
+
+Logs carry job ids, sizes, kinds and status codes. The link, the folder path and the name are used, never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+### Checks in the real browser
+
+Two spikes of the design, checked with the built extension. There is no separate test account: a check that writes to the cloud runs on the owner's account, writing only inside `/YoLeo-test` and only on items it created ([PROTOCOL.md › Test account](../../src/lib/remarkable_cloud/PROTOCOL.md#test-account)).
+
+- **S-A, site access:** checked in Chromium 159 (Chrome for Testing), with a PDF on a site that sends no CORS headers.
+  - (a) With the site's access granted, the whole file arrives (13,264 bytes), from the background's `TransferHost` as from an extension document. Its `type` was `application/pdf; qs=0.001` (see below).
+  - (b) Without it (checked from an extension document), Chrome blocks the response as a CORS failure and `fetch` rejects with `TypeError: Failed to fetch`, which the Downloader reports as a `NetworkError`, exactly as when offline. The fetch stage must not retry that on its own: it cannot tell a missing site access from a dropped connection.
+- **S-D, the cookie:** passes. Checked on 7 Dec 2026 in the owner's Chrome, from the background's console, with a check build that builds a `TransferHost` there: from the background, with the browser's login cookie, `WebApi.connect` found the signed-in account, the host listed the folders, created a folder inside `/YoLeo-test`, and uploaded a 1 MB PDF into `/YoLeo-test`, answering with the new document's id. It is checked by hand: Google's sign-in, which reMarkable's login offers, refuses Chrome for Testing and any browser Playwright drives, and branded Chrome no longer loads an unpacked extension from the command line (as the [recorder](remarkable-cloud.md#the-recorder) found).
+
+Two problems the checks found on the way, for the stages and the Uploader to solve:
+
+- **A site's media type is not always the file's.** The w3.org PDF came as `application/pdf; qs=0.001`, and the web API's `Folder#upload` accepts only an exact `application/pdf` or `application/epub+zip`, so it refused a valid PDF (`BaseApi.ArgumentError`) before sending anything. A site may also send no type, or a wrong one. The file must reach the upload with the type its bytes show: the check stage tells the format from the bytes ([files.md](files.md)); sending with that format's type is [#291](https://github.com/AlbertoHdezCerezo/yoleo/issues/291).
+- **A folder just created cannot be uploaded into at once.** The Uploader creates a missing folder, then `Folder#upload` validates that the folder is still in the cloud by listing the folders, and the listing did not show the new folder yet: `BaseApi.ArgumentError`, "no longer in the cloud". Minutes later it still did not, so each try created another folder of the same name, since finding a folder by its path reads the same listing. The cloud's reads lag behind its writes, by minutes when no client listens to the account's events (as the [recorder](remarkable-cloud.md#the-recorder) found, step 4). Uploading into a folder already listed worked. The fix is [#292](https://github.com/AlbertoHdezCerezo/yoleo/issues/292).
+
 ## Still to come
 
 - **Continuing after a pause** with a `Range` request, starting where the paused fetch stopped: with pause and resume (#160).
 - **The memory budget** of 400 MB across fetches ([PE-11](../requirements/non-functional-requirements.md#pe-11)): parked; the background worker controls how many fetches run at once, not the memory they hold ([workers.md](workers.md#later)).
-- **Where it runs**: the transfer host, whose ticket also checks spike S-D.
+- **Wiring the host**: the background entry point builds the `TransferHost`.
+- **Interrupted jobs** (#206): a job whose file was lost when the background stopped starts again from its first lane.
+- **The offscreen document** in Chrome ([#263](https://github.com/AlbertoHdezCerezo/yoleo/issues/263)), so a held file outlives the background.
 - **The send stage**: wraps the Uploader and turns the cloud's errors into its failure reasons.

@@ -23,7 +23,7 @@ src/lib/events/
   errors.js                        EventError and ArgumentError
 ```
 
-Sending and subscribing are not here: the messaging transport ([#130](https://github.com/AlbertoHdezCerezo/yoleo/issues/130)) carries events, and the managers ([#157](https://github.com/AlbertoHdezCerezo/yoleo/issues/157)) are built on them.
+Sending and subscribing are not here: the messaging transport ([messaging.md](messaging.md), [#130](https://github.com/AlbertoHdezCerezo/yoleo/issues/130)) carries events, and the managers ([#157](https://github.com/AlbertoHdezCerezo/yoleo/issues/157)) are built on them.
 
 ## An event, start to finish
 
@@ -104,7 +104,7 @@ Two replies come with the library, because any event can get them:
 | Event | Name | Fields | When |
 |---|---|---|---|
 | `EventRejected` | `'event.rejected'` | `validationErrors`: a list of at least one `ValidationError` (rule `listsBrokenRules`) | The event it replies to did not validate. |
-| `EventFailed` | `'event.failed'` | `reason`: required, `'INTERNAL'` | Something went wrong in YoLeo itself. |
+| `EventFailed` | `'event.failed'` | `reason`: required, `'INTERNAL'` (`INTERNAL_REASON`) or `'NO_REPLY'` (`NO_REPLY_REASON`) | Something went wrong in YoLeo itself, or no reply came (see [messaging.md](messaging.md#the-replies-every-event-can-get)). |
 
 Both always reply to an event: without `replyTo` they break their rule `repliesToAnEvent`.
 
@@ -142,4 +142,4 @@ The payload may hold the user's links, document names and, for some events, the 
 
 ## Not yet
 
-Sending and subscribing, and matching replies to the events waiting for them ([#130](https://github.com/AlbertoHdezCerezo/yoleo/issues/130)); managers, what they reply with, and declaring which replies a manager may send ([#157](https://github.com/AlbertoHdezCerezo/yoleo/issues/157)); the events of each area, written with the managers that publish them.
+Sending and subscribing, and matching replies to the events waiting for them, are described in [messaging.md](messaging.md). Still to come: managers, what they reply with, and declaring which replies a manager may send ([#157](https://github.com/AlbertoHdezCerezo/yoleo/issues/157)); the events of each area, written with the managers that publish them.

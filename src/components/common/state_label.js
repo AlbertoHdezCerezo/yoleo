@@ -106,7 +106,7 @@ export default class StateLabel {
    *
    * @param {object} line
    * @param {unknown} line.word the state's word, formatted and translated by the caller
-   * @param {unknown} line.facts the rest of the line, formatted by the caller
+   * @param {unknown} [line.facts] the rest of the line, formatted by the caller; without it, the word stands alone
    * @returns {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments}
    */
   descriptionWith ({ word, facts }) {

@@ -43,6 +43,8 @@ const TONES = [
 
 const LINK = line('link', 'letters.example.org/2026/q3/quarterly-letter.pdf')
 const FAILED = line('no-access', 'PDF · /YoLeo · 10:48', { tone: 'danger', slots: { state: 'Failed' } })
+/** A document's state with no facts after it, as its details draw it (Om01). */
+const ON_YOUR_REMARKABLE = { tone: 'success', slots: { icon: icon('check'), state: 'On your reMarkable' } }
 const REASON = line(null, 'The website refused access (403), so the page could not be read.', { wrap: true })
 const FOLDER = line('folder', '/YoLeo/Letters/Quarterly letters/2026/Third quarter', { path: true })
 
@@ -57,6 +59,7 @@ export const Overview = {
     return html`
       ${group('Tones', bothUses('Tones', TONES.map((tone, index) => row(id(`tone-${index}`), [tone])), TONES))}
       ${group('State word', bothUses('State word', [row(id('state'), [FAILED])], [FAILED]))}
+      ${group('State word alone', bothUses('State word alone', [row(id('word'), [ON_YOUR_REMARKABLE])], [ON_YOUR_REMARKABLE]))}
       ${group('Wrapped reason', bothUses('Wrapped reason', [row(id('reason'), [FAILED, REASON])], [FAILED, REASON]))}
       ${group('Shortened path', bothUses('Shortened path', [row(id('path'), [FOLDER])], [FOLDER]))}`
   })))

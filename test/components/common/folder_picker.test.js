@@ -120,6 +120,7 @@ describe('FolderPicker', () => {
       expect(button.textContent.trim()).toBe('/YoLeo')
       expect(button.title).toBe('/YoLeo')
       expect(button.getAttribute('aria-label')).toBe('Folder: /YoLeo')
+      expect(button.hasAttribute('aria-labelledby')).toBe(false)
       expect(button.getAttribute('aria-haspopup')).toBe('tree')
       expect(button.getAttribute('aria-expanded')).toBe('false')
       expect(button.getAttribute('aria-controls')).toBe(treeOf(element).id)
@@ -171,6 +172,15 @@ describe('FolderPicker', () => {
       expect(button.id).toBe('folder-input')
       expect(button.getAttribute('aria-describedby')).toBe('folder-caption')
       expect(button.hasAttribute('aria-required')).toBe(false)
+      expect(button.hasAttribute('aria-label')).toBe(false)
+    })
+
+    test('labelledby names the button by that element and the path after it', async () => {
+      const { element } = await mount(FolderPicker, field({ values: { label: '', inputId: 'folder-input', labelledby: 'folder-label' } }))
+      const button = buttonOf(element)
+
+      expect(button.getAttribute('aria-labelledby')).toBe('folder-label folder-path')
+      expect(document.getElementById('folder-path').textContent).toBe('/YoLeo')
       expect(button.hasAttribute('aria-label')).toBe(false)
     })
 
@@ -249,6 +259,15 @@ describe('FolderPicker', () => {
       expect(document.activeElement).toBe(buttonOf(element))
       expect(buttonOf(element).textContent.trim()).toBe('/Papers')
       expect(itemOf(element, 'papers').getAttribute('aria-selected')).toBe('true')
+    })
+
+    test('in a field named by labelledby, the name follows the choice: the path it ends with is the chosen one', async () => {
+      const { element } = await mountOpen(field({ values: { label: '', inputId: 'folder-input', labelledby: 'folder-label' } }))
+      rowOf(itemOf(element, 'papers')).click()
+      await nextTick()
+      const [, pathId] = buttonOf(element).getAttribute('aria-labelledby').split(' ')
+
+      expect(document.getElementById(pathId).textContent).toBe('/Papers')
     })
 
     test('Enter on a folder chooses it', async () => {

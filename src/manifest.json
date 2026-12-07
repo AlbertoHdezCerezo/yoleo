@@ -24,6 +24,14 @@
     "https://web.eu.tectonic.remarkable.com/*",
     "https://storage.googleapis.com/rm-client-file-imports-*/*"
   ],
+  "chromium:optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "firefox:optional_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
   "name": "yoleo",
   "description": "Yoleo — a browser extension for reading.",
   "chromium:action": {

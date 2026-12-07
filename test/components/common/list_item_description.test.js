@@ -114,8 +114,15 @@ describe('ListItemDescription', () => {
       expect(error.component).toBe('yo-common--list-item-description')
     })
 
-    test('refuses a missing text', () => {
+    test('refuses a line with neither a text nor a state word', () => {
       const error = errorFrom(() => ListItemDescription.render())
+
+      expect(error).toBeInstanceOf(ArgumentError)
+      expect(error.component).toBe('yo-common--list-item-description')
+    })
+
+    test('refuses a path line with no path, even with a state word', () => {
+      const error = errorFrom(() => ListItemDescription.render({ path: true, slots: { state: 'Moved' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item-description')
@@ -188,6 +195,13 @@ describe('ListItemDescription', () => {
       expect(stateOf(element).dataset.tone).toBe(textTone)
       expect(stateOf(element).textContent).toBe('Failed')
       expect(textOf(element).textContent.replace(/\s+/g, ' ').trim()).toBe('Failed · PDF · 4.8 MB')
+    })
+
+    test('with a state word and no text, the word stands alone, with no " · " after it', async () => {
+      const { element } = await mount(ListItemDescription, { tone: 'success', slots: { state: 'On your reMarkable' } })
+
+      expect(stateOf(element).dataset.tone).toBe('success')
+      expect(textOf(element).textContent.trim()).toBe('On your reMarkable')
     })
 
     test('a path that fits is shown whole, hidden from screen readers, with the whole path for them', async () => {

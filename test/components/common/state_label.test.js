@@ -137,6 +137,15 @@ describe('StateLabel', () => {
       expect(textOf(element).textContent.replace(/\s+/g, ' ').trim()).toBe('Failed · PDF · 4.8 MB · /YoLeo')
     })
 
+    test('without facts, gives a line with the word alone', async () => {
+      const options = StateLabel.forDocument('gone').descriptionWith({ word: 'Gone from your reMarkable' })
+
+      const { element } = await mount(ListItemDescription, options)
+
+      expect(element.dataset.tone).toBe('danger')
+      expect(textOf(element).textContent.trim()).toBe('Gone from your reMarkable')
+    })
+
     test('adds nothing else, so a caller can add other options on top', async () => {
       const options = StateLabel.forDocument('onYourRemarkable').descriptionWith({ word: 'On your reMarkable', facts: 'PDF · 12 pages · 2 h ago' })
 

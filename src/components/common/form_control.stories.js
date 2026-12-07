@@ -74,10 +74,11 @@ const pairingCode = ({ failed = false } = {}) => FormControl.render({
   values: { touched: failed },
   slots: { label: 'Pairing code', codeInput: {}, caption: CODE_CAPTION, validation: failed ? danger(CODE_FAILED) : null }
 })
-const newDownloadName = ({ invalid = false } = {}) => sized(FormControl.render({
+const newDownloadName = ({ invalid = false, inactive = false } = {}) => sized(FormControl.render({
   layout: 'horizontal',
   labelWidth: 'narrow',
   invalid,
+  inactive,
   values: { touched: invalid },
   slots: { label: 'Name', textInput: { variant: 'inPlace', values: { value: invalid ? '' : NAME } }, validation: invalid ? danger(GIVE_A_NAME) : null }
 }), ROW_WIDTH)
@@ -95,9 +96,10 @@ const configurationsSite = ({ invalid = false } = {}) => sized(FormControl.rende
 
 // The Folder row, labelled by the form control
 const verticalFolder = () => sized(FormControl.render({ slots: { label: 'Folder', folderPicker: folderPicker() } }))
-const newDownloadFolder = () => sized(FormControl.render({
+const newDownloadFolder = ({ inactive = false } = {}) => sized(FormControl.render({
   layout: 'horizontal',
   labelWidth: 'narrow',
+  inactive,
   slots: { label: 'Folder', folderPicker: folderPicker() }
 }), ROW_WIDTH)
 const configurationFolder = ({ invalid = false } = {}) => sized(FormControl.render({
@@ -253,6 +255,17 @@ export const HorizontalNarrow = {
     example('Name (Fn04)', newDownloadName()),
     example('Name, invalid', newDownloadName({ invalid: true })),
     example('Folder (Fn04)', newDownloadFolder())))))
+}
+
+export const Inactive = {
+  render: () => showcase(section({
+    title: 'Inactive',
+    description: 'While New download sends the document, its fields are inactive: they stay in the Tab order, ' +
+      'can\'t be changed, and a message waits until they are active again.'
+  }, appearances(() => column(
+    example('Name, inactive (Fn05)', newDownloadName({ inactive: true })),
+    example('Name left empty, inactive · its message waits', newDownloadName({ invalid: true, inactive: true })),
+    example('Folder, inactive (Fn05)', newDownloadFolder({ inactive: true }))))))
 }
 
 export const WithASelect = {

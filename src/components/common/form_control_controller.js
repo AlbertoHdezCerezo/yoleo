@@ -29,6 +29,11 @@ const REQUIRED_MARK = html`<span class="tw:text-danger" aria-hidden="true"> *</s
  * `change` event), or when the view sets `touched` (on submit, or for an
  * answer from outside).
  *
+ * `inactive` makes the control inactive, while a form is being sent. An
+ * inactive field can't be changed, so it can't be wrong: its message waits
+ * until it is active again. Set it on FormControl, not on the control:
+ * FormControl's wins.
+ *
  * @example
  * // Rename (Op11): label above, a TextInput
  * FormControl.render({
@@ -76,8 +81,9 @@ export default class FormControl extends BaseComponent {
       wide: 'tw:data-[layout=horizontal]:grid-cols-[6rem_minmax(0,1fr)] tw:data-[layout=horizontal]:gap-x-3',
       narrow: 'tw:data-[layout=horizontal]:grid-cols-[3rem_minmax(0,1fr)] tw:data-[layout=horizontal]:gap-x-2'
     }, { default: 'wide' })
-    // no look of its own: the control draws it, while the message shows
+    // no look of their own: the control draws them, invalid while the message shows
     this.variants('invalid', { false: '', true: '' }, { default: false })
+    this.variants('inactive', { false: '', true: '' }, { default: false })
     this.value('required', StimulusValueTypes.Boolean)
     this.value('touched', StimulusValueTypes.Boolean)
     this.rendersOne('label', { required: true })
@@ -116,8 +122,8 @@ export default class FormControl extends BaseComponent {
     const inputId = `${this.id}-input`
     const labelId = `${this.id}-label`
     const control = this.slots.textInput ?? this.slots.select ?? this.slots.codeInput ?? this.slots.folderPicker
-    // before the user is done with the field, a message the view passes waits
-    const message = this.touched ? this.slots.validation : undefined
+    // before the user is done with the field, or while it is inactive, a message the view passes waits
+    const message = this.touched && !this.inactive ? this.slots.validation : undefined
     const describedby = [this.slots.caption && `${this.id}-caption`, message && `${this.id}-validation`]
       .filter(Boolean).join(' ')
 
@@ -135,7 +141,7 @@ export default class FormControl extends BaseComponent {
       this.htmlTag('p', { id: `${this.id}-caption`, classes: `tw:m-0 tw:font-ui tw:text-xs tw:leading-4 tw:text-ink-muted ${under}` })
     return html`
       ${label.render(html`${this.slots.label}${this.required ? REQUIRED_MARK : nothing}`)}
-      ${control.render({ invalid: this.invalid && Boolean(message), values })}
+      ${control.render({ inactive: this.inactive, invalid: this.invalid && Boolean(message), values })}
       ${caption ? caption.render(this.slots.caption) : nothing}
       ${message?.render({ id: `${this.id}-validation`, classes: under }) ?? nothing}`
   }

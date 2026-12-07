@@ -211,6 +211,24 @@ describe('FormControl', () => {
       expect(messageOf(element).textContent.trim()).toBe('Taken from the link.')
     })
 
+    test.each([
+      ['textInput', NAME.slots, 'text-input'],
+      ['folderPicker', { label: 'Folder', folderPicker: FOLDER }, 'folder-picker']
+    ])('inactive makes its %s inactive', async (_, slots, control) => {
+      const { element } = await mount(FormControl, { inactive: true, slots })
+
+      expect(element.dataset.inactive).toBe('true')
+      expect(element.querySelector(`[data-component="common--${control}"]`).dataset.inactive).toBe('true')
+    })
+
+    test('an inactive field holds back its message and is not invalid, though touched', async () => {
+      const { element } = await mount(FormControl, withSlots({ validation: ERROR }, { inactive: true, invalid: true, values: { touched: true } }))
+
+      expect(messageOf(element)).toBeNull()
+      expect(inputOf(element).hasAttribute('aria-invalid')).toBe(false)
+      expect(element.querySelector('[data-component="common--text-input"]').dataset.invalid).toBe('false')
+    })
+
     test('required adds a mark hidden from screen readers, and the input is aria-required', async () => {
       const { element } = await mount(FormControl, { ...NAME, values: { required: true } })
       const mark = labelOf(element).querySelector('span')

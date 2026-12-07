@@ -10,20 +10,27 @@ const WINDOW_MARGIN = 8
 const FOLDER_ICON = { values: { name: 'folder' } }
 
 // The button's look, after TextInput's in-place field: a dashed line under the path at rest, a solid one on hover,
-// the ink box while it has keyboard focus or its popover is open, and the danger edge when invalid. The states read
-// the picker's data attributes through the named group, and exclude each other where they set one property.
+// the ink box while it has keyboard focus or its popover is open, the danger edge when invalid, and hint text with no
+// hover while inactive. The states read the picker's data attributes through the named group, and exclude each other
+// where they set one property.
 const BUTTON = 'tw:flex tw:items-center tw:gap-2 tw:w-full tw:min-w-0 tw:h-8 tw:px-2 tw:bg-transparent tw:text-ink tw:text-left ' +
   'tw:font-content tw:text-[14px] tw:cursor-pointer ' +
   'tw:border tw:border-dashed tw:border-x-transparent tw:border-t-transparent tw:border-b-line ' +
   'tw:outline-offset-0 tw:outline-edge tw:focus-visible:outline ' +
-  'tw:group-data-[invalid=false]/folder-picker:not-focus-visible:not-aria-expanded:hover:border-solid ' +
-  'tw:group-data-[invalid=false]/folder-picker:not-focus-visible:not-aria-expanded:hover:border-line ' +
+  'tw:group-data-[invalid=false]/folder-picker:group-data-[inactive=false]/folder-picker:not-focus-visible:not-aria-expanded:hover:border-solid ' +
+  'tw:group-data-[invalid=false]/folder-picker:group-data-[inactive=false]/folder-picker:not-focus-visible:not-aria-expanded:hover:border-line ' +
   'tw:group-data-[invalid=false]/folder-picker:focus-visible:border-solid tw:group-data-[invalid=false]/folder-picker:focus-visible:border-edge ' +
   'tw:group-data-[invalid=false]/folder-picker:not-focus-visible:aria-expanded:border-solid ' +
   'tw:group-data-[invalid=false]/folder-picker:not-focus-visible:aria-expanded:border-edge tw:aria-expanded:bg-surface ' +
-  'tw:group-data-[invalid=true]/folder-picker:border-solid tw:group-data-[invalid=true]/folder-picker:border-danger ' +
-  'tw:group-data-[invalid=true]/folder-picker:outline-danger ' +
-  'tw:group-data-[unavailable=true]/folder-picker:cursor-default'
+  // an inactive field can't be wrong: the danger edge only while active, as in CodeInput
+  'tw:group-data-[inactive=false]/folder-picker:group-data-[invalid=true]/folder-picker:border-solid ' +
+  'tw:group-data-[inactive=false]/folder-picker:group-data-[invalid=true]/folder-picker:border-danger ' +
+  'tw:group-data-[inactive=false]/folder-picker:group-data-[invalid=true]/folder-picker:outline-danger ' +
+  'tw:group-data-[inactive=false]/folder-picker:group-data-[unavailable=true]/folder-picker:cursor-default ' +
+  'tw:group-data-[inactive=true]/folder-picker:text-hint tw:group-data-[inactive=true]/folder-picker:cursor-not-allowed'
+
+/** The button's chevron: muted, and hint while inactive (behind the group's variant, so it wins). */
+const CHEVRON = 'tw:shrink-0 tw:text-ink-muted tw:group-data-[inactive=true]/folder-picker:text-hint'
 
 /** The hint under the tree: 12px, muted. */
 const HINT = 'tw:m-0 tw:font-ui tw:text-xs tw:leading-4 tw:text-ink-muted'
@@ -99,7 +106,8 @@ export class PickerFolder {
  * path; the picker marks it and, in the field, shows its path, closes the
  * popover and gives focus back to the button. When the cloud can't be
  * reached (`unavailable`), the field keeps its path and says why under it
- * instead of opening.
+ * instead of opening. While a form is being sent (`inactive`), the field's
+ * button stays in the Tab order (`aria-disabled`) and doesn't open.
  *
  * `folders` always holds the top level: before anything is listed, the
  * view passes My files, with children not listed yet, and `loading`. Only
@@ -139,10 +147,11 @@ export default class FolderPicker extends BaseComponent {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:group/folder-picker tw:flex tw:flex-col tw:min-w-0')
     this.variants('presentation', { field: 'tw:relative tw:w-full tw:gap-1', tree: 'tw:gap-2' }, { default: 'field' })
-    // no look of their own: the tree's loading row, the button's edge, and the message under it
+    // no look of their own: the tree's loading row, the button's edge and text, and the message under it
     this.variants('loading', { false: '', true: '' }, { default: false })
     this.variants('invalid', { false: '', true: '' }, { default: false })
     this.variants('unavailable', { false: '', true: '' }, { default: false })
+    this.variants('inactive', { false: '', true: '' }, { default: false })
     this.value('path', StimulusValueTypes.String, { default: '' })
     this.value('label', StimulusValueTypes.String, { default: '' })
     this.value('selectedId', StimulusValueTypes.String, { default: '' })
@@ -238,22 +247,23 @@ export default class FolderPicker extends BaseComponent {
     const available = !picker.unavailable
     const button = picker.htmlTag('button', {
       id: picker.inputId || null,
-      attributes: { type: 'button', title: picker.path || null, popovertarget: available ? popoverId : null },
+      attributes: { type: 'button', title: picker.path || null, popovertarget: available && !picker.inactive ? popoverId : null },
       aria: {
         // a <label for> would name the button without the path, the field's value: the label, then the path
         labelledby: picker.labelledby ? `${picker.labelledby} ${pathId}` : null,
+        disabled: picker.inactive || null,
         label: picker.label ? `${picker.label}: ${picker.path}` : null,
         haspopup: available ? 'tree' : null,
         expanded: available ? picker.open : null,
         controls: available ? `${picker.id}-tree` : null,
         describedby: [picker.describedby, picker.unavailable && messageId].filter(Boolean).join(' ') || null,
-        invalid: picker.invalid || null
+        invalid: (picker.invalid && !picker.inactive) || null
       },
       classes: BUTTON,
       stimulus: [picker.stimulus.target('button')]
     })
     // a button that can't open shows no chevron
-    const chevron = available ? Icon.render({ classes: 'tw:shrink-0 tw:text-ink-muted', values: { name: picker.open ? 'chevron-up' : 'chevron-down' } }) : nothing
+    const chevron = available ? Icon.render({ classes: CHEVRON, values: { name: picker.open ? 'chevron-up' : 'chevron-down' } }) : nothing
     return html`
       ${button.render(html`<span id=${pathId} class="tw:flex-1 tw:min-w-0 tw:truncate">${picker.path}</span>${chevron}`)}
       ${available ? FolderPicker.popover(picker, popoverId) : FolderPicker.unavailableMessage(picker, messageId)}`

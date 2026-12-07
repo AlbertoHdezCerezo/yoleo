@@ -191,6 +191,25 @@ describe('FolderPicker', () => {
       expect(buttonOf(element).getAttribute('aria-invalid')).toBe('true')
     })
 
+    test('inactive keeps the button in the Tab order, aria-disabled, and does not open', async () => {
+      const { element } = await mount(FolderPicker, field({ inactive: true }))
+      const button = buttonOf(element)
+      button.click()
+      await nextTick()
+
+      expect(element.dataset.inactive).toBe('true')
+      expect(button.getAttribute('aria-disabled')).toBe('true')
+      expect(button.hasAttribute('disabled')).toBe(false)
+      expect(button.hasAttribute('popovertarget')).toBe(false)
+      expect(isPopoverOpen(popoverOf(element))).toBe(false)
+    })
+
+    test('inactive, it is not marked invalid', async () => {
+      const { element } = await mount(FolderPicker, field({ inactive: true, invalid: true }))
+
+      expect(buttonOf(element).hasAttribute('aria-invalid')).toBe(false)
+    })
+
     test('unavailable keeps the path, shows the message describing the button, and does not open', async () => {
       const message = 'Your reMarkable can\'t be reached, so its folders can\'t be listed.'
       const { element } = await mount(FolderPicker, field({ unavailable: true, values: { describedby: 'folder-caption' }, slots: { unavailableMessage: message } }))

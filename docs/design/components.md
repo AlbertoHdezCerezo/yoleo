@@ -281,6 +281,23 @@ busyValueChanged (busy, wasBusy) {
 
 Validations run everywhere, production included, for now.
 
+## Folders
+
+Each folder under `src/components/` is a namespace, so it is part of every identifier inside it: `downloads/download_attempt_controller.js` is `yo-downloads--download-attempt`, `Downloads.DownloadAttempt`, and its stories are titled `Downloads/DownloadAttempt`. The folders follow the application's sections as the user sees them, not the surface that shows them: one component serves the popup, the side panel and the Manager alike, and only its size or spacing changes between them.
+
+| Folder | What goes in it |
+|---|---|
+| `common/` | Building blocks with no area's words in them: Button, List, Log, UnderlineNav, DocumentThumbnail, SearchFilterBar. |
+| `layout/` | The application's frame, the same in every area: PanelFrame, NavRail, TopBar, AreaHeader, ListDetailLayout, AppFooter. |
+| One per area | What only that area shows, named after it as the navigation rail names it, in snake_case: `new_download/`, `downloads/`, `documents/`, `notices/`, `configurations/`. |
+| One per flow outside the rail | The same for the screens the rail doesn't lead to: `profile/` (behind the avatar), `pairing/` (connecting YoLeo to a reMarkable account). |
+
+- A component that speaks an area's words (an attempt, a step, a configuration) goes in that area's folder. It moves to `common/` only when a second area needs it, in a PR of its own.
+- An area's folder is created with its first component, not before.
+- A child component a parent renders through a slot sits next to it and starts with its name (`log_line_controller.js` next to `log_controller.js`).
+- No folder per surface (`popup/`, `side_panel/`, `manager/`). The pages that put components together live with their entry point, as the popup does in `src/popup/`.
+- Tests mirror the folders (`test/components/downloads/download_attempt.test.js`).
+
 ## Registration, stories and tests
 
 Components are never listed by hand: adding one is adding its file. `scripts/registries.js` writes an index from the file names, one per namespace folder and one for `src/components/`, and every toolchain imports it as ordinary code, since Rspack, Vite and Jest share no way of listing files. The index files are not committed; they are written on `npm install`, before every Jest run, when `extension.config.js` and `.storybook/main.js` load, and, in `npm run dev`, whenever a file is added or removed.

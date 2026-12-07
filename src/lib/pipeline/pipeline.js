@@ -4,6 +4,7 @@ import { CANCELLED, Interruption, PAUSED } from './interruption.js'
 import { JobFailure } from './job_failure.js'
 import { JobProgress } from './job_progress.js'
 import { Outcome } from './outcome.js'
+import { RETRY_DELAYS_MS, wait as waitFor } from './retries.js'
 import { StatusChange } from './status_change.js'
 
 /** @typedef {typeof import('./base_stage.js').BaseStage} StageClass */
@@ -11,6 +12,7 @@ import { StatusChange } from './status_change.js'
 /** @typedef {import('../logging/logger.js').Logger} Logger */
 
 const RUNNING = 'running'
+const RETRYING = 'retrying'
 const SUCCEEDED = 'succeeded'
 const FAILED = 'failed'
 
@@ -29,7 +31,9 @@ const MILLISECONDS_PER_SECOND = 1000
 /**
  * Runs a job through a list of stages, one after the other. The job has one
  * status at a time; every change is reported to `onChange`, which is awaited
- * so the caller stores it before the next stage runs, and logged. The job
+ * so the caller stores it before the next stage runs, and logged. A stage
+ * that fails for a transient reason is retried on its own, after a delay,
+ * up to once per delay in RETRY_DELAYS_MS. The job
  * ends as succeeded, or failed with a reason, or stops early when its signal
  * aborts with a `Pause` or a `Cancel`. It knows nothing about
  * downloads: the download stages are written on top of it. See
@@ -48,36 +52,44 @@ export class Pipeline {
   #stages
   /** @type {() => Date} */
   #now
+  /** @type {(ms: number) => Promise<void>} */
+  #wait
 
   /**
    * @param {object} options
    * @param {StageClass[]} options.stages the stage classes, in the order they run
    * @param {() => Date} [options.now] the clock, replaceable in tests
+   * @param {(ms: number) => Promise<void>} [options.wait] waits before a retry, replaceable in tests
    * @throws {import('../declarations/index.js').DeclarationError} when a stage's definition breaks a rule, or two stages share a name
    */
-  constructor ({ stages, now = () => new Date() }) {
+  constructor ({ stages, now = () => new Date(), wait = waitFor }) {
     this.#stages = stages
     this.#now = now
+    this.#wait = wait
 
     this.#stagesMustBeValid()
     this.#stageNamesMustBeUnique()
   }
 
   /**
-   * Every status a job can have, in order: running in each stage, then
-   * succeeded, failed, paused and cancelled. A model declares its status attribute with
-   * `in: pipeline.statuses`.
+   * Every status a job can have, in order: running and retrying in each
+   * stage, then succeeded, failed, paused and cancelled. A model declares its
+   * status attribute with `in: pipeline.statuses`.
    *
    * @returns {string[]}
    */
   get statuses () {
-    return [...this.#stages.map(stage => runningStatus(stage.definition.name)), SUCCEEDED, FAILED, PAUSED, CANCELLED]
+    const stageStatuses = this.#stages.flatMap(({ definition: { name } }) => [runningStatus(name), retryingStatus(name)])
+    return [...stageStatuses, SUCCEEDED, FAILED, PAUSED, CANCELLED]
   }
 
   /**
    * Runs the job through every stage, in order. Each stage receives the job's
    * input merged with what the earlier stages returned. A stage that fails
-   * ends the job: no later stage runs.
+   * ends the job: no later stage runs. One that fails for a transient reason
+   * is first retried on its own: the job becomes `retrying:<stage>`, waits,
+   * and the stage runs again from its start with the same context, up to
+   * once per delay in RETRY_DELAYS_MS. Each stage gets its own retries.
    *
    * When `signal` aborts with a `Pause` or a `Cancel`, a stage that allows it
    * stops; one that does not finishes, and the job stops before the next
@@ -98,19 +110,21 @@ export class Pipeline {
    * @throws {unknown} what `onChange` throws: the stored state can no longer be trusted
    */
   async run (job, { logger, onChange, onProgress = () => {}, signal = new AbortController().signal, from = null, resuming = false }) {
-    return new JobRun({ job, stages: this.#stages, logger, onChange, onProgress, signal, from, resuming, now: this.#now }).perform()
+    return new JobRun({ job, stages: this.#stages, logger, onChange, onProgress, signal, from, resuming, now: this.#now, wait: this.#wait }).perform()
   }
 
   /**
    * Validates that a job with this status may be paused, or cancelled: only
-   * a stage that does not allow it refuses, while it runs.
+   * a stage that does not allow it refuses, while it runs or waits to be
+   * retried (once sending starts, it finishes: DL-16, DL-17).
    *
    * @param {Interruption} interruption a `Pause` or a `Cancel`
-   * @param {string | null} status the job's last status (`'running:send'`)
-   * @throws {InterruptionRefusedError} naming the stage, when it runs and does not allow the interruption
+   * @param {string | null} status the job's last status (`'running:send'`, `'retrying:send'`)
+   * @throws {InterruptionRefusedError} naming the stage, when it runs or waits to be retried and does
+   *   not allow the interruption
    */
   validateInterruption (interruption, status) {
-    const Stage = this.#stages.find(stage => runningStatus(stage.definition.name) === status)
+    const Stage = this.#stages.find(({ definition: { name } }) => [runningStatus(name), retryingStatus(name)].includes(status))
     if (Stage === undefined || interruption.allowedIn(Stage.definition)) return
 
     throw new InterruptionRefusedError({ stage: Stage.definition.name, status: interruption.status })
@@ -130,8 +144,8 @@ export class Pipeline {
 
 /**
  * One job going through the stages: its context, its last visible label,
- * the progress logged so far in the current stage, and the signal that may
- * stop it.
+ * the progress logged so far in the current stage, the signal that may
+ * stop it, and how it waits before retrying a stage.
  */
 class JobRun {
   /** @type {Job} */
@@ -152,6 +166,8 @@ class JobRun {
   #resuming
   /** @type {() => Date} */
   #now
+  /** @type {(ms: number) => Promise<void>} */
+  #wait
   /** @type {Record<string, unknown>} */
   #context
   /** @type {string | null} */
@@ -170,8 +186,9 @@ class JobRun {
    * @param {string | null} options.from
    * @param {boolean} options.resuming
    * @param {() => Date} options.now
+   * @param {(ms: number) => Promise<void>} options.wait
    */
-  constructor ({ job, stages, logger, onChange, onProgress, signal, from, resuming, now }) {
+  constructor ({ job, stages, logger, onChange, onProgress, signal, from, resuming, now, wait }) {
     this.#job = job
     this.#stages = stages
     this.#logger = logger
@@ -181,6 +198,7 @@ class JobRun {
     this.#from = from
     this.#resuming = resuming
     this.#now = now
+    this.#wait = wait
     this.#context = { ...job.input }
   }
 
@@ -199,7 +217,7 @@ class JobRun {
     }
 
     this.#logger.info(`${SUCCEEDED} in ${secondsSince(startedAt, this.#now())} s`)
-    await this.#changeStatus(SUCCEEDED, null)
+    await this.#changeStatus(SUCCEEDED)
     return new Outcome({ status: SUCCEEDED, failure: null, output: this.#context })
   }
 
@@ -210,18 +228,23 @@ class JobRun {
   }
 
   /**
+   * Runs the stage; when it fails for a transient reason, retries it (see
+   * #retry), recursively, until it returns, stops or has no retry left.
+   *
    * @param {StageClass} Stage
    * @param {object} options
    * @param {boolean} options.resuming whether the stage continues where it was paused
+   * @param {number} [options.retry] which automatic retry this run is, from 1; 0 for the first run
    * @returns {Promise<Outcome | null>} how the job ended when the stage failed or stopped; null when it returned
    */
-  async #runStage (Stage, { resuming }) {
+  async #runStage (Stage, { resuming, retry = 0 }) {
     const { name, label } = Stage.definition
     this.#label = label ?? this.#label
     this.#loggedProgressStep = 0
+    const logContext = retry === 0 ? { stage: name } : { stage: name, retry }
 
-    await this.#changeStatus(runningStatus(name), null)
-    this.#logger.info(`${name}: started`, { stage: name })
+    await this.#changeStatus(runningStatus(name), { retry })
+    this.#logger.info(`${name}: started${retry === 0 ? '' : ` (retry ${retry} of ${RETRY_DELAYS_MS.length})`}`, logContext)
     const startedAt = this.#now()
 
     try {
@@ -231,12 +254,43 @@ class JobRun {
         resuming
       })
       this.#context = { ...this.#context, ...result }
-      this.#logger.info(`${name}: done in ${secondsSince(startedAt, this.#now())} s`, { stage: name })
+      this.#logger.info(`${name}: done in ${secondsSince(startedAt, this.#now())} s`, logContext)
       return null
     } catch (error) {
       if (error instanceof Interruption) return this.#interrupt(error, { stage: name, midStage: true })
-      return this.#fail(JobFailure.fromError(name, error))
+
+      const failure = JobFailure.fromError(name, error, retry)
+      if (failure.transient && retry < RETRY_DELAYS_MS.length) return this.#retry(Stage, failure)
+      return this.#fail(failure)
     }
+  }
+
+  /**
+   * Retries the stage after a transient failure: the job becomes
+   * `retrying:<stage>`, keeping its lane's slot, waits the retry's delay,
+   * then runs the stage again from its start with the same context. A
+   * signal that aborted meanwhile, with an interruption the stage allows,
+   * stops the job before the stage runs again; one the stage does not allow
+   * waits for it to finish, as when it first ran.
+   *
+   * @param {StageClass} Stage
+   * @param {JobFailure} failure the transient failure, after `failure.retries` retries
+   * @returns {Promise<Outcome | null>}
+   */
+  async #retry (Stage, { stage, reason, retries, details }) {
+    const retry = retries + 1
+    const delay = RETRY_DELAYS_MS[retries]
+    this.#logger.warn(
+      `${stage}: ${FAILED}, ${reason} (transient); retry ${retry} of ${RETRY_DELAYS_MS.length} in ${delay / MILLISECONDS_PER_SECOND} s ${JSON.stringify(details)}`,
+      { stage, reason, retry }
+    )
+    await this.#changeStatus(retryingStatus(stage), { retry })
+    await this.#wait(delay)
+
+    if (this.#signal.aborted && this.#signal.reason.allowedIn(Stage.definition)) {
+      return this.#interrupt(this.#signal.reason, { stage, midStage: false })
+    }
+    return this.#runStage(Stage, { resuming: false, retry })
   }
 
   /**
@@ -249,7 +303,7 @@ class JobRun {
   async #interrupt (interruption, { stage, midStage }) {
     const { status } = interruption
     this.#logger.info(`${stage}: ${status}${midStage ? '' : ' before it started'}`, { stage })
-    await this.#changeStatus(status, null)
+    await this.#changeStatus(status)
     return interruption.outcome({ stage, midStage, context: this.#context })
   }
 
@@ -258,22 +312,24 @@ class JobRun {
    * @returns {Promise<Outcome>}
    */
   async #fail (failure) {
-    const { stage, reason, retryable, details } = failure
+    const { stage, reason, retryable, retries, details } = failure
     this.#logger.error(
-      `${stage}: ${FAILED}, ${reason} (${retryable ? 'retryable' : 'not retryable'}) ${JSON.stringify(details)}`,
-      { stage, reason }
+      `${stage}: ${FAILED}, ${reason} (${retryable ? 'retryable' : 'not retryable'}) after ${retries} retries ${JSON.stringify(details)}`,
+      { stage, reason, retries }
     )
-    await this.#changeStatus(FAILED, failure)
+    await this.#changeStatus(FAILED, { failure })
     return new Outcome({ status: FAILED, failure, output: null })
   }
 
   /**
    * @param {string} status
-   * @param {JobFailure | null} failure
+   * @param {object} [options]
+   * @param {number} [options.retry] which automatic retry of the stage the job waits for or runs; 0 for none
+   * @param {JobFailure | null} [options.failure] why the job failed, once it has
    */
-  async #changeStatus (status, failure) {
+  async #changeStatus (status, { retry = 0, failure = null } = {}) {
     try {
-      await this.#onChange(new StatusChange({ jobId: this.#job.id, status, label: this.#label, at: this.#now().toISOString(), failure }))
+      await this.#onChange(new StatusChange({ jobId: this.#job.id, status, label: this.#label, at: this.#now().toISOString(), retry, failure }))
     } catch (error) {
       this.#logger.error(`the status change to ${status} could not be stored (${error.name})`)
       throw error
@@ -318,6 +374,14 @@ class JobRun {
  */
 function runningStatus (stage) {
   return `${RUNNING}:${stage}`
+}
+
+/**
+ * @param {string} stage
+ * @returns {string}
+ */
+function retryingStatus (stage) {
+  return `${RETRYING}:${stage}`
 }
 
 /**

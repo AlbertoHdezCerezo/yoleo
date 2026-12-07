@@ -7,6 +7,7 @@ class CheckStage extends BaseStage {
     this.label('Checking the document')
     this.fails('UNSUPPORTED_FORMAT', { retryable: false })
     this.fails('TOO_LARGE', { retryable: true })
+    this.fails('STORAGE_BUSY', { retryable: true, transient: true })
   }
 }
 
@@ -28,8 +29,13 @@ describe('BaseStage', () => {
         stage: 'check',
         reason: 'TOO_LARGE',
         retryable: true,
+        transient: false,
         details: { size: 12582912, limit: 10485760 }
       })
+    })
+
+    test('says whether the reason is transient, as declared', () => {
+      expect(new CheckStage().failure('STORAGE_BUSY')).toMatchObject({ reason: 'STORAGE_BUSY', retryable: true, transient: true })
     })
 
     test('gives no details when none are passed', () => {

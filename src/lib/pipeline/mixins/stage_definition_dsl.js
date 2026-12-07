@@ -12,6 +12,7 @@ import { StageDefinition } from '../definition.js'
  *     this.named('check')
  *     this.label('Checking the document')
  *     this.fails('TOO_LARGE', { retryable: true })
+ *     this.fails('SITE_UNREACHABLE', { retryable: true, transient: true })
  *   }
  * }
  */
@@ -38,13 +39,18 @@ export const StageDefinitionDsl = definitionDsl(StageDefinition, {
   },
 
   /**
-   * A reason this stage can fail for, and whether a retry may help.
+   * A reason this stage can fail for, whether a retry may help and whether
+   * the failure may pass within seconds (the connection dropped, the site
+   * did not answer), so the pipeline retries the stage on its own before
+   * the job fails. A transient reason must be retryable.
    *
    * @param {string} reason in capitals (`'SITE_UNREACHABLE'`)
-   * @param {{ retryable: boolean }} options
+   * @param {object} options
+   * @param {boolean} options.retryable whether a retry may help
+   * @param {boolean} [options.transient] whether the pipeline retries it on its own
    */
-  fails (reason, { retryable }) {
-    this.definition.declareFailure(reason, { retryable })
+  fails (reason, { retryable, transient = false }) {
+    this.definition.declareFailure(reason, { retryable, transient })
   },
 
   /**

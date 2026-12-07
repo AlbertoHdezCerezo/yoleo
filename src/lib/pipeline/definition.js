@@ -11,9 +11,31 @@ export const INTERNAL_REASON = 'INTERNAL'
 const FAILURE_REASON_FORMAT = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/
 
 /**
+ * A reason a stage declared it can fail for: whether a retry may help, and
+ * whether the failure may pass within seconds, so the pipeline retries the
+ * stage on its own.
+ */
+class DeclaredFailure {
+  /**
+   * @param {object} attributes
+   * @param {boolean} attributes.retryable whether a retry may help
+   * @param {boolean} attributes.transient whether the failure may pass within seconds
+   */
+  constructor ({ retryable, transient }) {
+    /** @type {boolean} */
+    this.retryable = retryable
+    /** @type {boolean} */
+    this.transient = transient
+
+    Object.freeze(this)
+  }
+}
+
+/**
  * Everything a stage declares in its static block: its name, its visible
- * label, the reasons it can fail for, each saying whether a retry may help,
- * and whether a job may be paused or cancelled while it runs. The DSL
+ * label, the reasons it can fail for, each saying whether a retry may help
+ * and whether the pipeline retries it on its own, and whether a job may be
+ * paused or cancelled while it runs. The DSL
  * (StageDefinitionDsl) writes it; the pipeline reads it.
  * `validate()` enforces the rules a definition must follow, once.
  *
@@ -21,14 +43,16 @@ const FAILURE_REASON_FORMAT = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/
  * const definition = new StageDefinition(CheckStage)
  * definition.declareName('check')
  * definition.declareFailure('TOO_LARGE', { retryable: true })
+ * definition.declareFailure('NO_CONNECTION', { retryable: true, transient: true })
  * definition.retryable('TOO_LARGE') // true
+ * definition.transient('TOO_LARGE') // false
  */
 export class StageDefinition extends BaseDefinition {
   /** @type {string | null} */
   #name = null
   /** @type {string | null} */
   #label = null
-  /** @type {Map<string, boolean>} each declared reason → whether a retry may help */
+  /** @type {Map<string, DeclaredFailure>} each declared reason → what it declared */
   #failures = new Map()
   /** @type {boolean} */
   #pausable = false
@@ -60,11 +84,16 @@ export class StageDefinition extends BaseDefinition {
   }
 
   /**
+   * Declaring a reason again replaces it.
+   *
    * @param {string} reason in capitals (`'SITE_UNREACHABLE'`)
-   * @param {{ retryable: boolean }} options whether a retry may help; declaring a reason again replaces it
+   * @param {object} options
+   * @param {boolean} options.retryable whether a retry may help
+   * @param {boolean} [options.transient] whether the failure may pass within seconds, so the pipeline
+   *   retries the stage on its own; only for a retryable reason
    */
-  declareFailure (reason, { retryable }) {
-    this.#failures.set(reason, retryable)
+  declareFailure (reason, { retryable, transient = false }) {
+    this.#failures.set(reason, new DeclaredFailure({ retryable, transient }))
   }
 
   declarePausable () {
@@ -101,10 +130,17 @@ export class StageDefinition extends BaseDefinition {
    * @throws {import('../declarations/index.js').DeclarationError} when the stage did not declare the reason
    */
   retryable (reason) {
-    if (!this.#failures.has(reason)) {
-      this.raiseDslDeclarationErrorWith(`failure reason "${reason}" is not declared; declare it with this.fails('${reason}', { retryable })`)
-    }
-    return this.#failures.get(reason)
+    return this.#declaredFailure(reason).retryable
+  }
+
+  /**
+   * @param {string} reason
+   * @returns {boolean} whether a failure for this reason may pass within seconds, so the pipeline
+   *   retries the stage on its own
+   * @throws {import('../declarations/index.js').DeclarationError} when the stage did not declare the reason
+   */
+  transient (reason) {
+    return this.#declaredFailure(reason).transient
   }
 
   /**
@@ -117,6 +153,18 @@ export class StageDefinition extends BaseDefinition {
     this.#nameMustBeDeclared()
     this.#failureReasonsMustBeInCapitals()
     this.#failureReasonsCannotBeTheInternalReason()
+    this.#transientFailureReasonsMustBeRetryable()
+  }
+
+  /**
+   * @param {string} reason
+   * @returns {DeclaredFailure}
+   */
+  #declaredFailure (reason) {
+    if (!this.#failures.has(reason)) {
+      this.raiseDslDeclarationErrorWith(`failure reason "${reason}" is not declared; declare it with this.fails('${reason}', { retryable })`)
+    }
+    return this.#failures.get(reason)
   }
 
   #nameMustBeDeclared () {
@@ -133,5 +181,11 @@ export class StageDefinition extends BaseDefinition {
     if (this.#failures.has(INTERNAL_REASON)) {
       this.raiseDslDeclarationErrorWith(`failure reason "${INTERNAL_REASON}" is reserved: the pipeline gives it to unexpected errors`)
     }
+  }
+
+  #transientFailureReasonsMustBeRetryable () {
+    [...this.#failures.entries()]
+      .filter(([, failure]) => failure.transient && !failure.retryable)
+      .forEach(([reason]) => this.raiseDslDeclarationErrorWith(`failure reason "${reason}" is transient, so it must be retryable: declare it with { retryable: true, transient: true }`))
   }
 }

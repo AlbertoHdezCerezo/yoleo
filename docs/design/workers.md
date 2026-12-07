@@ -90,4 +90,4 @@ Each job logs to the worker's logger with `{ jobId, lane }` added to the context
 
 - **Memory limit:** holding at most 400 MB of files at once, and telling the user when a download waits for room ([PE-11](../requirements/non-functional-requirements.md#pe-11)). Parked: the worker controls concurrency only for now.
 - **Recovery:** at start-up, jobs left `running` by a background that stopped go back to `pending` in the lane they record.
-- **Retries:** a status of their own on the job, which the worker respects; pausing during a retry's delay comes with them.
+- **Retries:** done in the pipeline ([pipeline.md](pipeline.md#retries)): a job waiting to retry a stage records `retrying:<stage>` as its `step` and keeps its slot. Cutting the wait short when it is paused or cancelled is still to come.

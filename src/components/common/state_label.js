@@ -6,7 +6,8 @@ import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
  * state looks the same everywhere and changes look in one place.
  *
  * It is not a component: it gives a ListItemDescription its options, in a
- * ListItem's `descriptions` or on its own. The word itself always comes from
+ * ListItem's `descriptions` or on its own, or a Label its options, where the
+ * state stands apart (an attempt's card). The word itself always comes from
  * the caller, translated (CU-1); the tone colours the icon and the word, and
  * the word says what the colour shows.
  *
@@ -47,6 +48,11 @@ export default class StateLabel {
    */
   static forDownload (state) {
     return labelFrom(DOWNLOAD_STATES, 'download', state)
+  }
+
+  /** @returns {string[]} the states a download can be in, for a view's value to check against */
+  static get downloadStates () {
+    return Object.keys(DOWNLOAD_STATES)
   }
 
   /**
@@ -106,7 +112,29 @@ export default class StateLabel {
   descriptionWith ({ word, facts }) {
     return { tone: this.tone, slots: { icon: { values: { name: this.iconName } }, state: word, default: facts } }
   }
+
+  /**
+   * The options of a Label for the state: its variant from the tone, solid
+   * for an ending (success or danger), and the state's icon before the word.
+   *
+   * @param {object} label
+   * @param {unknown} label.word the state's word, formatted and translated by the caller
+   * @returns {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments}
+   */
+  labelWith ({ word }) {
+    return {
+      variant: LABEL_VARIANTS[this.tone],
+      solid: ENDINGS.includes(this.tone),
+      slots: { default: word, leadingVisual: { values: { name: this.iconName } } }
+    }
+  }
 }
+
+/** The Label variant for each tone: the ink tone is emphasis, the muted one Label's default. */
+const LABEL_VARIANTS = { ink: 'emphasis', muted: 'default', success: 'success', attention: 'attention', danger: 'danger' }
+
+/** The tones of an ending, whose Label is solid. */
+const ENDINGS = ['success', 'danger']
 
 // Two icons differ from the boards, by the icon rules (one meaning per shape; `x` only removes or closes): Failed and
 // Gone use `no-access`, and Cancelled uses `square` (stop). "On your reMarkable" is success everywhere (decision 1).

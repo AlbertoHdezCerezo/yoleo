@@ -1,30 +1,42 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import Button, { BUTTON_SIZES } from '../common/button_controller.js'
 import DescriptionList from '../common/description_list_controller.js'
 import Heading from '../common/heading_controller.js'
-import Icon from '../common/icon_controller.js'
 import Label from '../common/label_controller.js'
 import List from '../common/list_controller.js'
 import ProgressBar from '../common/progress_bar_controller.js'
+import StateLabel from '../common/state_label.js'
 import Text from '../common/text_controller.js'
 
-/** Each state's Label: its variant and leading icon. `x` only means close, so a failure is `no-access` (#204). */
-const LABELS = {
-  running: { variant: 'emphasis', icon: 'pulse' },
-  paused: { variant: 'default', icon: 'pause' },
-  interrupted: { variant: 'attention', icon: 'alert' },
-  cancelled: { variant: 'default', icon: 'square' },
-  failed: { variant: 'danger', icon: 'no-access' },
-  succeeded: { variant: 'success', icon: 'check' }
-}
+/** An attempt's states: a download's, but for queued, which comes before any attempt. */
+const STATES = StateLabel.downloadStates.filter(state => state !== 'queued')
+
+/** The states of an attempt under way: reading the page and the file, or sending it. */
+const RUNNING = ['reading', 'sending']
 
 /** The states with a bar in the header: work still under way, or held where it stopped. */
-const GOING = ['running', 'paused']
+const GOING = [...RUNNING, 'paused']
 
 /**
  * The states said aloud: started, paused, failed and sent. The user cancels
  * an attempt themselves, and an interruption happens with the browser closed.
  */
-const ANNOUNCED = ['running', 'paused', 'failed', 'succeeded']
+const ANNOUNCED = [...RUNNING, 'paused', 'failed', 'onYourRemarkable']
+
+/**
+ * The fold row is an invisible Button across the card: its medium size, border, nowrap, tight line, outer focus
+ * ring and press nudge give way to the row's padding, a line under it while open, and a ring inside. The span
+ * around its words is a row that grows, so the summary goes to the right (the live region's span is out of the
+ * flow).
+ */
+const FOLD_ROW = {
+  [BUTTON_SIZES.medium]: false,
+  'tw:border tw:whitespace-nowrap tw:leading-none tw:focus-visible:outline-offset-0': false,
+  'tw:not-data-[inactive=true]:active:translate-x-0.5 tw:not-data-[inactive=true]:active:translate-y-0.5': false,
+  'tw:gap-2 tw:px-5 tw:py-2.5 tw:text-[13px] tw:text-left': true,
+  'tw:[&>span]:flex tw:[&>span]:flex-1 tw:[&>span]:items-center tw:[&>span]:gap-2': true,
+  'tw:aria-expanded:border-b tw:aria-expanded:border-line tw:focus-visible:outline-2 tw:focus-visible:-outline-offset-2': true
+}
 
 /**
  * The muted look of the not-reached row's title, a ListItemTitle inside it:
@@ -34,9 +46,9 @@ const MUTED_TITLE = 'tw:**:data-[component=common--list-item-title]:text-ink-mut
 
 /**
  * One attempt at a download, as a card: a header with the heading, a Label
- * for the attempt's state, its time and duration, a bar while it runs or is
- * paused and a small DescriptionList of facts; then a full-width fold row
- * ("Show steps", "Hide steps") with a summary; then the steps, a List of
+ * for the attempt's state, from StateLabel, its time and duration, a bar
+ * while it runs or is paused and a small DescriptionList of facts; then a
+ * full-width fold row ("Show steps", "Hide steps") with a summary; then the steps, a List of
  * expandable rows, one per stage reached, and one muted row for the stages
  * not reached. It has no buttons of its own: actions live in the area's
  * header.
@@ -56,13 +68,13 @@ const MUTED_TITLE = 'tw:**:data-[component=common--list-item-title]:text-ink-mut
  *
  * **Announcements.** The Log is not a live region, so the card says its
  * state once, politely, in a visually hidden region ("Attempt 3: Sending"):
- * when it appears running (it started), and when its state changes to
- * paused, failed or succeeded (it was sent). Every word comes from the
- * caller, translated and formatted.
+ * when it appears reading or sending (it started), and when its state
+ * changes to sending, paused, failed or on your reMarkable (it was sent).
+ * Every word comes from the caller, translated and formatted.
  *
  * @example
  * DownloadAttempt.render({
- *   values: { state: 'running', open: true, showLabel: 'Show steps', hideLabel: 'Hide steps', progressText: '38% · step 2 of 4' },
+ *   values: { state: 'reading', open: true, showLabel: 'Show steps', hideLabel: 'Hide steps', progressText: '38% · step 2 of 4' },
  *   slots: {
  *     heading: 'Attempt 1',
  *     state: 'Downloading',
@@ -82,7 +94,7 @@ export default class DownloadAttempt extends BaseComponent {
   static {
     this.defaultTag('article', { allowed: ['article'] })
     this.classes('tw:flex tw:flex-col tw:bg-surface tw:text-ink tw:border tw:border-line')
-    this.value('state', StimulusValueTypes.String, { default: 'running', in: Object.keys(LABELS) })
+    this.value('state', StimulusValueTypes.String, { default: 'reading', in: STATES })
     this.value('open', StimulusValueTypes.Boolean, { default: false })
     this.value('showLabel', StimulusValueTypes.String, { default: '' })
     this.value('hideLabel', StimulusValueTypes.String, { default: '' })
@@ -161,7 +173,6 @@ export default class DownloadAttempt extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static headerFor (attempt) {
-    const { variant, icon } = LABELS[attempt.state]
     const { progress, details } = attempt.slots
     const bar = progress
       ? html`
@@ -174,7 +185,7 @@ export default class DownloadAttempt extends BaseComponent {
       <header class="tw:flex tw:flex-col tw:gap-3 tw:px-5 tw:py-4 tw:bg-page tw:border-b tw:border-line">
         <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2.5 tw:gap-y-1">
           ${Heading.render({ id: `${attempt.id}-heading`, tag: attempt.headingTag, size: 'xsmall', slots: { default: attempt.slots.heading } })}
-          ${Label.render({ variant, slots: { default: attempt.slots.state, leadingVisual: { values: { name: icon } } } })}
+          ${Label.render(StateLabel.forDownload(attempt.state).labelWith({ word: attempt.slots.state }))}
           ${Text.render({ font: 'ui', size: 'small', tone: 'muted', tabular: true, classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.time } })}
         </div>
         ${bar}
@@ -190,20 +201,21 @@ export default class DownloadAttempt extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static foldRowFor (attempt) {
-    const button = attempt.htmlTag('button', {
-      attributes: { type: 'button' },
-      aria: { expanded: attempt.open, controls: attempt.open ? `${attempt.id}-steps` : null },
-      classes: 'tw:flex tw:w-full tw:items-center tw:gap-2 tw:px-5 tw:py-2.5 tw:border-0 tw:bg-surface tw:text-ink ' +
-        'tw:font-ui tw:text-[13px] tw:font-semibold tw:text-left tw:cursor-pointer tw:hover:bg-sunk ' +
-        'tw:aria-expanded:border-b tw:aria-expanded:border-line ' +
-        'tw:focus-visible:outline-2 tw:focus-visible:-outline-offset-2 tw:focus-visible:outline-edge',
-      stimulus: [attempt.stimulus.action('click', 'toggle')]
-    })
     // The space keeps the summary a word apart in the button's name; the flex row drops it from the look.
-    return button.render(html`
-      ${Icon.render({ values: { name: attempt.open ? 'chevron-down' : 'chevron-right' } })}
-      <span>${attempt.open ? attempt.hideLabel : attempt.showLabel}</span>
-      ${Text.render({ font: 'ui', size: 'small', tone: 'muted', classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.summary } })}`)
+    return Button.render({
+      variant: 'invisible',
+      block: true,
+      alignContent: 'start',
+      classes: FOLD_ROW,
+      aria: { expanded: attempt.open, controls: attempt.open ? `${attempt.id}-steps` : null },
+      slots: {
+        leadingVisual: { values: { name: attempt.open ? 'chevron-down' : 'chevron-right' } },
+        default: html`${attempt.open ? attempt.hideLabel : attempt.showLabel} ${Text.render({
+          font: 'ui', size: 'small', tone: 'muted', classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.summary }
+        })}`
+      },
+      actions: { press: attempt.boundMethodToChildComponent('toggle') }
+    })
   }
 
   /**
@@ -237,10 +249,10 @@ export default class DownloadAttempt extends BaseComponent {
   /** @type {boolean} whether it has connected, after which a change of state is news */
   #connected = false
 
-  // A running attempt that appears has just started; any other one is old news until its state changes.
+  // An attempt that appears reading or sending has just started; any other one is old news until its state changes.
   connect () {
     this.#connected = true
-    this.announcingValue = this.stateValue === 'running'
+    this.announcingValue = RUNNING.includes(this.stateValue)
   }
 
   disconnect () {

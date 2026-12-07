@@ -32,7 +32,8 @@ const SENT_AGAIN = {
 const BOARDS = {
   queued: {
     state: 'queued',
-    stateLine: 'Queued · 2 downloads ahead',
+    stateWord: 'Queued',
+    stateFacts: '2 downloads ahead',
     details: [['Name', LETTER], ['Folder', '/YoLeo'], ['Format', 'PDF, if the link gives one'], ['Configuration', 'Default'], ['Added', 'Today, 11:40'], ['Started', 'Not yet']],
     attempts: [],
     empty: {
@@ -43,22 +44,24 @@ const BOARDS = {
       }
     }
   },
-  runningFirst: { state: 'running', stateLine: 'Downloading · attempt 1', details: letterDetails('Today, 11:41'), attempts: [RUNNING_FIRST] },
+  runningFirst: { state: 'reading', stateWord: 'Downloading', stateFacts: 'attempt 1', details: letterDetails('Today, 11:41'), attempts: [RUNNING_FIRST] },
   runningAgain: {
-    state: 'running',
-    stateLine: 'Sending · attempt 3',
+    state: 'sending',
+    stateWord: 'Sending',
+    stateFacts: 'attempt 3',
     details: letterDetails('Today, 10:31'),
     attempts: [RUNNING_AGAIN, failedTooLarge(), failedSignIn()]
   },
-  paused: { state: 'paused', stateLine: 'Paused · attempt 1', details: letterDetails('Today, 11:41'), attempts: [PAUSED] },
-  interrupted: { state: 'interrupted', stateLine: 'Interrupted · attempt 1', details: letterDetails('Today, 09:12'), attempts: [INTERRUPTED] },
-  cancelled: { state: 'cancelled', stateLine: 'Cancelled · attempt 1', details: letterDetails('Today, 11:41'), attempts: [CANCELLED] },
-  failed: { state: 'failed', stateLine: 'Failed · 2 attempts', details: letterDetails('Today, 10:31'), attempts: [failedTooLarge(), failedSignIn()] },
-  failedAfterRetries: { state: 'failed', stateLine: 'Failed · attempt 1', details: letterDetails('Today, 11:41'), attempts: [FAILED_AFTER_RETRIES] },
-  sentFirst: { state: 'succeeded', stateLine: 'On your reMarkable · /YoLeo', details: letterDetails('Today, 11:02'), attempts: [SENT] },
+  paused: { state: 'paused', stateWord: 'Paused', stateFacts: 'attempt 1', details: letterDetails('Today, 11:41'), attempts: [PAUSED] },
+  interrupted: { state: 'interrupted', stateWord: 'Interrupted', stateFacts: 'attempt 1', details: letterDetails('Today, 09:12'), attempts: [INTERRUPTED] },
+  cancelled: { state: 'cancelled', stateWord: 'Cancelled', stateFacts: 'attempt 1', details: letterDetails('Today, 11:41'), attempts: [CANCELLED] },
+  failed: { state: 'failed', stateWord: 'Failed', stateFacts: '2 attempts', details: letterDetails('Today, 10:31'), attempts: [failedTooLarge(), failedSignIn()] },
+  failedAfterRetries: { state: 'failed', stateWord: 'Failed', stateFacts: 'attempt 1', details: letterDetails('Today, 11:41'), attempts: [FAILED_AFTER_RETRIES] },
+  sentFirst: { state: 'onYourRemarkable', stateWord: 'On your reMarkable', stateFacts: '/YoLeo', details: letterDetails('Today, 11:02'), attempts: [SENT] },
   sentAgain: {
-    state: 'succeeded',
-    stateLine: 'On your reMarkable · 3 attempts',
+    state: 'onYourRemarkable',
+    stateWord: 'On your reMarkable',
+    stateFacts: '3 attempts',
     details: letterDetails('Today, 10:31'),
     attempts: [SENT_AGAIN, failedTooLarge(), failedSignIn()]
   },
@@ -66,7 +69,8 @@ const BOARDS = {
     state: 'failed',
     title: 'Annual report 2025',
     link: 'example-corp.com/investors/annual-report-2025.pdf',
-    stateLine: 'Failed · 6 attempts',
+    stateWord: 'Failed',
+    stateFacts: '6 attempts',
     details: [['Name', 'Annual report 2025'], ['Folder', '/YoLeo/Reports'], ['Format', 'PDF'], ['Configuration', 'Default'], ['Started', 'Yesterday, 18:05']],
     // The board shows the newest four; the two older ones are made up in the same words.
     attempts: [
@@ -88,12 +92,13 @@ const BOARDS = {
  * @param {string} [prefix] keeps the ids apart from another copy on the same page (light and dark)
  * @returns {object} DownloadDetail options
  */
-const detailOptions = ({ state, title = LETTER, link = LETTER_LINK, stateLine, details, attempts, empty, showOlderLabel = '' }, prefix = 'board') => ({
+const detailOptions = ({ state, title = LETTER, link = LETTER_LINK, stateWord, stateFacts, details, attempts, empty, showOlderLabel = '' }, prefix = 'board') => ({
   id: `${prefix}-download`,
   values: { state, format: state === 'queued' ? '' : 'PDF', navLabel: 'Download', attemptsLabel: 'Attempts', showOlderLabel },
   slots: {
     title,
-    state: stateLine,
+    state: stateWord,
+    stateFacts,
     link,
     details: { slots: { items: details.map(([term, value]) => ({ slots: { term, default: value } })) } },
     attempts: attempts.map(attempt => attemptOptions(attempt, prefix)),
@@ -129,7 +134,7 @@ const halfPane = (content) => html`<div class="tw:w-[560px] tw:max-w-[calc(100vw
  */
 const statusStory = (title, description, board) => ({
   name: title,
-  render: () => showcase(section({ title, description }, example(board.stateLine, pane(DownloadDetail.render(detailOptions(board))))))
+  render: () => showcase(section({ title, description }, example(`${board.stateWord} · ${board.stateFacts}`, pane(DownloadDetail.render(detailOptions(board))))))
 })
 
 export const Overview = {

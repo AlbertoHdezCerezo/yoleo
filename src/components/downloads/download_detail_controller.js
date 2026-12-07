@@ -4,28 +4,20 @@ import Button from '../common/button_controller.js'
 import DescriptionList from '../common/description_list_controller.js'
 import DocumentThumbnail from '../common/document_thumbnail_controller.js'
 import Heading from '../common/heading_controller.js'
+import ListItemDescription from '../common/list_item_description_controller.js'
+import StateLabel from '../common/state_label.js'
 import Text from '../common/text_controller.js'
 import UnderlineNav from '../common/underline_nav_controller.js'
 import DownloadAttempt from './download_attempt_controller.js'
-
-/** The state line's tone for each status of a download (glossary): only an ending that needs the user stands out. */
-const STATE_TONES = {
-  queued: 'muted',
-  running: 'default',
-  paused: 'muted',
-  interrupted: 'attention',
-  cancelled: 'muted',
-  failed: 'danger',
-  succeeded: 'success'
-}
 
 /** How many attempts show before "Show N older attempts". */
 const SHOWN_ATTEMPTS = 4
 
 /**
  * The Manager's download detail pane, for ListDetailLayout's detail slot:
- * the document's heading (a DocumentThumbnail, the title, a state line in
- * the status's tone, the link), its DescriptionList, then an UnderlineNav
+ * the document's heading (a DocumentThumbnail, the title, a state line
+ * from StateLabel, its icon and word in the state's tone, then its facts,
+ * and the link), its DescriptionList, then an UnderlineNav
  * whose one tab, "Attempts", counts the attempts. Its panel holds one
  * DownloadAttempt card per attempt, newest first, with only the newest open;
  * past four, the older ones wait behind a "Show N older attempts" button. A
@@ -53,7 +45,8 @@ const SHOWN_ATTEMPTS = 4
  *   values: { state: 'failed', format: 'PDF', navLabel: 'Download', attemptsLabel: 'Attempts', showOlderLabel: 'Show 2 older attempts' },
  *   slots: {
  *     title: 'Quarterly letter, Q3',
- *     state: 'Failed · 6 attempts',
+ *     state: 'Failed',
+ *     stateFacts: '6 attempts',
  *     link: 'letters.example.org/2026/q3/quarterly-letter.pdf',
  *     details: { slots: { items: [{ slots: { term: 'Name', default: 'Quarterly letter, Q3' } }] } },
  *     attempts: download.attempts.map(attempt => ({ id: `attempt-${attempt.id}`, values: { state: attempt.state, … }, slots: { … } }))
@@ -65,7 +58,7 @@ const SHOWN_ATTEMPTS = 4
  * DownloadDetail.render({
  *   values: { state: 'queued', navLabel: 'Download', attemptsLabel: 'Attempts' },
  *   slots: {
- *     title, state: 'Queued · 2 downloads ahead', link, details,
+ *     title, state: 'Queued', stateFacts: '2 downloads ahead', link, details,
  *     empty: { slots: { visual: { values: { name: 'clock' } }, heading: 'No attempts yet', description: 'It is waiting for its turn: 2 downloads are ahead of it.' } }
  *   }
  * })
@@ -74,7 +67,7 @@ export default class DownloadDetail extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:flex-col tw:gap-6 tw:min-w-0 tw:text-ink')
-    this.value('state', StimulusValueTypes.String, { default: 'queued', in: Object.keys(STATE_TONES) })
+    this.value('state', StimulusValueTypes.String, { default: 'queued', in: StateLabel.downloadStates })
     this.value('format', StimulusValueTypes.String, { default: '' })
     this.value('navLabel', StimulusValueTypes.String, { default: '' })
     this.value('attemptsLabel', StimulusValueTypes.String, { default: '' })
@@ -83,7 +76,9 @@ export default class DownloadDetail extends BaseComponent {
     this.value('showingOlder', StimulusValueTypes.Boolean, { default: false })
     this.target('attempts')
     this.rendersOne('title', { required: true })
+    // the state's word, then the facts after it
     this.rendersOne('state', { required: true })
+    this.rendersOne('stateFacts', { required: true })
     this.rendersOne('link', { required: true })
     this.rendersOne('details', { component: DescriptionList, required: true })
     // DownloadAttempt options rather than a typed slot: the pane keys the cards by their id, which a typed slot hides.
@@ -151,19 +146,19 @@ export default class DownloadDetail extends BaseComponent {
   }
 
   /**
-   * The thumbnail, then the title, the state line in its tone and the link.
+   * The thumbnail, then the title, the state line and the link.
    *
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} detail
    * @returns {import('lit-html').TemplateResult}
    */
   static headingFor (detail) {
-    const { title, state, link } = detail.slots
+    const { title, state, stateFacts, link } = detail.slots
     return html`
       <div class="tw:flex tw:gap-4">
         ${DocumentThumbnail.render({ size: 'medium', classes: 'tw:shrink-0', values: { format: detail.format } })}
         <div class="tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0">
           ${Heading.render({ tag: 'h2', size: 'small', slots: { default: title } })}
-          ${Text.render({ tag: 'p', font: 'ui', size: 'small', weight: 'semibold', tone: STATE_TONES[detail.state], slots: { default: state } })}
+          ${ListItemDescription.render({ ...StateLabel.forDownload(detail.state).descriptionWith({ word: state, facts: stateFacts }), wrap: true })}
           ${Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', classes: 'tw:wrap-anywhere', slots: { default: link } })}
         </div>
       </div>`

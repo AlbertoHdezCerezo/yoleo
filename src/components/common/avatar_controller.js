@@ -63,7 +63,8 @@ export default class Avatar extends BaseComponent {
         stimulus: [this.stimulus.action('error', 'pictureBroke')]
       }).render()
     }
-    if (this.name.trim()) return html`<span aria-hidden="true">${Avatar.initials(this.name)}</span>`
+    // the id lets a button around the avatar name itself with the letters it shows (WCAG 2.5.3)
+    if (this.name.trim()) return html`<span id="${this.id}-initials" aria-hidden="true">${Avatar.initials(this.name)}</span>`
     // half the square; muted, or paper on ink, each colour behind the avatar's data-variant so they exclude each other
     return Icon.render({
       values: { name: 'person' },

@@ -220,11 +220,13 @@ export const Field = {
     section({
       title: 'States',
       description: 'A dashed line under the path at rest, solid when you point at it; reached with Tab, the 2px ink ' +
-        'edge; invalid, the red edge, from FormControl. A long path is cut with … and shown whole in its tooltip.'
+        'edge; invalid, the red edge, from FormControl; inactive while a form is being sent, in hint text, and it ' +
+        'doesn\'t open. A long path is cut with … and shown whole in its tooltip.'
     }, column(
       example('At rest · point at it for the solid line', field('field-rest')),
       example('Focus · reached with Tab', field('field-focus')),
       example('Invalid', field('field-invalid', { invalid: true })),
+      example('Inactive · while the form is sent (Fn05)', field('field-inactive', { inactive: true })),
       example('Long path', field('field-long', { values: { path: '/YoLeo/Papers/Machine learning/Transformers/2017' } })))),
     section({
       title: 'In a form',

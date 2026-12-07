@@ -3,10 +3,12 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
+import { PickerFolder } from '../../../src/components/common/folder_picker_controller.js'
 import FormControl from '../../../src/components/common/form_control_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
+import { FakeResizeObserver } from '../../support/resize_observer.js'
 import * as Components from '../../../src/components/index.js'
 
 const NAME = { slots: { label: 'Name', textInput: { values: { value: 'Report' } } } }
@@ -16,6 +18,11 @@ const LANGUAGES = [
 ]
 const CAPTION = 'Applies to links on this site and its subdomains.'
 const ERROR = { variant: 'danger', slots: { default: 'Give the document a name.' } }
+const FOLDER = {
+  values: { path: '/YoLeo', selectedId: 'yoleo', treeLabel: 'Folders on your reMarkable', loadingText: 'Loading folders' },
+  props: { folders: [new PickerFolder({ id: 'root', name: 'My files', path: '/', children: [new PickerFolder({ id: 'yoleo', name: 'YoLeo', path: '/YoLeo', children: [] })] })] },
+  slots: { hint: 'Only folders are listed, never your documents.' }
+}
 const VERTICAL = 'tw:flex-col'
 const HORIZONTAL = 'tw:grid'
 const WIDE_COLUMNS = 'tw:data-[layout=horizontal]:grid-cols-[6rem_minmax(0,1fr)]'
@@ -46,7 +53,11 @@ const leaveChanged = async element => {
 }
 
 describe('FormControl', () => {
-  beforeAll(() => register(new Application(), Components))
+  beforeAll(() => {
+    // the folder picker's tree rows measure their labels
+    window.ResizeObserver = FakeResizeObserver
+    register(new Application(), Components)
+  })
 
   describe('.render', () => {
     test('renders a vertical div with a label for the TextInput\'s input', async () => {
@@ -88,9 +99,36 @@ describe('FormControl', () => {
       expect(input.getAttribute('aria-required')).toBe('true')
     })
 
+    test('a folderPicker\'s button is named by the label and described by the caption and the shown message', async () => {
+      const { element } = await mount(FormControl, {
+        id: 'folder',
+        layout: 'horizontal',
+        labelWidth: 'narrow',
+        invalid: true,
+        values: { required: true, touched: true },
+        slots: { label: 'Folder', folderPicker: FOLDER, caption: CAPTION, validation: ERROR }
+      })
+      const button = element.querySelector('[data-component="common--folder-picker"] button')
+
+      expect(button.id).toBe('folder-input')
+      expect(labelOf(element).getAttribute('for')).toBe('folder-input')
+      expect(button.hasAttribute('aria-label')).toBe(false)
+      expect(button.getAttribute('aria-describedby')).toBe('folder-caption folder-validation')
+      expect(button.getAttribute('aria-invalid')).toBe('true')
+      expect(element.querySelector('[data-component="common--folder-picker"]').dataset.invalid).toBe('true')
+    })
+
+    test('a required folderPicker shows the mark, and its button stays without aria-required, which ARIA allows on no button', async () => {
+      const { element } = await mount(FormControl, { values: { required: true }, slots: { label: 'Folder', folderPicker: FOLDER } })
+
+      expect(labelOf(element).querySelector('span[aria-hidden="true"]').textContent.trim()).toBe('*')
+      expect(element.querySelector('[data-component="common--folder-picker"] button').hasAttribute('aria-required')).toBe(false)
+    })
+
     test.each([
       ['no control', { label: 'Name' }],
-      ['two controls', { ...NAME.slots, select: { slots: { options: LANGUAGES } } }]
+      ['two controls', { ...NAME.slots, select: { slots: { options: LANGUAGES } } }],
+      ['a folderPicker and another control', { ...NAME.slots, folderPicker: FOLDER }]
     ])('with %s, it is refused', (_, slots) => {
       const error = errorFrom(() => FormControl.render({ slots }))
 

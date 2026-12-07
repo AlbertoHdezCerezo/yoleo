@@ -1,19 +1,25 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import CodeInput from './code_input_controller.js'
+import FolderPicker from './folder_picker_controller.js'
 import InlineMessage from './inline_message_controller.js'
 import Select from './select_controller.js'
 import TextInput from './text_input_controller.js'
 
-/** The required mark after the label: for sighted users only, since the control says "required" itself. */
+/**
+ * The required mark after the label: for sighted users only, since an input says "required" itself. A folder
+ * picker's button can't, and needs no word for it: it always holds a folder.
+ */
 const REQUIRED_MARK = html`<span class="tw:text-danger" aria-hidden="true"> *</span>`
 
 /**
  * One field with everything around it: a label, a required mark, one control
- * (a TextInput, a Select or a CodeInput), a caption and a validation message,
- * wired together. The label is a `<label for>` the control's input, the
- * caption and the message describe it (`aria-describedby`), and the control
- * gets `aria-required` and, while the message shows, `invalid`. Every word
- * comes from the caller.
+ * (a TextInput, a Select, a CodeInput or a FolderPicker's field), a caption
+ * and a validation message, wired together. The label is a `<label for>` the
+ * control's input (the picker's button), the caption and the message describe
+ * it (`aria-describedby`), and the control gets `required` and, while the
+ * message shows, `invalid`. An input writes `required` as `aria-required`;
+ * the picker's button can't (ARIA allows none on a button), so the mark says
+ * it there. Every word comes from the caller.
  *
  * The view decides what is wrong; FormControl decides when to say so. The
  * view passes `validation` (and `invalid: true` with a danger one) whenever
@@ -39,6 +45,23 @@ const REQUIRED_MARK = html`<span class="tw:text-danger" aria-hidden="true"> *</s
  *   layout: 'horizontal',
  *   slots: { label: 'Site', textInput: { size: 'small', values: { value: this.site } }, caption: this.siteCaption }
  * })
+ *
+ * @example
+ * // New download (Fn04): the folder picker's button in a 48px column. Choosing
+ * // a folder is no native change: a view that validates it sets `touched`.
+ * FormControl.render({
+ *   layout: 'horizontal',
+ *   labelWidth: 'narrow',
+ *   slots: {
+ *     label: 'Folder',
+ *     folderPicker: {
+ *       values: { path: this.folder.path, selectedId: this.folder.id, treeLabel: 'Folders on your reMarkable', loadingText: 'Loading folders' },
+ *       props: { folders: this.folders },
+ *       slots: { hint: 'Only folders are listed, never your documents.' },
+ *       actions: { choose: this.boundMethodToChildComponent('folderChosen'), expand: this.boundMethodToChildComponent('listFolder') }
+ *     }
+ *   }
+ * })
  */
 export default class FormControl extends BaseComponent {
   static {
@@ -61,6 +84,7 @@ export default class FormControl extends BaseComponent {
     this.rendersOne('textInput', { component: TextInput, completedInTemplate: true })
     this.rendersOne('select', { component: Select, completedInTemplate: true })
     this.rendersOne('codeInput', { component: CodeInput, completedInTemplate: true })
+    this.rendersOne('folderPicker', { component: FolderPicker, completedInTemplate: true })
     this.rendersOne('caption')
     this.rendersOne('validation', { component: InlineMessage })
     this.actions({ change: 'change' })
@@ -69,13 +93,13 @@ export default class FormControl extends BaseComponent {
   }
 
   /**
-   * One field, one label: a text field, a select or a code.
+   * One field, one label: a text field, a select, a code or a folder.
    *
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {boolean}
    */
   static mustHaveExactlyOneControl ({ slots }) {
-    return [slots.textInput, slots.select, slots.codeInput].filter(Boolean).length === 1
+    return [slots.textInput, slots.select, slots.codeInput, slots.folderPicker].filter(Boolean).length === 1
   }
 
   /**
@@ -89,7 +113,7 @@ export default class FormControl extends BaseComponent {
   static template () {
     const horizontal = this.layout === 'horizontal'
     const inputId = `${this.id}-input`
-    const control = this.slots.textInput ?? this.slots.select ?? this.slots.codeInput
+    const control = this.slots.textInput ?? this.slots.select ?? this.slots.codeInput ?? this.slots.folderPicker
     // before the user is done with the field, a message the view passes waits
     const message = this.touched ? this.slots.validation : undefined
     const describedby = [this.slots.caption && `${this.id}-caption`, message && `${this.id}-validation`]

@@ -51,6 +51,23 @@ describe('BaseModel', () => {
       expect(createdAt).not.toHaveBeenCalled()
     })
 
+    test('normalises an attribute that declares a normaliser, when built and when assigned', () => {
+      class Bookmark extends BaseModel {
+        static {
+          this.attribute('site', String, { normalize: site => site.toLowerCase() })
+        }
+      }
+
+      const bookmark = new Bookmark({ site: 'ArXiv.org' })
+      expect(bookmark.site).toBe('arxiv.org')
+
+      bookmark.site = 'Example.ORG'
+      expect(bookmark.site).toBe('example.org')
+
+      bookmark.site = null
+      expect(bookmark.site).toBeNull()
+    })
+
     test('starts an attribute without a default as null', () => {
       expect(new Download(values).size).toBeNull()
     })

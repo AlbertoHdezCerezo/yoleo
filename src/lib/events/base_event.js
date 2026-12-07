@@ -89,8 +89,8 @@ export class BaseEvent {
   #errors = []
 
   /**
-   * Sets each declared field from `fields`, its default otherwise,
-   * and freezes the event. The fields are not validated: call `validate()`.
+   * Sets each declared field from `fields`, its default otherwise, each
+   * through the field's normaliser, if it declares one, and freezes the event. The fields are not validated: call `validate()`.
    *
    * @param {Record<string, unknown>} [fields]
    * @param {object} [context] set by YoLeo, never taken from the payload
@@ -112,7 +112,7 @@ export class BaseEvent {
     this.#sentAt = sentAt
     definition.fields.all.forEach(field => {
       const { name } = field
-      this.#values.set(name, Object.hasOwn(fields, name) ? fields[name] : field.initialValue)
+      this.#values.set(name, field.initialValueFrom(fields))
       Object.defineProperty(this, name, { get: () => this.#values.get(name), enumerable: true })
     })
     Object.freeze(this)

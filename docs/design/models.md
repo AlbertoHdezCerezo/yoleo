@@ -52,7 +52,7 @@ In the model's `static {}` block, the same declaration style as a component's (s
 | Declaration | What it does |
 |---|---|
 | `this.storedIn(name)` | The vault store the model's records live in, and an `id` attribute (see [Persistence](#persistence)). A model that is never stored does not declare it. |
-| `this.attribute(name, type, { required, default, in })` | One attribute (a `Field`), read and written as `model.<name>`. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`; times are ISO 8601 strings. `default` is a value, or a function for one built fresh each time; without it the attribute starts as `null`, or as `[]` for `Array` and `{}` for `Object`. `in` lists the allowed values (an enum). |
+| `this.attribute(name, type, { required, default, in, normalize })` | One attribute (a `Field`), read and written as `model.<name>`. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`; times are ISO 8601 strings. `default` is a value, or a function for one built fresh each time; without it the attribute starts as `null`, or as `[]` for `Array` and `{}` for `Object`. `in` lists the allowed values (an enum). `normalize` turns each value set into the one kept (see [Normalising](#normalising)). |
 | `this.validates(...names, { field })` | Rules of the model's own, each an instance method named after the rule that returns `false` when the model breaks it. `field` names the attribute an error points at; without it the error is about the whole model. From the declarations library's `ValidationsDsl`. |
 
 **Inheritance.** Each class's definition (`Model.definition`, a `ModelDefinition`) starts as a copy of its parent's, so a subclass adds attributes and rules without changing its parent.
@@ -69,6 +69,25 @@ In the model's `static {}` block, the same declaration style as a component's (s
 `new Model(values)` sets each declared attribute from `values`, its default otherwise. A key the model does not declare raises an `ArgumentError` naming the model and the key, since a typo would otherwise be lost silently.
 
 Each attribute is a getter and a setter on the instance (`download.status = 'running'`). Values are not validated on assignment: like a form object, a model can hold invalid values until it is validated.
+
+### Normalising
+
+An attribute that declares `normalize`, a function, keeps each value set through it: when the model is built (from `new` or from the vault) and each time the attribute is assigned, like Rails' `normalizes`. The model never holds a value that is not normalised, so its rules, `toObject()` and the vault see the normalised one, and no model overrides `validate()` or `save()` for it. `null` and `undefined` are kept as they are, without calling the function, so it can rely on a value.
+
+```js
+class Configuration extends BaseModel {
+  static {
+    this.attribute('site', String, { normalize: site => site.toLowerCase().replace(/^www\./, '') })
+  }
+}
+
+const configuration = new Configuration({ site: 'WWW.ArXiv.org' })
+configuration.site               // 'arxiv.org'
+configuration.site = 'Example.org'
+configuration.site               // 'example.org'
+```
+
+`search(conditions)` compares the stored values as they are: a caller normalises what it looks for.
 
 ## `validate()` and `errors`
 

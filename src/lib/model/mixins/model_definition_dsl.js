@@ -40,6 +40,8 @@ export const ModelDefinitionDsl = definitionDsl(ModelDefinition, ValidationsDsl,
    * @param {unknown} [options.default] the value it starts with, or a function returning a fresh one each time;
    *   without it, `null`, or `[]` for `Array` and `{}` for `Object`
    * @param {unknown[]} [options.in] the only values allowed (an enum)
+   * @param {(value: unknown) => unknown} [options.normalize] turns each value set into the one kept, when the model
+   *   is built and when the attribute is assigned (`site => site.toLowerCase()`); never called with `null` or `undefined`
    */
   attribute (name, type, options) {
     this.definition.fields.declare(new Field(name, type, options))

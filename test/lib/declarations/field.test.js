@@ -1,3 +1,5 @@
+import { jest } from '@jest/globals'
+
 import { BaseDefinition, DeclarationError, Field } from '../../../src/lib/declarations/index.js'
 
 describe('Field', () => {
@@ -42,6 +44,43 @@ describe('Field', () => {
 
       expect(field.initialValue).toEqual({})
       expect(field.initialValue).not.toBe(field.initialValue)
+    })
+  })
+
+  describe('#initialValueFrom', () => {
+    test('is the value given for the field', () => {
+      expect(new Field('status', String, { default: 'queued' }).initialValueFrom({ status: 'running' })).toBe('running')
+    })
+
+    test('is the initial value when none is given, a given null included as given', () => {
+      const field = new Field('status', String, { default: 'queued' })
+
+      expect(field.initialValueFrom({})).toBe('queued')
+      expect(field.initialValueFrom({ status: null })).toBeNull()
+    })
+
+    test('is normalised', () => {
+      const field = new Field('site', String, { normalize: site => site.toLowerCase(), default: 'Example.org' })
+
+      expect(field.initialValueFrom({ site: 'ArXiv.org' })).toBe('arxiv.org')
+      expect(field.initialValueFrom({})).toBe('example.org')
+    })
+  })
+
+  describe('#normalized', () => {
+    test('is the value through the normaliser', () => {
+      expect(new Field('site', String, { normalize: site => site.toLowerCase() }).normalized('ArXiv.org')).toBe('arxiv.org')
+    })
+
+    test.each([null, undefined])('is %p as it is, without calling the normaliser', value => {
+      const normalize = jest.fn(site => site.toLowerCase())
+
+      expect(new Field('site', String, { normalize }).normalized(value)).toBe(value)
+      expect(normalize).not.toHaveBeenCalled()
+    })
+
+    test('is the value itself without a normaliser', () => {
+      expect(new Field('site', String).normalized('ArXiv.org')).toBe('ArXiv.org')
     })
   })
 

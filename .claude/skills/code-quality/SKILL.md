@@ -46,6 +46,7 @@ Each rule names the label the `code-reviewer` agent gives a breach: 🔴 blockin
 The component model is described in `docs/design/components.md`, written by #31; component discovery and naming come from #32. That document wins over this list.
 
 - A component is a Stimulus controller that extends `BaseComponent` from `src/lib/ui_framework`, at `src/components/<namespace>/<name>_controller.js`. Its identifier comes from the path (`yo-<namespace>--<name>`) and is never written by hand. 🔴
+- The namespace is `common`, `layout`, or the area or flow the component belongs to as the user sees it (`new_download`, `downloads`, `documents`, `notices`, `configurations`, `profile`, `pairing`), never a surface such as `popup` or `manager` (see "Folders" in `docs/design/components.md`). 🟡
 - Everything the framework can infer is not declared: values, actions, targets and params go through the DSL and the template's tools (`this.htmlTag()`, `this.stimulus.*`, `this.boundMethodToChildComponent()`), not hand-written `data-*` strings. 🟡
 - What goes inside the element is a `static template()`, a function of the component's values, props and slots: `this` there is the render arguments (`this.open`, `this.slots.x`, `this.id`), never the live component. No `this.element`, targets or inline `@event` listeners in a template. 🟡
 - State a template shows is a value (or a prop the parent passes), never a plain field: changing a field renders nothing. 🔴

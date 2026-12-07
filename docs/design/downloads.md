@@ -4,7 +4,7 @@
 
 ```
 src/app/downloads/stages/
-  fetch_stage.js     FetchStage and FETCH_CONCURRENCY (#150)
+  fetch_stage.js     FetchStage and FETCH_CONCURRENCY (#150), site access (#297)
 ```
 
 Each stage turns the errors of the library it wraps into its own failure reasons, so the UI never sees a library's error. Anything a stage does not expect is left to the pipeline, which fails the job as `INTERNAL` ([pipeline.md](pipeline.md#failures)). A failure's details carry status codes and sizes for the log, never the link, the folder or the name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
@@ -14,7 +14,7 @@ Each stage turns the errors of the library it wraps into its own failure reasons
 The pipeline builds a new instance of each stage for every run, with no arguments. A stage that needs a dependency, such as the transfer host, takes it in its constructor, and offers `using(dependencies)`: a subclass, with the same declarations, whose instances are built with them. That subclass is what goes in the pipeline, where the background worker is wired ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)):
 
 ```js
-new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers }), CheckStage] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
+new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), CheckStage] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
 ```
 
 The transfer host keeps a job's file under the job's id, which the pipeline gives every stage (`run(context, { jobId, … })`).
@@ -29,8 +29,24 @@ The transfer host keeps a job's file under the job's id, which the pipeline give
 | Label | "Getting the document" |
 | Input | `link`, and `sizeLimit`: the configuration's size limit in bytes, or `null` for none ([CO-1](../requirements/functional-requirements.md#co-1)'s default) |
 | Output | `{ file }`, the `HeldFile` (`jobId`, `size`, `type`); the bytes stay in the transfer host |
-| Dependencies | `transfers`, the `TransferHost`; `isOnline`, `() => navigator.onLine` unless given |
+| Dependencies | `transfers`, the `TransferHost`; `siteAccess`, the `SiteAccess`; `isOnline`, `() => navigator.onLine` unless given |
 | Lane | fetch, `FETCH_CONCURRENCY` (3) at once ([PE-4](../requirements/non-functional-requirements.md#pe-4)) |
+
+### Site access
+
+YoLeo asks for no website's access at install, only for one site at a time, when the reader acts on a link there ([SE-9](../requirements/non-functional-requirements.md#se-9)), and talks only to the sites the reader downloads from ([SE-6](../requirements/non-functional-requirements.md#se-6)). Without a site's access the browser blocks the fetch, and the Downloader sees a `NetworkError`, the same as a site that is down ([transfer.md](transfer.md#checks-in-the-real-browser), S-A). So before fetching, the stage asks `siteAccess.has(link)`, and without the access it fails at once with `NO_SITE_ACCESS`: no fetch, and no retry on its own, since only the reader can grant it. Ticket: [#297](https://github.com/AlbertoHdezCerezo/yoleo/issues/297).
+
+`SiteAccess` (`src/lib/site_access/`) takes the browser's `permissions` API:
+
+| | |
+|---|---|
+| `originOf(link)` | the pattern the browser grants for the link's site: `https://example.com/*`, for `http:` and `https:` links. It has no port, which Firefox refuses in a pattern, so it covers the site on every port |
+| `has(link)` | whether YoLeo may fetch from the link's site (`permissions.contains`). With link marks on ([PR-8](../requirements/functional-requirements.md#pr-8)) every site is granted, so it is true |
+| `request(link)` | asks the reader for the site's access (`permissions.request`), and resolves with whether it was granted |
+
+The browser allows `request` only from a page, during the reader's click, so the preview and Download buttons call it, never the background, and before anything else in the handler is awaited: Firefox refuses it once the click's handler has awaited. The manifest declares every website as optional site access (`optional_host_permissions` on Chromium, `optional_permissions` on Firefox's Manifest V2), and grants only the reMarkable hosts at install. Links and origins are never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+Only the link's own site is checked. A file served from another site after a redirect needs that site's access too; without it, the fetch still fails as a `NetworkError`, so `SITE_UNREACHABLE`.
 
 ### The size it stops at
 
@@ -46,8 +62,9 @@ There is no memory reservation: the 400 MB cap ([PE-11](../requirements/non-func
 
 | Reason | From | Retryable | Transient |
 |---|---|---|---|
+| `NO_SITE_ACCESS` | `siteAccess.has(link)` is false: the reader has not granted the site's access. Nothing is fetched; Try again helps once it is granted | yes | no |
 | `NO_CONNECTION` | a `NetworkError` while the browser is offline (`isOnline()` is false) | yes | yes |
-| `SITE_UNREACHABLE` | a `NetworkError` while online: no answer, dropped, idle timeout, 5xx, 408, 429 | yes | yes |
+| `SITE_UNREACHABLE` | a `NetworkError` while online, with the site's access granted: no answer, dropped, idle timeout, 5xx, 408, 429, or a redirect to a site without access | yes | yes |
 | `SIGN_IN_NEEDED` | a `SiteRefusedError` with 401 or 403: the site wants the reader signed in | yes | no |
 | `NOT_FOUND` | a `SiteRefusedError` with 404 or 410 | no | no |
 | `SITE_REFUSED` | any other `SiteRefusedError` | no | no |
@@ -60,6 +77,7 @@ What it does not catch: a page returned instead of the file (a sign-in page with
 
 ### Still to come
 
-- **Site access.** A site whose access the user has not granted fails as a `NetworkError` while online, like a dropped connection ([transfer.md](transfer.md#checks-in-the-real-browser), S-A), so it is `SITE_UNREACHABLE` and retried. Telling it apart, with its own reason, goes with asking the reader for a site's access.
+- **Asking for a site's access**: the preview and Download buttons call `siteAccess.request(link)` at the reader's click (UI), and link marks ([PR-8](../requirements/functional-requirements.md#pr-8)) grant every site at once.
+- **The site a redirect lands on** is not checked: a redirect to a site without access stays `SITE_UNREACHABLE`.
 - **Pause and cancel**: the fetch is neither pausable nor cancellable yet, so it finishes; continuing a paused fetch where it stopped is [#160](https://github.com/AlbertoHdezCerezo/yoleo/issues/160).
 - **The words the UI shows** for each reason, with the internationalisation library.

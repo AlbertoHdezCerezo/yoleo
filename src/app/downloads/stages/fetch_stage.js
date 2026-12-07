@@ -3,6 +3,7 @@ import { WebApi } from '../../../lib/remarkable_cloud/web_api/web_api.js'
 import { FileTooLargeError, NetworkError, SiteRefusedError } from '../../../lib/transfer/index.js'
 
 /** @typedef {import('../../../lib/transfer/index.js').TransferHost} TransferHost */
+/** @typedef {import('../../../lib/site_access/index.js').SiteAccess} SiteAccess */
 /** @typedef {import('../../../lib/transfer/index.js').HeldFile} HeldFile */
 /** @typedef {import('../../../lib/transfer/downloader.js').DownloadProgress} DownloadProgress */
 /** @typedef {import('../../../lib/pipeline/base_stage.js').StageProgress} StageProgress */
@@ -18,20 +19,23 @@ const NOT_FOUND_STATUSES = [404, 410]
  * The first stage of a download: the transfer host fetches the file at the
  * job's link and holds it, and every way the fetch can fail becomes a reason
  * the user understands, saying whether Try again can help (SH-1, SH-2). A
- * lost connection is retried on its own (PE-6). See docs/design/downloads.md.
+ * lost connection is retried on its own (PE-6). A site the reader has not
+ * granted YoLeo access to fails at once, without fetching (SE-9). See
+ * docs/design/downloads.md.
  *
- * The transfer host is given when the pipeline is built, with
- * `FetchStage.using`, since the pipeline builds a stage for each run itself.
- * The link is the user's: used, never logged (SE-5).
+ * The transfer host and the site access are given when the pipeline is
+ * built, with `FetchStage.using`, since the pipeline builds a stage for each
+ * run itself. The link is the user's: used, never logged (SE-5).
  *
  * @example
- * const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers }), CheckStage] })
+ * const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), CheckStage] })
  * // context { link, sizeLimit } → { file }, a HeldFile
  */
 export class FetchStage extends BaseStage {
   static {
     this.named('fetch')
     this.label('Getting the document')
+    this.fails('NO_SITE_ACCESS', { retryable: true })
     this.fails('NO_CONNECTION', { retryable: true, transient: true })
     this.fails('SITE_UNREACHABLE', { retryable: true, transient: true })
     this.fails('SIGN_IN_NEEDED', { retryable: true })
@@ -43,22 +47,25 @@ export class FetchStage extends BaseStage {
 
   /** @type {TransferHost} */
   #transfers
+  /** @type {SiteAccess} */
+  #siteAccess
   /** @type {() => boolean} */
   #isOnline
 
   /**
    * The stage class to give the pipeline: a FetchStage whose every instance
-   * fetches through `transfers`.
+   * fetches through `transfers`, from the sites `siteAccess` says it may.
    *
    * @param {object} dependencies
    * @param {TransferHost} dependencies.transfers fetches and holds the files
+   * @param {SiteAccess} dependencies.siteAccess whether YoLeo may fetch from a link's site
    * @param {() => boolean} [dependencies.isOnline] whether the browser has a connection
    * @returns {typeof FetchStage}
    */
-  static using ({ transfers, isOnline }) {
+  static using ({ transfers, siteAccess, isOnline }) {
     return class extends this {
       constructor () {
-        super({ transfers, isOnline })
+        super({ transfers, siteAccess, isOnline })
       }
     }
   }
@@ -79,17 +86,20 @@ export class FetchStage extends BaseStage {
   /**
    * @param {object} dependencies
    * @param {TransferHost} dependencies.transfers fetches and holds the files
+   * @param {SiteAccess} dependencies.siteAccess whether YoLeo may fetch from a link's site
    * @param {() => boolean} [dependencies.isOnline] whether the browser has a connection; `navigator.onLine` unless given
    */
-  constructor ({ transfers, isOnline = () => navigator.onLine }) {
+  constructor ({ transfers, siteAccess, isOnline = () => navigator.onLine }) {
     super()
     this.#transfers = transfers
+    this.#siteAccess = siteAccess
     this.#isOnline = isOnline
   }
 
   /**
    * Has the transfer host fetch the file and hold it for the job, reporting
-   * its progress as it comes.
+   * its progress as it comes. Without the site's access, the browser would
+   * block the fetch as if the site were down, so it fails at once instead.
    *
    * @param {object} context
    * @param {string} context.link the file's address; never logged
@@ -102,6 +112,8 @@ export class FetchStage extends BaseStage {
    * @throws {unknown} anything else the host throws, unchanged: the pipeline makes it `INTERNAL`
    */
   async run ({ link, sizeLimit }, { jobId, onProgress }) {
+    if (!await this.#siteAccess.has(link)) throw this.failure('NO_SITE_ACCESS')
+
     try {
       const file = await this.#transfers.download(jobId, link, {
         maxBytes: FetchStage.maxBytes({ sizeLimit }),

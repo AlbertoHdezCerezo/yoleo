@@ -3,7 +3,9 @@ import { FETCH_CONCURRENCY, FetchStage } from '../../../../src/app/downloads/sta
 import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
 import { Pipeline, StageFailure } from '../../../../src/lib/pipeline/index.js'
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
+import { SiteAccess } from '../../../../src/lib/site_access/index.js'
 import { FileTooLargeError, HeldFile, NetworkError, SiteRefusedError, TransferError } from '../../../../src/lib/transfer/index.js'
+import { FakePermissions } from '../../../support/browser/fake_permissions.js'
 import { FakeTransferHost } from '../../../support/transfer/fake_transfer_host.js'
 import { FILE_LINK } from '../../../support/transfer/fake_site.js'
 
@@ -11,9 +13,15 @@ const CLOUD_LIMIT = WebApi.FILE_SIZE_LIMIT
 const SIZE_LIMIT = 10_485_760
 const context = { link: FILE_LINK, sizeLimit: SIZE_LIMIT }
 
+// Site access to the file's site, granted unless told otherwise.
+const siteAccessWith = ({ granted = true } = {}) => {
+  const permissions = new FakePermissions({ granted: granted ? ['https://site.example/*'] : [] })
+  return new SiteAccess({ permissions })
+}
+
 // Runs a FetchStage fetching through `transfers`, for the job `job-1`.
-function runStage ({ transfers = new FakeTransferHost(), online = true, input = context, onProgress = () => {} } = {}) {
-  const stage = new FetchStage({ transfers, isOnline: () => online })
+function runStage ({ transfers = new FakeTransferHost(), siteAccess = siteAccessWith(), online = true, input = context, onProgress = () => {} } = {}) {
+  const stage = new FetchStage({ transfers, siteAccess, isOnline: () => online })
   return stage.run(input, { jobId: 'job-1', onProgress, signal: new AbortController().signal, resuming: false })
 }
 
@@ -40,6 +48,7 @@ describe('FetchStage', () => {
     })
 
     test.each([
+      ['NO_SITE_ACCESS', true, false],
       ['NO_CONNECTION', true, true],
       ['SITE_UNREACHABLE', true, true],
       ['SIGN_IN_NEEDED', true, false],
@@ -67,7 +76,7 @@ describe('FetchStage', () => {
       [false, 'NO_CONNECTION']
     ])('reads whether the browser is online from navigator.onLine unless told: %s → %s', async (online, reason) => {
       setOnLine(online)
-      const stage = new FetchStage({ transfers: new FakeTransferHost({ error: new NetworkError('dropped') }) })
+      const stage = new FetchStage({ transfers: new FakeTransferHost({ error: new NetworkError('dropped') }), siteAccess: siteAccessWith() })
 
       await expect(stage.run(context, { jobId: 'job-1', onProgress: () => {} })).rejects.toMatchObject({ reason })
     })
@@ -75,13 +84,13 @@ describe('FetchStage', () => {
 
   describe('.using', () => {
     const job = { id: 'job-1', input: context }
-    const run = (Stage) => new Pipeline({ stages: [Stage], wait: async () => {} })
-      .run(job, { logger: new Logger({ store: new MemoryLogStore() }), onChange: () => {} })
+    const run = (Stage, { store = new MemoryLogStore() } = {}) => new Pipeline({ stages: [Stage], wait: async () => {} })
+      .run(job, { logger: new Logger({ store }), onChange: () => {} })
 
     test('builds a stage class the pipeline runs, fetching through the given host', async () => {
       const transfers = new FakeTransferHost({ size: 16 })
 
-      const outcome = await run(FetchStage.using({ transfers }))
+      const outcome = await run(FetchStage.using({ transfers, siteAccess: siteAccessWith() }))
 
       expect(outcome.status).toBe('succeeded')
       expect(outcome.output.file).toEqual(new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' }))
@@ -90,9 +99,27 @@ describe('FetchStage', () => {
     test('leaves an error that is not a fetch\'s to the pipeline, which fails the job as INTERNAL', async () => {
       const transfers = new FakeTransferHost({ error: new TransferError('job job-1 already has a file') })
 
-      const outcome = await run(FetchStage.using({ transfers }))
+      const outcome = await run(FetchStage.using({ transfers, siteAccess: siteAccessWith() }))
 
       expect(outcome.failure).toMatchObject({ stage: 'fetch', reason: 'INTERNAL', retryable: false })
+    })
+
+    test('builds a stage class asking the given site access, which the pipeline fails at once without it', async () => {
+      const transfers = new FakeTransferHost()
+
+      const outcome = await run(FetchStage.using({ transfers, siteAccess: siteAccessWith({ granted: false }) }))
+
+      expect(outcome.failure).toMatchObject({ stage: 'fetch', reason: 'NO_SITE_ACCESS', retryable: true, transient: false })
+      expect(transfers.downloads).toEqual([])
+    })
+
+    test('logs neither the link nor its site when the access is missing', async () => {
+      const store = new MemoryLogStore()
+
+      await run(FetchStage.using({ transfers: new FakeTransferHost(), siteAccess: siteAccessWith({ granted: false }) }), { store })
+
+      expect(store.list().length).toBeGreaterThan(0)
+      store.list().forEach((entry) => expect(JSON.stringify(entry)).not.toContain('site.example'))
     })
   })
 
@@ -146,10 +173,33 @@ describe('FetchStage', () => {
       expect(onProgress.mock.calls).toEqual([[{ fraction: 0, done: 8 }]])
     })
 
+    describe("without the site's access", () => {
+      test('fails for NO_SITE_ACCESS, retryable and not transient', async () => {
+        const failure = await runStage({ siteAccess: siteAccessWith({ granted: false }) }).catch((thrown) => thrown)
+
+        expect(failure).toBeInstanceOf(StageFailure)
+        expect(failure).toMatchObject({ stage: 'fetch', reason: 'NO_SITE_ACCESS', retryable: true, transient: false })
+      })
+
+      test('never has the host fetch', async () => {
+        const transfers = new FakeTransferHost()
+
+        await runStage({ transfers, siteAccess: siteAccessWith({ granted: false }) }).catch(() => {})
+
+        expect(transfers.downloads).toEqual([])
+      })
+
+      test("puts neither the link nor its site in the failure's details", async () => {
+        const failure = await runStage({ siteAccess: siteAccessWith({ granted: false }) }).catch((thrown) => thrown)
+
+        expect(JSON.stringify(failure)).not.toContain('site.example')
+      })
+    })
+
     describe('when the fetch fails', () => {
       test.each([
         ['NO_CONNECTION', 'a network error while offline', new NetworkError('no connection'), false, {}],
-        ['SITE_UNREACHABLE', 'a network error while online', new NetworkError('status 503'), true, {}],
+        ['SITE_UNREACHABLE', "a network error while online, with the site's access granted", new NetworkError('status 503'), true, {}],
         ['SIGN_IN_NEEDED', 'the site refusing with 401', new SiteRefusedError('status 401', { status: 401 }), true, { status: 401 }],
         ['SIGN_IN_NEEDED', 'the site refusing with 403', new SiteRefusedError('status 403', { status: 403 }), true, { status: 403 }],
         ['NOT_FOUND', 'the site refusing with 404', new SiteRefusedError('status 404', { status: 404 }), true, { status: 404 }],

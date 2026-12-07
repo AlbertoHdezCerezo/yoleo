@@ -158,7 +158,7 @@ Arguments: `tag`, `id`, any declared variant by name (yes/no ones as booleans), 
 
 1. **Identity, always inferred, never declared.** The identifier comes from the file path (#32: `src/components/common/button_controller.js` → `yo-common--button`). It is kept in the class's own definition, so a subclass never inherits its parent's: until the registry gives it one, rendering it raises a `DeclarationError` instead of rendering it as its parent. From it come `data-component="common--button"` and `data-controller`. A caller can't pass either.
 2. **Declarations.** Base classes, the chosen variants' classes; attributes, ARIA and data; each variant's data attribute and value; the values the caller passed; the component's own actions.
-3. **The caller's arguments, last.** Classes are merged, so the caller can add a class or switch one off (`{ 'tw:shadow-hard': false }`); the id, attributes, ARIA and data are added or replace the declared ones.
+3. **The caller's arguments, last.** Classes are merged, so the caller can add a class or switch one off (`{ 'tw:shadow-hard': false }`); the id, attributes and data are added or replace the declared ones. ARIA too, except an id or token list (`labelledby`, `describedby`, `controls`, `owns`, `flowto`, `relevant`), whose values are joined to the declared ones; `null` removes an attribute.
 4. **The template, inside.** The element is rendered with the component's `template()` inside it (see "The template").
 
 Props and slots are never written as attributes: the template reads them.
@@ -223,6 +223,33 @@ Every component's element has an id, so its template and its declarations can po
 A typed slot is rendered when its component's `render()` runs, so options its component refuses raise an `ArgumentError` there, whether or not the template places it.
 
 A slot declared `completedInTemplate` is the exception, for a part the component finishes itself: the caller passes part of its component's options, and the template adds the rest with `.render(extra)`. The selection panel's Actions menu is one: the caller passes the Menu's groups, and the panel's template adds the trigger (`this.slots.menu.render({ slots: { button: … } })`), which Menu requires. Such a slot is rendered, and validated whole, only when the template renders it, so a component that declares one runs its template once in its own `render()`, to validate it there. A caller's mistake in it then raises in the caller's `render()`, like any other, before anything is written, and "When an update fails" holds for the caller too. For that, the template completes the slot whatever the component's own values, never behind a condition on them (`this.open ? this.slots.menu.render(…) : nothing` would validate it only once the component opens itself, while lit writes the caller). The validation run has the caller's id, or a stand-in when the caller gives none. Such a slot is never placed as is: that raises an `ArgumentError` naming the parent, when lit places it, since it is a mistake of the template rather than of a caller.
+
+## Build from the components that exist
+
+A template places components. It writes its own markup only for what no component draws: layout (a flex row around the parts, a decorative rule), a landmark, a live region, a native control or image (an `input`, an `img`), and a widget with a role of its own (see below). Before writing an element, look for a component that already draws it, in `common/` first:
+
+| To show | Use |
+|---|---|
+| something pressed | `Button`, or `IconButton` for an icon alone |
+| a way to somewhere | `Link`, or `Button` with `tag: 'a'` when it looks like a button |
+| an icon | `Icon` (`small`, `medium` or `large`) |
+| a heading, words, a small caps line | `Heading`, `Text`, `Eyebrow` |
+| a count, a tag | `Counter`, `Label` |
+| a download's, document's or notice's state | `ListItemDescription`, with its options from `StateLabel` (`common/state_label.js`) |
+| a person | `Avatar` |
+| a name or a description on hover and focus | `Tooltip`, or the `tooltip` slot of Button and IconButton |
+| waiting | `Spinner`, `Skeleton`, `ProgressBar` |
+| nothing to show, a message | `Blankslate`, `InlineMessage`, `Banner`, `Toast` |
+
+**Adapt the component; don't copy it.** Its slots take what it should hold (Button's `default` slot takes any content, an Avatar included), its variants choose its look, and the caller's `classes` add to its classes or switch its own off, a whole size at once included: `{ [BUTTON_SIZES.medium]: false, 'tw:w-full tw:h-14': true }`. ARIA the caller passes is added to the component's: an id list (`labelledby`, `describedby`) is joined to the component's ids, any other attribute replaces the component's value, and `null` removes it (`aria: { labelledby: …, describedby: null }`). NavRail's profile button is a Button made this way: invisible, the Avatar in its default slot, a square the rail's width, named by its label tooltip.
+
+**Never borrow a component's look.** A component never puts another component's class constants (`BUTTON_CLASSES`, `BUTTON_VARIANTS`) on an element of its own: it renders that component. Only a component of the same family in `common/` shares them (IconButton shares Button's look). Naming a constant in the caller's `classes` to switch it off, as above, is adapting the component, not borrowing it.
+
+**Text keeps its element.** Words a `label`, `legend`, `h1` or `dt` must hold are a `Text` (or `Eyebrow`) inside that element, the element carrying no type classes of its own, as Eyebrow's JSDoc shows with an `<h2>`.
+
+**A missing look goes into the component.** When the component almost fits but lacks a size, a tone or a variant (a 13px Text, a 36px Avatar), add it there, with its spec and story, in a commit of its own (Icon's `large` size came with NavRail), rather than drawing a copy beside it. The line between the two: the caller's `classes` fit a component to one container (a Button filling the rail's width); a look drawn in more than one place, or named on the boards, is a size or variant of the component. NavRail's and TopBar's 36px Avatar, once an override in both, was such a look: it is now Avatar's `mediumLarge`.
+
+Widgets with a role and keyboard behaviour of their own keep their own element: a tab (UnderlineNavTab, TopBarTab), a menu or tree item, a segmented option, a navigation item (NavRailItem), a form field's trigger (FolderPicker) and a list row's stretched title (ListItem). Even they place components inside: Icon, Counter, Tooltip.
 
 ## Updates
 

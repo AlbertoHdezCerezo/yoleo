@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
-import { BaseStage, Pause, Pipeline } from '../../../src/lib/pipeline/index.js'
+import { BaseStage, Cancel, Pause, Pipeline } from '../../../src/lib/pipeline/index.js'
 import { RETRY_DELAYS_MS, wait } from '../../../src/lib/pipeline/retries.js'
 
 const LINK = 'https://example.com/private-notes.pdf'
@@ -18,8 +18,9 @@ let runs
  * @param {number} [options.failures] how many runs fail for NO_CONNECTION before one returns
  * @param {string} [options.reason] a reason it always fails for instead: NOT_FOUND, or INTERNAL to throw a bug
  * @param {boolean} [options.pausable] whether a job may be paused while it runs
+ * @param {boolean} [options.cancellable] whether a job may be cancelled while it runs
  */
-function flakyStage (name, { failures = 0, reason = 'NO_CONNECTION', pausable = false } = {}) {
+function flakyStage (name, { failures = 0, reason = 'NO_CONNECTION', pausable = false, cancellable = false } = {}) {
   let failuresLeft = failures
 
   return class extends BaseStage {
@@ -29,6 +30,7 @@ function flakyStage (name, { failures = 0, reason = 'NO_CONNECTION', pausable = 
       this.fails('NO_CONNECTION', { retryable: true, transient: true })
       this.fails('NOT_FOUND', { retryable: false })
       if (pausable) this.pausable()
+      if (cancellable) this.cancellable()
     }
 
     async run (context) {
@@ -48,19 +50,37 @@ describe('RETRY_DELAYS_MS', () => {
 })
 
 describe('wait', () => {
+  beforeEach(() => jest.useFakeTimers())
   afterEach(() => jest.useRealTimers())
 
   test('resolves once the milliseconds have passed', async () => {
-    jest.useFakeTimers()
     const resolved = jest.fn()
 
-    const waiting = wait(2000).then(resolved)
+    const waiting = wait(2000, new AbortController().signal).then(resolved)
     await jest.advanceTimersByTimeAsync(1999)
     expect(resolved).not.toHaveBeenCalled()
 
     await jest.advanceTimersByTimeAsync(1)
     await waiting
     expect(resolved).toHaveBeenCalled()
+  })
+
+  test('rejects with the reason at once when its signal aborts', async () => {
+    const controller = new AbortController()
+    const waiting = wait(2000, controller.signal)
+    const pause = new Pause()
+
+    controller.abort(pause)
+
+    await expect(waiting).rejects.toBe(pause)
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  test('rejects with the reason at once when its signal has already aborted', async () => {
+    const cancel = new Cancel()
+
+    await expect(wait(2000, AbortSignal.abort(cancel))).rejects.toBe(cancel)
+    expect(jest.getTimerCount()).toBe(0)
   })
 })
 
@@ -239,31 +259,96 @@ describe('Pipeline', () => {
       })
     })
 
-    describe('when its signal aborts while the job waits to retry a stage that allows it', () => {
+    describe('while the job waits to retry a stage, with the default wait', () => {
+      let controller
+
+      const run = (stages) => new Pipeline({ stages }).run(job, { logger, onChange, signal: controller.signal })
+      // Lets the first retry's wait run for 1 s of its 2 s.
+      const waitOneSecond = () => jest.advanceTimersByTimeAsync(1000)
+
+      beforeEach(() => {
+        jest.useFakeTimers()
+        controller = new AbortController()
+      })
+
+      afterEach(() => jest.useRealTimers())
+
+      describe('when its signal aborts with a pause the stage allows', () => {
+        const stages = () => [flakyStage('fetch'), flakyStage('send', { failures: 1, pausable: true })]
+
+        test('stops at once, paused at the start of the stage', async () => {
+          const running = run(stages())
+          await waitOneSecond()
+          const pausedAt = jest.now()
+
+          controller.abort(new Pause())
+          const outcome = await running
+
+          expect(outcome).toMatchObject({ status: 'paused', output: { ...job.input, fetch: 'done' }, resumeFrom: 'send', resumeMidStage: false })
+          expect(jest.now()).toBe(pausedAt)
+          expect(jest.getTimerCount()).toBe(0)
+          expect(runs.map(([name]) => name)).toEqual(['fetch', 'send'])
+          expect(changes.map(change => change.status)).toEqual(['running:fetch', 'running:send', 'retrying:send', 'paused'])
+        })
+
+        test('runs the stage again from its start when resumed', async () => {
+          const resumedStages = stages()
+          const running = run(resumedStages)
+          await waitOneSecond()
+          controller.abort(new Pause())
+          const { output, resumeFrom, resumeMidStage } = await running
+
+          const outcome = await new Pipeline({ stages: resumedStages })
+            .run({ id: job.id, input: output }, { logger, onChange, from: resumeFrom, resuming: resumeMidStage })
+
+          expect(outcome).toMatchObject({ status: 'succeeded', output: { ...job.input, fetch: 'done', send: 'done' } })
+          expect(runs.map(([name]) => name)).toEqual(['fetch', 'send', 'send'])
+        })
+      })
+
+      describe('when its signal aborts with a cancel the stage allows', () => {
+        test('stops at once, cancelled, with no further retry', async () => {
+          const running = run([flakyStage('send', { failures: 1, cancellable: true })])
+          await waitOneSecond()
+          const cancelledAt = jest.now()
+
+          controller.abort(new Cancel())
+          const outcome = await running
+
+          expect(outcome).toMatchObject({ status: 'cancelled', output: null })
+          expect(jest.now()).toBe(cancelledAt)
+          expect(jest.getTimerCount()).toBe(0)
+          expect(runs.map(([name]) => name)).toEqual(['send'])
+          expect(changes.map(change => change.status)).toEqual(['running:send', 'retrying:send', 'cancelled'])
+        })
+      })
+
+      describe('when its signal aborts with an interruption the stage does not allow', () => {
+        test('waits to the end, runs the stage again, then stops before the next one', async () => {
+          const running = run([flakyStage('send', { failures: 1 }), flakyStage('confirm')])
+          await waitOneSecond()
+
+          controller.abort(new Pause())
+          await jest.advanceTimersByTimeAsync(999)
+          expect(runs.map(([name]) => name)).toEqual(['send'])
+
+          await jest.advanceTimersByTimeAsync(1)
+          expect(await running).toMatchObject({ status: 'paused', resumeFrom: 'confirm', resumeMidStage: false })
+          expect(runs.map(([name]) => name)).toEqual(['send', 'send'])
+        })
+      })
+    })
+
+    describe('when its signal aborts during a replaced wait that ignores it', () => {
       test('stops before the stage runs again, to resume at its start', async () => {
         const controller = new AbortController()
         const pausingWait = async () => controller.abort(new Pause())
-
         const stages = [flakyStage('fetch'), flakyStage('send', { failures: 1, pausable: true })]
 
         const outcome = await new Pipeline({ stages, wait: pausingWait }).run(job, { logger, onChange, signal: controller.signal })
 
-        expect(outcome).toMatchObject({ status: 'paused', output: { ...job.input, fetch: 'done' }, resumeFrom: 'send', resumeMidStage: false })
+        expect(outcome).toMatchObject({ status: 'paused', resumeFrom: 'send', resumeMidStage: false })
         expect(runs.map(([name]) => name)).toEqual(['fetch', 'send'])
-        expect(changes.map(change => change.status)).toEqual(['running:fetch', 'running:send', 'retrying:send', 'paused'])
-      })
-    })
-
-    describe('when its signal aborts while the job waits to retry a stage that does not allow it', () => {
-      test('runs the stage again, then stops before the next one', async () => {
-        const controller = new AbortController()
-        const pausingWait = async () => controller.abort(new Pause())
-        const stages = [flakyStage('send', { failures: 1 }), flakyStage('confirm')]
-
-        const outcome = await new Pipeline({ stages, wait: pausingWait }).run(job, { logger, onChange, signal: controller.signal })
-
-        expect(outcome).toMatchObject({ status: 'paused', resumeFrom: 'confirm', resumeMidStage: false })
-        expect(runs.map(([name]) => name)).toEqual(['send', 'send'])
       })
     })
   })

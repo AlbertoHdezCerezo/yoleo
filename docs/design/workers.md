@@ -80,6 +80,8 @@ await worker.cancel(jobId)   // cancelled
 
 The worker asks the lane's pipeline (`validateInterruption`) with the `RunningJob`'s last status, so a refusal is immediate. `pause` and `cancel` resolve once the job is saved and its slot freed; `resume` once it is saved and the worker has pulled. A cancel that arrives while a pause is stopping the job applies once it is paused. An unknown job rejects with the vault's `RecordNotFoundError`.
 
+A job waiting to retry a stage ([pipeline.md](pipeline.md#retries)) records `retrying:<stage>` as its `step` and keeps its slot. It is treated as running that stage: a pause or a cancel the stage allows ends the wait at once, and the job is saved `paused`, to resume at the start of the stage, or `cancelled`; one the stage does not allow is refused, as while it runs.
+
 Which stages allow it is theirs to declare: today only fetching will be pausable and cancellable; sending declares neither, so once it starts it finishes ([DL-16](../requirements/functional-requirements.md#dl-16), [DL-17](../requirements/functional-requirements.md#dl-17)). A paused job is kept in the vault, but after a browser restart it starts again from the beginning: restoring it is the recovery ticket's ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)).
 
 ## Logging
@@ -90,4 +92,3 @@ Each job logs to the worker's logger with `{ jobId, lane }` added to the context
 
 - **Memory limit:** holding at most 400 MB of files at once, and telling the user when a download waits for room ([PE-11](../requirements/non-functional-requirements.md#pe-11)). Parked: the worker controls concurrency only for now.
 - **Recovery:** at start-up, jobs left `running` by a background that stopped go back to `pending` in the lane they record.
-- **Retries:** done in the pipeline ([pipeline.md](pipeline.md#retries)): a job waiting to retry a stage records `retrying:<stage>` as its `step` and keeps its slot. Cutting the wait short when it is paused or cancelled is still to come.

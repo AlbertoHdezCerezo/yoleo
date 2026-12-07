@@ -72,6 +72,12 @@ describe('Avatar', () => {
       expect(initials.textContent).toBe('AH')
     })
 
+    test('the initials have an id of their own, for a button around the avatar to include them in its name', async () => {
+      const { element } = await mount(Avatar, { id: 'profile-avatar', values: { name: 'Alberto Hernandez' } })
+
+      expect(element.querySelector('span').id).toBe('profile-avatar-initials')
+    })
+
     test('with a picture, it shows the picture with an empty alt, and no initials', async () => {
       const { element } = await mount(Avatar, { values: { name: 'Alberto Hernandez' }, props: { src: PICTURE } })
       const picture = element.querySelector('img')

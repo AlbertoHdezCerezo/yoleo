@@ -62,7 +62,7 @@ export class ValidationRules {
    * @returns {ValidationError[]} the rules broken, in that order
    */
   errorsFor (subject, { fields, owner }) {
-    const builtIn = ValidationRules.#builtInErrorsFor(subject, { fields, owner })
+    const builtIn = builtInErrorsFor(subject, { fields, owner })
     const own = this.#rulesToRunAfter(builtIn)
       .filter(rule => rule.isBrokenBy(subject))
       .map(rule => new ValidationError({ owner, field: rule.field, rule: rule.name }))
@@ -82,7 +82,7 @@ export class ValidationRules {
    * @returns {Promise<ValidationError[]>} the rules broken, in the same order as `errorsFor`
    */
   async awaitErrorsFor (subject, { fields, owner }) {
-    const builtIn = ValidationRules.#builtInErrorsFor(subject, { fields, owner })
+    const builtIn = builtInErrorsFor(subject, { fields, owner })
     const rules = this.#rulesToRunAfter(builtIn)
     const broken = await Promise.all(rules.map(rule => rule.awaitIsBrokenBy(subject)))
     const own = rules
@@ -93,18 +93,6 @@ export class ValidationRules {
   }
 
   /**
-   * @param {object} subject
-   * @param {object} options
-   * @param {import('./fields.js').Fields} options.fields
-   * @param {string} options.owner
-   * @returns {ValidationError[]} the fields' built-in rules broken, field by field in declared order
-   */
-  static #builtInErrorsFor (subject, { fields, owner }) {
-    return fields.all.flatMap(field =>
-      field.rulesBrokenBy(subject[field.name]).map(rule => new ValidationError({ owner, field: field.name, rule })))
-  }
-
-  /**
    * @param {ValidationError[]} builtIn the built-in rules broken
    * @returns {ValidationRule[]} the rules of its own in declared order, but those on a field that broke `required`
    */
@@ -112,4 +100,16 @@ export class ValidationRules {
     const blank = builtIn.filter(error => error.rule === BUILT_IN_RULES.required).map(error => error.field)
     return this.#rules.filter(rule => !blank.includes(rule.field))
   }
+}
+
+/**
+ * @param {object} subject
+ * @param {object} options
+ * @param {import('./fields.js').Fields} options.fields
+ * @param {string} options.owner
+ * @returns {ValidationError[]} the fields' built-in rules broken, field by field in declared order
+ */
+function builtInErrorsFor (subject, { fields, owner }) {
+  return fields.all.flatMap(field =>
+    field.rulesBrokenBy(subject[field.name]).map(rule => new ValidationError({ owner, field: field.name, rule })))
 }

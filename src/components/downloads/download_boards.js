@@ -128,7 +128,7 @@ export const attemptOptions = ({ number, state, word, open = true, going = false
 
 export const RUNNING_FIRST = {
   number: 1,
-  state: 'running',
+  state: 'reading',
   word: 'Downloading',
   going: true,
   time: 'Today, 11:41 · 9 s so far',
@@ -146,7 +146,7 @@ export const RUNNING_FIRST = {
 
 export const RUNNING_AGAIN = {
   number: 3,
-  state: 'running',
+  state: 'sending',
   word: 'Sending',
   going: true,
   time: 'Today, 11:02 · 12 s so far',
@@ -285,7 +285,7 @@ export const FAILED_AFTER_RETRIES = {
 
 export const SENT = {
   number: 1,
-  state: 'succeeded',
+  state: 'onYourRemarkable',
   word: 'On your reMarkable',
   time: 'Today, 11:02 · 14 s',
   details: [['Started by', 'You, from the toolbar'], ['Configuration', D100], ['Folder', '/YoLeo'], ['Saved as', '/YoLeo/Quarterly letter, Q3 · PDF, 48 pages, 62.4 MB']],

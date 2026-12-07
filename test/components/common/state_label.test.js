@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import { icons } from '../../../src/components/common/icons.js'
+import Label from '../../../src/components/common/label_controller.js'
 import ListItemDescription from '../../../src/components/common/list_item_description_controller.js'
 import StateLabel from '../../../src/components/common/state_label.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -45,6 +46,13 @@ describe('StateLabel', () => {
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.domain).toBe('download')
       expect(error.state).toBe(state)
+    })
+  })
+
+  describe('.downloadStates', () => {
+    test('lists every state forDownload knows', () => {
+      expect(StateLabel.downloadStates).toEqual(['reading', 'sending', 'queued', 'paused', 'cancelled', 'interrupted', 'failed', 'onYourRemarkable'])
+      StateLabel.downloadStates.forEach(state => expect(StateLabel.forDownload(state)).toBeInstanceOf(StateLabel))
     })
   })
 
@@ -138,6 +146,23 @@ describe('StateLabel', () => {
       expect(Object.keys(options.slots)).toEqual(['icon', 'state', 'default'])
       expect(element.dataset.tone).toBe('success')
       expect(element.dataset.wrap).toBe('true')
+    })
+  })
+
+  describe('#labelWith', () => {
+    test.each([
+      ['sending', 'emphasis', 'false', 'upload'],
+      ['paused', 'default', 'false', 'pause'],
+      ['interrupted', 'attention', 'false', 'pulse'],
+      ['failed', 'danger', 'true', 'no-access'],
+      ['onYourRemarkable', 'success', 'true', 'check']
+    ])('gives a %s download a %s Label, solid %s, led by the %s icon', async (state, variant, solid, icon) => {
+      const { element } = await mount(Label, StateLabel.forDownload(state).labelWith({ word: 'Word' }))
+
+      expect(element.dataset.variant).toBe(variant)
+      expect(element.dataset.solid).toBe(solid)
+      expect(shapesOf(iconOf(element))).toBe(icons[icon])
+      expect(element.textContent.trim()).toBe('Word')
     })
   })
 })

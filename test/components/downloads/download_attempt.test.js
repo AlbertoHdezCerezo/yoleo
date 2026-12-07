@@ -22,7 +22,7 @@ const NOT_REACHED = { slots: { default: 'Check the document, send it', descripti
 
 const attempt = ({ values = {}, slots = {} } = {}) => ({
   id: 'attempt-1',
-  values: { state: 'running', open: true, showLabel: 'Show steps', hideLabel: 'Hide steps', ...values },
+  values: { state: 'reading', open: true, showLabel: 'Show steps', hideLabel: 'Hide steps', ...values },
   slots: {
     heading: 'Attempt 1',
     state: 'Downloading',
@@ -51,7 +51,8 @@ const rowsOf = element => [...(stepsOf(element)?.children ?? [])]
 const stepButtonOf = row => row.querySelector('button[aria-expanded]')
 const expandedOf = element => rowsOf(element).map(row => stepButtonOf(row)?.getAttribute('aria-expanded') ?? null)
 const extrasOf = element => rowsOf(element).map(row => row.querySelector('.extra')?.textContent ?? null)
-const liveRegionOf = element => element.querySelector('[aria-live="polite"]')
+// the card's own, not the fold row Button's
+const liveRegionOf = element => element.querySelector(':scope > [aria-live="polite"]')
 
 /** What the parent renders next: the same container, with new arguments. */
 const rerender = async (element, args) => {
@@ -78,17 +79,19 @@ describe('DownloadAttempt', () => {
     })
 
     test.each([
-      ['running', 'emphasis', 'pulse'],
-      ['paused', 'default', 'pause'],
-      ['interrupted', 'attention', 'alert'],
-      ['cancelled', 'default', 'square'],
-      ['failed', 'danger', 'no-access'],
-      ['succeeded', 'success', 'check']
-    ])('a %s attempt has a %s Label led by the %s icon', async (state, variant, icon) => {
+      ['reading', 'emphasis', 'false', 'download-tray'],
+      ['sending', 'emphasis', 'false', 'upload'],
+      ['paused', 'default', 'false', 'pause'],
+      ['interrupted', 'attention', 'false', 'pulse'],
+      ['cancelled', 'default', 'false', 'square'],
+      ['failed', 'danger', 'true', 'no-access'],
+      ['onYourRemarkable', 'success', 'true', 'check']
+    ])('a %s attempt has a %s Label, solid %s, led by the %s icon, as StateLabel says', async (state, variant, solid, icon) => {
       const { element } = await mount(DownloadAttempt, attempt({ values: { state } }))
       const label = labelOf(element)
 
       expect(label.dataset.variant).toBe(variant)
+      expect(label.dataset.solid).toBe(solid)
       expect(label.querySelector('svg').getAttribute('data-yo-common--icon-name-value')).toBe(icon)
     })
 
@@ -161,7 +164,7 @@ describe('DownloadAttempt', () => {
       expect(stepButtonOf(rows[2])).toBeNull()
     })
 
-    test('is silent when it appears in a state other than running', async () => {
+    test('is silent when it appears in a state other than reading or sending', async () => {
       const { element } = await mount(DownloadAttempt, attempt({ values: { state: 'failed' }, slots: { state: 'Failed' } }))
 
       expect(liveRegionOf(element).textContent.trim()).toBe('')
@@ -258,7 +261,7 @@ describe('DownloadAttempt', () => {
   })
 
   describe('#connect', () => {
-    test('a running attempt that appears announces that it started', async () => {
+    test('an attempt that appears reading announces that it started', async () => {
       const { element } = await mount(DownloadAttempt, attempt())
       await nextTick()
 
@@ -270,7 +273,8 @@ describe('DownloadAttempt', () => {
     test.each([
       ['paused', 'Paused'],
       ['failed', 'Failed'],
-      ['succeeded', 'On your reMarkable']
+      ['sending', 'Sending'],
+      ['onYourRemarkable', 'On your reMarkable']
     ])('announces once the attempt is %s', async (state, words) => {
       const { element } = await mount(DownloadAttempt, attempt({ values: { state: 'interrupted' }, slots: { state: 'Interrupted' } }))
 
@@ -279,7 +283,7 @@ describe('DownloadAttempt', () => {
       expect(liveRegionOf(element).textContent.trim()).toBe(`Attempt 1: ${words}`)
     })
 
-    test('announces a paused attempt that starts running again', async () => {
+    test('announces a paused attempt that starts reading again', async () => {
       const { element } = await mount(DownloadAttempt, attempt({ values: { state: 'paused' }, slots: { state: 'Paused' } }))
 
       await rerender(element, attempt())

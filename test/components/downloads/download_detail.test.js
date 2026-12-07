@@ -29,7 +29,8 @@ const detail = ({ values = {}, slots = {} } = {}) => ({
   values: { state: 'failed', format: 'PDF', navLabel: 'Download', attemptsLabel: 'Attempts', ...values },
   slots: {
     title: 'Quarterly letter, Q3',
-    state: 'Failed · 2 attempts',
+    state: 'Failed',
+    stateFacts: '2 attempts',
     link: 'letters.example.org/2026/q3/quarterly-letter.pdf',
     details: { slots: { items: [{ slots: { term: 'Folder', default: '/YoLeo' } }] } },
     attempts: attempts(2),
@@ -53,7 +54,7 @@ const cardsOf = element => allCardsOf(element).filter(card => !card.hidden)
 const headingsOf = element => cardsOf(element).map(card => card.querySelector('h3').textContent.trim())
 const openOf = element => cardsOf(element).map(card => card.querySelector('header + button').getAttribute('aria-expanded'))
 const tabOf = element => element.querySelector('[role="tab"]')
-const stateLineOf = element => element.querySelector('h2 + p')
+const stateLineOf = element => element.querySelector('h2 + [data-component="common--list-item-description"]')
 const showOlderOf = element => [...element.querySelectorAll('[role="tabpanel"] button')].find(button => !button.closest('article'))
 
 beforeAll(() => {
@@ -74,17 +75,20 @@ describe('DownloadDetail', () => {
     })
 
     test.each([
-      ['queued', 'muted'],
-      ['running', 'default'],
-      ['paused', 'muted'],
-      ['interrupted', 'attention'],
-      ['cancelled', 'muted'],
-      ['failed', 'danger'],
-      ['succeeded', 'success']
-    ])('a %s download has a %s state line', async (state, tone) => {
+      ['queued', 'muted', 'clock'],
+      ['reading', 'ink', 'download-tray'],
+      ['sending', 'ink', 'upload'],
+      ['paused', 'muted', 'pause'],
+      ['interrupted', 'attention', 'pulse'],
+      ['cancelled', 'muted', 'square'],
+      ['failed', 'danger', 'no-access'],
+      ['onYourRemarkable', 'success', 'check']
+    ])('a %s download has a %s state line led by the %s icon, as StateLabel says, which wraps', async (state, tone, icon) => {
       const { element } = await mount(DownloadDetail, detail({ values: { state } }))
 
+      expect(stateLineOf(element).dataset.wrap).toBe('true')
       expect(stateLineOf(element).dataset.tone).toBe(tone)
+      expect(stateLineOf(element).querySelector('svg').getAttribute('data-yo-common--icon-name-value')).toBe(icon)
     })
 
     test('renders the details as a small DescriptionList', async () => {
@@ -183,7 +187,7 @@ describe('DownloadDetail', () => {
       expect(errorFrom(() => DownloadDetail.render(args))).toBeInstanceOf(ArgumentError)
     })
 
-    test.each(['title', 'state', 'link', 'details'])('is refused without its %s', (name) => {
+    test.each(['title', 'state', 'stateFacts', 'link', 'details'])('is refused without its %s', (name) => {
       const args = detail()
       const { [name]: _, ...slots } = args.slots
 

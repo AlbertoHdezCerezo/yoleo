@@ -9,7 +9,7 @@ There are two kinds of traffic, and both carry `BaseEvent`s:
 
 ```
 src/lib/messaging/
-  index.js               re-exports MessageClient, EventRouter, EventBroadcaster and MessagingError
+  index.js               re-exports MessageClient, EventRouter, EventBroadcaster, Sender and MessagingError
   message_client.js      MessageClient: send, subscribe (page side)
   event_router.js        EventRouter: handle, listen (background)
   event_broadcaster.js   EventBroadcaster: publish (background)

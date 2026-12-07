@@ -1,3 +1,6 @@
 export { Downloader } from './downloader.js'
 export { Uploader } from './uploader.js'
+export { TransferClient } from './transfer_client.js'
+export { TransferHost } from './transfer_host.js'
+export { HeldFile } from './held_file.js'
 export { TransferError, NetworkError, SiteRefusedError, FileTooLargeError } from './errors.js'

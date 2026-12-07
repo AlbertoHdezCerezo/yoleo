@@ -12,6 +12,9 @@
       }
     }
   },
+  "chromium:permissions": [
+    "offscreen"
+  ],
   "chromium:host_permissions": [
     "https://app.remarkable.com/*",
     "https://auth.remarkable.com/*",

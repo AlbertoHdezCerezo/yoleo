@@ -6,6 +6,9 @@ export const OTHER_EXTENSION_ID = 'other-extension-fixture'
 const NO_RECEIVER = 'Could not establish connection. Receiving end does not exist.'
 const CHANNEL_CLOSED = 'The message port closed before a response was received.'
 
+/** What `runtime.getContexts` calls an offscreen document. */
+const OFFSCREEN_DOCUMENT = 'OFFSCREEN_DOCUMENT'
+
 /**
  * The browser's messaging between an extension's contexts (its background,
  * its pages, its content scripts), each with its own `runtime`, as Chrome
@@ -52,6 +55,14 @@ export class FakeBrowser {
   }
 
   /**
+   * @param {string} path where the document is served inside the extension (`'pages/offscreen.html'`)
+   * @returns {FakeRuntime} the extension's offscreen document (FakeOffscreen opens it)
+   */
+  offscreenDocument (path) {
+    return this.#context({ id: EXTENSION_ID, url: extensionUrl(EXTENSION_ID, path) }, { contextType: OFFSCREEN_DOCUMENT })
+  }
+
+  /**
    * @param {string} url the web page it runs in
    * @returns {FakeRuntime} one of the extension's content scripts, which receives no runtime message
    */
@@ -68,8 +79,23 @@ export class FakeBrowser {
   }
 
   /**
+   * The contexts that are open, as `runtime.getContexts` lists them: those of
+   * the types asked for, at the addresses asked for.
+   *
+   * @param {{ contextTypes?: string[], documentUrls?: string[] }} filter
+   * @returns {Array<{ contextType: string, documentUrl: string }>}
+   */
+  openContexts ({ contextTypes, documentUrls }) {
+    return this.contexts
+      .filter(context => !context.closed && context.contextType !== undefined)
+      .filter(context => !contextTypes || contextTypes.includes(context.contextType))
+      .filter(context => !documentUrls || documentUrls.includes(context.sender.url))
+      .map(context => ({ contextType: context.contextType, documentUrl: context.sender.url }))
+  }
+
+  /**
    * @param {object} sender
-   * @param {{ receives?: boolean }} [options]
+   * @param {{ receives?: boolean, contextType?: string }} [options]
    * @returns {FakeRuntime}
    */
   #context (sender, options) {
@@ -80,25 +106,38 @@ export class FakeBrowser {
 }
 
 /**
- * One context's `runtime`: `id`, `getURL`, `sendMessage` and `onMessage`,
- * plus what specs need: every message it sent, and `close()`, which stops it.
+ * One context's `runtime`: `id`, `getURL`, `getContexts`, `sendMessage` and
+ * `onMessage`, plus what specs need: every message it sent, and `close()`,
+ * which stops it.
  */
 export class FakeRuntime {
   /** @type {unknown[]} every message this context sent, oldest first */
   sentMessages = []
   /** @type {Set<Function>} */
   listeners = new Set()
+  /** @type {boolean} whether `close()` stopped it */
+  closed = false
 
   /**
    * @param {FakeBrowser} browser
    * @param {{ id: string, url: string, tab?: object }} sender what receivers get as the sender's information
-   * @param {{ receives?: boolean }} [options] whether runtime messages reach it
+   * @param {{ receives?: boolean, contextType?: string }} [options] whether runtime messages reach it, and
+   *   the type `getContexts` lists it as (only the offscreen document has one)
    */
-  constructor (browser, sender, { receives = true } = {}) {
+  constructor (browser, sender, { receives = true, contextType } = {}) {
     this.browser = browser
     this.sender = sender
     this.receives = receives
+    this.contextType = contextType
     this.id = sender.id
+  }
+
+  /**
+   * @param {{ contextTypes?: string[], documentUrls?: string[] }} filter
+   * @returns {Promise<Array<{ contextType: string, documentUrl: string }>>} the open contexts that match
+   */
+  async getContexts (filter) {
+    return this.browser.openContexts(filter)
   }
 
   /**
@@ -132,6 +171,7 @@ export class FakeRuntime {
 
   /** Stops the context: its listeners are gone, and the channels it held open close. */
   close () {
+    this.closed = true
     this.listeners.clear()
     this.browser.openChannels.forEach(channel => channel.closeIfHeldBy(this))
   }

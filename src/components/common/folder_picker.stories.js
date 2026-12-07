@@ -4,6 +4,7 @@ import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
 import Dialog from './dialog_controller.js'
 import FolderPicker, { PickerFolder } from './folder_picker_controller.js'
+import FormControl from './form_control_controller.js'
 
 // Tree's exception (see tree.stories.js): an open item is named by its label only, as the APG tree view asks, which
 // axe's label-content-name-mismatch reads as a name that leaves out its children's text.
@@ -69,17 +70,18 @@ const listed = (folders, id, children) => folders.map(folder => new PickerFolder
 
 /**
  * A picker with the view stood in for: a second after a folder is first opened, it lists its children and renders
- * the picker again; with `listsNothing`, it never does, so the loading row stays.
+ * the picker again; with `listsNothing`, it never does, so the loading row stays. With `within`, the picker's options
+ * go to that component instead (a FormControl's slot).
  *
  * @param {object} options FolderPicker's render arguments, its folders aside
- * @param {{ folders?: PickerFolder[], listsNothing?: boolean, width?: string }} [view]
+ * @param {{ folders?: PickerFolder[], listsNothing?: boolean, width?: string, within?: (picker: object) => unknown }} [view]
  * @returns {HTMLDivElement}
  */
-const pickerView = (options, { folders = sheetFolders(), listsNothing = false, width = 'tw:w-72' } = {}) => {
+const pickerView = (options, { folders = sheetFolders(), listsNothing = false, width = 'tw:w-72', within = picker => FolderPicker.render(picker) } = {}) => {
   const container = document.createElement('div')
   container.className = `tw:max-w-full ${width}`
   const state = { folders }
-  const draw = () => render(FolderPicker.render({
+  const draw = () => render(within({
     ...options,
     values: { treeLabel: TREE_LABEL, loadingText: LOADING_TEXT, ...options.values },
     props: { folders: state.folders },
@@ -107,17 +109,20 @@ const field = (id, options = {}, view = {}) => pickerView({
 const tree = (id, options = {}, view = {}) => pickerView({ id, presentation: 'tree', ...options }, { width: 'tw:w-full', ...view })
 
 /**
- * A field in the label column of a form: a stand-in for FormControl, which labels the picker's button with #197.
+ * The Folder row of a form: FormControl labels the picker's button, in its narrow or wide label column, with the
+ * view stood in for as on the other fields.
  *
  * @param {string} id
  * @param {{ labelWidth: string, options?: object }} layout
- * @returns {import('lit-html').TemplateResult}
+ * @returns {HTMLDivElement}
  */
-const labelled = (id, { labelWidth, options = {} }) => html`
-  <div class="tw:flex tw:items-center tw:gap-2 tw:w-96 tw:max-w-full">
-    <label for=${`${id}-input`} class=${`${labelWidth} tw:shrink-0 tw:font-ui tw:text-xs tw:font-semibold tw:text-ink-muted`}>Folder</label>
-    ${field(id, { ...options, values: { label: '', inputId: `${id}-input`, ...options.values } }, { width: 'tw:flex-1 tw:min-w-0' })}
-  </div>`
+const labelled = (id, { labelWidth, options = {} }) => pickerView({
+  id: `${id}-picker`,
+  values: { path: '/YoLeo', selectedId: 'yoleo', ...options.values }
+}, {
+  width: 'tw:w-96',
+  within: picker => FormControl.render({ id, layout: 'horizontal', labelWidth, slots: { label: 'Folder', folderPicker: picker } })
+})
 
 /**
  * A field with room under it for its popover, so the open popover covers nothing else in the story.
@@ -224,10 +229,10 @@ export const Field = {
     section({
       title: 'In a form',
       description: 'In New download and the widget, after a 48px label (Fn04, Wx07); in the configuration editor, ' +
-        'after a 96px label (Cp02). The labels stand in for FormControl until #197.'
+        'after a 96px label (Cp02). FormControl lays out the row and labels the button.'
     }, column(
-      wide('New download', labelled('field-new-download', { labelWidth: 'tw:w-12' })),
-      wide('Configuration editor', labelled('field-configuration', { labelWidth: 'tw:w-24', options: { values: { path: '/Papers', selectedId: 'papers' } } }))))),
+      wide('New download', labelled('field-new-download', { labelWidth: 'narrow' })),
+      wide('Configuration editor', labelled('field-configuration', { labelWidth: 'wide', options: { values: { path: '/Papers', selectedId: 'papers' } } }))))),
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(buttonIn(canvasElement, 'field-open').getAttribute('aria-expanded')).toBe('true'))
     buttonIn(canvasElement, 'field-focus').focus()

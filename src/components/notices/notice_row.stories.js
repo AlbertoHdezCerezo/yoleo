@@ -142,7 +142,8 @@ export const Kinds = {
     title: 'Kinds',
     description: 'One row of each kind, with its tone, its icon and its follow-up button. "Check the connection" and ' +
       '"Pair again" have no icon.'
-  }, column(...NOTICES.map(notice => example(notice.kind, list(notice.word, [rowOf(`kinds-${notice.kind}`, notice)]))))))
+  }, appearances(appearance => column(...NOTICES.map(notice =>
+    example(notice.word, list(`${notice.word}, ${appearance}`, [rowOf(`kinds-${appearance}-${notice.kind}`, notice)])))))))
 }
 
 export const ReadAndUnread = {
@@ -160,12 +161,12 @@ export const Selecting = {
   render: () => showcase(section({
     title: 'Selecting',
     description: 'As on Np10: in Select mode every row shows its checkbox, and the two selected rows sink.'
-  }, example('Two selected', list('Notices, two selected', [
-    rowOf('selecting-failed', failed, { unread: true, selected: true }),
-    rowOf('selecting-sent', sent, { unread: true }),
-    rowOf('selecting-waiting', waiting, { selected: true }),
-    rowOf('selecting-connection', connection)
-  ], { selecting: true }))))
+  }, appearances(appearance => example('Two selected', list(`Notices, two selected, ${appearance}`, [
+    rowOf(`selecting-${appearance}-failed`, failed, { unread: true, selected: true }),
+    rowOf(`selecting-${appearance}-sent`, sent, { unread: true }),
+    rowOf(`selecting-${appearance}-waiting`, waiting, { selected: true }),
+    rowOf(`selecting-${appearance}-connection`, connection)
+  ], { selecting: true })))))
 }
 
 export const Current = {

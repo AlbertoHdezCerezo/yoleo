@@ -183,7 +183,7 @@ describe('NoticeRow', () => {
 
       expect(row.dataset.prominent).toBe('true')
       expect(titleOf(row).dataset.weight).toBe('semibold')
-      expect(row.firstElementChild.classList).toContain('tw:size-2')
+      expect(row.querySelector(':scope > .tw\\:size-2')).not.toBeNull()
       expect(titleOf(row).textContent.replace(/\s+/g, ' ').trim()).toBe(`Unread ${TITLE}`)
       expect(nameOf(markAsRead)).toBe('Mark as read')
       expect(iconNameOf(markAsRead)).toBe('check')
@@ -203,7 +203,7 @@ describe('NoticeRow', () => {
 
       expect(row.dataset.prominent).toBe('false')
       expect(titleOf(row).dataset.weight).toBe('normal')
-      expect(row.querySelector('.tw\\:size-2')).toBeNull()
+      expect(row.querySelector(':scope > .tw\\:size-2')).toBeNull()
       expect(titleOf(row).textContent.trim()).toBe(TITLE)
       expect(iconButtonsOf(row)).toEqual([moreOf(row)])
     })

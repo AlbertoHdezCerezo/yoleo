@@ -12,6 +12,12 @@ describe('EventFailed', () => {
       expect(failed.validate()).toBe(true)
     })
 
+    test('is true for a NO_REPLY reason, in reply to an event', () => {
+      const failed = new EventFailed({ reason: 'NO_REPLY' }, context)
+
+      expect(failed.validate()).toBe(true)
+    })
+
     test('breaks in for any other reason', () => {
       const failed = new EventFailed({ reason: 'TIMEOUT' }, context)
 

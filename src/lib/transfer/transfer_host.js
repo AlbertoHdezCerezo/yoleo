@@ -1,0 +1,157 @@
+import { BaseApi } from '../remarkable_cloud/base_api/base_api.js'
+import { TransferError } from './errors.js'
+import { HeldFile } from './held_file.js'
+import { LOG_CONTEXT } from './log_context.js'
+
+/** @typedef {import('../logging/logger.js').Logger} Logger */
+/** @typedef {import('./downloader.js').Downloader} Downloader */
+/** @typedef {import('./downloader.js').DownloadProgress} DownloadProgress */
+/** @typedef {import('./uploader.js').Uploader} Uploader */
+/** @typedef {import('./uploader.js').UploadProgress} UploadProgress */
+/** @typedef {import('../remarkable_cloud/base_api/account.js').Account} Account */
+
+/**
+ * Where file bytes live while a download runs: it fetches a job's file with
+ * the Downloader, keeps the `Blob` under the job's id, sends it to the
+ * reMarkable with the Uploader, and drops it when the job releases it. Only
+ * a HeldFile, what the stages need to know, leaves it. For now it runs in
+ * the background itself, in Chrome and Firefox alike; see
+ * docs/design/transfer.md, "The transfer host".
+ *
+ * It takes no decisions: it never picks a folder or a name, never retries and
+ * never reads storage. It connects to the account itself, so the upload
+ * carries the browser's login cookie.
+ *
+ * The link, the folder path and the name are the user's: they are used,
+ * never logged (SE-5).
+ *
+ * @example
+ * const transfers = new TransferHost({ downloader, uploader, connect: WebApi.connect, logger })
+ * const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
+ * const documentId = await transfers.upload('attempt-1', { folderPath: '/YoLeo', name: 'Dune', onProgress })
+ * await transfers.release('attempt-1')
+ */
+export class TransferHost {
+  /** @type {Downloader} */
+  #downloader
+  /** @type {Uploader} */
+  #uploader
+  /** @type {(dependencies: { logger: Logger }) => Promise<Account>} */
+  #connect
+  /** @type {Logger} */
+  #logger
+  /** @type {Map<string, Blob>} each job's file, by job id */
+  #files = new Map()
+  /** @type {Set<string>} the jobs whose download is running */
+  #downloading = new Set()
+  /** @type {Promise<Account> | null} the account, once asked for, while it works */
+  #account = null
+
+  /**
+   * @param {object} dependencies
+   * @param {Downloader} dependencies.downloader fetches the files
+   * @param {Uploader} dependencies.uploader sends them to the reMarkable
+   * @param {(dependencies: { logger: Logger }) => Promise<Account>} dependencies.connect
+   *   connects to the signed-in account (`WebApi.connect`)
+   * @param {Logger} dependencies.logger
+   */
+  constructor ({ downloader, uploader, connect, logger }) {
+    this.#downloader = downloader
+    this.#uploader = uploader
+    this.#connect = connect
+    this.#logger = logger
+  }
+
+  /**
+   * Fetches the file at `link` and holds it for the job, until `release`.
+   *
+   * @param {string} jobId
+   * @param {string} link the file's address; never logged
+   * @param {object} [options]
+   * @param {number} [options.maxBytes] the largest file accepted, in bytes (no limit unless given)
+   * @param {AbortSignal} [options.signal] stops the download when aborted
+   * @param {(progress: DownloadProgress) => void} [options.onProgress] called after each chunk read
+   * @returns {Promise<HeldFile>} the file held
+   * @throws {TransferError} when the job already holds a file or is downloading one; the
+   *   Downloader's (NetworkError, SiteRefusedError, FileTooLargeError) otherwise
+   * @throws {unknown} `signal.reason`, unchanged, when `signal` is aborted
+   */
+  async download (jobId, link, { maxBytes, signal, onProgress } = {}) {
+    this.#validateJobHasNoFile(jobId)
+
+    this.#downloading.add(jobId)
+    try {
+      const file = await this.#downloader.download(link, { signal, maxBytes, onProgress })
+      this.#files.set(jobId, file)
+      this.#logger.info(`job ${jobId}: holding ${file.size} bytes (${this.#files.size} files held)`, LOG_CONTEXT)
+      return new HeldFile({ jobId, size: file.size, type: file.type })
+    } finally {
+      this.#downloading.delete(jobId)
+    }
+  }
+
+  /**
+   * Sends the job's file to the folder at `folderPath` as a new document
+   * named `name`. It connects to the account the first time, and keeps it.
+   *
+   * @param {string} jobId
+   * @param {object} options
+   * @param {string} options.folderPath where the document goes (`'/YoLeo'`); never logged
+   * @param {string} options.name the document's name; never logged
+   * @param {(progress: UploadProgress) => void} [options.onProgress] called as the file is sent
+   * @returns {Promise<string>} the new document's id
+   * @throws {TransferError} when the job holds no file
+   * @throws {import('../remarkable_cloud/base_api/errors.js').CloudError} the cloud library's
+   *   error, from connecting or from the Uploader
+   */
+  async upload (jobId, { folderPath, name, onProgress }) {
+    this.#validateJobHoldsAFile(jobId)
+    const file = this.#files.get(jobId)
+    const account = await this.#connected()
+    try {
+      const document = await this.#uploader.upload(file, { account, folderPath, name, onProgress })
+      return document.id
+    } catch (error) {
+      // The account may be signed out, or another one signed in: the next upload connects again.
+      if (error instanceof BaseApi.AccessLostError) this.#account = null
+      throw error
+    }
+  }
+
+  /**
+   * Drops the job's file.
+   *
+   * @param {string} jobId
+   * @throws {TransferError} when the job holds no file
+   */
+  release (jobId) {
+    this.#validateJobHoldsAFile(jobId)
+    this.#files.delete(jobId)
+    this.#logger.info(`job ${jobId}: released (${this.#files.size} files held)`, LOG_CONTEXT)
+  }
+
+  // A second download would replace the file the job's stages still count on: a bug in the caller.
+  #validateJobHasNoFile (jobId) {
+    if (!this.#files.has(jobId) && !this.#downloading.has(jobId)) return
+
+    throw new TransferError(`job ${jobId} already has a file`)
+  }
+
+  // Uploading or releasing a file the job never fetched, or already released: a bug in the caller.
+  #validateJobHoldsAFile (jobId) {
+    if (this.#files.has(jobId)) return
+
+    throw new TransferError(`job ${jobId} holds no file`)
+  }
+
+  /** @returns {Promise<Account>} the account, connected the first time; a failed connection is tried again next time */
+  async #connected () {
+    this.#account ??= this.#connect({ logger: this.#logger })
+    try {
+      return await this.#account
+    } catch (error) {
+      this.#account = null
+      throw error
+    }
+  }
+}

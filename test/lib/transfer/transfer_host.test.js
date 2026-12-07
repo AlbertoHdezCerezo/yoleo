@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import { jest } from '@jest/globals'
 import { Downloader, HeldFile, SiteRefusedError, TransferError, TransferHost, Uploader } from '../../../src/lib/transfer/index.js'
+import { FileParser, ParsedFile } from '../../../src/lib/files/index.js'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
 import { FakeApi, FakeCloud } from '../../support/remarkable_cloud/fake_api.js'
 import { FakeSite, FILE_LINK } from '../../support/transfer/fake_site.js'
@@ -17,6 +18,7 @@ function aHost ({ site = new FakeSite({ headers: PDF, chunks: CHUNKS }), fetch =
   const connect = jest.fn(() => FakeApi.connect({ logger, cloud }))
   const host = new TransferHost({
     downloader: new Downloader({ fetch, logger }),
+    parser: new FileParser(),
     uploader: new Uploader({ logger }),
     connect,
     logger
@@ -101,6 +103,42 @@ describe('TransferHost', () => {
 
       expect(store.list().length).toBeGreaterThan(0)
       expect(JSON.stringify(store.list())).not.toContain(FILE_LINK)
+    })
+  })
+
+  describe('#parse', () => {
+    test('resolves with what that job\'s file is', async () => {
+      const sites = [new FakeSite({ chunks: ['%PDF-1.7 fixture'] }), new FakeSite({ chunks: ['<!DOCTYPE html><title>Sign in</title>'] })]
+      const { host } = aHost({ fetch: (url, init) => sites.shift().fetch(url, init) })
+      await host.download('job-1', FILE_LINK)
+      await host.download('job-2', FILE_LINK)
+
+      await expect(host.parse('job-1')).resolves.toEqual(new ParsedFile({ format: 'pdf', supported: true }))
+      await expect(host.parse('job-2')).resolves.toEqual(new ParsedFile({ format: 'html', supported: false }))
+    })
+
+    test('keeps the file for the job', async () => {
+      const { host, cloud } = aHost()
+      await host.download('job-1', FILE_LINK)
+
+      await host.parse('job-1')
+
+      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      expect(await cloud.documents[0].file.text()).toBe('%PDF-1.7 fixture')
+    })
+
+    test('rejects with a TransferError for a job holding no file', async () => {
+      const { host } = aHost()
+
+      await expect(host.parse('job-1')).rejects.toBeInstanceOf(TransferError)
+    })
+
+    test('rejects with a TransferError for a job whose file was released', async () => {
+      const { host } = aHost()
+      await host.download('job-1', FILE_LINK)
+      host.release('job-1')
+
+      await expect(host.parse('job-1')).rejects.toBeInstanceOf(TransferError)
     })
   })
 

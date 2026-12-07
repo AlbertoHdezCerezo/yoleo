@@ -99,21 +99,24 @@ All extend `TransferError`.
 
 ## The transfer host
 
-The transfer host is where a job's file lives while a download runs: it fetches the file with the Downloader, keeps the `Blob` under the job's id, sends it with the Uploader, and drops it when the job releases it. Only a `HeldFile`, what the stages need to know, leaves it. It follows the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc), C4 model, consolidated for level 4: Level 3 · Transfer host (Job runner: "it takes no decisions"), with the revision of #57: with the web API the upload runs where the file is, carrying the browser's login cookie, so there is no token to hand over.
+The transfer host is where a job's file lives while a download runs: it fetches the file with the Downloader, keeps the `Blob` under the job's id, tells what it is with the [`FileParser`](files.md), sends it with the Uploader, and drops it when the job releases it. Only a `HeldFile` and a `ParsedFile`, what the stages need to know, leave it. It follows the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc), C4 model, consolidated for level 4: Level 3 · Transfer host (Job runner: "it takes no decisions"), with the revision of #57: with the web API the upload runs where the file is, carrying the browser's login cookie, so there is no token to hand over.
 
 ```js
 // background
-const transfers = new TransferHost({ downloader, uploader, connect: WebApi.connect, logger })
+const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: WebApi.connect, logger })
 
 const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
 file.size; file.type          // a HeldFile: the bytes stay in the host
-const documentId = await transfers.upload('attempt-1', { format: 'pdf', folderPath: '/YoLeo', name: 'Dune', onProgress })
+const parsed = await transfers.parse('attempt-1')
+parsed.format; parsed.supported
+const documentId = await transfers.upload('attempt-1', { format: parsed.format, folderPath: '/YoLeo', name: 'Dune', onProgress })
 transfers.release('attempt-1')
 ```
 
 | Method | The host | Resolves with |
 |---|---|---|
 | `download` | fetches `link` with the Downloader, and keeps the `Blob` under `jobId` | a `HeldFile` (`jobId`, `size`, `type`) |
+| `parse` | reads the job's `Blob` with the `FileParser` | a `ParsedFile` (`format`, `supported`) |
 | `upload` | connects (`connect({ logger })`, kept while it works) and sends the job's `Blob` with the Uploader, typed by `format` | the new document's id |
 | `release` | drops the job's `Blob` | nothing |
 
@@ -121,7 +124,7 @@ transfers.release('attempt-1')
 
 `onProgress` gets the Downloader's or the Uploader's progress (`done`, `total`) unchanged: the caller knows which job it asked for. `download`'s `signal` goes to the Downloader, so an aborted download rejects with `signal.reason` unchanged.
 
-The host takes no decisions: it never picks a folder or a name, never retries and never reads storage. A `download` for a job that already has a file or is downloading one, or an `upload` or `release` for a job holding none, is a `TransferError`: a bug in the caller. The Downloader's and the cloud library's errors pass through unchanged. When an upload fails with an `AccessLostError`, the host forgets the account, so the next upload connects again (the browser may have signed in to another account).
+The host takes no decisions: it never picks a folder or a name, never retries and never reads storage. A `download` for a job that already has a file or is downloading one, or a `parse`, `upload` or `release` for a job holding none, is a `TransferError`: a bug in the caller. The Downloader's and the cloud library's errors pass through unchanged. When an upload fails with an `AccessLostError`, the host forgets the account, so the next upload connects again (the browser may have signed in to another account).
 
 ### Where it runs
 

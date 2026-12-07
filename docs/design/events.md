@@ -58,7 +58,7 @@ In the event's `static {}` block, built like every declared class in YoLeo on th
 | Declaration | What it does |
 |---|---|
 | `this.named(name)` | The name pages and managers subscribe to (`'download.changed'`). Required, and unique across YoLeo. |
-| `this.field(name, type, { required, default, in })` | A payload field, read as `event.<name>`. The same types and options as a model attribute, through the declarations library's `Field`: `String`, `Number`, `Boolean`, `Array` or `Object`, a `default` (a value or a function), and `in` for the allowed values. |
+| `this.field(name, type, { required, default, in, normalize })` | A payload field, read as `event.<name>`. The same types and options as a model attribute, through the declarations library's `Field`: `String`, `Number`, `Boolean`, `Array` or `Object`, a `default` (a value or a function), `in` for the allowed values, and `normalize`, applied to the value the event is built with. |
 | `this.validates(...rules, { field })` | From the declarations library's `ValidationsDsl`. Rules of the event's own, each an instance method named after the rule that returns `false` when the event breaks it. `field` says which field an error points at; without it the error is about the whole event. |
 
 **Inheritance.** Each class's definition (`Event.definition`, an `EventDefinition`) starts as a copy of its parent's, so a subclass adds fields and rules without changing its parent. A subclass declares a name of its own: names are unique.

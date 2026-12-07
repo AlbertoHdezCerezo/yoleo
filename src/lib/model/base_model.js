@@ -133,8 +133,9 @@ export class BaseModel {
   #saved = null
 
   /**
-   * Sets each declared attribute from `values`, its default otherwise. The
-   * values are not validated: call `validate()`.
+   * Sets each declared attribute from `values`, its default otherwise, each
+   * through the attribute's normaliser, if it declares one; so does assigning
+   * an attribute later. The values are not validated: call `validate()`.
    *
    * @param {Record<string, unknown>} [values]
    * @throws {import('../declarations/index.js').DeclarationError} the first time the model is built, when its definition is wrong
@@ -147,10 +148,10 @@ export class BaseModel {
 
     definition.fields.all.forEach(field => {
       const { name } = field
-      this.#values.set(name, Object.hasOwn(values, name) ? values[name] : field.initialValue)
+      this.#values.set(name, field.initialValueFrom(values))
       Object.defineProperty(this, name, {
         get: () => this.#values.get(name),
-        set: value => this.#values.set(name, value),
+        set: value => this.#values.set(name, field.normalized(value)),
         enumerable: true
       })
     })

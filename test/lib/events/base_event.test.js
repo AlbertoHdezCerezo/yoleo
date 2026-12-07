@@ -46,6 +46,17 @@ describe('BaseEvent', () => {
       expect(event.progress).toEqual({})
     })
 
+    test('normalises a field that declares a normaliser', () => {
+      class SiteVisited extends BaseEvent {
+        static {
+          this.named('site.visited')
+          this.field('site', String, { normalize: site => site.toLowerCase() })
+        }
+      }
+
+      expect(new SiteVisited({ site: 'ArXiv.org' }, context).site).toBe('arxiv.org')
+    })
+
     test('sets the context', () => {
       const event = new DownloadChanged(fields, context)
 

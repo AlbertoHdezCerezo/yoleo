@@ -28,13 +28,17 @@ export const BUILT_IN_RULES = {
 
 /**
  * One declared field of a class (a model's attribute, an event's field): its
- * name, its type, whether it is required, its allowed values and the default
- * it starts with, and its built-in rules, `required`, `type` and `in`.
+ * name, its type, whether it is required, its allowed values, the default it
+ * starts with, how a value given to it is normalised, and its built-in rules,
+ * `required`, `type` and `in`.
  *
  * @example
  * const status = new Field('status', String, { in: ['queued', 'running'], default: 'queued' })
  * status.initialValue            // 'queued'
  * status.rulesBrokenBy('paused') // ['in']
+ *
+ * const site = new Field('site', String, { normalize: site => site.toLowerCase() })
+ * site.normalized('ArXiv.org')   // 'arxiv.org'
  */
 export class Field {
   /** @type {string} */
@@ -47,6 +51,8 @@ export class Field {
   #default
   /** @type {unknown[] | undefined} */
   #allowed
+  /** @type {((value: unknown) => unknown) | undefined} */
+  #normalize
 
   /**
    * @param {string} name
@@ -56,13 +62,16 @@ export class Field {
    * @param {unknown} [options.default] the value it starts with, or a function returning a fresh one each time;
    *   without it, `null`, or `[]` for `Array` and `{}` for `Object`
    * @param {unknown[]} [options.in] the only values allowed (an enum)
+   * @param {(value: unknown) => unknown} [options.normalize] turns each value given to it into the one kept
+   *   (`site => site.toLowerCase()`); never called with `null` or `undefined`
    */
-  constructor (name, type, { required = false, default: defaultValue, in: allowed } = {}) {
+  constructor (name, type, { required = false, default: defaultValue, in: allowed, normalize } = {}) {
     this.#name = name
     this.#type = type
     this.#required = required
     this.#default = defaultValue
     this.#allowed = allowed
+    this.#normalize = normalize
   }
 
   /** @returns {string} */
@@ -74,6 +83,26 @@ export class Field {
   get initialValue () {
     if (typeof this.#default === 'function') return this.#default()
     return this.#default ?? EMPTY_VALUES.get(this.#type)?.() ?? null
+  }
+
+  /**
+   * @param {Record<string, unknown>} values what an instance is built with, by field name
+   * @returns {unknown} the field's value in `values`, its initial value otherwise, normalised
+   */
+  initialValueFrom (values) {
+    return this.normalized(Object.hasOwn(values, this.#name) ? values[this.#name] : this.initialValue)
+  }
+
+  /**
+   * Like Rails' `normalizes`: a value that is not there (`null` or
+   * `undefined`) is kept as it is, so the normaliser can rely on one.
+   *
+   * @param {unknown} value a value given to the field
+   * @returns {unknown} the value kept: `value` through the field's normaliser, or `value` itself without one
+   */
+  normalized (value) {
+    if (this.#normalize === undefined || isMissing(value)) return value
+    return this.#normalize(value)
   }
 
   /**

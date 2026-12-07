@@ -280,7 +280,7 @@ Named for downloads, so it is not mistaken for the user's own settings (the prof
 | `kind` | Required. `default` or `site`. |
 | `site` | The website, for a site configuration only: a host name, stored in lower case without a leading `www.` (`arxiv.org`). |
 | `folderPath` | Required. The folder documents go to, from the top level of the reMarkable (`/YoLeo`, `/Papers/2026`). |
-| `sizeLimit` | In bytes; `null` for no limit. |
+| `sizeLimit` | In bytes; `null` for no limit. The configuration editor shows megabytes, and the view converts: 1 MB is 1,000,000 bytes. |
 | `acceptedFormats` | `['pdf']`, `['epub']` or both; `null` for every supported format. |
 
 ```js

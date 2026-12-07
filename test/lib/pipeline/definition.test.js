@@ -32,6 +32,7 @@ describe('StageDefinition', () => {
       expect(copy.name).toBe('check')
       expect(copy.label).toBe('Checking the document')
       expect(copy.retryable('TOO_LARGE')).toBe(true)
+      expect(copy.transient('TOO_LARGE')).toBe(false)
     })
 
     test('copies whether it is pausable and cancellable', () => {
@@ -111,6 +112,27 @@ describe('StageDefinition', () => {
     })
   })
 
+  describe('#transient', () => {
+    test('says whether each declared reason is transient, false unless declared so', () => {
+      const definition = checkDefinition()
+      definition.declareFailure('STORAGE_BUSY', { retryable: true, transient: true })
+
+      expect(definition.transient('STORAGE_BUSY')).toBe(true)
+      expect(definition.transient('TOO_LARGE')).toBe(false)
+    })
+
+    test('answers with the last declaration of a reason', () => {
+      const definition = checkDefinition()
+      definition.declareFailure('TOO_LARGE', { retryable: true, transient: true })
+
+      expect(definition.transient('TOO_LARGE')).toBe(true)
+    })
+
+    test('refuses a reason that was not declared', () => {
+      expect(() => checkDefinition().transient('SITE_UNREACHABLE')).toThrow(DeclarationError)
+    })
+  })
+
   describe('#validate', () => {
     test('accepts a definition that follows every rule', () => {
       expect(() => checkDefinition().validate()).not.toThrow()
@@ -131,6 +153,13 @@ describe('StageDefinition', () => {
         expect(() => definition.validate()).toThrow(DeclarationError)
       }
     )
+
+    test('refuses a transient failure reason that is not retryable', () => {
+      const definition = checkDefinition()
+      definition.declareFailure('STORAGE_BUSY', { retryable: false, transient: true })
+
+      expect(() => definition.validate()).toThrow(DeclarationError)
+    })
 
     test('refuses the reserved failure reason INTERNAL', () => {
       const definition = checkDefinition()

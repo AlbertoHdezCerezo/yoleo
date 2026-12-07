@@ -69,6 +69,30 @@ describe('StageDefinitionDsl', () => {
       expect(CheckStage.definition.retryable('UNSUPPORTED_FORMAT')).toBe(false)
       expect(CheckStage.definition.retryable('TOO_LARGE')).toBe(true)
     })
+
+    test('records a reason as transient only when declared so', () => {
+      class SendStage extends BaseStage {
+        static {
+          this.named('send')
+          this.fails('NO_CONNECTION', { retryable: true, transient: true })
+          this.fails('ACCESS_LOST', { retryable: true })
+        }
+      }
+
+      expect(SendStage.definition.transient('NO_CONNECTION')).toBe(true)
+      expect(SendStage.definition.transient('ACCESS_LOST')).toBe(false)
+    })
+
+    test('leads to a DeclarationError when a transient reason is not retryable', () => {
+      class SendStage extends BaseStage {
+        static {
+          this.named('send')
+          this.fails('NO_CONNECTION', { retryable: false, transient: true })
+        }
+      }
+
+      expect(() => SendStage.definition.validate()).toThrow(DeclarationError)
+    })
   })
 
   describe('.pausable', () => {

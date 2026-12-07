@@ -161,10 +161,15 @@ describe('Pipeline', () => {
   })
 
   describe('#statuses', () => {
-    test('lists the running statuses in stage order, then succeeded, failed, paused and cancelled', () => {
+    test('lists the running and retrying statuses in stage order, then succeeded, failed, paused and cancelled', () => {
       const pipeline = new Pipeline({ stages: [FetchStage, InspectStage, CheckStage] })
 
-      expect(pipeline.statuses).toEqual(['running:fetch', 'running:inspect', 'running:check', 'succeeded', 'failed', 'paused', 'cancelled'])
+      expect(pipeline.statuses).toEqual([
+        'running:fetch', 'retrying:fetch',
+        'running:inspect', 'retrying:inspect',
+        'running:check', 'retrying:check',
+        'succeeded', 'failed', 'paused', 'cancelled'
+      ])
     })
   })
 
@@ -196,6 +201,7 @@ describe('Pipeline', () => {
         changes.forEach(change => {
           expect(change).toBeInstanceOf(StatusChange)
           expect(change.jobId).toBe('attempt-1')
+          expect(change.retry).toBe(0)
           expect(change.failure).toBeNull()
           expect(new Date(change.at).toISOString()).toBe(change.at)
         })
@@ -267,7 +273,7 @@ describe('Pipeline', () => {
         expect(outcome.failure).toBeInstanceOf(JobFailure)
         expect(outcome).toEqual({
           status: 'failed',
-          failure: { stage: 'check', reason: 'TOO_LARGE', retryable: true, details: { size: 10, limit: 5 } },
+          failure: { stage: 'check', reason: 'TOO_LARGE', retryable: true, transient: false, retries: 0, details: { size: 10, limit: 5 } },
           output: null,
           resumeFrom: null,
           resumeMidStage: false
@@ -291,11 +297,11 @@ describe('Pipeline', () => {
         })
       })
 
-      test('logs the failure at error level, with the stage and the reason', async () => {
+      test('logs the failure at error level, with the stage, the reason and no retries', async () => {
         await pipeline.run(tooLargeJob, { logger, onChange })
 
         expect(store.list().map(log => log.level)).toEqual(['info', 'debug', 'info', 'info', 'error'])
-        expect(store.list().at(-1).context).toEqual({ stage: 'check', reason: 'TOO_LARGE' })
+        expect(store.list().at(-1).context).toEqual({ stage: 'check', reason: 'TOO_LARGE', retries: 0 })
       })
     })
 
@@ -483,6 +489,12 @@ describe('Pipeline', () => {
       expect(() => pipeline.validateInterruption(new Pause(), 'running:send'))
         .toThrow(expect.objectContaining({ name: 'InterruptionRefusedError', stage: 'send' }))
       expect(() => pipeline.validateInterruption(new Cancel(), 'running:send')).toThrow(InterruptionRefusedError)
+    })
+
+    test('accepts or refuses one while the job waits to retry a stage, as while it runs', () => {
+      expect(() => pipeline.validateInterruption(new Pause(), 'retrying:download')).not.toThrow()
+      expect(() => pipeline.validateInterruption(new Cancel(), 'retrying:send'))
+        .toThrow(expect.objectContaining({ name: 'InterruptionRefusedError', stage: 'send' }))
     })
 
     test('accepts one while no stage runs', () => {

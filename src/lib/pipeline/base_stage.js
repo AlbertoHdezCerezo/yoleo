@@ -17,7 +17,8 @@ import { StageDefinitionDsl } from './mixins/stage_definition_dsl.js'
 /**
  * The base class of every pipeline stage. A stage declares, in its
  * `static {}` block (with the DSL in StageDefinitionDsl), its name, its
- * visible label, the reasons it can fail for and whether a job may be paused
+ * visible label, the reasons it can fail for (and which of them pass within
+ * seconds, so the pipeline retries them on its own) and whether a job may be paused
  * or cancelled while it runs; its `run` does the work. A
  * class's definition starts as a copy of its parent's, so a subclass adds to
  * it without changing the parent. See docs/design/pipeline.md.
@@ -29,6 +30,7 @@ import { StageDefinitionDsl } from './mixins/stage_definition_dsl.js'
  *     this.label('Checking the document')
  *     this.fails('UNSUPPORTED_FORMAT', { retryable: false })
  *     this.fails('TOO_LARGE', { retryable: true })
+ *     this.fails('STORAGE_BUSY', { retryable: true, transient: true })
  *   }
  *
  *   async run ({ bytes, sizeLimit }) {
@@ -54,7 +56,13 @@ export class BaseStage {
    */
   failure (reason, details = {}) {
     const { definition } = this.constructor
-    return new StageFailure({ stage: definition.name, reason, retryable: definition.retryable(reason), details })
+    return new StageFailure({
+      stage: definition.name,
+      reason,
+      retryable: definition.retryable(reason),
+      transient: definition.transient(reason),
+      details
+    })
   }
 
   /**

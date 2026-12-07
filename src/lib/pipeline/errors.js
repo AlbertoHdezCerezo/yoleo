@@ -24,7 +24,7 @@ PipelineError.prototype.name = 'PipelineError'
  *
  * @example
  * throw this.failure('TOO_LARGE', { size: 12582912, limit: 10485760 })
- * // → StageFailure { stage: 'check', reason: 'TOO_LARGE', retryable: true, details: { size, limit } }
+ * // → StageFailure { stage: 'check', reason: 'TOO_LARGE', retryable: true, transient: false, details: { size, limit } }
  */
 export class StageFailure extends PipelineError {
   /**
@@ -32,11 +32,13 @@ export class StageFailure extends PipelineError {
    * @param {string} attributes.stage the name of the stage that failed
    * @param {string} attributes.reason one of the reasons the stage declared
    * @param {boolean} attributes.retryable whether a retry may help
+   * @param {boolean} attributes.transient whether it may pass within seconds, so the pipeline retries
+   *   the stage on its own
    * @param {Record<string, unknown>} attributes.details technical details for the log: codes and
    *   sizes, never a token, a link or a name (SE-5)
    */
-  constructor ({ stage, reason, retryable, details }) {
-    super({ message: `${stage}: failed, ${reason}`, stage, reason, retryable, details })
+  constructor ({ stage, reason, retryable, transient, details }) {
+    super({ message: `${stage}: failed, ${reason}`, stage, reason, retryable, transient, details })
   }
 }
 StageFailure.prototype.name = 'StageFailure'

@@ -58,6 +58,16 @@ describe('Icon', () => {
       expect(element.dataset.size).toBe('small')
     })
 
+    test('large, draws at 20px with a 1.2px stroke', async () => {
+      const { element } = await mount(Icon, { size: 'large', values: { name: 'list' } })
+
+      expect(element.classList).toContain('tw:size-5')
+      expect(element.classList).toContain('tw:[stroke-width:1.2]')
+      expect(element.classList).not.toContain('tw:size-4')
+      expect(element.classList).not.toContain('tw:[stroke-width:1.5]')
+      expect(element.dataset.size).toBe('large')
+    })
+
     test.each([
       ['no name', {}],
       ['an unknown name', { values: { name: 'send-again' } }]

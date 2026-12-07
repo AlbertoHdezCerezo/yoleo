@@ -12,6 +12,7 @@ import { icons } from './icons.js'
  * Icon.render({ values: { name: 'download' } })                 // decorative
  * Icon.render({ values: { name: 'alert', label: 'Warning' } })  // role="img", aria-label="Warning"
  * Icon.render({ size: 'small', values: { name: 'check' } })     // 12px, inside small labels
+ * Icon.render({ size: 'large', values: { name: 'list' } })      // 20px, on the navigation rail
  */
 export default class Icon extends BaseComponent {
   static {
@@ -27,10 +28,12 @@ export default class Icon extends BaseComponent {
       label: ({ label }) => label || null
     })
     this.classes('tw:shrink-0 tw:fill-none tw:stroke-current tw:[stroke-linecap:square] tw:[stroke-linejoin:miter]')
-    // the small size draws the same shape with a thicker stroke, so the line keeps its weight
+    // the small size draws the same shape with a thicker stroke, and the large one with a thinner
+    // stroke, so the line keeps its weight
     this.variants('size', {
       medium: 'tw:size-4 tw:[stroke-width:1.5]',
-      small: 'tw:size-3 tw:[stroke-width:1.75]'
+      small: 'tw:size-3 tw:[stroke-width:1.75]',
+      large: 'tw:size-5 tw:[stroke-width:1.2]'
     }, { default: 'medium' })
     this.value('name', StimulusValueTypes.String)
     this.value('label', StimulusValueTypes.String, { default: '' })

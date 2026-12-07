@@ -51,7 +51,8 @@ export const Overview = {
   }, appearances(() => html`
     ${group('Sizes', examples(
       example('Medium · 16px', Icon.render({ values: { name: 'download' } })),
-      example('Small · 12px', Icon.render({ size: 'small', values: { name: 'download' } }))))}
+      example('Small · 12px', Icon.render({ size: 'small', values: { name: 'download' } })),
+      example('Large · 20px', Icon.render({ size: 'large', values: { name: 'download' } }))))}
     ${group('In use', examples(
       example('Next to its word', html`<span class="tw:flex tw:items-center tw:gap-2 tw:text-sm">${Icon.render({ values: { name: 'check' } })} Downloaded</span>`),
       example('In danger text', html`<span class="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:text-danger">${Icon.render({ values: { name: 'alert' } })} Failed</span>`),
@@ -82,10 +83,12 @@ export const AllIcons = {
 export const Sizes = {
   render: () => showcase(section({
     title: 'Sizes',
-    description: 'Medium next to body text; small inside small labels, with a thicker stroke so the line keeps its weight.'
+    description: 'Medium next to body text; small inside small labels, with a thicker stroke, and large on the ' +
+      'navigation rail, with a thinner one, so the line keeps its weight.'
   }, examples(
     example('Medium · 16px, 1.5px stroke', Icon.render({ values: { name: 'folder' } })),
-    example('Small · 12px, 1.75px stroke', Icon.render({ size: 'small', values: { name: 'folder' } })))))
+    example('Small · 12px, 1.75px stroke', Icon.render({ size: 'small', values: { name: 'folder' } })),
+    example('Large · 20px, 1.2px stroke', Icon.render({ size: 'large', values: { name: 'folder' } })))))
 }
 
 export const Colour = {

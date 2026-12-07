@@ -138,13 +138,14 @@ describe('CloudStatusIndicator', () => {
     })
 
     test.each([
-      ['rail', 'tw:w-14', 'e'],
-      ['topBar', 'tw:w-10', 's']
-    ])('placement %s, sizes the button and opens the tooltip that way', async (placement, width, direction) => {
+      ['rail', ['tw:w-full', 'tw:h-14'], 'large', 'e'],
+      ['topBar', ['tw:size-10'], 'medium', 's']
+    ])('placement %s, sizes the button and its icon and opens the tooltip that way', async (placement, size, iconSize, direction) => {
       const { element } = await mount(CloudStatusIndicator, { ...CONNECTED, placement })
 
       expect(element.dataset.placement).toBe(placement)
-      expect([...element.classList]).toEqual(expect.arrayContaining([width, 'tw:h-10']))
+      expect([...element.classList]).toEqual(expect.arrayContaining(size))
+      expect(iconOf(element).dataset.size).toBe(iconSize)
       expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-direction-value')).toBe(direction)
     })
 

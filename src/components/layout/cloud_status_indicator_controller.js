@@ -32,6 +32,9 @@ const CORNER = 'tw:absolute tw:-top-1 tw:-right-1.5'
 /** Where the tooltip opens in each placement: away from the rail's edge, below the top bar. */
 const TOOLTIP_DIRECTION_BY_PLACEMENT = { rail: 'e', topBar: 's' }
 
+/** The tablet's size in each placement: as large as the rail's area icons, or the top bar's. */
+const ICON_SIZE_BY_PLACEMENT = { rail: 'large', topBar: 'medium' }
+
 /**
  * The tablet icon with a small dot that says whether the reMarkable cloud
  * answers: connected, not connected or no access, each with its own dot
@@ -58,8 +61,9 @@ export default class CloudStatusIndicator extends BaseComponent {
     this.attribute({ type: 'button' })
 
     // group: the dot's halo follows the button's hover and press fills
-    this.classes(`${BUTTON_CLASSES} ${BUTTON_VARIANTS.invisible} tw:group tw:h-10 tw:justify-center`)
-    this.variants('placement', { rail: 'tw:w-14', topBar: 'tw:w-10' }, { default: 'rail' })
+    this.classes(`${BUTTON_CLASSES} ${BUTTON_VARIANTS.invisible} tw:group tw:justify-center`)
+    // the rail's full width inside its border and as high as its items, or a square as high as the top bar
+    this.variants('placement', { rail: 'tw:w-full tw:h-14', topBar: 'tw:size-10' }, { default: 'rail' })
 
     this.value('state', StimulusValueTypes.String, { default: 'connected', in: STATES })
     this.value('label', StimulusValueTypes.String, { default: '' })
@@ -102,10 +106,10 @@ export default class CloudStatusIndicator extends BaseComponent {
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {import('lit-html').TemplateResult}
    */
-  static tabletWithMark ({ state }) {
+  static tabletWithMark ({ state, placement }) {
     return html`
       <span class="tw:relative tw:inline-flex">
-        ${Icon.render({ classes: 'tw:not-forced-colors:text-ink-muted', values: { name: 'tablet' } })}
+        ${Icon.render({ size: ICON_SIZE_BY_PLACEMENT[placement], classes: 'tw:not-forced-colors:text-ink-muted', values: { name: 'tablet' } })}
         ${state === 'checking' ? CloudStatusIndicator.spinner() : CloudStatusIndicator.dot(state)}
       </span>`
   }

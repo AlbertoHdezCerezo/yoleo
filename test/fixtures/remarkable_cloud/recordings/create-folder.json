@@ -1,0 +1,377 @@
+{
+  "scenario": "create-folder",
+  "recordedAt": "2026-12-07",
+  "workspaceId": "ae0cee45-5816-4557-9a6b-bfb9b807eed9",
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "User",
+            "variables": {},
+            "query": "query User { user { __typename sub email } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "user": {
+                "__typename": "User",
+                "sub": "auth0|000000000000000000000000",
+                "email": "test@example.com"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "ae0cee45-5816-4557-9a6b-bfb9b807eed9",
+                    "name": "Recording create-folder 2026-12-07T10:18:32.063Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "ae0cee45-5816-4557-9a6b-bfb9b807eed9",
+                    "name": "Recording create-folder 2026-12-07T10:18:32.063Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "CreateFolder",
+            "variables": {
+              "input": {
+                "name": "Recorded folder",
+                "parentId": "ae0cee45-5816-4557-9a6b-bfb9b807eed9"
+              }
+            },
+            "query": "mutation CreateFolder($input: CreateFolderInput!) { createFolder(input: $input) { __typename id name parentId } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "createFolder": {
+                "__typename": "Folder",
+                "id": "b14e314e-8a95-4379-8581-eca0baa4de93",
+                "name": "Recorded folder",
+                "parentId": "ae0cee45-5816-4557-9a6b-bfb9b807eed9"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "ae0cee45-5816-4557-9a6b-bfb9b807eed9",
+                    "name": "Recording create-folder 2026-12-07T10:18:32.063Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "ae0cee45-5816-4557-9a6b-bfb9b807eed9",
+                    "name": "Recording create-folder 2026-12-07T10:18:32.063Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "json": [
+          {
+            "operationName": "Folders",
+            "variables": {
+              "limit": 100,
+              "offset": 0
+            },
+            "query": "query Folders($limit: Int!, $offset: Int!) { folders(limit: $limit, offset: $offset) { nodes { __typename id name parentId } pageInfo { __typename hasNext } } }"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "url": "https://app.remarkable.com/api/graphql",
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "json": [
+          {
+            "data": {
+              "folders": {
+                "nodes": [
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Folder 1",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "b14e314e-8a95-4379-8581-eca0baa4de93",
+                    "name": "Recorded folder",
+                    "parentId": "ae0cee45-5816-4557-9a6b-bfb9b807eed9"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "ae0cee45-5816-4557-9a6b-bfb9b807eed9",
+                    "name": "Recording create-folder 2026-12-07T10:18:32.063Z",
+                    "parentId": "00000000-0000-4000-8000-000000000002"
+                  },
+                  {
+                    "__typename": "Folder",
+                    "id": "00000000-0000-4000-8000-000000000002",
+                    "name": "Folder 2",
+                    "parentId": null
+                  }
+                ],
+                "pageInfo": {
+                  "__typename": "PageInfo",
+                  "hasNext": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

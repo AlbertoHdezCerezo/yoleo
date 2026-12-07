@@ -2,10 +2,12 @@ import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
 import Button from './button_controller.js'
+import DocumentThumbnail from './document_thumbnail_controller.js'
 import FormControl from './form_control_controller.js'
 import List from './list_controller.js'
 import ListItem from './list_item_controller.js'
 import ProgressBar from './progress_bar_controller.js'
+import StateLabel from './state_label.js'
 import Text from './text_controller.js'
 
 export default { title: 'Common/ListItem', parameters: { layout: 'fullscreen' } }
@@ -14,6 +16,8 @@ const icon = name => ({ values: { name } })
 const action = (label, name) => ({ values: { label }, slots: { icon: icon(name) } })
 const line = (name, text, options = {}) => ({ ...options, slots: { ...(name && { icon: icon(name) }), default: text, ...options.slots } })
 const LINES = [line('link', 'arxiv.org/abs/1706.03762'), line('file', 'PDF · 2.1 MB · /YoLeo/Papers')]
+const GONE = StateLabel.forDocument('gone').descriptionWith({ word: 'Gone from your reMarkable', facts: 'Sent 21 Sep' })
+const UNTRACEABLE = StateLabel.forDocument('untraceable').descriptionWith({ word: 'No longer traceable', facts: 'Sent 12 Aug' })
 
 /** A row's ⋯ menu, its trigger described by the row's title like the trailing actions. */
 const rowMenu = id => ({
@@ -24,8 +28,8 @@ const rowMenu = id => ({
   }
 })
 
-/** A document's cover: a picture of its first page, here a plain paper card. */
-const cover = () => html`<div aria-hidden="true" class="tw:h-18 tw:w-14 tw:border tw:border-edge tw:bg-surface tw:shadow-hard-sm"></div>`
+/** A document's cover: a row's sheet, as Documents shows it before it has a picture of the first page. */
+const cover = () => DocumentThumbnail.render({ size: 'small' })
 
 /** A row with a title, the two usual lines and whatever the example adds. */
 const row = (id, options = {}) => ({ id, ...options, slots: { default: 'Attention is all you need', descriptions: LINES, ...options.slots } })
@@ -66,6 +70,7 @@ export const Overview = {
         row(id('selected'), { selected: true, values: { selectLabel: 'Select Attention is all you need' } }),
         row(id('current'), { current: true, slots: { default: 'Slides from the talk' } }),
         row(id('unread'), { prominent: true, values: { marker: 'Unread' }, slots: { default: 'Slides from the talk is on your reMarkable' } }),
+        row(id('dimmed'), { dimmed: true, slots: { default: 'Lecture notes, week 3', descriptions: [GONE] } }),
         row(id('interactive'), {
           values: { interactive: true },
           slots: { default: 'arxiv.org', leadingVisual: icon('globe'), trailingVisual: icon('chevron-right'), descriptions: [line('folder', '/YoLeo/Papers to read/2026', { path: true })] }
@@ -184,6 +189,32 @@ export const Current = story(stateSection({
   label: 'Current, then plain'
 }, { current: true }))
 
+/** A document gone from the reMarkable or no longer traceable, as Documents lists it: its cover, Send again and More. */
+const goneDocument = (id, options = {}, state = GONE) => row(id, {
+  ...options,
+  dimmed: true,
+  slots: {
+    default: 'Lecture notes, week 3',
+    thumbnail: cover(),
+    descriptions: [line('file', 'PDF · 2.8 MB · 30 pages'), state],
+    trailingActions: [action('Send again', 'retry')],
+    trailingMenu: rowMenu(id)
+  }
+})
+
+export const Dimmed = story(section({
+  title: 'Dimmed',
+  description: 'A document gone from the reMarkable or no longer traceable: its title and inline actions at 70%, its ' +
+    'descriptions, cover and checkbox as they are, and its state word saying what the dimming shows. It combines with ' +
+    'current and selected.'
+}, appearances(appearance => column(
+  shown('Gone, then plain', [goneDocument(`dimmed-${appearance}`), row(`dimmed-${appearance}-plain`, { slots: { default: 'A plain row under it', thumbnail: cover() } })]),
+  shown('No longer traceable', [goneDocument(`dimmed-${appearance}-untraceable`, {}, UNTRACEABLE)]),
+  shown('Dimmed and current', [goneDocument(`dimmed-${appearance}-current`, { current: true })]),
+  shown('Dimmed and selected, in a list that is selecting', [
+    goneDocument(`dimmed-${appearance}-selected`, { selected: true, values: { selectLabel: 'Select Lecture notes, week 3' } })
+  ], { selecting: true })))))
+
 /**
  * A small stand-in for what an open row holds: the download form in New download, the configuration editor in
  * Configurations.
@@ -245,6 +276,7 @@ export const Dark = {
         row('dark-selected', { selected: true, values: { selectLabel: 'Select Attention is all you need' } }),
         row('dark-current', { current: true }),
         row('dark-unread', { values: { marker: 'Unread' }, slots: { default: 'Slides from the talk is on your reMarkable' } }),
+        row('dark-dimmed', { dimmed: true, slots: { default: 'Lecture notes, week 3', descriptions: [GONE] } }),
         row('dark-failed', { slots: { descriptions: [line('no-access', 'PDF · 4.8 MB · /YoLeo', { tone: 'danger', slots: { state: 'Failed' } })] } })
       ])}
     </div>`))

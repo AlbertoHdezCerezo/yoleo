@@ -25,13 +25,15 @@ const ABOVE_THE_ROW = 'tw:relative tw:z-10'
  * inside the row and while its List is `selecting`.
  *
  * States: on white (`prominent`: a running download, an unread notice),
- * `selected` (sunk fill), `current` (the open row: sunk fill and an ink bar)
- * and unread (`marker`: a bold title, a small ink square and a word for
- * screen readers). An `interactive` row opens something as a whole: its
- * title is a button stretched over the row, under the checkbox, the
- * trailing buttons and `extra`. An `expandable` row that opens in place
- * shows its `panel` under the whole row while `expanded`, and its title
- * button points at it with `aria-controls`.
+ * `selected` (sunk fill), `current` (the open row: sunk fill and an ink bar),
+ * unread (`marker`: a bold title, a small ink square and a word for
+ * screen readers) and `dimmed` (the title's line at 70%: a document gone
+ * from the reMarkable, whose state word says so). An `interactive` row
+ * opens something as a whole: its title is a button stretched over the
+ * row, under the checkbox, the trailing buttons and `extra`. An
+ * `expandable` row that opens in place shows its `panel` under the whole
+ * row while `expanded`, and its title button points at it with
+ * `aria-controls`.
  *
  * The title is a ListItemTitle: a cut title shows in full in a Tooltip on
  * hover and, in interactive rows, on keyboard focus of the title button;
@@ -75,6 +77,9 @@ export default class ListItem extends BaseComponent {
     // the sunk fill wins over prominent's plain one; selected's excludes current, so the two never apply together
     this.variants('selected', { false: '', true: 'tw:data-[selected=true]:not-data-[current=true]:bg-sunk' }, { default: false })
     this.variants('current', { false: '', true: 'tw:data-[current=true]:bg-sunk' }, { default: false })
+    // the title's line dims itself behind data-dimmed; the descriptions, already muted, stay as they are to keep
+    // their contrast, and so do the cover, the visuals and the checkbox
+    this.variants('dimmed', { false: '', true: '' }, { default: false })
 
     this.value('marker', StimulusValueTypes.String, { default: '' })
     this.value('selectLabel', StimulusValueTypes.String, { default: '' })
@@ -154,7 +159,7 @@ export default class ListItem extends BaseComponent {
     const square = this.htmlTag('span', { aria: { hidden: true }, classes: 'tw:absolute tw:left-3 tw:top-[26px] tw:size-2 tw:bg-ink' })
     // a cover gives the row a little more room; the row holds the title button's stretch, so the panel stays out of it
     const row = this.htmlTag('div', { classes: thumbnail ? 'tw:relative tw:flex tw:gap-4 tw:px-8 tw:py-5' : 'tw:relative tw:flex tw:gap-3 tw:px-8 tw:py-4' })
-    const titleLine = html`<div class="tw:flex tw:items-start tw:gap-2 tw:pb-0.5">${ListItem.titleFor(this)}${ListItem.trailingFor(this)}</div>`
+    const titleLine = html`<div class="tw:flex tw:items-start tw:gap-2 tw:pb-0.5 tw:group-data-[dimmed=true]/item:opacity-70">${ListItem.titleFor(this)}${ListItem.trailingFor(this)}</div>`
     const extraLine = extra
       ? html`<div class="tw:grid tw:grid-cols-[16px_minmax(0,1fr)] tw:gap-x-2.5"><span></span><div class=${ABOVE_THE_ROW}>${extra}</div></div>`
       : nothing

@@ -156,7 +156,7 @@ describe('ListItem', () => {
 
       expect(element.localName).toBe('li')
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:group/item', 'tw:relative', 'tw:border-b', 'tw:border-line']))
-      expect(element.dataset).toEqual(expect.objectContaining({ prominent: 'false', selected: 'false', current: 'false' }))
+      expect(element.dataset).toEqual(expect.objectContaining({ prominent: 'false', selected: 'false', current: 'false', dimmed: 'false' }))
       expect(element.classList).not.toContain('tw:bg-surface')
       expect(element.hasAttribute('aria-current')).toBe(false)
     })
@@ -194,6 +194,43 @@ describe('ListItem', () => {
       expect(element.getAttribute('aria-current')).toBe('true')
       expect(element.firstElementChild.className).toBe('tw:absolute tw:inset-y-0 tw:left-0 tw:w-1 tw:bg-ink')
       expect(element.firstElementChild.getAttribute('aria-hidden')).toBe('true')
+    })
+
+    test('dimmed, dims the title\'s line only: not the descriptions, the extra, the checkbox, the cover or the visuals', async () => {
+      const { element } = await mount(ListItem, {
+        ...SELECTABLE,
+        dimmed: true,
+        slots: {
+          ...SELECTABLE.slots,
+          thumbnail: html`<img alt="">`,
+          descriptions: ['PDF · 2.8 MB'],
+          extra: html`<button>Open</button>`,
+          trailingActions: [PAUSE],
+          trailingVisual: { values: { name: 'chevron-right' } }
+        }
+      })
+      const dimmedElements = [...element.querySelectorAll('[class*="opacity-70"]')]
+      const [titleLine] = dimmedElements
+
+      expect(element.dataset.dimmed).toBe('true')
+      expect(dimmedElements).toHaveLength(1)
+      expect(titleLine.classList).toContain('tw:group-data-[dimmed=true]/item:opacity-70')
+      expect(titleLine.contains(titleOf(element))).toBe(true)
+      expect(titleLine.contains(iconButtonsOf(element)[0])).toBe(true)
+      expect(titleLine.contains(element.querySelector('[data-controller="yo-common--list-item-description"]'))).toBe(false)
+      expect(titleLine.contains(element.querySelector('button:not([data-controller])'))).toBe(false)
+      expect(titleLine.contains(checkboxOf(element))).toBe(false)
+      expect(titleLine.contains(element.querySelector('img'))).toBe(false)
+      expect(titleLine.contains(element.querySelector('[data-yo-common--icon-name-value="chevron-right"]'))).toBe(false)
+    })
+
+    test('dimmed, combines with selected and current', async () => {
+      const { element } = await mount(ListItem, { ...SELECTABLE, dimmed: true, selected: true, current: true })
+
+      expect(element.dataset).toEqual(expect.objectContaining({ dimmed: 'true', selected: 'true', current: 'true' }))
+      expect(element.classList).toContain('tw:data-[current=true]:bg-sunk')
+      expect(element.getAttribute('aria-current')).toBe('true')
+      expect(checkboxOf(element).querySelector('input').checked).toBe(true)
     })
 
     test('with a marker, draws the square, puts its word before the title for screen readers and bolds the title', async () => {

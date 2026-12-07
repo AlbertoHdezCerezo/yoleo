@@ -6,7 +6,8 @@ import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
  * One notice as a row of the Notices list, on every surface: the title,
  * bold on white with a small ink square while unread; the kind and the time
  * in the kind's tone; the notice's sentence; one follow-up button under it;
- * "Mark as read" while unread, then More.
+ * "Mark as read" while unread, then More. Notices are not selected for a
+ * batch, so the row has no checkbox.
  *
  * It is not a component: a List's `items` take only ListItem options, so it
  * gives a ListItem its options, as StateLabel gives a ListItemDescription
@@ -15,7 +16,6 @@ import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
  * @example
  * Common.List.render({
  *   aria: { label: 'Notices' },
- *   selecting: this.selecting,
  *   slots: {
  *     items: [NoticeRow.forNotice('failed').itemWith({
  *       id: 'notice-7',
@@ -24,11 +24,9 @@ import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
  *       time: 'Today, 10:48',
  *       sentence: 'The website refused access (403).',
  *       unread: 'Unread',
- *       selectLabel: 'Select Couldn’t send “Quarterly letter, Q3”',
  *       follow: { label: 'Open the download', press: this.boundMethodToChildComponent('follow') },
  *       actions: { markAsRead: { label: 'Mark as read', press: this.boundMethodToChildComponent('markAsRead') } },
  *       menu: { label: 'More actions', groups: this.rowMenuGroups(notice) },
- *       select: this.boundMethodToChildComponent('toggleSelection'),   // event.detail.selected
  *       open: this.boundMethodToChildComponent('showDetails')
  *     })]
  *   }
@@ -76,31 +74,26 @@ export default class NoticeRow {
    * @param {unknown} notice.time when it happened, formatted
    * @param {unknown} notice.sentence what happened, which wraps
    * @param {string} [notice.unread] the word screen readers hear for the unread square; '' for a read notice
-   * @param {string} notice.selectLabel the checkbox's name
-   * @param {boolean} [notice.selected]
    * @param {boolean} [notice.current] the open row
    * @param {{ label: unknown, press: import('../../lib/ui_framework/component/render_arguments.js').BoundMethod }} notice.follow
    *   the follow-up button
    * @param {{ markAsRead?: { label: string, press: import('../../lib/ui_framework/component/render_arguments.js').BoundMethod } }} [notice.actions]
    *   the trailing actions, by name; `markAsRead` only on an unread notice, and required there
    * @param {{ label: string, groups: object[] }} notice.menu More: its name and MenuGroup options
-   * @param {import('../../lib/ui_framework/component/render_arguments.js').BoundMethod} [notice.select] runs with
-   *   `event.detail.selected` when the checkbox changes
    * @param {import('../../lib/ui_framework/component/render_arguments.js').BoundMethod} [notice.open] runs when the
    *   title is pressed
    * @returns {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments}
    * @throws {ArgumentError} when "Mark as read" is missing on an unread notice, or given on a read one
    */
-  itemWith ({ id, title, word, time, sentence, unread = '', selectLabel, selected = false, current = false, follow, actions = {}, menu, select, open }) {
+  itemWith ({ id, title, word, time, sentence, unread = '', current = false, follow, actions = {}, menu, open }) {
     this.#validateMarkAsReadIsGivenWhenUnread({ unread, actions })
     this.#validateMarkAsReadIsOnlyForAnUnreadNotice({ unread, actions })
     const describedBy = `${id}-title`
     return {
       id,
       prominent: unread !== '',
-      selected,
       current,
-      values: { marker: unread, selectLabel, interactive: true },
+      values: { marker: unread, interactive: true },
       slots: {
         default: title,
         descriptions: [
@@ -123,7 +116,7 @@ export default class NoticeRow {
           }
         }
       },
-      actions: { select, open }
+      actions: { open }
     }
   }
 

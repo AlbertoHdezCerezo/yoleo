@@ -36,7 +36,6 @@ class Notices extends BaseComponent {
 
   follow () { reported.push('follow') }
   markAsRead () { reported.push('markAsRead') }
-  toggleSelection (event) { reported.push(['select', event.detail.selected]) }
   showDetails () { reported.push('open') }
 }
 
@@ -53,10 +52,8 @@ const noticeOf = (view, changes = {}) => ({
   word: 'Failed',
   time: 'Today, 10:48',
   sentence: 'The website refused access (403).',
-  selectLabel: `Select ${TITLE}`,
   follow: { label: 'Open the download', press: view.boundMethodToChildComponent('follow') },
   menu: { label: 'More actions', groups: [{ slots: { items: [{ slots: { default: 'Open the download' } }] } }, { slots: { items: [{ variant: 'danger', slots: { default: 'Remove' } }] } }] },
-  select: view.boundMethodToChildComponent('toggleSelection'),
   open: view.boundMethodToChildComponent('showDetails'),
   ...changes
 })
@@ -218,30 +215,31 @@ describe('NoticeRow', () => {
       expect(row.querySelector('[data-controller="yo-common--menu"]').getAttribute('data-yo-common--menu-align-value')).toBe('end')
     })
 
-    test('passes selected, with the checkbox named by the select label, and current', async () => {
-      const row = await mountRow('failed', () => ({ selected: true, current: true }))
-      const checkbox = row.querySelector('[data-controller="yo-common--checkbox"]')
+    test('passes current to the row', async () => {
+      const row = await mountRow('failed', () => ({ current: true }))
 
-      expect(row.dataset).toEqual(expect.objectContaining({ selected: 'true', current: 'true' }))
+      expect(row.dataset.current).toBe('true')
       expect(row.getAttribute('aria-current')).toBe('true')
-      expect(checkbox.textContent.trim()).toBe(`Select ${TITLE}`)
-      expect(checkbox.querySelector('input').checked).toBe(true)
     })
 
-    test('is neither selected nor current by default', async () => {
+    test('is not current by default', async () => {
       const row = await mountRow('failed')
 
-      expect(row.dataset).toEqual(expect.objectContaining({ selected: 'false', current: 'false' }))
+      expect(row.dataset.current).toBe('false')
     })
 
-    test('the checkbox runs the caller\'s select, and the title its open', async () => {
-      const row = await mountRow('failed')
-      const input = row.querySelector('[data-controller="yo-common--checkbox"] input')
+    test('has no checkbox: notices are not selected for a batch', async () => {
+      const row = await mountRow('failed', unread)
 
-      input.click()
+      expect(row.querySelector('[data-controller="yo-common--checkbox"]')).toBeNull()
+    })
+
+    test('the title runs the caller\'s open', async () => {
+      const row = await mountRow('failed')
+
       titleOf(row).closest('button').click()
 
-      expect(reported).toEqual([['select', true], 'open'])
+      expect(reported).toEqual(['open'])
     })
 
     describe('rules', () => {

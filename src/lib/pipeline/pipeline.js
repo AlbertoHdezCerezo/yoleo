@@ -249,6 +249,7 @@ class JobRun {
 
     try {
       const result = await new Stage().run(this.#context, {
+        jobId: this.#job.id,
         onProgress: (progress) => this.#reportProgress(name, progress),
         signal: this.#signal,
         resuming

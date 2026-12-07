@@ -187,6 +187,23 @@ describe('Pipeline', () => {
         ])
       })
 
+      test("gives every stage the job's id", async () => {
+        const jobIds = []
+        class IdentifiedStage extends BaseStage {
+          static {
+            this.named('identified')
+          }
+
+          async run (context, { jobId }) {
+            jobIds.push(jobId)
+          }
+        }
+
+        await new Pipeline({ stages: [IdentifiedStage] }).run(job, { logger, onChange })
+
+        expect(jobIds).toEqual(['attempt-1'])
+      })
+
       test('resolves as succeeded, with the final context as its output', async () => {
         const outcome = await pipeline.run(job, { logger, onChange })
 

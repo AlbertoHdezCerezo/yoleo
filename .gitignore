@@ -44,6 +44,8 @@ extension-env.d.ts
 src/lib/remarkable_cloud/web_api/graphql/operations/index.js
 src/components/index.js
 src/components/*/index.js
+src/app/managers/index.js
+src/app/managers/*/index.js
 
 # storybook
 storybook-static

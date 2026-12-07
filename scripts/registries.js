@@ -150,7 +150,8 @@ const source = (path) => fileURLToPath(new URL(`../src/${path}`, import.meta.url
 /** Every registry of the code base. */
 const REGISTRIES = [
   new Registry({ folder: source('lib/remarkable_cloud/web_api/graphql/operations'), suffix: '_operation.js' }),
-  new Namespaces({ folder: source('components'), suffix: '_controller.js', defaultExport: true })
+  new Namespaces({ folder: source('components'), suffix: '_controller.js', defaultExport: true }),
+  new Namespaces({ folder: source('app/managers'), suffix: '_manager.js' })
 ]
 
 /** Writes the index of every registry. */

@@ -119,6 +119,18 @@ describe('Namespaces', () => {
       expect(index('common')).toBe(HEADER + "export { default as Icon } from './icon_controller.js'\n")
       expect(index('new_download')).toBe(HEADER + "export { default as Form } from './form_controller.js'\n")
     })
+
+    test('re-exports each file\'s named class, for namespaces of named exports such as the managers', () => {
+      add('downloads/start_manager.js', 'downloads/base_downloads_manager.js', 'account/disconnect_manager.js')
+
+      new Namespaces({ folder, suffix: '_manager.js' }).write()
+
+      expect(index()).toBe(HEADER +
+        "export * as Account from './account/index.js'\n" +
+        "export * as Downloads from './downloads/index.js'\n")
+      expect(index('downloads')).toBe(HEADER + "export { StartManager as Start } from './start_manager.js'\n")
+      expect(index('account')).toBe(HEADER + "export { DisconnectManager as Disconnect } from './disconnect_manager.js'\n")
+    })
   })
 
   describe('#watch', () => {

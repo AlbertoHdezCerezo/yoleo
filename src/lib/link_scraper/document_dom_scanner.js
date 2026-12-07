@@ -1,4 +1,5 @@
 import { DocumentLink } from './document_link.js'
+import { DocumentUrl } from './document_url.js'
 
 /** The schemes YoLeo can fetch a document from; any other link is skipped. */
 const WEB_PROTOCOLS = Object.freeze(['http:', 'https:'])
@@ -62,7 +63,7 @@ export class DocumentDomScanner {
     const format = this.#formatOfMediaType(this.#document.contentType) ?? this.#formatOfFileName(url.pathname)
     if (format === null) return null
 
-    const text = this.#collapsedWhitespace(this.#document.title) || this.#fileName(url)
+    const text = this.#collapsedWhitespace(this.#document.title) || new DocumentUrl(url).fileName
     return new DocumentLink({ url: url.href, format, text })
   }
 
@@ -138,7 +139,7 @@ export class DocumentDomScanner {
     return this.#collapsedWhitespace(anchor.textContent) ||
       this.#collapsedWhitespace(anchor.getAttribute('aria-label')) ||
       this.#collapsedWhitespace(anchor.getAttribute('title')) ||
-      this.#fileName(url)
+      new DocumentUrl(url).fileName
   }
 
   /**
@@ -147,23 +148,5 @@ export class DocumentDomScanner {
    */
   #collapsedWhitespace (text) {
     return (text ?? '').replace(/\s+/g, ' ').trim()
-  }
-
-  /**
-   * The last segment of a URL's path, decoded, or its host when the path has none.
-   *
-   * @param {URL} url
-   * @returns {string}
-   */
-  #fileName (url) {
-    const segment = url.pathname.split('/').at(-1)
-    if (!segment) return url.hostname
-
-    try {
-      return decodeURIComponent(segment)
-    } catch {
-      // A malformed escape (`%E0`) is still a readable name as written.
-      return segment
-    }
   }
 }

@@ -60,6 +60,12 @@ describe('DocumentPreview', () => {
       expect(title.getAttribute('title')).toBe(TITLE)
     })
 
+    test('the title\'s id is built from the preview\'s, so a form can be named by it', async () => {
+      await mount(DocumentPreview, { id: 'preview', values: VALUES })
+
+      expect(document.getElementById('preview-title').textContent).toBe(TITLE)
+    })
+
     test('with a format, the thumbnail shows the format tile', async () => {
       const { element } = await mount(DocumentPreview, { values: { ...VALUES, format: 'EPUB' } })
 

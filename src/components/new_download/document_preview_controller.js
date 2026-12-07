@@ -116,7 +116,8 @@ export default class DocumentPreview extends BaseComponent {
  * @returns {import('lit-html').TemplateResult}
  */
 function documentLines (preview) {
-  const title = preview.htmlTag('p', { classes: TITLE, attributes: { title: preview.title } })
+  // its id names the form the preview heads (DownloadForm)
+  const title = preview.htmlTag('p', { id: `${preview.id}-title`, classes: TITLE, attributes: { title: preview.title } })
   const facts = preview.facts.length === 0
     ? nothing
     : Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', tabular: true, slots: { default: preview.facts.join(FACTS_SEPARATOR) } })

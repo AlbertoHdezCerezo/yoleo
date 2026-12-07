@@ -2,15 +2,15 @@ import { html, nothing } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
 import Button from '../common/button_controller.js'
-import CheckboxGroup from '../common/checkbox_group_controller.js'
 import DescriptionList from '../common/description_list_controller.js'
+import { PickerFolder } from '../common/folder_picker_controller.js'
 import Heading from '../common/heading_controller.js'
 import Icon from '../common/icon_controller.js'
 import List from '../common/list_controller.js'
 import ProgressBar from '../common/progress_bar_controller.js'
 import Text from '../common/text_controller.js'
 import TextInput from '../common/text_input_controller.js'
-import Toggle from '../common/toggle_controller.js'
+import ConfigurationEditor from '../configurations/configuration_editor_controller.js'
 import SidePanelPinnedArea from './side_panel_pinned_area_controller.js'
 
 export default { title: 'Layout/SidePanelPinnedArea', parameters: { layout: 'fullscreen' } }
@@ -161,48 +161,43 @@ const chosenDocument = () => SidePanelPinnedArea.render({
   }
 })
 
-/**
- * One row of the configuration editor: its label in a 96px column, then the field.
- *
- * @param {string} label
- * @param {unknown} field
- * @param {string} [id] the label's, for a field that points at it
- * @returns {import('lit-html').TemplateResult}
- */
-const setting = (label, field, id) => html`
-  <div class="tw:flex tw:items-center tw:gap-3">
-    <span id=${id ?? nothing} class="tw:w-24 tw:shrink-0 tw:text-xs tw:font-semibold tw:text-ink-muted">${label}</span>
-    <div class="tw:flex tw:min-w-0 tw:flex-1 tw:flex-wrap tw:items-center tw:gap-3">${field}</div>
-  </div>`
-
-// The Configurations view's ticket (not written yet). Cs02: the configuration editor, with Close. The board has no
-// eyebrow, its row holds the configuration's name; here the eyebrow says what the block is and the name heads the editor.
+// Cs02: the configuration editor, with Close. The board has no eyebrow, its row holds the configuration's name; here
+// the eyebrow says what the block is and the name heads the editor, which it names.
 const configurationEditor = () => SidePanelPinnedArea.render({
   slots: {
     eyebrow: 'Editing',
     close: { values: { label: 'Close the editor' } },
     default: html`<div class="tw:flex tw:flex-col tw:gap-5">
       ${Heading.render({
-        tag: 'h4', size: 'small', slots: { default: 'Default', leadingVisual: { values: { name: 'star' } } }
+        id: 'configuration-default-title', tag: 'h4', size: 'small', slots: { default: 'Default', leadingVisual: { values: { name: 'star' } } }
       })}
-      ${setting('Folder', Text.render({ slots: { default: '/YoLeo' } }))}
-      ${setting('Size limit', Toggle.render({
-        values: { offText: 'No limit', onText: 'Up to 100 MB' }, aria: { labelledby: 'configuration-size-limit' }
-      }), 'configuration-size-limit')}
-      ${setting('Formats', CheckboxGroup.render({
-        direction: 'horizontal',
-        aria: { labelledby: 'configuration-formats' },
+      ${ConfigurationEditor.render({
+        values: { sizeLimitLabel: 'Size limit', noLimitText: 'No limit', unitText: 'MB', formatsLabel: 'Formats' },
+        aria: { labelledby: 'configuration-default-title' },
         slots: {
-          checkboxes: [
-            { values: { value: 'pdf', checked: true }, slots: { default: 'PDF' } },
-            { values: { value: 'epub', checked: true }, slots: { default: 'EPUB' } }
-          ]
+          folder: {
+            slots: {
+              label: 'Folder',
+              folderPicker: {
+                values: { path: '/YoLeo', selectedId: 'yoleo', treeLabel: 'Folders on your reMarkable', loadingText: 'Loading folders' },
+                props: { folders: [new PickerFolder({ id: 'yoleo', name: 'YoLeo', path: '/YoLeo', children: [] })] },
+                slots: { hint: 'Only folders are listed, never your documents.' }
+              }
+            }
+          },
+          sizeLimit: { values: { checked: false } },
+          formats: {
+            slots: {
+              checkboxes: [
+                { values: { value: 'pdf', checked: true }, slots: { default: 'PDF' } },
+                { values: { value: 'epub', checked: true }, slots: { default: 'EPUB' } }
+              ]
+            }
+          },
+          submit: { slots: { default: 'Save' } },
+          cancel: { slots: { default: 'Cancel' } }
         }
-      }), 'configuration-formats')}
-      <div class="tw:flex tw:gap-2">
-        ${Button.render({ size: 'small', variant: 'primary', slots: { default: 'Save' } })}
-        ${Button.render({ size: 'small', variant: 'invisible', slots: { default: 'Cancel' } })}
-      </div>
+      })}
     </div>`
   }
 })
@@ -254,7 +249,7 @@ export const Areas = {
   render: () => showcase(section({
     title: 'Areas',
     description: 'The pinned blocks of the boards, rebuilt with one spacing: the eyebrow’s row, as high as Close, then ' +
-      '16px, then the content. Plain markup and base components stand in for each view’s content.'
+      '16px, then the content. Plain markup and base components stand in for each view’s content, or the real component where it exists.'
   }, column(
     example('Downloads · “Now” (Ds01)', sidePanel({ area: 'Downloads', pinned: currentDownload(), rows: DOWNLOADS })),
     example('Downloads · “Selected” with Close (Ds03)', sidePanel({ area: 'Downloads', pinned: chosenDownload(), rows: DOWNLOADS })),

@@ -87,18 +87,16 @@ const menuGroupsFor = notice => [
  *
  * @param {string} id
  * @param {Notice} notice
- * @param {object} [state] `unread`, `selected`, `current`
+ * @param {object} [state] `unread`, `current`
  * @returns {object} ListItem options
  */
-const rowOf = (id, notice, { unread = false, selected = false, current = false } = {}) => NoticeRow.forNotice(notice.kind).itemWith({
+const rowOf = (id, notice, { unread = false, current = false } = {}) => NoticeRow.forNotice(notice.kind).itemWith({
   id,
   title: notice.title,
   word: notice.word,
   time: notice.time,
   sentence: notice.sentence,
   unread: unread ? 'Unread' : '',
-  selectLabel: `Select ${notice.title}`,
-  selected,
   current,
   follow: { label: notice.follow },
   actions: unread ? { markAsRead: { label: 'Mark as read' } } : {},
@@ -113,12 +111,11 @@ const rowOf = (id, notice, { unread = false, selected = false, current = false }
  * @param {object[]} items ListItem options
  * @param {object} [options]
  * @param {string} [options.width] a `tw:w-[…]` class
- * @param {boolean} [options.selecting]
  * @returns {import('lit-html').TemplateResult}
  */
-const list = (label, items, { width = 'tw:w-[440px]', selecting = false } = {}) => html`
+const list = (label, items, { width = 'tw:w-[440px]' } = {}) => html`
   <div class="${width} tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">
-    ${List.render({ aria: { label }, selecting, slots: { items } })}
+    ${List.render({ aria: { label }, slots: { items } })}
   </div>`
 
 const [failed, sent, waiting, connection, nearing, withdrawn] = NOTICES
@@ -155,18 +152,6 @@ export const ReadAndUnread = {
   }, appearances(appearance => column(
     example('Unread', list(`Unread, ${appearance}`, [rowOf(`read-${appearance}-unread`, failed, { unread: true })])),
     example('Read', list(`Read, ${appearance}`, [rowOf(`read-${appearance}-read`, failed)]))))))
-}
-
-export const Selecting = {
-  render: () => showcase(section({
-    title: 'Selecting',
-    description: 'As on Np10: in Select mode every row shows its checkbox, and the two selected rows sink.'
-  }, appearances(appearance => example('Two selected', list(`Notices, two selected, ${appearance}`, [
-    rowOf(`selecting-${appearance}-failed`, failed, { unread: true, selected: true }),
-    rowOf(`selecting-${appearance}-sent`, sent, { unread: true }),
-    rowOf(`selecting-${appearance}-waiting`, waiting, { selected: true }),
-    rowOf(`selecting-${appearance}-connection`, connection)
-  ], { selecting: true })))))
 }
 
 export const Current = {

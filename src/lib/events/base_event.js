@@ -75,6 +75,22 @@ export class BaseEvent {
     return event
   }
 
+  /**
+   * Follows the events of this class the background broadcasts, through a
+   * page's application context: the twin of `BaseManager.trigger`.
+   *
+   * @example
+   * const unsubscribe = DownloadChanged.subscribe(context, (event) => show(event.download))
+   *
+   * @param {{ subscribe: (Event: typeof BaseEvent, handler: (event: BaseEvent) => void) => () => void }} context
+   *   the page's application context
+   * @param {(event: BaseEvent) => void} handler called with each event of this class, valid
+   * @returns {() => void} stops the handler receiving events
+   */
+  static subscribe (context, handler) {
+    return context.subscribe(this, handler)
+  }
+
   /** @type {Map<string, unknown>} field name → value */
   #values = new Map()
   /** @type {string} */

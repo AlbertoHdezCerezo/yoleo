@@ -217,6 +217,17 @@ describe('BaseEvent', () => {
     })
   })
 
+  describe('.subscribe', () => {
+    test("subscribes the handler to the class through the context, and returns the context's unsubscribe", () => {
+      const unsubscribe = () => {}
+      const context = { subscribe: jest.fn(() => unsubscribe) }
+      const handler = () => {}
+
+      expect(DownloadChanged.subscribe(context, handler)).toBe(unsubscribe)
+      expect(context.subscribe).toHaveBeenCalledWith(DownloadChanged, handler)
+    })
+  })
+
   describe('#toString', () => {
     test('carries no payload value', () => {
       const text = new DownloadChanged({ ...fields, id: 'download-id-fixture' }, context).toString()

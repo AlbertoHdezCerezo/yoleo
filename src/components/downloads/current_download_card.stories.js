@@ -60,12 +60,6 @@ const DOWNLOADS = {
   }
 }
 
-/**
- * The card's options for one download, in the words the Downloads view would pass.
- *
- * @param {object} download one of DOWNLOADS
- * @returns {object} CurrentDownloadCard options
- */
 /** A long title and a long link, from board Ds16's list. */
 const LONG = {
   state: 'paused',
@@ -78,6 +72,12 @@ const LONG = {
   percent: 41
 }
 
+/**
+ * The card's options for one download, in the words the Downloads view would pass.
+ *
+ * @param {object} download one of DOWNLOADS
+ * @returns {object} CurrentDownloadCard options
+ */
 const cardOptions = ({ state, word, title, link, format, done, size, percent }) => ({
   values: { state, format, progressText: `${percent}%` },
   slots: {
@@ -191,8 +191,8 @@ export const LongTexts = {
 export const InTheSidePanel = {
   render: () => showcase(section({
     title: 'In the side panel',
-    description: 'Under the area header, pinned above the list at the side panel’s 400px; the list below scrolls and ' +
-      'shows the same download’s row with the same numbers.'
+    description: 'Under the area header, pinned above the list at the side panel’s 400px. The list below has the same ' +
+      'download’s row, whose buttons the card leaves out.'
   }, example('Downloads · “Now” (Ds01)', html`
     <div class="${WIDTH} tw:flex tw:flex-col tw:border tw:border-line tw:bg-page">
       ${AreaHeader.render({ slots: { title: 'Downloads', buttons: [{ variant: 'invisible', slots: { default: 'Select' } }] } })}

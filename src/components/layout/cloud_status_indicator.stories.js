@@ -3,8 +3,8 @@ import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
 import Avatar from '../common/avatar_controller.js'
-import Icon from '../common/icon_controller.js'
 import CloudStatusIndicator from './cloud_status_indicator_controller.js'
+import NavRail from './nav_rail_controller.js'
 
 export default { title: 'Layout/CloudStatusIndicator', parameters: { layout: 'fullscreen' } }
 
@@ -16,12 +16,15 @@ const STATES = [
   ['noAccess', 'No access', 'reMarkable cloud: no access']
 ]
 const NAME = 'Alberto Hernandez'
-const PLACEMENTS = [['rail', 'Rail · 56 × 40'], ['topBar', 'Top bar · 40 × 40']]
+const PLACEMENTS = [['rail', 'Rail · 56 × 56'], ['topBar', 'Top bar · 40 × 40']]
 
 const indicator = (state, label, args = {}) => CloudStatusIndicator.render({ ...args, values: { state, label } })
 
-// The rail and the top bar are surfaces; the dot's halo is drawn in that colour.
-const onSurface = content => html`<div class="tw:border tw:border-line tw:bg-surface">${content}</div>`
+// The rail and the top bar are surfaces; the dot's halo is drawn in that colour. In the rail it takes the rail's
+// width inside its border.
+const SURFACE_WIDTH_BY_PLACEMENT = { rail: 'tw:w-14 tw:box-content', topBar: 'tw:w-fit' }
+const onSurface = (content, placement = 'rail') =>
+  html`<div class="${SURFACE_WIDTH_BY_PLACEMENT[placement]} tw:border tw:border-line tw:bg-surface">${content}</div>`
 
 // Room for a tooltip to open into, so it never covers an example's caption.
 const roomRight = content => html`<div class="tw:pr-56">${content}</div>`
@@ -32,7 +35,7 @@ const enlarged = content => html`<div class="tw:flex tw:size-40 tw:items-center 
 // What forced colours leave: one text colour for everything. The halo stays, in the background's colour.
 const withoutColour = content => html`<div class="tw:**:text-ink!">${content}</div>`
 
-const everyState = (args = {}) => examples(...STATES.map(([state, name, label]) => example(name, onSurface(indicator(state, label, args)))))
+const everyState = (args = {}) => examples(...STATES.map(([state, name, label]) => example(name, onSurface(indicator(state, label, args), args.placement))))
 
 const enlargedStates = () => examples(...STATES.map(([state, name, label]) => example(name, enlarged(onSurface(indicator(state, label))))))
 
@@ -57,7 +60,7 @@ export const Overview = {
 
 export const Playground = playground(CloudStatusIndicator, {
   args: { label: 'reMarkable cloud: connected' },
-  frame: component => roomRight(onSurface(component))
+  frame: (component, args) => roomRight(onSurface(component, args.placement))
 })
 
 export const States = {
@@ -75,21 +78,18 @@ export const States = {
     }, withoutColour(column(everyState(), enlargedStates()))))
 }
 
-// NavRail and TopBar are not on main yet (their own tickets): plain markup stands in for them here.
-const railItem = (name, label) => html`
-  <span class="tw:flex tw:h-10 tw:w-14 tw:items-center tw:justify-center tw:text-ink-muted" title=${label}>
-    ${Icon.render({ values: { name } })}
-  </span>`
+const rail = (state, name, label) => NavRail.render({
+  classes: 'tw:h-[420px] tw:border tw:border-line',
+  values: { label: `Rail · ${name}`, profileLabel: 'Profile and preferences' },
+  slots: {
+    avatar: { values: { name: NAME } },
+    items: [['New download', 'plus'], ['Downloads', 'list'], ['Documents', 'file']]
+      .map(([itemLabel, icon]) => ({ values: { label: itemLabel, icon }, attributes: { href: `#${icon}` } })),
+    cloudStatus: { values: { state, label } }
+  }
+})
 
-const rail = (state, name, label) => html`
-  <nav aria-label="Rail · ${name}" class="tw:flex tw:h-80 tw:w-14 tw:flex-col tw:items-center tw:gap-1 tw:border tw:border-line tw:bg-surface tw:py-3">
-    ${Avatar.render({ values: { name: NAME } })}
-    <div class="tw:mt-3 tw:flex tw:flex-col">
-      ${railItem('download', 'New download')}${railItem('list', 'Downloads')}${railItem('file', 'Documents')}
-    </div>
-    <div class="tw:mt-auto">${indicator(state, label)}</div>
-  </nav>`
-
+// TopBar is not on main yet (#211): plain markup stands in for it here.
 const topBar = (state, name, label) => html`
   <nav aria-label="Top bar · ${name}" class="tw:flex tw:h-14 tw:items-center tw:gap-3 tw:border tw:border-line tw:bg-surface tw:px-4">
     <span class="tw:font-content tw:text-lg tw:font-semibold">YoLeo</span>

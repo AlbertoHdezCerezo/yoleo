@@ -1,6 +1,7 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Icon from './icon_controller.js'
 import Spinner from './spinner_controller.js'
+import Text from './text_controller.js'
 import TreeItemRow, { DEEPEST_LEVEL, ROW_ICON } from './tree_item_row_controller.js'
 
 // The loading and error rows: indented one level below their item (the level it sets on its <li>), in the muted
@@ -161,7 +162,7 @@ export default class TreeItem extends BaseComponent {
       aria: { level: item.level + 1, posinset: 1, setsize: 1 },
       classes: 'tw:outline-none',
       stimulus: [item.stimulus.target(target)]
-    }).render(html`<div class="${STATUS_ROW}"><span class="${STATUS_VISUAL}">${visual}</span><span class="tw:min-w-0 tw:wrap-break-word">${text}</span></div>`)
+    }).render(html`<div class="${STATUS_ROW}"><span class="${STATUS_VISUAL}">${visual}</span>${Text.render({ font: 'ui', tone: 'muted', classes: 'tw:min-w-0 tw:wrap-break-word', slots: { default: text } })}</div>`)
   }
 
   /**

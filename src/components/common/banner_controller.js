@@ -1,7 +1,8 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Button from './button_controller.js'
-import Icon from './icon_controller.js'
 import IconButton from './icon_button_controller.js'
+import Icon from './icon_controller.js'
+import Text from './text_controller.js'
 
 /**
  * A notice across the top of a view: an icon, a heading, an optional
@@ -98,16 +99,15 @@ export default class Banner extends BaseComponent {
     const icon = { default: 'info', success: 'check', attention: 'alert', danger: 'no-access' }[this.variant]
     // also merged into the caller's leadingVisual
     const iconOptions = { classes: 'tw:mt-0.5' }
-    const heading = this.htmlTag(this.headingTag, {
-      id: `${this.id}-heading`, classes: 'tw:m-0 tw:font-ui tw:text-sm tw:font-semibold tw:leading-5'
-    })
-    const description = this.htmlTag('p', { classes: 'tw:m-0 tw:font-ui tw:text-sm tw:leading-5 tw:text-ink-muted' })
+    // a flex heading, so the Text's line alone sets its height; the Text takes the banner's colour
+    const heading = this.htmlTag(this.headingTag, { id: `${this.id}-heading`, classes: 'tw:flex tw:m-0' })
+    const headingText = Text.render({ font: 'ui', weight: 'semibold', classes: { 'tw:text-ink': false }, slots: { default: this.slots.heading } })
     const actions = this.htmlTag('div', { classes: 'tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:mt-3' })
     return html`
       ${this.slots.leadingVisual?.render(iconOptions) ?? Icon.render({ values: { name: icon }, ...iconOptions })}
       <div class="tw:flex-1 tw:min-w-0">
-        ${heading.render(this.slots.heading)}
-        ${this.slots.description ? description.render(this.slots.description) : nothing}
+        ${heading.render(headingText)}
+        ${this.slots.description ? Text.render({ tag: 'p', font: 'ui', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
         ${this.slots.primaryAction ? actions.render(this.slots.primaryAction.render({ size: 'small' })) : nothing}
       </div>
       ${this.dismissLabel

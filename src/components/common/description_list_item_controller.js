@@ -1,4 +1,8 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
+import Text from './text_controller.js'
+
+/** A small list's terms are 12px, a step under the 13px Text. */
+const SMALL_LIST_TERM = 'tw:group-data-[size=small]/dl:text-xs tw:group-data-[size=small]/dl:leading-4'
 
 /**
  * One row of a DescriptionList: a `<div>` holding the label in a `<dt>` and
@@ -27,7 +31,7 @@ export default class DescriptionListItem extends BaseComponent {
 
   static template () {
     return html`
-      <dt class="tw:font-ui tw:font-semibold tw:text-ink-muted tw:text-[13px] tw:leading-5 tw:group-data-[size=small]/dl:text-xs tw:group-data-[size=small]/dl:leading-4">${this.slots.term}</dt>
+      <dt class="tw:flex">${Text.render({ font: 'ui', size: 'mediumSmall', weight: 'semibold', tone: 'muted', classes: SMALL_LIST_TERM, slots: { default: this.slots.term } })}</dt>
       <dd class="tw:m-0 tw:min-w-0 tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-3 tw:gap-y-1 tw:font-content tw:text-[15px] tw:leading-5 tw:text-ink tw:[overflow-wrap:anywhere] tw:group-data-[size=small]/dl:text-sm">${this.slots.default}</dd>`
   }
 }

@@ -2,6 +2,7 @@ import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_f
 import Button from './button_controller.js'
 import Checkbox from './checkbox_controller.js'
 import Menu from './menu_controller.js'
+import Text from './text_controller.js'
 
 /** Where each toolbar key moves the focus, from the index of the focused control among `count` controls. */
 const MOVES = {
@@ -116,7 +117,6 @@ export default class SelectionPanel extends BaseComponent {
       ]
     })
     // the status region says it, so a screen reader moving through the panel doesn't hear it twice
-    const count = this.htmlTag('span', { aria: { hidden: true }, classes: 'tw:font-semibold tw:tabular-nums tw:whitespace-nowrap' })
     const status = this.htmlTag('span', { attributes: { role: 'status' }, classes: 'tw:sr-only' })
     return html`
       ${toolbar.render(html`
@@ -127,7 +127,7 @@ export default class SelectionPanel extends BaseComponent {
           slots: { default: this.selectAllLabel },
           actions: { change: this.boundMethodToChildComponent('toggleAll') }
         })}
-        ${count.render(this.countLabel)}
+        ${Text.render({ font: 'ui', weight: 'semibold', tabular: true, aria: { hidden: true }, classes: 'tw:whitespace-nowrap', slots: { default: this.countLabel } })}
         ${Button.render({
           id: `${this.id}-clear`,
           variant: 'invisible',

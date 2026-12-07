@@ -1,6 +1,7 @@
 import { BaseComponent, html, nothing } from '../../lib/ui_framework/index.js'
 import Checkbox from './checkbox_controller.js'
 import InlineMessage from './inline_message_controller.js'
+import Text from './text_controller.js'
 
 /**
  * A set of checkboxes that answer one question: a `<fieldset>` with a
@@ -65,21 +66,21 @@ export default class CheckboxGroup extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const legend = this.slots.label &&
-      this.htmlTag('legend', { classes: 'tw:p-0 tw:font-ui tw:text-sm tw:font-semibold tw:leading-5 tw:text-ink tw:mb-2' })
+    // a flex legend, so the Text's line alone sets its height
+    const legend = this.slots.label && this.htmlTag('legend', { classes: 'tw:flex tw:p-0 tw:mb-2' })
     const boxes = this.htmlTag('div', {
       classes: 'tw:flex tw:flex-col tw:gap-2.5 tw:[[data-direction=horizontal]>&]:flex-row ' +
         'tw:[[data-direction=horizontal]>&]:flex-wrap tw:[[data-direction=horizontal]>&]:gap-3'
     })
     const caption = this.slots.caption &&
-      this.htmlTag('p', { id: `${this.id}-caption`, classes: 'tw:m-0 tw:font-ui tw:text-xs tw:leading-4 tw:text-ink-muted' })
+      Text.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption } })
     // An inactive group makes every box inactive; otherwise each box keeps its own. lit reuses the boxes by
     // position and a box keeps the state the user gave it, so a caller must not reorder or filter them.
     const checkboxes = this.slots.checkboxes.map(checkbox => (this.inactive ? checkbox.render({ inactive: true }) : checkbox))
     return html`
-      ${legend ? legend.render(this.slots.label) : nothing}
+      ${legend ? legend.render(Text.render({ font: 'ui', weight: 'semibold', slots: { default: this.slots.label } })) : nothing}
       ${boxes.render(checkboxes)}
-      ${caption ? caption.render(this.slots.caption) : nothing}
+      ${caption || nothing}
       ${this.slots.validation?.render({ id: `${this.id}-validation` }) ?? nothing}`
   }
 

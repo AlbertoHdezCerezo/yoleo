@@ -1,4 +1,5 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import Text from './text_controller.js'
 
 /**
  * A native `<input type="checkbox">`, restyled as a square with the theme's
@@ -94,12 +95,12 @@ export default class Checkbox extends BaseComponent {
       return html`${input.render()}${this.htmlTag('span', { id: labelId, classes: 'tw:sr-only' }).render(this.slots.default)}`
     }
     // the label text takes its colour from the label, so inactive greys it
-    const label = this.htmlTag('span', { id: labelId, classes: 'tw:font-ui tw:text-sm tw:leading-5' })
+    const label = Text.render({ id: labelId, font: 'ui', classes: { 'tw:text-ink': false }, slots: { default: this.slots.default } })
     const caption = this.slots.caption &&
-      this.htmlTag('span', { id: captionId, classes: 'tw:font-ui tw:text-xs tw:leading-4 tw:text-ink-muted' })
+      Text.render({ id: captionId, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption } })
     return html`
       ${input.render()}
-      <span class="tw:flex tw:flex-col">${label.render(this.slots.default)}${caption ? caption.render(this.slots.caption) : nothing}</span>`
+      <span class="tw:flex tw:flex-col">${label}${caption || nothing}</span>`
   }
 
   /**

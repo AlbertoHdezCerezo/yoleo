@@ -43,9 +43,11 @@ describe('DescriptionListItem', () => {
       const { element } = await mount(DescriptionListItem, { slots: SLOTS })
       const [term, value] = element.children
 
-      expect([...term.classList]).toEqual(expect.arrayContaining([
-        'tw:font-ui', 'tw:font-semibold', 'tw:text-ink-muted', 'tw:text-[13px]', 'tw:group-data-[size=small]/dl:text-xs'
-      ]))
+      const termText = term.firstElementChild
+
+      expect(termText.dataset.controller).toBe('yo-common--text')
+      expect({ ...termText.dataset }).toEqual(expect.objectContaining({ font: 'ui', size: 'mediumSmall', weight: 'semibold', tone: 'muted' }))
+      expect(termText.classList).toContain('tw:group-data-[size=small]/dl:text-xs')
       expect([...value.classList]).toEqual(expect.arrayContaining([
         'tw:font-content', 'tw:text-ink', 'tw:text-[15px]', 'tw:[overflow-wrap:anywhere]', 'tw:group-data-[size=small]/dl:text-sm'
       ]))

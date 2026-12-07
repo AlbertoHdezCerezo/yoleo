@@ -35,7 +35,7 @@ describe('AreaHeader', () => {
       expect([...element.classList]).toEqual(expect.arrayContaining(SIZE_CLASSES.small))
       expect(headings).toHaveLength(1)
       expect(headings[0].textContent).toBe('Downloads')
-      expect([...headings[0].classList]).toEqual(expect.arrayContaining(['tw:text-sm', 'tw:font-semibold']))
+      expect({ ...headings[0].firstElementChild.dataset }).toEqual(expect.objectContaining({ component: 'common--text', font: 'ui', size: 'medium', weight: 'semibold' }))
     })
 
     test('the large size renders the title as a large Heading h1', async () => {

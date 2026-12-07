@@ -45,8 +45,8 @@ export default class DownloadCheck extends BaseComponent {
       <span class="tw:flex tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-0.5 tw:wrap-break-word">
         ${Text.render({
           font: 'ui',
+          size: 'mediumSmall',
           weight: 'semibold',
-          classes: { 'tw:text-sm': false, 'tw:text-[13px]': true },
           slots: { default: this.slots.title }
         })}
         ${Text.render({

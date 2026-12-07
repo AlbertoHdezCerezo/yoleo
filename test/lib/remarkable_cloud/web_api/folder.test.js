@@ -109,6 +109,14 @@ describe('Folder', () => {
       expect(await novels.createFolder('Classics')).toMatchObject({ name: 'Classics', parentId: novels.id })
     })
 
+    test('the new folder can create a folder in turn before the listing shows it', async () => {
+      const cloud = webCloudStub({ library: [BOOKS], listingLag: Infinity })
+      const novels = await aFolderOf(cloud, BOOKS).folder.createFolder('Novels')
+
+      expect(await novels.createFolder('Classics')).toMatchObject({ name: 'Classics', parentId: novels.id })
+      expect(cloud.library).toContainEqual(expect.objectContaining({ name: 'Classics', parentId: novels.id }))
+    })
+
     test.each([
       ['empty', ''],
       ['only spaces', '   ']
@@ -202,6 +210,16 @@ describe('Folder', () => {
       expect(document).toMatchObject({ name: 'Dune', folderId, inTrash: false })
       expect(cloud.library).toContainEqual({ id: document.id, type: 'document', name: 'Dune', parentId: folderId })
       expect(inputOf(cloud, 'CompleteUpload')).toMatchObject({ fileName: `Dune.${extension}`, parentId: item.id })
+    })
+
+    test('sends into a folder just created, before the listing shows it', async () => {
+      const cloud = webCloudStub({ listingLag: Infinity })
+      const { dependencies } = dependenciesOf(cloud)
+      const papers = await dependencies.fileSystem.topLevelFolder.createFolder('Papers')
+
+      const document = await papers.upload(aPdf())
+
+      expect(cloud.library).toContainEqual({ id: document.id, type: 'document', name: 'Dune', parentId: papers.id })
     })
 
     test('returns a document that can act', async () => {
@@ -375,6 +393,14 @@ describe('Folder', () => {
 
       await expect(aFolderOf(cloud, BOOKS).folder.validateIsStillInTheCloud('move document 9f1c into b7d2')).resolves.toBeUndefined()
       expect(operationsSent(cloud.requests)).toEqual(['Folders'])
+    })
+
+    test('passes for a folder created through the same file system, before the listing shows it', async () => {
+      const cloud = webCloudStub({ listingLag: Infinity })
+      const { dependencies } = dependenciesOf(cloud)
+      const papers = await dependencies.fileSystem.topLevelFolder.createFolder('Papers')
+
+      await expect(papers.validateIsStillInTheCloud('upload into it')).resolves.toBeUndefined()
     })
 
     test('passes for the top level, reading nothing', async () => {

@@ -3,6 +3,8 @@ import { jest } from '@jest/globals'
 import { Uploader } from '../../../src/lib/transfer/index.js'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
 import { FakeApi, FakeCloud } from '../../support/remarkable_cloud/fake_api.js'
+import { WebApi } from '../../../src/lib/remarkable_cloud/web_api/web_api.js'
+import { webCloudStub } from '../../support/remarkable_cloud/web_cloud_stub.js'
 
 const NAME = 'Attention is all you need'
 const FOLDER_PATH = '/YoLeo/Papers'
@@ -83,6 +85,54 @@ describe('Uploader', () => {
         [{ done: FILE.size / 2, total: FILE.size }],
         [{ done: FILE.size, total: FILE.size }]
       ])
+    })
+
+    // The web API, whose listing trails the folders it creates: stalled, it never lists them.
+    describe('when the cloud does not list a folder just created', () => {
+      const PDF = new File(['%PDF-1.7 fixture'], 'paper.pdf', { type: 'application/pdf' })
+
+      // An Uploader, and an account of a web cloud stub whose listing has stalled.
+      async function aWebUploader (library = []) {
+        const cloud = webCloudStub({ library, listingLag: Infinity })
+        const account = await WebApi.connect({ logger: new Logger({ store: new MemoryLogStore() }), fetch: cloud.fetch })
+        return { uploader: new Uploader({ logger: new Logger({ store: new MemoryLogStore() }) }), account, cloud }
+      }
+
+      const foldersOf = (cloud) => cloud.library.filter(({ type }) => type === 'folder')
+
+      test('creates the missing folder once, and places the document in it', async () => {
+        const { uploader, account, cloud } = await aWebUploader()
+
+        const document = await uploader.upload(PDF, { account, folderPath: '/YoLeo', name: NAME })
+
+        expect(foldersOf(cloud)).toEqual([expect.objectContaining({ name: 'YoLeo', parentId: null })])
+        expect(document.folderId).toBe(foldersOf(cloud)[0].id)
+      })
+
+      test('creates every missing level of a nested path once, and places the document in the deepest', async () => {
+        const BOOKS = { id: 'b7d2c1a0-0000-4000-8000-000000000001', type: 'folder', name: 'Books', parentId: null }
+        const { uploader, account, cloud } = await aWebUploader([BOOKS])
+
+        const document = await uploader.upload(PDF, { account, folderPath: '/Books/Papers/2017', name: NAME })
+
+        const [, papers, year] = foldersOf(cloud)
+        expect(foldersOf(cloud)).toEqual([
+          BOOKS,
+          expect.objectContaining({ name: 'Papers', parentId: BOOKS.id }),
+          expect.objectContaining({ name: '2017', parentId: papers.id })
+        ])
+        expect(document.folderId).toBe(year.id)
+      })
+
+      test('places the next document in the same folder, without creating it again', async () => {
+        const { uploader, account, cloud } = await aWebUploader()
+
+        const first = await uploader.upload(PDF, { account, folderPath: FOLDER_PATH, name: NAME })
+        const second = await uploader.upload(PDF, { account, folderPath: FOLDER_PATH, name: 'Another paper' })
+
+        expect(foldersOf(cloud)).toHaveLength(2)
+        expect(second.folderId).toBe(first.folderId)
+      })
     })
 
     describe('when the cloud fails', () => {

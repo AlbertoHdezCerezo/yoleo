@@ -212,10 +212,11 @@ describe('RecordingWorkspace', () => {
   describe('.create', () => {
     test('creates a folder inside YoLeo-test, named after the scenario', async () => {
       const cloud = webCloudStub({ library: LIBRARY })
+      const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
       const account = await settled(connectedTo(cloud))
       const testFolder = await settled(folderNamed(account, TEST_FOLDER.id))
 
-      const workspace = await settled(RecordingWorkspace.create({ testFolder, fileSystem: account.fileSystem, scenarioName: 'connect' }))
+      const workspace = await settled(RecordingWorkspace.create({ testFolder, graphqlClient, scenarioName: 'connect' }))
 
       expect(cloud.library.find(({ id }) => id === workspace.id)).toMatchObject({ parentId: TEST_FOLDER.id })
       expect(workspace.path).toMatch(/^\/YoLeo-test\/Recording connect /)
@@ -223,18 +224,22 @@ describe('RecordingWorkspace', () => {
 
     test('waits until the cloud lists the new folder', async () => {
       const stub = webCloudStub({ library: LIBRARY })
-      const account = await settled(connectedTo(lagging(stub, { times: 3 })))
+      const cloud = lagging(stub, { times: 3 })
+      const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
+      const account = await settled(connectedTo(cloud))
       const testFolder = await settled(folderNamed(account, TEST_FOLDER.id))
 
-      await expect(settled(RecordingWorkspace.create({ testFolder, fileSystem: account.fileSystem, scenarioName: 'connect' }))).resolves.toBeInstanceOf(RecordingWorkspace)
+      await expect(settled(RecordingWorkspace.create({ testFolder, graphqlClient, scenarioName: 'connect' }))).resolves.toBeInstanceOf(RecordingWorkspace)
     })
 
     test('stops when the cloud still does not list it after half a minute', async () => {
       const stub = webCloudStub({ library: LIBRARY })
-      const account = await settled(connectedTo(lagging(stub, { times: 100 })))
+      const cloud = lagging(stub, { times: 100 })
+      const { graphqlClient } = webApiClients({ fetch: cloud.fetch })
+      const account = await settled(connectedTo(cloud))
       const testFolder = await settled(folderNamed(account, TEST_FOLDER.id))
 
-      await expect(settled(RecordingWorkspace.create({ testFolder, fileSystem: account.fileSystem, scenarioName: 'connect' }))).rejects.toThrow(SafeguardError)
+      await expect(settled(RecordingWorkspace.create({ testFolder, graphqlClient, scenarioName: 'connect' }))).rejects.toThrow(SafeguardError)
     })
   })
 

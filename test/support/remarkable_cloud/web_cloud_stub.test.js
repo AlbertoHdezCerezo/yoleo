@@ -66,6 +66,27 @@ describe('webCloudStub', () => {
       expect(data.folders.nodes.map(({ id }) => id)).toEqual(['folder-3'])
       expect(data.folders.pageInfo).toMatchObject({ hasNext: false, count: 3, offset: 2 })
     })
+
+    test('with a lagging listing, leaves a folder just created out of the next reads, then lists it', async () => {
+      const cloud = webCloudStub({ library: [BOOKS], listingLag: 2 })
+      const { data: { createFolder } } = await resultOf(cloud, 'CreateFolder', { input: { name: 'Novels', parentId: BOOKS.id } })
+      const listedIds = async () => (await resultOf(cloud, 'Folders', { limit: 100, offset: 0 })).data.folders.nodes.map(({ id }) => id)
+
+      expect(await listedIds()).toEqual([BOOKS.id])
+      expect(await listedIds()).toEqual([BOOKS.id])
+      expect(await listedIds()).toEqual([BOOKS.id, createFolder.id])
+      expect(cloud.library).toContainEqual(expect.objectContaining({ id: createFolder.id }))
+    })
+
+    test('with a stalled listing, never lists a folder created since', async () => {
+      const cloud = webCloudStub({ library: [BOOKS] })
+      cloud.listingLag = Infinity
+      await resultOf(cloud, 'CreateFolder', { input: { name: 'Novels', parentId: BOOKS.id } })
+
+      const reads = await Promise.all([1, 2, 3].map(() => resultOf(cloud, 'Folders', { limit: 100, offset: 0 })))
+
+      reads.forEach(({ data }) => expect(data.folders.nodes.map(({ id }) => id)).toEqual([BOOKS.id]))
+    })
   })
 
   describe('Document', () => {

@@ -75,7 +75,7 @@ What it does not do: decide what a failure means to the user, know whether there
 
 ### Sending one at a time
 
-Two calls to the same new folder at once would both find it missing and both create it. The Uploader does not guard against that: sending runs one at a time (PE-4), so the folder one download creates is there for the next to find. If creating a level fails halfway down, the levels already created stay, and the next try finds them.
+Two calls to the same new folder at once would both find it missing and both create it. The Uploader does not guard against that: sending runs one at a time (PE-4), so the folder one download creates is there for the next to find, even before the cloud's listing shows it, as long as both use the same connected account (the file system remembers the folders it created; see [the cloud library's design](remarkable-cloud.md#file-system)). If creating a level fails halfway down, the levels already created stay, and the next try finds them.
 
 ### Cloud errors pass through
 
@@ -146,7 +146,7 @@ Two spikes of the design, checked with the built extension. There is no separate
 Two problems the checks found on the way, for the stages and the Uploader to solve:
 
 - **A site's media type is not always the file's.** The w3.org PDF came as `application/pdf; qs=0.001`, and the web API's `Folder#upload` accepts only an exact `application/pdf` or `application/epub+zip`, so it refused a valid PDF (`BaseApi.ArgumentError`) before sending anything. A site may also send no type, or a wrong one. The file must reach the upload with the type its bytes show: the check stage tells the format from the bytes ([files.md](files.md)); sending with that format's type is [#291](https://github.com/AlbertoHdezCerezo/yoleo/issues/291).
-- **A folder just created cannot be uploaded into at once.** The Uploader creates a missing folder, then `Folder#upload` validates that the folder is still in the cloud by listing the folders, and the listing did not show the new folder yet: `BaseApi.ArgumentError`, "no longer in the cloud". Minutes later it still did not, so each try created another folder of the same name, since finding a folder by its path reads the same listing. The cloud's reads lag behind its writes, by minutes when no client listens to the account's events (as the [recorder](remarkable-cloud.md#the-recorder) found, step 4). Uploading into a folder already listed worked. The fix is [#292](https://github.com/AlbertoHdezCerezo/yoleo/issues/292).
+- **A folder just created cannot be uploaded into at once.** The Uploader creates a missing folder, then `Folder#upload` validates that the folder is still in the cloud by listing the folders, and the listing did not show the new folder yet: `BaseApi.ArgumentError`, "no longer in the cloud". Minutes later it still did not, so each try created another folder of the same name, since finding a folder by its path reads the same listing. The cloud's reads lag behind its writes, by minutes when no client listens to the account's events (as the [recorder](remarkable-cloud.md#the-recorder) found, step 4). Uploading into a folder already listed worked. Fixed by [#292](https://github.com/AlbertoHdezCerezo/yoleo/issues/292): the web API's file system remembers the folders it created until the listing shows them ([Folders just created](remarkable-cloud.md#file-system)).
 
 ## Still to come
 

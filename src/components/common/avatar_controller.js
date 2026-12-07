@@ -28,6 +28,8 @@ export default class Avatar extends BaseComponent {
     this.variants('size', {
       small: 'tw:size-6 tw:text-[10px] tw:font-ui tw:font-semibold tw:uppercase',
       medium: 'tw:size-8 tw:text-xs tw:font-ui tw:font-semibold tw:uppercase',
+      // the navigation's profile button, in NavRail and TopBar
+      mediumLarge: 'tw:size-9 tw:text-[11px] tw:font-ui tw:font-semibold tw:uppercase',
       large: 'tw:size-14 tw:text-lg tw:font-ui tw:font-semibold tw:uppercase',
       xlarge: 'tw:size-24 tw:text-3xl tw:font-content tw:font-medium tw:normal-case'
     }, { default: 'medium' })

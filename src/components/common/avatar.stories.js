@@ -22,6 +22,7 @@ const BROKEN_PICTURE = 'data:image/png;base64,AAAA'
 const SIZES = [
   ['small', 'Small · 24px'],
   ['medium', 'Medium · 32px, the default'],
+  ['mediumLarge', 'Medium large · 36px, the navigation\'s profile button'],
   ['large', 'Large · 56px'],
   ['xlarge', 'Extra large · 96px, in Literata']
 ]

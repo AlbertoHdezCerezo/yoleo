@@ -12,7 +12,7 @@ const VARIANTS = [
   ['danger', 'Danger'],
   ['invisible', 'Invisible · in rows and headers']
 ]
-const SIZES = [['small', 'Small · 30px'], ['medium', 'Medium · 38px'], ['large', 'Large · 44px']]
+const SIZES = [['xsmall', 'Extra small · 24px'], ['small', 'Small · 30px'], ['medium', 'Medium · 38px'], ['large', 'Large · 44px']]
 // The row and header actions of the agreed screens, each a verb for what it does.
 const ROW_ACTIONS = [
   ['More actions', 'more'],
@@ -102,7 +102,7 @@ export const Sizes = {
   render: () => showcase(section({
     title: 'Sizes',
     description: 'Button\'s heights, as a square: small (30px) in rows and headers, medium (38px, the default), ' +
-      'large (44px). Every size is above the 24px target size.'
+      'large (44px), and extra small (24px) for a token\'s remove button. None is below the 24px target size.'
   }, sizes()))
 }
 

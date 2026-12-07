@@ -31,6 +31,8 @@ export default class Text extends BaseComponent {
     this.variants('size', {
       large: 'tw:text-base tw:leading-[26px] tw:data-[font=ui]:leading-6',
       medium: 'tw:text-sm tw:leading-[22px] tw:data-[font=ui]:leading-5',
+      // the interface's 13px, beside its controls: one line height in either font
+      mediumSmall: 'tw:text-[13px] tw:leading-5',
       small: 'tw:text-xs tw:leading-[18px] tw:data-[font=ui]:leading-4'
     }, { default: 'medium' })
     this.variants('weight', { normal: '', medium: 'tw:font-medium', semibold: 'tw:font-semibold' }, { default: 'normal' })

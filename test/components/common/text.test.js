@@ -42,6 +42,13 @@ describe('Text', () => {
       expect([...element.classList]).toEqual(expect.arrayContaining(classes))
     })
 
+    test('the mediumSmall size sets 13px with one line height for either font', async () => {
+      const { element } = await mount(Text, { size: 'mediumSmall', font: 'ui', slots: { default: 'Saved as' } })
+
+      expect(element.dataset.size).toBe('mediumSmall')
+      expect([...element.classList]).toEqual(expect.arrayContaining(['tw:text-[13px]', 'tw:leading-5']))
+    })
+
     test.each([
       ['medium', 'tw:font-medium'],
       ['semibold', 'tw:font-semibold']

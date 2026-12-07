@@ -6,6 +6,20 @@ import Select from './select_controller.js'
 import Text from './text_controller.js'
 import TextInput from './text_input_controller.js'
 
+// FormControl's grid, exported so ConfigurationEditor's rows of its own line their labels up with its fields.
+
+/** The label above the field (a column), or beside it (a grid, with the caption and the message under the field). */
+export const FORM_CONTROL_LAYOUTS = {
+  vertical: 'tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0',
+  horizontal: 'tw:grid tw:items-center tw:gap-y-1.5 tw:min-w-0'
+}
+
+/** The label column only exists in the horizontal layout: behind its data attribute. */
+export const FORM_CONTROL_LABEL_WIDTHS = {
+  wide: 'tw:data-[layout=horizontal]:grid-cols-[6rem_minmax(0,1fr)] tw:data-[layout=horizontal]:gap-x-3',
+  narrow: 'tw:data-[layout=horizontal]:grid-cols-[3rem_minmax(0,1fr)] tw:data-[layout=horizontal]:gap-x-2'
+}
+
 /**
  * The required mark after the label: for sighted users only, since an input says "required" itself. A folder
  * picker's button can't, and needs no word for it: it always holds a folder.
@@ -73,15 +87,8 @@ const REQUIRED_MARK = html`<span class="tw:text-danger" aria-hidden="true"> *</s
 export default class FormControl extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
-    this.variants('layout', {
-      vertical: 'tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0',
-      horizontal: 'tw:grid tw:items-center tw:gap-y-1.5 tw:min-w-0'
-    }, { default: 'vertical' })
-    // the label column only exists in the horizontal layout: behind its data attribute
-    this.variants('labelWidth', {
-      wide: 'tw:data-[layout=horizontal]:grid-cols-[6rem_minmax(0,1fr)] tw:data-[layout=horizontal]:gap-x-3',
-      narrow: 'tw:data-[layout=horizontal]:grid-cols-[3rem_minmax(0,1fr)] tw:data-[layout=horizontal]:gap-x-2'
-    }, { default: 'wide' })
+    this.variants('layout', FORM_CONTROL_LAYOUTS, { default: 'vertical' })
+    this.variants('labelWidth', FORM_CONTROL_LABEL_WIDTHS, { default: 'wide' })
     // no look of their own: the control draws them, invalid while the message shows
     this.variants('invalid', { false: '', true: '' }, { default: false })
     this.variants('inactive', { false: '', true: '' }, { default: false })

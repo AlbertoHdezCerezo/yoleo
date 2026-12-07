@@ -1,0 +1,229 @@
+/**
+ * @jest-environment jsdom
+ */
+import { render } from 'lit-html'
+import DownloadDetail from '../../../src/components/downloads/download_detail_controller.js'
+import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
+import { mount } from '../../support/components.js'
+import { FakeResizeObserver } from '../../support/resize_observer.js'
+
+const attempt = (number, state = 'failed') => ({
+  id: `attempt-${number}`,
+  values: { state, showLabel: 'Show steps', hideLabel: 'Hide steps' },
+  slots: {
+    heading: `Attempt ${number}`,
+    state: 'Failed',
+    time: 'Today, 10:31 · 4 s',
+    summary: 'Stopped at step 1 of 4',
+    steps: [{ slots: { default: 'Read the page', descriptions: [{ tone: 'danger', slots: { state: 'Failed', default: '10:31:04 · 4 s' } }] } }]
+  }
+})
+
+/** Attempts numbered from `count` down to 1: newest first. */
+const attempts = count => Array.from({ length: count }, (_, index) => attempt(count - index))
+
+const EMPTY = { slots: { visual: { values: { name: 'clock' } }, heading: 'No attempts yet', description: '2 downloads are ahead of it.' } }
+
+const detail = ({ values = {}, slots = {} } = {}) => ({
+  id: 'download-1',
+  values: { state: 'failed', format: 'PDF', navLabel: 'Download', attemptsLabel: 'Attempts', ...values },
+  slots: {
+    title: 'Quarterly letter, Q3',
+    state: 'Failed · 2 attempts',
+    link: 'letters.example.org/2026/q3/quarterly-letter.pdf',
+    details: { slots: { items: [{ slots: { term: 'Folder', default: '/YoLeo' } }] } },
+    attempts: attempts(2),
+    ...slots
+  }
+})
+
+// Stimulus reports value changes from a MutationObserver.
+const nextTick = () => new Promise(resolve => setTimeout(resolve))
+
+const errorFrom = (attempt) => {
+  try {
+    attempt()
+  } catch (error) {
+    return error
+  }
+}
+
+const allCardsOf = element => [...element.querySelectorAll('[role="tabpanel"] article')]
+const cardsOf = element => allCardsOf(element).filter(card => !card.hidden)
+const headingsOf = element => cardsOf(element).map(card => card.querySelector('h3').textContent.trim())
+const openOf = element => cardsOf(element).map(card => card.querySelector('header + button').getAttribute('aria-expanded'))
+const tabOf = element => element.querySelector('[role="tab"]')
+const stateLineOf = element => element.querySelector('h2 + p')
+const showOlderOf = element => [...element.querySelectorAll('[role="tabpanel"] button')].find(button => !button.closest('article'))
+
+beforeAll(() => {
+  window.ResizeObserver = FakeResizeObserver
+})
+
+describe('DownloadDetail', () => {
+  describe('.render', () => {
+    test('renders the document\'s heading: the thumbnail, the title as h2, the state line and the link', async () => {
+      const { element } = await mount(DownloadDetail, detail())
+      const thumbnail = element.querySelector('[data-component="common--document-thumbnail"]')
+
+      expect(thumbnail.dataset.size).toBe('medium')
+      expect(thumbnail.getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('PDF')
+      expect(element.querySelector('h2').textContent.trim()).toBe('Quarterly letter, Q3')
+      expect(stateLineOf(element).textContent.trim()).toBe('Failed · 2 attempts')
+      expect(stateLineOf(element).nextElementSibling.textContent.trim()).toBe('letters.example.org/2026/q3/quarterly-letter.pdf')
+    })
+
+    test.each([
+      ['queued', 'muted'],
+      ['running', 'default'],
+      ['paused', 'muted'],
+      ['interrupted', 'attention'],
+      ['cancelled', 'muted'],
+      ['failed', 'danger'],
+      ['succeeded', 'success']
+    ])('a %s download has a %s state line', async (state, tone) => {
+      const { element } = await mount(DownloadDetail, detail({ values: { state } }))
+
+      expect(stateLineOf(element).dataset.tone).toBe(tone)
+    })
+
+    test('renders the details as a small DescriptionList', async () => {
+      const { element } = await mount(DownloadDetail, detail())
+      const list = element.querySelector('dl')
+
+      expect(list.dataset.size).toBe('small')
+      expect(list.querySelector('dt').textContent).toBe('Folder')
+    })
+
+    test('renders one tab, named by its words and counting the attempts, in a tab list with its name', async () => {
+      const { element } = await mount(DownloadDetail, detail({ slots: { attempts: attempts(3) } }))
+
+      expect(element.querySelectorAll('[role="tab"]')).toHaveLength(1)
+      expect(element.querySelector('[role="tablist"]').getAttribute('aria-label')).toBe('Download')
+      expect(tabOf(element).textContent.replace(/\s+/g, ' ').trim()).toBe('Attempts 3')
+      expect(tabOf(element).getAttribute('aria-selected')).toBe('true')
+    })
+
+    test('renders a card per attempt, newest first, with h3 headings and only the newest open', async () => {
+      const { element } = await mount(DownloadDetail, detail({ slots: { attempts: attempts(3) } }))
+
+      expect(headingsOf(element)).toEqual(['Attempt 3', 'Attempt 2', 'Attempt 1'])
+      expect(openOf(element)).toEqual(['true', 'false', 'false'])
+    })
+
+    test('opens the newest attempt whatever the caller passed', async () => {
+      const [newest, older] = attempts(2)
+      const closed = { ...newest, values: { ...newest.values, open: false } }
+      const opened = { ...older, values: { ...older.values, open: true } }
+      const { element } = await mount(DownloadDetail, detail({ slots: { attempts: [closed, opened] } }))
+
+      expect(openOf(element)).toEqual(['true', 'false'])
+    })
+
+    test('shows four attempts with no button', async () => {
+      const { element } = await mount(DownloadDetail, detail({ slots: { attempts: attempts(4) } }))
+
+      expect(cardsOf(element)).toHaveLength(4)
+      expect(showOlderOf(element)).toBeUndefined()
+    })
+
+    test('past four attempts, shows the newest four and the button, and counts them all', async () => {
+      const { element } = await mount(DownloadDetail, detail({
+        values: { showOlderLabel: 'Show 2 older attempts' },
+        slots: { attempts: attempts(6) }
+      }))
+
+      expect(headingsOf(element)).toEqual(['Attempt 6', 'Attempt 5', 'Attempt 4', 'Attempt 3'])
+      expect(showOlderOf(element).textContent.trim()).toBe('Show 2 older attempts')
+      expect(tabOf(element).textContent).toContain('6')
+    })
+
+    test('with no attempts, counts 0 and shows the blank slate, bordered, with an h3', async () => {
+      const { element } = await mount(DownloadDetail, detail({ values: { state: 'queued' }, slots: { attempts: [], empty: EMPTY } }))
+      const blankslate = element.querySelector('[role="tabpanel"] [data-component="common--blankslate"]')
+
+      expect(tabOf(element).textContent).toContain('0')
+      expect(cardsOf(element)).toHaveLength(0)
+      expect(blankslate.dataset.border).toBe('true')
+      expect(blankslate.querySelector('h3').textContent.trim()).toBe('No attempts yet')
+    })
+
+    test('keeps each card when a newer attempt pushes it past the fourth, hidden', async () => {
+      const { element } = await mount(DownloadDetail, detail({ values: { showOlderLabel: 'Show 1 older attempt' }, slots: { attempts: attempts(4) } }))
+      const oldest = cardsOf(element)[3]
+
+      render(DownloadDetail.render(detail({ values: { showOlderLabel: 'Show 1 older attempt' }, slots: { attempts: attempts(5) } })), element.parentElement)
+      await nextTick()
+
+      expect(allCardsOf(element)[4]).toBe(oldest)
+      expect(oldest.hidden).toBe(true)
+    })
+
+    test('keeps each card when the parent renders again with a newer attempt', async () => {
+      const { element } = await mount(DownloadDetail, detail())
+      const card = cardsOf(element)[0]
+
+      render(DownloadDetail.render(detail({ slots: { attempts: attempts(3) } })), element.parentElement)
+      await nextTick()
+
+      expect(cardsOf(element)[1]).toBe(card)
+      expect(openOf(element)).toEqual(['true', 'false', 'false'])
+    })
+
+    test.each([
+      ['the tab list has no name', { values: { navLabel: '' } }],
+      ['the tab has no words', { values: { attemptsLabel: ' ' } }],
+      ['an attempt has no id', { slots: { attempts: [{ ...attempt(1), id: undefined }] } }],
+      ['there are no attempts and no blank slate', { slots: { attempts: [] } }],
+      ['there are more than four attempts and no words for the button', { slots: { attempts: attempts(5) } }],
+      ['the state is not one of a download\'s', { values: { state: 'sent' } }]
+    ])('is refused when %s', (_, changes) => {
+      const args = detail(changes)
+
+      expect(errorFrom(() => DownloadDetail.render(args))).toBeInstanceOf(ArgumentError)
+    })
+
+    test.each(['title', 'state', 'link', 'details'])('is refused without its %s', (name) => {
+      const args = detail()
+      const { [name]: _, ...slots } = args.slots
+
+      expect(errorFrom(() => DownloadDetail.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
+    })
+  })
+
+  describe('#showOlder', () => {
+    const many = () => detail({ values: { showOlderLabel: 'Show 2 older attempts' }, slots: { attempts: attempts(6) } })
+
+    test('pressing the button shows every older attempt, folded, and removes the button', async () => {
+      const { element } = await mount(DownloadDetail, many())
+
+      showOlderOf(element).click()
+      await nextTick()
+
+      expect(headingsOf(element)).toEqual(['Attempt 6', 'Attempt 5', 'Attempt 4', 'Attempt 3', 'Attempt 2', 'Attempt 1'])
+      expect(openOf(element)).toEqual(['true', 'false', 'false', 'false', 'false', 'false'])
+      expect(showOlderOf(element)).toBeUndefined()
+    })
+
+    test('moves the focus to the fold row of the first card it showed', async () => {
+      const { element } = await mount(DownloadDetail, many())
+
+      showOlderOf(element).focus()
+      showOlderOf(element).click()
+      await nextTick()
+
+      expect(document.activeElement).toBe(cardsOf(element)[4].querySelector('header + button'))
+    })
+
+    test('the parent rendering again keeps the older attempts shown', async () => {
+      const { element } = await mount(DownloadDetail, many())
+
+      showOlderOf(element).click()
+      await nextTick()
+      render(DownloadDetail.render(many()), element.parentElement)
+      await nextTick()
+
+      expect(cardsOf(element)).toHaveLength(6)
+    })
+  })
+})

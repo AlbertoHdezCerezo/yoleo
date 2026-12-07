@@ -35,6 +35,7 @@ describe('Avatar', () => {
 
     test.each([
       ['small', ['tw:size-6', 'tw:text-[10px]', 'tw:font-ui', 'tw:font-semibold', 'tw:uppercase']],
+      ['mediumLarge', ['tw:size-9', 'tw:text-[11px]', 'tw:font-ui', 'tw:font-semibold', 'tw:uppercase']],
       ['large', ['tw:size-14', 'tw:text-lg', 'tw:font-ui', 'tw:font-semibold', 'tw:uppercase']],
       ['xlarge', ['tw:size-24', 'tw:text-3xl', 'tw:font-content', 'tw:font-medium', 'tw:normal-case']]
     ])('the %s size writes its data attribute and swaps the size classes', async (size, classes) => {

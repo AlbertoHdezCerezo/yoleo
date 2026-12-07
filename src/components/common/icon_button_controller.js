@@ -8,8 +8,9 @@ import Tooltip, { TOOLTIP_DIRECTIONS } from './tooltip_controller.js'
 
 /**
  * A square button with one icon and no visible text, in every variant and
- * size of Button. Its `label` is required: it names the button for screen
- * readers and shows in a tooltip on hover and keyboard focus. With a
+ * size of Button, and an extra small one, 24px, for a token's remove
+ * button. Its `label` is required: it names the button for screen readers
+ * and shows in a tooltip on hover and keyboard focus. With a
  * `tooltip` slot, the tooltip shows that description instead and the label
  * stays the name.
  *
@@ -42,6 +43,10 @@ export default class IconButton extends BaseComponent {
     this.variants('variant', BUTTON_VARIANTS, { default: 'default' })
     // Square at every size: behind its own data attribute, so it wins over Button's plain padding.
     this.variants('size', {
+      // the 24px target size, for a remove button inside a small token
+      xsmall: 'tw:h-6 tw:min-w-6 tw:text-xs tw:data-[size=xsmall]:w-6 tw:data-[size=xsmall]:px-0 ' +
+        'tw:not-data-[variant=invisible]:not-data-[inactive=true]:shadow-hard-sm ' +
+        'tw:not-data-[variant=invisible]:not-data-[inactive=true]:active:shadow-hard-press-sm',
       small: `${BUTTON_SIZES.small} tw:data-[size=small]:w-7.5 tw:data-[size=small]:px-0`,
       medium: `${BUTTON_SIZES.medium} tw:data-[size=medium]:w-9.5 tw:data-[size=medium]:px-0`,
       large: `${BUTTON_SIZES.large} tw:data-[size=large]:w-11 tw:data-[size=large]:px-0`

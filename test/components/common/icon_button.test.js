@@ -16,6 +16,7 @@ const PAUSE = { values: { label: 'Pause' }, slots: { icon: { values: { name: 'pa
 
 // each size's square: its width, the height it shares with Button, no horizontal padding
 const SQUARE_LOOK = {
+  xsmall: ['tw:data-[size=xsmall]:w-6', 'tw:h-6', 'tw:data-[size=xsmall]:px-0'],
   small: ['tw:data-[size=small]:w-7.5', 'tw:h-7.5', 'tw:data-[size=small]:px-0'],
   medium: ['tw:data-[size=medium]:w-9.5', 'tw:h-9.5', 'tw:data-[size=medium]:px-0'],
   large: ['tw:data-[size=large]:w-11', 'tw:h-11', 'tw:data-[size=large]:px-0']

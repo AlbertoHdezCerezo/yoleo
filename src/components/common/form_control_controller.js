@@ -15,11 +15,12 @@ const REQUIRED_MARK = html`<span class="tw:text-danger" aria-hidden="true"> *</s
  * One field with everything around it: a label, a required mark, one control
  * (a TextInput, a Select, a CodeInput or a FolderPicker's field), a caption
  * and a validation message, wired together. The label is a `<label for>` the
- * control's input (the picker's button), the caption and the message describe
- * it (`aria-describedby`), and the control gets `required` and, while the
- * message shows, `invalid`. An input writes `required` as `aria-required`;
- * the picker's button can't (ARIA allows none on a button), so the mark says
- * it there. Every word comes from the caller.
+ * control's input (the picker's button, which the label and its path name
+ * through `aria-labelledby`, since `<label for>` would drop the path), the
+ * caption and the message describe it (`aria-describedby`), and the control
+ * gets `required` and, while the message shows, `invalid`. An input writes
+ * `required` as `aria-required`; the picker's button can't (ARIA allows none
+ * on a button), so the mark says it there. Every word comes from the caller.
  *
  * The view decides what is wrong; FormControl decides when to say so. The
  * view passes `validation` (and `invalid: true` with a danger one) whenever
@@ -113,6 +114,7 @@ export default class FormControl extends BaseComponent {
   static template () {
     const horizontal = this.layout === 'horizontal'
     const inputId = `${this.id}-input`
+    const labelId = `${this.id}-label`
     const control = this.slots.textInput ?? this.slots.select ?? this.slots.codeInput ?? this.slots.folderPicker
     // before the user is done with the field, a message the view passes waits
     const message = this.touched ? this.slots.validation : undefined
@@ -120,17 +122,20 @@ export default class FormControl extends BaseComponent {
       .filter(Boolean).join(' ')
 
     const label = this.htmlTag('label', {
+      id: labelId,
       attributes: { for: inputId },
       classes: horizontal
         ? 'tw:font-ui tw:text-xs tw:font-semibold tw:leading-4 tw:text-ink-muted'
         : 'tw:self-start tw:font-ui tw:text-sm tw:font-semibold tw:leading-5 tw:text-ink'
     })
+    // the folder picker's button takes its name from the label and its path (#259); an input's value needs no name
+    const values = { inputId, describedby, required: this.required, ...(this.slots.folderPicker ? { labelledby: labelId } : {}) }
     const under = horizontal ? 'tw:col-start-2' : 'tw:self-start'
     const caption = this.slots.caption &&
       this.htmlTag('p', { id: `${this.id}-caption`, classes: `tw:m-0 tw:font-ui tw:text-xs tw:leading-4 tw:text-ink-muted ${under}` })
     return html`
       ${label.render(html`${this.slots.label}${this.required ? REQUIRED_MARK : nothing}`)}
-      ${control.render({ invalid: this.invalid && Boolean(message), values: { inputId, describedby, required: this.required } })}
+      ${control.render({ invalid: this.invalid && Boolean(message), values })}
       ${caption ? caption.render(this.slots.caption) : nothing}
       ${message?.render({ id: `${this.id}-validation`, classes: under }) ?? nothing}`
   }

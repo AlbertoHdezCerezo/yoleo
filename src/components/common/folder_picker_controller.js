@@ -157,6 +157,8 @@ export default class FolderPicker extends BaseComponent {
     this.value('inputId', StimulusValueTypes.String, { default: '' })
     this.value('describedby', StimulusValueTypes.String, { default: '' })
     this.value('required', StimulusValueTypes.Boolean)
+    // set by FormControl (#259): the id of its label, which names the button with the path after it
+    this.value('labelledby', StimulusValueTypes.String, { default: '' })
     this.prop('folders')
     this.rendersOne('hint', { required: true })
     this.rendersOne('unavailableMessage')
@@ -183,8 +185,9 @@ export default class FolderPicker extends BaseComponent {
   }
 
   /**
-   * The field's button is named by its own `label`, or by a `<label for>`
-   * pointing at `inputId` (FormControl, #197).
+   * The field's button is named by its own `label`, or by FormControl's
+   * label, a `<label for>` pointing at `inputId` (#197) that `labelledby`
+   * also names it by (#259).
    *
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {boolean}
@@ -231,11 +234,14 @@ export default class FolderPicker extends BaseComponent {
   static fieldPresentation (picker) {
     const popoverId = `${picker.id}-popover`
     const messageId = `${picker.id}-unavailable`
+    const pathId = `${picker.id}-path`
     const available = !picker.unavailable
     const button = picker.htmlTag('button', {
       id: picker.inputId || null,
       attributes: { type: 'button', title: picker.path || null, popovertarget: available ? popoverId : null },
       aria: {
+        // a <label for> would name the button without the path, the field's value: the label, then the path
+        labelledby: picker.labelledby ? `${picker.labelledby} ${pathId}` : null,
         label: picker.label ? `${picker.label}: ${picker.path}` : null,
         haspopup: available ? 'tree' : null,
         expanded: available ? picker.open : null,
@@ -249,7 +255,7 @@ export default class FolderPicker extends BaseComponent {
     // a button that can't open shows no chevron
     const chevron = available ? Icon.render({ classes: 'tw:shrink-0 tw:text-ink-muted', values: { name: picker.open ? 'chevron-up' : 'chevron-down' } }) : nothing
     return html`
-      ${button.render(html`<span class="tw:flex-1 tw:min-w-0 tw:truncate">${picker.path}</span>${chevron}`)}
+      ${button.render(html`<span id=${pathId} class="tw:flex-1 tw:min-w-0 tw:truncate">${picker.path}</span>${chevron}`)}
       ${available ? FolderPicker.popover(picker, popoverId) : FolderPicker.unavailableMessage(picker, messageId)}`
   }
 

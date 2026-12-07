@@ -72,6 +72,7 @@ describe('FormControl', () => {
       expect(inputOf(element).value).toBe('Report')
       expect(inputOf(element).hasAttribute('aria-describedby')).toBe(false)
       expect(inputOf(element).hasAttribute('aria-required')).toBe(false)
+      expect(inputOf(element).hasAttribute('aria-labelledby')).toBe(false)
     })
 
     test('without an id, the label points at the input through the generated one', async () => {
@@ -97,21 +98,25 @@ describe('FormControl', () => {
       expect(labelOf(element).getAttribute('for')).toBe('field-input')
       expect(input.getAttribute('aria-describedby')).toBe('field-caption')
       expect(input.getAttribute('aria-required')).toBe('true')
+      expect(input.hasAttribute('aria-labelledby')).toBe(false)
     })
 
-    test('a folderPicker\'s button is named by the label and described by the caption and the shown message', async () => {
+    test('a folderPicker\'s button is named by the label and the path, and described by the caption and the shown message', async () => {
       const { element } = await mount(FormControl, {
         id: 'folder',
         layout: 'horizontal',
         labelWidth: 'narrow',
         invalid: true,
         values: { required: true, touched: true },
-        slots: { label: 'Folder', folderPicker: FOLDER, caption: CAPTION, validation: ERROR }
+        slots: { label: 'Folder', folderPicker: { ...FOLDER, id: 'folder-picker' }, caption: CAPTION, validation: ERROR }
       })
       const button = element.querySelector('[data-component="common--folder-picker"] button')
 
       expect(button.id).toBe('folder-input')
       expect(labelOf(element).getAttribute('for')).toBe('folder-input')
+      expect(labelOf(element).id).toBe('folder-label')
+      expect(button.getAttribute('aria-labelledby')).toBe('folder-label folder-picker-path')
+      expect(document.getElementById('folder-picker-path').textContent).toBe('/YoLeo')
       expect(button.hasAttribute('aria-label')).toBe(false)
       expect(button.getAttribute('aria-describedby')).toBe('folder-caption folder-validation')
       expect(button.getAttribute('aria-invalid')).toBe('true')

@@ -1,8 +1,7 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { BUTTON_CLASSES, BUTTON_VARIANTS, TOOLTIP_CURSOR } from '../common/button_controller.js'
+import Button, { BUTTON_SIZES } from '../common/button_controller.js'
 import Icon from '../common/icon_controller.js'
 import Spinner from '../common/spinner_controller.js'
-import Tooltip from '../common/tooltip_controller.js'
 
 /** The states; while checking, a small Spinner shows in place of the dot. */
 const STATES = ['connected', 'checking', 'notConnected', 'noAccess']
@@ -32,6 +31,12 @@ const CORNER = 'tw:absolute tw:-top-1 tw:-right-1.5'
 /** Where the tooltip opens in each placement: away from the rail's edge, below the top bar. */
 const TOOLTIP_DIRECTION_BY_PLACEMENT = { rail: 'e', topBar: 's' }
 
+/**
+ * The Button fills the indicator, its whole medium size giving way; group: the dot's halo follows the button's hover
+ * and press fills. The span around its content is a flex box, so no line box moves the tablet off centre.
+ */
+const FILLING_BUTTON = { [BUTTON_SIZES.medium]: false, 'tw:group tw:size-full tw:[&>span]:flex': true }
+
 /** The tablet's size in each placement: as large as the rail's area icons, or the top bar's. */
 const ICON_SIZE_BY_PLACEMENT = { rail: 'large', topBar: 'medium' }
 
@@ -45,8 +50,9 @@ const ICON_SIZE_BY_PLACEMENT = { rail: 'large', topBar: 'medium' }
  * the connection again; the view passes `checking` while it does, then the
  * new state. Nothing is announced from here when the state changes.
  *
- * It renders its own button rather than an IconButton: IconButton draws
- * only its Icon inside, with no place for the dot.
+ * The button is an invisible Button filling the indicator, with the tablet
+ * and its mark in its default slot: IconButton draws only its Icon inside,
+ * with no place for the mark.
  *
  * @example
  * CloudStatusIndicator.render({
@@ -57,19 +63,15 @@ const ICON_SIZE_BY_PLACEMENT = { rail: 'large', topBar: 'medium' }
  */
 export default class CloudStatusIndicator extends BaseComponent {
   static {
-    this.defaultTag('button', { allowed: ['button'] })
-    this.attribute({ type: 'button' })
-
-    // group: the dot's halo follows the button's hover and press fills
-    this.classes(`${BUTTON_CLASSES} ${BUTTON_VARIANTS.invisible} tw:group tw:justify-center`)
+    this.defaultTag('span', { allowed: ['span'] })
+    this.classes('tw:inline-flex')
     // the rail's full width inside its border and as high as its items, or a square as high as the top bar
     this.variants('placement', { rail: 'tw:w-full tw:h-14', topBar: 'tw:size-10' }, { default: 'rail' })
 
     this.value('state', StimulusValueTypes.String, { default: 'connected', in: STATES })
     this.value('label', StimulusValueTypes.String, { default: '' })
 
-    this.aria({ labelledby: ({ id }) => `${id}-tooltip-bubble` })
-    this.actions({ check: 'click' })
+    this.actions({ check: 'yo-layout--cloud-status-indicator:check' })
 
     this.validates('labelMustBeGiven')
   }
@@ -84,15 +86,29 @@ export default class CloudStatusIndicator extends BaseComponent {
     return label !== ''
   }
 
+  /**
+   * The invisible Button, named by its label tooltip rather than described
+   * by it. Button ignores clicks on its tooltip.
+   *
+   * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
+   * @returns {import('lit-html').TemplateResult}
+   */
   static template () {
-    return html`
-      ${CloudStatusIndicator.tabletWithMark(this)}
-      ${Tooltip.render({
-        id: `${this.id}-tooltip`,
-        classes: TOOLTIP_CURSOR,
-        values: { type: 'label', direction: TOOLTIP_DIRECTION_BY_PLACEMENT[this.placement] },
-        slots: { default: this.label }
-      })}`
+    const buttonId = `${this.id}-button`
+    return Button.render({
+      id: buttonId,
+      variant: 'invisible',
+      classes: FILLING_BUTTON,
+      aria: { labelledby: `${buttonId}-tooltip-bubble`, describedby: null },
+      slots: {
+        default: CloudStatusIndicator.tabletWithMark(this),
+        tooltip: {
+          values: { type: 'label', direction: TOOLTIP_DIRECTION_BY_PLACEMENT[this.placement] },
+          slots: { default: this.label }
+        }
+      },
+      actions: { press: this.boundMethodToChildComponent('requestCheck') }
+    })
   }
 
   /**
@@ -150,16 +166,15 @@ export default class CloudStatusIndicator extends BaseComponent {
   }
 
   /**
-   * The check action's own method, before the caller's: a click on the
-   * tooltip, which sits inside the button, is not a press, and while the
-   * view checks, a press would only start the same check again.
-   *
-   * @param {MouseEvent} event
+   * The button's press: fires the indicator's own `check` event, which the
+   * `check` action listens to. While the view checks, a press would only
+   * start the same check again, so it fires nothing.
    */
-  check (event) {
-    if (this.stateValue === 'checking' || event.target.closest('[role="tooltip"]')) {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-    }
+  requestCheck () {
+    if (this.stateValue === 'checking') return
+    this.dispatch('check')
   }
+
+  /** The check action's own method, before the caller's: nothing to do, the view checks the connection. */
+  check () {}
 }

@@ -44,7 +44,7 @@ const placements = () => column(...PLACEMENTS.map(([placement, name]) => group(n
 // Opens the first top bar tooltip as the pointer does, so the preview and the accessibility check show it open.
 // Below the top bar, it has room; to the right of a rail, it would cover the next one.
 const openFirstTopBarTooltip = async ({ canvasElement }) => {
-  const button = canvasElement.querySelector('[data-placement="topBar"]')
+  const button = canvasElement.querySelector('[data-placement="topBar"] button')
   await userEvent.hover(button)
   await waitFor(() => expect(button.querySelector('[role="tooltip"]').matches(':popover-open')).toBe(true))
 }

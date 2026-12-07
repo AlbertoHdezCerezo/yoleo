@@ -4,9 +4,6 @@ import Button, { BUTTON_SIZES } from '../common/button_controller.js'
 import CloudStatusIndicator from './cloud_status_indicator_controller.js'
 import NavRailItem from './nav_rail_item_controller.js'
 
-/** The avatar is 36px on the rail, as drawn, between Avatar's medium and large: medium, one step up. */
-const RAIL_AVATAR = { 'tw:size-8': false, 'tw:size-9': true, 'tw:text-xs': false, 'tw:text-[11px]': true }
-
 /** The profile Button is a square the rail's width, like the items: its whole medium size gives way. */
 const RAIL_BUTTON = { [BUTTON_SIZES.medium]: false, 'tw:shrink-0 tw:w-full tw:h-14': true }
 
@@ -109,7 +106,7 @@ export default class NavRail extends BaseComponent {
       // a label tooltip names the button, rather than describing it
       aria: { labelledby: `${buttonId}-tooltip-bubble ${avatarId}-initials`, describedby: null },
       slots: {
-        default: renderArguments.slots.avatar.render({ id: avatarId, classes: RAIL_AVATAR }),
+        default: renderArguments.slots.avatar.render({ id: avatarId, size: 'mediumLarge' }),
         tooltip: { values: { type: 'label', direction: 'e' }, slots: { default: renderArguments.profileLabel } }
       },
       actions: { press: renderArguments.boundMethodToChildComponent('requestOpenProfile') }

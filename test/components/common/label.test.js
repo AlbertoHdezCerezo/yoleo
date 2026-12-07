@@ -168,17 +168,17 @@ describe('Label', () => {
       expect(() => Label.render({ tag: 'button', slots: { default: 'PDF' } })).toThrow(ArgumentError)
     })
 
-    test('with removeLabel, adds a remove button with the x icon, named by a label tooltip of those words', async () => {
+    test('with removeLabel, adds an extra small invisible IconButton with the x icon, named by a label tooltip of those words', async () => {
       const { element } = await mount(Label, { id: 'failed-filter', ...TOKEN })
       const button = removeButtonOf(element)
       const bubble = document.getElementById('failed-filter-remove-tooltip-bubble')
 
-      expect(button.getAttribute('type')).toBe('button')
+      expect(button.dataset.controller).toBe('yo-common--icon-button')
+      expect({ ...button.dataset }).toEqual(expect.objectContaining({ variant: 'invisible', size: 'xsmall' }))
       expect(button.querySelector('[data-controller="yo-common--icon"]').dataset.size).toBe('small')
-      expect(button.parentElement.getAttribute('data-yo-common--tooltip-type-value')).toBe('label')
+      expect(button.querySelector('[data-controller="yo-common--tooltip"]').getAttribute('data-yo-common--tooltip-type-value')).toBe('label')
       expect(button.getAttribute('aria-labelledby')).toBe('failed-filter-remove-tooltip-bubble')
-      expect(button.contains(bubble)).toBe(false)
-      expect(bubble.textContent).toBe('Remove filter: Failed')
+      expect(bubble.textContent.trim()).toBe('Remove filter: Failed')
     })
 
     test('without an id, the remove button points at the bubble from the generated id', async () => {
@@ -186,7 +186,7 @@ describe('Label', () => {
       const bubbleId = removeButtonOf(element).getAttribute('aria-labelledby')
 
       expect(bubbleId).toBe(`${element.id}-remove-tooltip-bubble`)
-      expect(document.getElementById(bubbleId).textContent).toBe('Remove filter: Failed')
+      expect(document.getElementById(bubbleId).textContent.trim()).toBe('Remove filter: Failed')
     })
 
     test('removeLabel with a trailing visual is refused', () => {

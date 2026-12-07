@@ -29,6 +29,7 @@ const errorFrom = (render) => {
   }
 }
 
+const buttonOf = element => element.querySelector('button')
 const iconOf = element => element.querySelector('[data-controller="yo-common--icon"]')
 const dotOf = element => element.querySelector('svg:not([data-controller])')
 const spinnerOf = element => element.querySelector('[data-controller="yo-common--spinner"]')
@@ -66,7 +67,7 @@ const mountRail = async (values = {}) => {
   application.register(Rail.identifier, Rail)
   render(Rail.render({ values }), container)
   await application.start()
-  return container.querySelector('button')
+  return container.querySelector('[data-controller="yo-layout--cloud-status-indicator"]')
 }
 
 beforeEach(stubPopoverMethods)
@@ -83,11 +84,15 @@ describe('CloudStatusIndicator', () => {
   beforeAll(() => register(new Application(), Components))
 
   describe('.render', () => {
-    test('renders a button of type button with the muted tablet icon, connected and in the rail by default', async () => {
+    test('renders an invisible Button filling it, with the muted tablet icon, connected and in the rail by default', async () => {
       const { element } = await mount(CloudStatusIndicator, CONNECTED)
+      const button = buttonOf(element)
 
-      expect(element.localName).toBe('button')
-      expect(element.getAttribute('type')).toBe('button')
+      expect(button.dataset.controller).toBe('yo-common--button')
+      expect(button.getAttribute('type')).toBe('button')
+      expect(button.dataset.variant).toBe('invisible')
+      expect([...button.classList]).toEqual(expect.arrayContaining(['tw:size-full', 'tw:group']))
+      expect(button.classList).not.toContain('tw:h-9.5')
       expect(element.dataset.placement).toBe('rail')
       expect(dotOf(element).classList).toContain(DOTS.connected[0])
       expect(iconOf(element).getAttribute('data-yo-common--icon-name-value')).toBe('tablet')
@@ -127,20 +132,20 @@ describe('CloudStatusIndicator', () => {
       expect(spinnerOf(element).classList).toContain('tw:forced-colors:outline-[Canvas]')
     })
 
-    test('is named by a label tooltip inside it, whose bubble shows the label', async () => {
+    test('its button is named by a label tooltip inside it, whose bubble shows the label', async () => {
       const { element } = await mount(CloudStatusIndicator, { ...CONNECTED, id: 'cloud-status' })
+      const button = buttonOf(element)
 
-      expect(tooltipOf(element).id).toBe('cloud-status-tooltip')
       expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-type-value')).toBe('label')
-      expect(bubbleOf(element).id).toBe('cloud-status-tooltip-bubble')
-      expect(bubbleOf(element).textContent).toBe('reMarkable cloud: connected')
-      expect(element.getAttribute('aria-labelledby')).toBe('cloud-status-tooltip-bubble')
+      expect(bubbleOf(element).textContent.trim()).toBe('reMarkable cloud: connected')
+      expect(button.getAttribute('aria-labelledby')).toBe(bubbleOf(element).id)
+      expect(button.hasAttribute('aria-describedby')).toBe(false)
     })
 
     test.each([
       ['rail', ['tw:w-full', 'tw:h-14'], 'large', 'e'],
       ['topBar', ['tw:size-10'], 'medium', 's']
-    ])('placement %s, sizes the button and its icon and opens the tooltip that way', async (placement, size, iconSize, direction) => {
+    ])('placement %s, sizes the indicator and its icon and opens the tooltip that way', async (placement, size, iconSize, direction) => {
       const { element } = await mount(CloudStatusIndicator, { ...CONNECTED, placement })
 
       expect(element.dataset.placement).toBe(placement)
@@ -165,11 +170,11 @@ describe('CloudStatusIndicator', () => {
     })
   })
 
-  describe('#check', () => {
+  describe('#requestCheck', () => {
     test('runs the caller\'s method, also from a click on the icon', async () => {
       const element = await mountRail()
 
-      element.click()
+      buttonOf(element).click()
       iconOf(element).dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 
       expect(checks).toEqual(['check', 'check'])
@@ -178,7 +183,7 @@ describe('CloudStatusIndicator', () => {
     test('while checking, a press never reaches the caller\'s method', async () => {
       const element = await mountRail({ state: 'checking' })
 
-      element.click()
+      buttonOf(element).click()
 
       expect(checks).toEqual([])
     })

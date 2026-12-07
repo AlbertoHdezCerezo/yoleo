@@ -28,7 +28,7 @@ const NOT_FOUND_STATUSES = [404, 410]
  * run itself. The link is the user's: used, never logged (SE-5).
  *
  * @example
- * const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), CheckStage] })
+ * const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), CheckStage.using({ transfers })] })
  * // context { link, sizeLimit } → { file }, a HeldFile
  */
 export class FetchStage extends BaseStage {

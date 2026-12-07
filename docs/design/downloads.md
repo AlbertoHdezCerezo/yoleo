@@ -5,6 +5,7 @@
 ```
 src/app/downloads/stages/
   fetch_stage.js     FetchStage and FETCH_CONCURRENCY (#150), site access (#297)
+  check_stage.js     CheckStage (#152)
 ```
 
 Each stage turns the errors of the library it wraps into its own failure reasons, so the UI never sees a library's error. Anything a stage does not expect is left to the pipeline, which fails the job as `INTERNAL` ([pipeline.md](pipeline.md#failures)). A failure's details carry status codes and sizes for the log, never the link, the folder or the name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
@@ -14,7 +15,7 @@ Each stage turns the errors of the library it wraps into its own failure reasons
 The pipeline builds a new instance of each stage for every run, with no arguments. A stage that needs a dependency, such as the transfer host, takes it in its constructor, and offers `using(dependencies)`: a subclass, with the same declarations, whose instances are built with them. That subclass is what goes in the pipeline, where the background worker is wired ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)):
 
 ```js
-new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), CheckStage] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
+new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), CheckStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
 ```
 
 The transfer host keeps a job's file under the job's id, which the pipeline gives every stage (`run(context, { jobId, … })`).
@@ -80,4 +81,36 @@ What it does not catch: a page returned instead of the file (a sign-in page with
 - **Asking for a site's access**: the preview and Download buttons call `siteAccess.request(link)` at the reader's click (UI), and link marks ([PR-8](../requirements/functional-requirements.md#pr-8)) grant every site at once.
 - **The site a redirect lands on** is not checked: a redirect to a site without access stays `SITE_UNREACHABLE`.
 - **Pause and cancel**: the fetch is neither pausable nor cancellable yet, so it finishes; continuing a paused fetch where it stopped is [#160](https://github.com/AlbertoHdezCerezo/yoleo/issues/160).
+- **The words the UI shows** for each reason, with the internationalisation library.
+
+## Check
+
+`CheckStage` has the transfer host tell what the held file is from its bytes, with the [`FileParser`](files.md), where the bytes are (`transfers.parse(jobId)`), and refuses anything the reMarkable cannot open ([DL-3](../requirements/functional-requirements.md#dl-3)) or the configuration does not accept ([CO-4](../requirements/functional-requirements.md#co-4)), before anything reaches the cloud. Ticket: [#152](https://github.com/AlbertoHdezCerezo/yoleo/issues/152).
+
+| | |
+|---|---|
+| Name | `check` |
+| Label | none: it is quick, and the UI keeps the fetch's "Getting the document" |
+| Input | `file`, the fetch's `HeldFile`; `acceptedFormats`: the configuration's list (`['pdf']`), or `null` for every format ([CO-1](../requirements/functional-requirements.md#co-1)'s default) |
+| Output | `{ format }`: `'pdf'` or `'epub'`, from the bytes, whatever the site's `Content-Type` claimed; the send stage hands it to `transfers.upload`, which sends the file typed by it ([transfer.md](transfer.md#the-transfer-host), [#291](https://github.com/AlbertoHdezCerezo/yoleo/issues/291)) |
+| Dependencies | `transfers`, the `TransferHost` |
+| Lane | fetch, after the fetch stage |
+
+### Failure reasons
+
+Validated in this order, so a web page is `NOT_A_DOCUMENT` whatever the configuration accepts.
+
+| Reason | When | Retryable |
+|---|---|---|
+| `NOT_A_DOCUMENT` | the format is `'html'` or `'empty'`: the site sent a page, often a sign-in page, or nothing ([UC5](../requirements/use-cases.md#uc5)) | yes: after signing in on the site, Try again may work |
+| `UNSUPPORTED_FORMAT` | any other format that is not `supported`: a ZIP, an image, a MOBI, `'unknown'`, … ([DL-3](../requirements/functional-requirements.md#dl-3)) | no; it is the one failure that offers support ([SH-3](../requirements/functional-requirements.md#sh-3)) |
+| `FORMAT_NOT_ACCEPTED` | a supported format that is not in `acceptedFormats` ([CO-4](../requirements/functional-requirements.md#co-4)) | yes: after changing the configuration |
+
+None is transient. The details carry the format the bytes show and the site's media type, `{ format, type }` (`file.type`, `''` when the site sent none), so the user is told which format it was; never the link ([SE-5](../requirements/non-functional-requirements.md#se-5)). Anything else the host throws, such as its `TransferError` for a job holding no file (a bug), is left to the pipeline: `INTERNAL`. The sizes were validated while fetching.
+
+What it does not catch: a PDF that starts well but is broken. The cloud refuses it in the send stage.
+
+### Still to come
+
+- **The document's details and cover**, read from the file by the parser.
 - **The words the UI shows** for each reason, with the internationalisation library.

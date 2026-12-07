@@ -49,6 +49,11 @@ export class MessageClient {
     this.#timeoutMs = timeoutMs
   }
 
+  /** @returns {import('../events/base_event.js').EventSender} the page it runs in, the sender of the events it sends */
+  get sender () {
+    return this.#sender
+  }
+
   /**
    * Sends the event to the background and resolves with its reply. It never
    * rejects: an event that does not validate gets an `EventRejected` at once,

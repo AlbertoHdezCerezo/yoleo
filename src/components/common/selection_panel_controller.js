@@ -11,6 +11,14 @@ const MOVES = {
   End: (index, count) => count - 1
 }
 
+// The floating box's look, exported so BatchStatus, which takes the panel's place during a batch, shares it.
+
+/** The layer: full width, at the bottom of the list area, centred, transparent to clicks. */
+export const FLOATING_LAYER_CLASSES = 'tw:absolute tw:inset-x-0 tw:bottom-5 tw:z-10 tw:flex tw:justify-center tw:pointer-events-none'
+/** The box on the layer: it catches clicks again, and stands out from the list with its edge and hard shadow. */
+export const FLOATING_BOX_CLASSES = 'tw:relative tw:pointer-events-auto ' +
+  'tw:bg-surface tw:text-ink tw:border tw:border-edge tw:shadow-hard tw:font-ui tw:text-sm'
+
 /**
  * The panel that floats at the bottom centre of a list while any of its rows
  * are selected: a select-all checkbox (a dash while only some rows are
@@ -46,8 +54,7 @@ const MOVES = {
 export default class SelectionPanel extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
-    // the layer: full width, at the bottom of the list area, centred, transparent to clicks
-    this.classes('tw:absolute tw:inset-x-0 tw:bottom-5 tw:z-10 tw:flex tw:justify-center tw:pointer-events-none')
+    this.classes(FLOATING_LAYER_CLASSES)
 
     this.value('count', StimulusValueTypes.Number, { default: 0 })
     this.value('total', StimulusValueTypes.Number, { default: 0 })
@@ -100,8 +107,7 @@ export default class SelectionPanel extends BaseComponent {
       aria: { label: this.label },
       // "true" or "false", read by the two display classes, which exclude each other
       data: { shown: String(shown) },
-      classes: 'tw:relative tw:pointer-events-auto tw:items-center tw:gap-3 tw:pl-3 tw:pr-2 tw:py-2 ' +
-        'tw:bg-surface tw:text-ink tw:border tw:border-edge tw:shadow-hard tw:font-ui tw:text-sm ' +
+      classes: `${FLOATING_BOX_CLASSES} tw:items-center tw:gap-3 tw:pl-3 tw:pr-2 tw:py-2 ` +
         'tw:data-[shown=false]:hidden tw:data-[shown=true]:inline-flex',
       stimulus: [
         this.stimulus.target('toolbar'),

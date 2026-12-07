@@ -1,5 +1,6 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Icon from './icon_controller.js'
+import Text from './text_controller.js'
 
 /** The item's role, by its group's kind of choice. */
 const ROLES = { none: 'menuitem', single: 'menuitemradio', multiple: 'menuitemcheckbox' }
@@ -87,9 +88,11 @@ export default class MenuItem extends BaseComponent {
       ${MenuItem.visualFor(this)}
       <span class="tw:flex tw:flex-col tw:min-w-0 tw:flex-1">
         ${this.htmlTag('span', { id: `${this.id}-label`, classes: 'tw:truncate' }).render(this.slots.default)}
-        ${this.slots.description ? html`<span class="tw:text-xs tw:leading-4 tw:text-ink-muted">${this.slots.description}</span>` : nothing}
+        ${this.slots.description ? Text.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
       </span>
-      ${this.slots.trailingText ? html`<span class="tw:ml-auto tw:pl-4 tw:text-xs tw:text-hint tw:tabular-nums">${this.slots.trailingText}</span>` : nothing}`
+      ${this.slots.trailingText
+        ? Text.render({ font: 'ui', size: 'small', tone: 'hint', tabular: true, classes: 'tw:ml-auto tw:pl-4', slots: { default: this.slots.trailingText } })
+        : nothing}`
   }
 
   /**

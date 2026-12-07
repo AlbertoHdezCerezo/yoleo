@@ -231,7 +231,7 @@ describe('FormControl', () => {
 
     test('required adds a mark hidden from screen readers, and the input is aria-required', async () => {
       const { element } = await mount(FormControl, { ...NAME, values: { required: true } })
-      const mark = labelOf(element).querySelector('span')
+      const mark = labelOf(element).querySelector('[aria-hidden="true"]')
 
       expect(mark.getAttribute('aria-hidden')).toBe('true')
       expect(mark.textContent.trim()).toBe('*')
@@ -246,7 +246,7 @@ describe('FormControl', () => {
       expect(element.dataset).toMatchObject({ layout: 'horizontal', labelWidth: 'wide' })
       expect(element.classList).toContain(HORIZONTAL)
       expect(element.classList).toContain(WIDE_COLUMNS)
-      expect(labelOf(element).classList).toContain('tw:text-ink-muted')
+      expect({ ...labelOf(element).firstElementChild.dataset }).toEqual(expect.objectContaining({ size: 'small', tone: 'muted' }))
       expect(captionOf(element).classList).toContain(UNDER_THE_FIELD)
       expect(messageOf(element).classList).toContain(UNDER_THE_FIELD)
     })

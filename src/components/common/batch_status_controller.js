@@ -16,8 +16,6 @@ const DONE_BOX = 'tw:group-data-[done=true]/batch-status:w-full tw:group-data-[d
 // The box takes the focus from the view: the theme's ring instead of the browser's.
 const FOCUS_RING = 'tw:focus-visible:outline-2 tw:focus-visible:outline-offset-2 tw:focus-visible:outline-edge'
 
-/** The title's 13px, in place of Text's medium 14px, as on the boards. */
-const TITLE_SIZE = { 'tw:text-sm': false, 'tw:text-[13px]': true }
 /** The outcome bar's 6px, in place of the small bar's 4px. */
 const OUTCOME_BAR_HEIGHT = { 'tw:h-1': false, 'tw:h-1.5': true }
 
@@ -168,7 +166,7 @@ function given (values, names) {
  *   moving through the box doesn't hear it twice
  */
 function titleOf (status) {
-  return Text.render({ font: 'ui', weight: 'semibold', aria: { hidden: true }, classes: TITLE_SIZE, slots: { default: status.title } })
+  return Text.render({ font: 'ui', size: 'mediumSmall', weight: 'semibold', aria: { hidden: true }, slots: { default: status.title } })
 }
 
 /**

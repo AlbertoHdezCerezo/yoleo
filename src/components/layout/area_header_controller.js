@@ -3,6 +3,7 @@ import Button from '../common/button_controller.js'
 import Heading from '../common/heading_controller.js'
 import IconButton from '../common/icon_button_controller.js'
 import Menu from '../common/menu_controller.js'
+import Text from '../common/text_controller.js'
 
 /** A title wider than the whole bar wraps, even inside a word, rather than being cut. */
 const TITLE_WRAP = 'tw:min-w-0 tw:wrap-break-word'
@@ -117,8 +118,8 @@ export default class AreaHeader extends BaseComponent {
     if (renderArguments.size === 'large') {
       return Heading.render({ tag: 'h1', size: 'large', classes: TITLE_WRAP, slots: { default: title } })
     }
-    return renderArguments.htmlTag('h1', {
-      classes: `${TITLE_WRAP} tw:m-0 tw:text-sm tw:leading-5 tw:font-semibold`
-    }).render(title)
+    // a flex h1, so the Text's line alone sets its height
+    return renderArguments.htmlTag('h1', { classes: `tw:flex tw:m-0 ${TITLE_WRAP}` })
+      .render(Text.render({ font: 'ui', weight: 'semibold', classes: TITLE_WRAP, slots: { default: title } }))
   }
 }

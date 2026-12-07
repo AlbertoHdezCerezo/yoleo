@@ -1,8 +1,9 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Icon from './icon_controller.js'
 import InlineMessage from './inline_message_controller.js'
-import Tree from './tree_controller.js'
 import { Floating } from './mixins/floating.js'
+import Text from './text_controller.js'
+import Tree from './tree_controller.js'
 
 /** The least space between the popover and the window's edges, in px: the 16px in its max-width and max-height. */
 const WINDOW_MARGIN = 8
@@ -31,9 +32,6 @@ const BUTTON = 'tw:flex tw:items-center tw:gap-2 tw:w-full tw:min-w-0 tw:h-8 tw:
 
 /** The button's chevron: muted, and hint while inactive (behind the group's variant, so it wins). */
 const CHEVRON = 'tw:shrink-0 tw:text-ink-muted tw:group-data-[inactive=true]/folder-picker:text-hint'
-
-/** The hint under the tree: 12px, muted. */
-const HINT = 'tw:m-0 tw:font-ui tw:text-xs tw:leading-4 tw:text-ink-muted'
 
 /**
  * A folder on the reMarkable as the folder picker lists it: its id, name and
@@ -230,7 +228,7 @@ export default class FolderPicker extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static treePresentation (picker) {
-    return html`${FolderPicker.tree(picker)}${FolderPicker.hint(picker, HINT)}`
+    return html`${FolderPicker.tree(picker)}${FolderPicker.hint(picker)}`
   }
 
   /**
@@ -294,7 +292,7 @@ export default class FolderPicker extends BaseComponent {
       ]
     }).render(html`
       ${FolderPicker.tree(picker, { 'tw:border': false, 'tw:overflow-y-auto': true, 'tw:min-h-0': true })}
-      ${FolderPicker.hint(picker, `${HINT} tw:px-3 tw:py-2 tw:border-t tw:border-line`)}`)
+      ${FolderPicker.hint(picker, 'tw:px-3 tw:py-2 tw:border-t tw:border-line')}`)
   }
 
   /**
@@ -330,11 +328,11 @@ export default class FolderPicker extends BaseComponent {
 
   /**
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} picker
-   * @param {string} classes
+   * @param {string} [classes] where it sits
    * @returns {import('lit-html').TemplateResult}
    */
-  static hint (picker, classes) {
-    return picker.htmlTag('p', { id: `${picker.id}-hint`, classes }).render(picker.slots.hint)
+  static hint (picker, classes = '') {
+    return Text.render({ tag: 'p', id: `${picker.id}-hint`, font: 'ui', size: 'small', tone: 'muted', classes, slots: { default: picker.slots.hint } })
   }
 
   /**

@@ -70,14 +70,13 @@ export default class DownloadOutcome extends BaseComponent {
       classes: 'tw:flex tw:size-7 tw:shrink-0 tw:items-center tw:justify-center tw:bg-success tw:text-success-on',
       aria: { hidden: true }
     })
-    const sentence = this.htmlTag('p', { classes: 'tw:m-0 tw:font-ui tw:text-[13px] tw:leading-5 tw:text-ink-muted' })
     return html`
       <div class="tw:flex tw:items-center tw:gap-3">
         ${badge.render(Icon.render({ values: { name: 'check' } }))}
         ${Text.render({ font: 'ui', weight: 'semibold', tone: 'success', slots: { default: this.slots.title } })}
       </div>
       ${this.slots.details.render({ size: 'small', classes: TERM_COLUMN })}
-      ${sentence.render(this.slots.default)}
+      ${Text.render({ tag: 'p', font: 'ui', size: 'mediumSmall', tone: 'muted', slots: { default: this.slots.default } })}
       ${this.slots.follow.render(FOLLOW_OPTIONS)}`
   }
 }

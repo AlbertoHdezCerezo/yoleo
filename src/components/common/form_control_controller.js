@@ -3,6 +3,7 @@ import CodeInput from './code_input_controller.js'
 import FolderPicker from './folder_picker_controller.js'
 import InlineMessage from './inline_message_controller.js'
 import Select from './select_controller.js'
+import Text from './text_controller.js'
 import TextInput from './text_input_controller.js'
 
 /**
@@ -127,22 +128,24 @@ export default class FormControl extends BaseComponent {
     const describedby = [this.slots.caption && `${this.id}-caption`, message && `${this.id}-validation`]
       .filter(Boolean).join(' ')
 
-    const label = this.htmlTag('label', {
-      id: labelId,
-      attributes: { for: inputId },
-      classes: horizontal
-        ? 'tw:font-ui tw:text-xs tw:font-semibold tw:leading-4 tw:text-ink-muted'
-        : 'tw:self-start tw:font-ui tw:text-sm tw:font-semibold tw:leading-5 tw:text-ink'
+    // a flex label, so the Text's line alone sets its height: small and muted beside the field, or above it
+    const label = this.htmlTag('label', { id: labelId, attributes: { for: inputId }, classes: horizontal ? 'tw:flex' : 'tw:flex tw:self-start' })
+    const labelText = Text.render({
+      font: 'ui',
+      weight: 'semibold',
+      size: horizontal ? 'small' : 'medium',
+      tone: horizontal ? 'muted' : 'default',
+      slots: { default: html`${this.slots.label}${this.required ? REQUIRED_MARK : nothing}` }
     })
     // the folder picker's button takes its name from the label and its path (#259); an input's value needs no name
     const values = { inputId, describedby, required: this.required, ...(this.slots.folderPicker ? { labelledby: labelId } : {}) }
     const under = horizontal ? 'tw:col-start-2' : 'tw:self-start'
     const caption = this.slots.caption &&
-      this.htmlTag('p', { id: `${this.id}-caption`, classes: `tw:m-0 tw:font-ui tw:text-xs tw:leading-4 tw:text-ink-muted ${under}` })
+      Text.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', classes: under, slots: { default: this.slots.caption } })
     return html`
-      ${label.render(html`${this.slots.label}${this.required ? REQUIRED_MARK : nothing}`)}
+      ${label.render(labelText)}
       ${control.render({ inactive: this.inactive, invalid: this.invalid && Boolean(message), values })}
-      ${caption ? caption.render(this.slots.caption) : nothing}
+      ${caption || nothing}
       ${message?.render({ id: `${this.id}-validation`, classes: under }) ?? nothing}`
   }
 

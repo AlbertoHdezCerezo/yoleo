@@ -1,4 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import Eyebrow from './eyebrow_controller.js'
 import MenuItem from './menu_item_controller.js'
 
 /**
@@ -39,12 +40,13 @@ export default class MenuGroup extends BaseComponent {
     if (!this.slots.title) return html`${items}`
     const titleId = `${this.id}-title`
     // hidden itself: screen readers hear it once, as the group's name
-    const title = this.htmlTag('span', {
+    const title = Eyebrow.render({
       id: titleId,
       aria: { hidden: true },
-      classes: 'tw:block tw:m-0 tw:px-3 tw:pt-2.5 tw:pb-1 tw:font-ui tw:text-xs tw:font-semibold tw:tracking-[0.1em] tw:uppercase tw:text-hint'
+      classes: 'tw:block tw:px-3 tw:pt-2.5 tw:pb-1',
+      slots: { default: this.slots.title }
     })
     const group = this.htmlTag('div', { attributes: { role: 'group' }, aria: { labelledby: titleId }, classes: 'tw:flex tw:flex-col' })
-    return html`${title.render(this.slots.title)}${group.render(items)}`
+    return html`${title}${group.render(items)}`
   }
 }

@@ -1,7 +1,10 @@
 import { BaseEvent } from './base_event.js'
 
 /** The reason of a failure in YoLeo itself: a bug, an unexpected exception. */
-const INTERNAL_REASON = 'INTERNAL'
+export const INTERNAL_REASON = 'INTERNAL'
+
+/** The reason when no reply came: the background stopped, or did not reply in time. */
+export const NO_REPLY_REASON = 'NO_REPLY'
 
 /**
  * The reply when something went wrong in YoLeo while handling an event. Any
@@ -14,7 +17,7 @@ const INTERNAL_REASON = 'INTERNAL'
 export class EventFailed extends BaseEvent {
   static {
     this.named('event.failed')
-    this.field('reason', String, { required: true, in: [INTERNAL_REASON] })
+    this.field('reason', String, { required: true, in: [INTERNAL_REASON, NO_REPLY_REASON] })
     this.validates('repliesToAnEvent')
   }
 

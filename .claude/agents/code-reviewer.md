@@ -52,6 +52,8 @@ Work through every section of `code-quality` against the diff. Then:
 
 **Reuse check.** For each module, class, component or helper the diff adds, and each rule it writes inline (a validation, a parse, a retry, a filter over a list), grep `src/` for one that already does the job: the domain noun, then the verb. Look first in `src/lib/`. Report the result under `### Reuse check`, one line each: `newThing: same job as src/path.js | overlaps src/path.js in <what> | no match`. A match is a **suggestion** naming the path. When nothing new was added, write `Reuse check: nothing new added`.
 
+For components, also check every element a template builds by hand (`this.htmlTag(…)`, raw markup in an `html` template) and every element that puts another component's class constants on itself, against the components in `src/components/`, `common/` first (a constant named in a caller's `classes` to switch it off is adapting, not borrowing). One that draws what an existing component draws (anything in the table of that section of `docs/design/components.md`) is **blocking**, naming the component and how to adapt it (`code-quality` §4, "Build from the components that exist" in `docs/design/components.md`). List each such element under `### Reuse check` too.
+
 **Mirrored code.** When the diff adds a counterpart to existing code (a Firefox path next to a Chromium one, a light variant next to a dark one, a `previous` next to a `current`), open both and compare bounds, `null`/`undefined` handling, defaults and names.
 
 **History before de-duplication.** Before suggesting that repeated code be merged, run `git log --oneline -S'<a distinctive line>' -- <path>`. If a merge was tried and reverted, say nothing or ask a **question**, never suggest it again.

@@ -15,6 +15,7 @@ A browser extension (Chrome and Firefox, Manifest V3) that sends a document link
 - **The memory cap is deferred**: the background worker limits how many jobs run in each lane, not the memory they hold. PE-11 (400 MB, "Waiting: YoLeo is already holding as much as it can") is parked.
 - Never commit, log or show tokens, pairing codes or keys (SE-5). Tests against the real reMarkable cloud use the test account only, and run on demand.
 - Ask before adding any dependency.
+- **Build UI from the components that exist**, in `src/components/common/` first: never hand-build a button, link, icon, text, count or label a component already draws, nor put its class constants on an element of your own. Adapt it with slots, variants and classes; add a missing look to the component itself. See "Build from the components that exist" in `docs/design/components.md`.
 - To the user it is always a "download", never an "upload".
 - Small, single-topic PRs, one at a time unless told otherwise.
 - Every PR is reviewed by the `code-reviewer` agent before it opens, and again before a substantial update; blocking findings are fixed first (see `git-workflow`).

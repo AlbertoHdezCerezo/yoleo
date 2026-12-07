@@ -33,7 +33,7 @@ export class BaseModel {
     extend(this, ModelDefinitionDsl)
   }
 
-  /** @type {import('../storage/index.js').Database | null} */
+  /** @type {import('../storage/index.js').Database | Promise<import('../storage/index.js').Database> | null} */
   static #database = null
 
   /**
@@ -49,10 +49,12 @@ export class BaseModel {
   }
 
   /**
-   * Sets the opened vault every stored model reads and writes, once, where
-   * the background starts.
+   * Sets the vault every stored model reads and writes, once, where the
+   * background starts. It may be still opening: the background's router
+   * listens before the database opens, so each operation waits for it, and
+   * rejects with its `StorageError` when it cannot open.
    *
-   * @param {import('../storage/index.js').Database | null} database
+   * @param {import('../storage/index.js').Database | Promise<import('../storage/index.js').Database> | null} database
    */
   static useDatabase (database) {
     BaseModel.#database = database

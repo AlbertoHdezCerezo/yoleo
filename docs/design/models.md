@@ -164,7 +164,7 @@ await download.destroy()
 ### Declaring and connecting
 
 - `this.storedIn(name)` names the vault store, one of those the database was opened with. It also gives the model an `id` attribute, a `String` that `save()` sets the first time with `crypto.randomUUID()`. It is not declared by hand: declaring `id` as well raises a `DeclarationError` (an attribute declared twice).
-- `BaseModel.useDatabase(database)` sets the opened `Database` every stored model uses, once, where the background starts, like Rails' connection. Tests set a fresh one per test with `fake-indexeddb`.
+- `BaseModel.useDatabase(database)` sets the `Database` every stored model uses, once, where the background starts, like Rails' connection. It also takes a promise of the database, still opening: each operation waits for it, and rejects with its `StorageError` when it cannot open ([background.md](background.md#a-database-that-is-still-opening)). Tests set a fresh one per test with `fake-indexeddb`.
 
 Reading or writing a model before a database is set, or a model that declares no store, raises a `PersistenceError`.
 

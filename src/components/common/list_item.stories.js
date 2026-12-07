@@ -2,6 +2,7 @@ import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
 import Button from './button_controller.js'
+import FormControl from './form_control_controller.js'
 import List from './list_controller.js'
 import ListItem from './list_item_controller.js'
 import ProgressBar from './progress_bar_controller.js'
@@ -183,6 +184,35 @@ export const Current = story(stateSection({
   label: 'Current, then plain'
 }, { current: true }))
 
+/**
+ * A small stand-in for what an open row holds: the download form in New download, the configuration editor in
+ * Configurations.
+ */
+const standInForm = () => html`
+  <div class="tw:flex tw:flex-col tw:gap-7">
+    ${FormControl.render({
+      layout: 'horizontal',
+      labelWidth: 'narrow',
+      slots: { label: 'Name', textInput: { variant: 'inPlace', values: { value: 'Attention Is All You Need' } } }
+    })}
+    ${Button.render({ variant: 'primary', block: true, slots: { default: 'Download to reMarkable', leadingVisual: icon('download') } })}
+  </div>`
+
+/** A document row of New download, closed or open in place. */
+const documentRow = (id, expanded) => ({
+  id,
+  prominent: expanded,
+  current: expanded,
+  values: { interactive: true, expandable: true, expanded },
+  slots: {
+    default: expanded ? 'Attention Is All You Need' : 'Supplementary material',
+    leadingVisual: icon('file'),
+    trailingVisual: icon(expanded ? 'chevron-down' : 'chevron-right'),
+    descriptions: expanded ? [] : [line(null, 'PDF · arxiv.org')],
+    panel: standInForm()
+  }
+})
+
 export const InteractiveAndExpandable = story(section({
   title: 'Interactive and expandable',
   description: 'The row opens something as a whole: its title is a button stretched over the row, with a focus edge ' +
@@ -196,7 +226,13 @@ export const InteractiveAndExpandable = story(section({
   shown('Expandable, open · aria-expanded="true"', [row('expanded', {
     values: { interactive: true, expandable: true, expanded: true },
     slots: { default: 'example.org', leadingVisual: icon('globe'), trailingVisual: icon('chevron-down'), descriptions: [line('folder', '/YoLeo/News', { path: true })] }
-  })]))))
+  })]))),
+section({
+  title: 'Opens in place',
+  description: 'An open row shows its panel under the whole row, from the row\'s left edge, and its title button ' +
+    'points at it with aria-controls; a closed row keeps its panel out of the page.'
+}, appearances(appearance => column(
+  shown('Open, holding a form, then closed', [documentRow(`in-place-${appearance}-open`, true), documentRow(`in-place-${appearance}-closed`, false)])))))
 
 export const Dark = {
   render: () => showcase(section({

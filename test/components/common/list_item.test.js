@@ -125,6 +125,7 @@ describe('ListItem', () => {
       ['a leading visual with a thumbnail', { slots: { default: TITLE, leadingVisual: { values: { name: 'file' } }, thumbnail: 'cover' } }],
       ['selected without a select label', { selected: true, slots: { default: TITLE } }],
       ['expandable without being interactive', { values: { expandable: true }, slots: { default: TITLE } }],
+      ['a panel on a row that is not expandable', { values: { interactive: true }, slots: { default: TITLE, panel: 'Name' } }],
       ['a missing title', {}],
       ['a div', { tag: 'div', slots: { default: TITLE } }]
     ])('refuses %s', (_, args) => {
@@ -258,14 +259,14 @@ describe('ListItem', () => {
       const { element } = await mount(ListItem, { ...ROW, slots: { ...ROW.slots, thumbnail: html`<img alt="">` } })
       const row = element.querySelector('img').closest('.tw\\:px-8')
 
-      expect(row.className).toBe('tw:flex tw:gap-4 tw:px-8 tw:py-5')
+      expect(row.className).toBe('tw:relative tw:flex tw:gap-4 tw:px-8 tw:py-5')
       expect(element.querySelector('img').parentElement.className).toBe('tw:w-14 tw:shrink-0')
     })
 
     test('without a thumbnail, has the usual room', async () => {
       const { element } = await mount(ListItem, ROW)
 
-      expect(titleOf(element).closest('.tw\\:px-8').className).toBe('tw:flex tw:gap-3 tw:px-8 tw:py-4')
+      expect(titleOf(element).closest('.tw\\:px-8').className).toBe('tw:relative tw:flex tw:gap-3 tw:px-8 tw:py-4')
     })
 
     test('trailing actions are invisible small icon buttons, described by the title', async () => {
@@ -308,6 +309,39 @@ describe('ListItem', () => {
       const { element } = await mount(ListItem, { ...ROW, values: { interactive: true, expandable: true, expanded } })
 
       expect(titleButtonOf(element).getAttribute('aria-expanded')).toBe(String(expanded))
+    })
+
+    test('expanded with a panel, renders it after the row, across it, and the title button controls it', async () => {
+      const { element } = await mount(ListItem, { ...ROW, values: { interactive: true, expandable: true, expanded: true }, slots: { ...ROW.slots, panel: html`<form>Name</form>` } })
+      const holder = element.querySelector('form').parentElement
+
+      expect(holder.id).toBe('download-7-panel')
+      expect(holder.className).toBe('tw:px-8 tw:pt-2 tw:pb-7')
+      expect(holder.previousElementSibling.contains(titleButtonOf(element))).toBe(true)
+      expect(holder.parentElement).toBe(element)
+      expect(titleButtonOf(element).getAttribute('aria-controls')).toBe('download-7-panel')
+    })
+
+    test('the title button\'s stretch stops at the row, so it leaves the panel alone', async () => {
+      const { element } = await mount(ListItem, { ...ROW, values: { interactive: true, expandable: true, expanded: true }, slots: { ...ROW.slots, panel: html`<form>Name</form>` } })
+
+      expect(titleButtonOf(element).closest('.tw\\:relative.tw\\:px-8')).not.toBeNull()
+      expect(titleButtonOf(element).closest('.tw\\:relative.tw\\:px-8').contains(element.querySelector('form'))).toBe(false)
+    })
+
+    test('collapsed with a panel, renders no panel and no aria-controls', async () => {
+      const { element } = await mount(ListItem, { ...ROW, values: { interactive: true, expandable: true }, slots: { ...ROW.slots, panel: html`<form>Name</form>` } })
+
+      expect(element.querySelector('form')).toBeNull()
+      expect(element.querySelector('#download-7-panel')).toBeNull()
+      expect(titleButtonOf(element).hasAttribute('aria-controls')).toBe(false)
+    })
+
+    test('expanded without a panel, has no aria-controls', async () => {
+      const { element } = await mount(ListItem, { ...ROW, values: { interactive: true, expandable: true, expanded: true } })
+
+      expect(element.querySelector('#download-7-panel')).toBeNull()
+      expect(titleButtonOf(element).hasAttribute('aria-controls')).toBe(false)
     })
 
     test('not interactive, the title is no button', async () => {

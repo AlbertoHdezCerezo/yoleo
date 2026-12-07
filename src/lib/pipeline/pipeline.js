@@ -9,6 +9,7 @@ import { StatusChange } from './status_change.js'
 
 /** @typedef {typeof import('./base_stage.js').BaseStage} StageClass */
 /** @typedef {import('./base_stage.js').StageProgress} StageProgress */
+/** @typedef {import('./definition.js').StageDefinition} StageDefinition */
 /** @typedef {import('../logging/logger.js').Logger} Logger */
 
 const RUNNING = 'running'
@@ -52,14 +53,15 @@ export class Pipeline {
   #stages
   /** @type {() => Date} */
   #now
-  /** @type {(ms: number) => Promise<void>} */
+  /** @type {(ms: number, signal: AbortSignal) => Promise<void>} */
   #wait
 
   /**
    * @param {object} options
    * @param {StageClass[]} options.stages the stage classes, in the order they run
    * @param {() => Date} [options.now] the clock, replaceable in tests
-   * @param {(ms: number) => Promise<void>} [options.wait] waits before a retry, replaceable in tests
+   * @param {(ms: number, signal: AbortSignal) => Promise<void>} [options.wait] waits before a retry, and
+   *   ends at once, rejected with `signal.reason`, when the signal aborts; replaceable in tests
    * @throws {import('../declarations/index.js').DeclarationError} when a stage's definition breaks a rule, or two stages share a name
    */
   constructor ({ stages, now = () => new Date(), wait = waitFor }) {
@@ -92,9 +94,10 @@ export class Pipeline {
    * once per delay in RETRY_DELAYS_MS. Each stage gets its own retries.
    *
    * When `signal` aborts with a `Pause` or a `Cancel`, a stage that allows it
-   * stops; one that does not finishes, and the job stops before the next
-   * stage. A paused run says where to resume: run the job again with `from`
-   * and `resuming` from its outcome, and its context as the input.
+   * stops, at once also while the job waits to retry it; one that does not
+   * finishes, and the job stops before the next stage. A paused run says
+   * where to resume: run the job again with `from` and `resuming` from its
+   * outcome, and its context as the input.
    *
    * @param {Job} job
    * @param {object} options
@@ -166,7 +169,7 @@ class JobRun {
   #resuming
   /** @type {() => Date} */
   #now
-  /** @type {(ms: number) => Promise<void>} */
+  /** @type {(ms: number, signal: AbortSignal) => Promise<void>} */
   #wait
   /** @type {Record<string, unknown>} */
   #context
@@ -186,7 +189,7 @@ class JobRun {
    * @param {string | null} options.from
    * @param {boolean} options.resuming
    * @param {() => Date} options.now
-   * @param {(ms: number) => Promise<void>} options.wait
+   * @param {(ms: number, signal: AbortSignal) => Promise<void>} options.wait
    */
   constructor ({ job, stages, logger, onChange, onProgress, signal, from, resuming, now, wait }) {
     this.#job = job
@@ -269,10 +272,10 @@ class JobRun {
   /**
    * Retries the stage after a transient failure: the job becomes
    * `retrying:<stage>`, keeping its lane's slot, waits the retry's delay,
-   * then runs the stage again from its start with the same context. A
-   * signal that aborted meanwhile, with an interruption the stage allows,
-   * stops the job before the stage runs again; one the stage does not allow
-   * waits for it to finish, as when it first ran.
+   * then runs the stage again from its start with the same context. An
+   * interruption the stage allows ends the wait at once and stops the job,
+   * to resume at the stage's start; one the stage does not allow waits for
+   * it to finish, as when it first ran.
    *
    * @param {StageClass} Stage
    * @param {JobFailure} failure the transient failure, after `failure.retries` retries
@@ -286,12 +289,40 @@ class JobRun {
       { stage, reason, retry }
     )
     await this.#changeStatus(retryingStatus(stage), { retry })
-    await this.#wait(delay)
 
-    if (this.#signal.aborted && this.#signal.reason.allowedIn(Stage.definition)) {
-      return this.#interrupt(this.#signal.reason, { stage, midStage: false })
+    try {
+      await this.#waitToRetry(delay, Stage.definition)
+    } catch (error) {
+      if (error instanceof Interruption) return this.#interrupt(error, { stage, midStage: false })
+      throw error
     }
     return this.#runStage(Stage, { resuming: false, retry })
+  }
+
+  /**
+   * Waits before a retry of the stage, with a signal that aborts only with
+   * an interruption the stage allows, so that one ends the wait at once.
+   *
+   * @param {number} ms
+   * @param {StageDefinition} definition the stage to retry
+   * @returns {Promise<void>}
+   * @throws {Interruption} the signal's reason, when it aborted with an interruption the stage allows
+   */
+  async #waitToRetry (ms, definition) {
+    const allowed = new AbortController()
+    const abortIfAllowed = () => {
+      if (this.#signal.reason.allowedIn(definition)) allowed.abort(this.#signal.reason)
+    }
+    if (this.#signal.aborted) abortIfAllowed()
+    else this.#signal.addEventListener('abort', abortIfAllowed, { once: true })
+
+    try {
+      await this.#wait(ms, allowed.signal)
+      // An interruption that arrives as the wait ends, or a wait that ignores its signal, still stops the job here.
+      allowed.signal.throwIfAborted()
+    } finally {
+      this.#signal.removeEventListener('abort', abortIfAllowed)
+    }
   }
 
   /**

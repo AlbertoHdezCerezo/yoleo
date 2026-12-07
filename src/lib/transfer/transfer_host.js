@@ -9,6 +9,13 @@ import { LOG_CONTEXT } from './log_context.js'
 /** @typedef {import('./uploader.js').Uploader} Uploader */
 /** @typedef {import('./uploader.js').UploadProgress} UploadProgress */
 /** @typedef {import('../remarkable_cloud/base_api/account.js').Account} Account */
+/** @typedef {import('../link_scraper/document_link.js').DocumentFormat} DocumentFormat */
+
+/**
+ * The media type the cloud gets for each format the check stage finds: the
+ * site's own may carry parameters, be missing or be wrong.
+ */
+const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/epub+zip' })
 
 /**
  * Where file bytes live while a download runs: it fetches a job's file with
@@ -28,7 +35,7 @@ import { LOG_CONTEXT } from './log_context.js'
  * @example
  * const transfers = new TransferHost({ downloader, uploader, connect: WebApi.connect, logger })
  * const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
- * const documentId = await transfers.upload('attempt-1', { folderPath: '/YoLeo', name: 'Dune', onProgress })
+ * const documentId = await transfers.upload('attempt-1', { format: 'pdf', folderPath: '/YoLeo', name: 'Dune', onProgress })
  * await transfers.release('attempt-1')
  */
 export class TransferHost {
@@ -92,10 +99,13 @@ export class TransferHost {
 
   /**
    * Sends the job's file to the folder at `folderPath` as a new document
-   * named `name`. It connects to the account the first time, and keeps it.
+   * named `name`, typed by `format` rather than by the site's `Content-Type`.
+   * It connects to the account the first time, and keeps it.
    *
    * @param {string} jobId
    * @param {object} options
+   * @param {DocumentFormat} options.format what the check stage found the file to be, from its
+   *   bytes (`ParsedFile#format`), not the link's guess
    * @param {string} options.folderPath where the document goes (`'/YoLeo'`); never logged
    * @param {string} options.name the document's name; never logged
    * @param {(progress: UploadProgress) => void} [options.onProgress] called as the file is sent
@@ -104,9 +114,10 @@ export class TransferHost {
    * @throws {import('../remarkable_cloud/base_api/errors.js').CloudError} the cloud library's
    *   error, from connecting or from the Uploader
    */
-  async upload (jobId, { folderPath, name, onProgress }) {
+  async upload (jobId, { format, folderPath, name, onProgress }) {
     this.#validateJobHoldsAFile(jobId)
-    const file = this.#files.get(jobId)
+    // The same bytes, not a copy, under the type the cloud accepts; the held Blob keeps the site's.
+    const file = new Blob([this.#files.get(jobId)], { type: MEDIA_TYPES[format] })
     const account = await this.#connected()
     try {
       const document = await this.#uploader.upload(file, { account, folderPath, name, onProgress })

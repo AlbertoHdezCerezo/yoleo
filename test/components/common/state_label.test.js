@@ -111,6 +111,30 @@ describe('StateLabel', () => {
     })
   })
 
+  describe('.forStep', () => {
+    test.each([
+      ['done', 'success', 'check'],
+      ['running', 'ink', 'pulse'],
+      ['paused', 'muted', 'pause'],
+      ['interrupted', 'attention', 'alert'],
+      ['cancelled', 'muted', 'square'],
+      ['failed', 'danger', 'no-access']
+    ])('draws %s in the %s tone with the %s icon', (state, tone, iconName) => {
+      const label = StateLabel.forStep(state)
+
+      expect(label.tone).toBe(tone)
+      expect(label.iconName).toBe(iconName)
+    })
+
+    test('raises an ArgumentError for a state a step does not have', () => {
+      const error = errorFrom(() => StateLabel.forStep('queued'))
+
+      expect(error).toBeInstanceOf(ArgumentError)
+      expect(error.domain).toBe('step')
+      expect(error.state).toBe('queued')
+    })
+  })
+
   describe('.forOutcome', () => {
     test.each([
       ['succeeded', 'success', 'check'],

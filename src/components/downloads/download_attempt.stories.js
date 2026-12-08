@@ -3,19 +3,20 @@ import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
 import DownloadAttempt from './download_attempt_controller.js'
 import {
-  attemptOptions, CANCELLED, FAILED_AFTER_RETRIES, failedSignIn, failedTooLarge, INTERRUPTED, PAUSED, RUNNING_AGAIN,
-  RUNNING_FIRST, SENT, siteDown, STAGES, STEP_STATES
+  attemptOptions, CANCELLED_ATTEMPT, FAILED_AFTER_RETRIES, FAILED_NO_ACCOUNT, FAILED_SIGN_IN, FAILED_TOO_LARGE,
+  INTERRUPTED_ATTEMPT, PAUSED_ATTEMPT, RUNNING_AGAIN, RUNNING_FIRST, SENT_ATTEMPT, siteDown
 } from './download_boards.js'
 
 export default { title: 'Downloads/DownloadAttempt', parameters: { layout: 'fullscreen' } }
 
 /**
- * A card from a board's attempt.
+ * A card from a board's Attempt, as `DownloadAttempt.optionsFor` maps it.
  *
- * @param {object} attempt
+ * @param {import('../../app/models/attempt.js').Attempt} attempt
+ * @param {boolean} [open]
  * @returns {import('lit-html').TemplateResult}
  */
-const card = attempt => DownloadAttempt.render(attemptOptions(attempt))
+const card = (attempt, open) => DownloadAttempt.render(attemptOptions(attempt, open))
 
 /**
  * As wide as the Manager's detail pane, never wider than a narrow canvas or,
@@ -34,43 +35,18 @@ export const Overview = {
   render: () => showcase(section({
     title: 'DownloadAttempt',
     description: 'One card per attempt at a download: its state, time and facts, a fold row, and the steps it reached, the last ' +
-      'one open with its log. The newest attempt starts open; older ones start folded.'
+      'one open with its log. The newest attempt starts open; older ones start folded. Every card here is mapped from an ' +
+      'Attempt model by DownloadAttempt.optionsFor.'
   }, appearances(() => column(
     example('Running · the newest attempt, open', pane(card(RUNNING_FIRST))),
-    example('Failed · an older attempt, folded', pane(card(failedSignIn(false))))))))
+    example('Failed · an older attempt, folded', pane(card(FAILED_SIGN_IN, false)))))))
 }
 
-const PLAYGROUND_STEP = (stage, state, detail) => {
-  const { tone, icon, word } = STEP_STATES[state]
-  return {
-    slots: {
-      default: STAGES[stage].name,
-      leadingVisual: { values: { name: STAGES[stage].icon } },
-      descriptions: [{ tone, slots: { icon: { values: { name: icon } }, state: word, default: detail } }]
-    }
-  }
-}
+// A failed attempt, open; the playground takes the values as arguments of their own.
+const { values: PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS } = attemptOptions(FAILED_TOO_LARGE)
 
 export const Playground = playground(DownloadAttempt, {
-  args: {
-    state: 'failed',
-    open: true,
-    showLabel: 'Show steps',
-    hideLabel: 'Hide steps',
-    slots: {
-      heading: 'Attempt 2',
-      state: 'Failed',
-      time: 'Today, 10:48 · 21 s',
-      details: { slots: { items: [{ slots: { term: 'Started by', default: 'You, with Try again' } }, { slots: { term: 'Folder', default: '/YoLeo' } }] } },
-      summary: '2 done, stopped at step 3 of 4',
-      steps: [
-        PLAYGROUND_STEP(0, 'done', '10:48:12 · 2 s · 1 PDF link found'),
-        PLAYGROUND_STEP(1, 'done', '10:48:30 · 18 s · 62.4 MB'),
-        PLAYGROUND_STEP(2, 'failed', '10:48:31 · 1 s · too large')
-      ],
-      notReached: { slots: { default: 'Send to your reMarkable', leadingVisual: { values: { name: 'tablet' } }, descriptions: [{ slots: { icon: { values: { name: 'square' } }, default: 'Not reached' } }] } }
-    }
-  },
+  args: { ...PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS },
   frame: component => pane(component)
 })
 
@@ -83,17 +59,19 @@ export const States = {
     }, column(
       example('Running · first attempt, downloading', pane(card(RUNNING_FIRST))),
       example('Running · third attempt, sending', pane(card(RUNNING_AGAIN))),
-      example('Paused', pane(card(PAUSED))),
-      example('Interrupted · the browser closed', pane(card(INTERRUPTED)))
+      example('Paused', pane(card(PAUSED_ATTEMPT))),
+      example('Interrupted · the browser closed', pane(card(INTERRUPTED_ATTEMPT)))
     )),
     section({
       title: 'Ended',
-      description: 'A finished attempt has no bar. Its details say where it stopped, or where the document was saved.'
+      description: 'A finished attempt has no bar. Its details say where it stopped, or where the document was saved. One ' +
+        'that failed before its first stage, with no account connected, has only the row of the stages not reached.'
     }, column(
-      example('Cancelled', pane(card(CANCELLED))),
-      example('Failed · a reason a change fixes', pane(card(failedTooLarge(true)))),
+      example('Cancelled', pane(card(CANCELLED_ATTEMPT))),
+      example('Failed · a reason a change fixes', pane(card(FAILED_TOO_LARGE))),
       example('Failed · after retrying on its own', pane(card(FAILED_AFTER_RETRIES))),
-      example('Sent · on your reMarkable', pane(card(SENT)))
+      example('Failed · no account connected', pane(card(FAILED_NO_ACCOUNT))),
+      example('Sent · on your reMarkable', pane(card(SENT_ATTEMPT)))
     ))
   )
 }
@@ -105,8 +83,8 @@ export const ManyAttempts = {
     description: 'Newest first, 24px apart: the newest open with its last step, the older ones folded to their header and ' +
       'summary.'
   }, example('Six attempts · the newest four, all failed', pane(stack(
-    card(siteDown(6, '09:41', true)),
-    card(siteDown(5, '09:30', false)),
-    card(siteDown(4, '09:12', false)),
-    card(siteDown(3, '08:55', false)))))))
+    card(siteDown(6, '09:41')),
+    card(siteDown(5, '09:30'), false),
+    card(siteDown(4, '09:12'), false),
+    card(siteDown(3, '08:55'), false))))))
 }

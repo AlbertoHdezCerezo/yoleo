@@ -1,3 +1,4 @@
+import { AttemptState } from '../../app/models/attempt_states.js'
 import { BaseComponent, html, nothing, repeat, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Blankslate from '../common/blankslate_controller.js'
 import Button from '../common/button_controller.js'
@@ -13,6 +14,27 @@ import DownloadAttempt from './download_attempt_controller.js'
 /** How many attempts show before "Show N older attempts". */
 const SHOWN_ATTEMPTS = 4
 
+/** @typedef {import('../../app/models/download.js').Download} Download */
+/** @typedef {import('../../app/models/attempt.js').Attempt} Attempt */
+
+/**
+ * The words the pane shows for a Download, translated and formatted by the
+ * view (CU-1). Times are ISO 8601.
+ *
+ * @typedef {object} DownloadDetailWords
+ * @property {string} nav the tab list's name
+ * @property {string} attempts the Attempts tab's words
+ * @property {(count: number) => string} showOlder the button's words for the older attempts ("Show 2 older
+ *   attempts")
+ * @property {(facts: { state: string, attempts: number, folderPath: string | null }) => string} stateFacts what
+ *   follows the state's word ("2 attempts"): its state, how many attempts started, and the latest one's folder
+ * @property {{ name: string, folder: string, format: { term: string, value: (format: string) => string }, configuration: { term: string, value: (configuration: object) => string }, requested: { term: string, value: (at: string) => string } }} details
+ *   the DescriptionList's terms and the words of its values; the format also labels the thumbnail ("PDF")
+ * @property {{ heading: string, description: string }} empty the blank slate while no attempt has started
+ * @property {import('./download_attempt_controller.js').DownloadAttemptWords} attempt each card's words; its
+ *   `states` also word the download's state, queued included
+ */
+
 /**
  * The Manager's download detail pane, for ListDetailLayout's detail slot:
  * the document's heading (a DocumentThumbnail, the title, a state line
@@ -24,9 +46,14 @@ const SHOWN_ATTEMPTS = 4
  * download with no attempts yet shows a Blankslate instead. It has no
  * actions of its own: they live in the area's header.
  *
- * Every word comes from the caller, translated and formatted, until the
- * Download model exists (#246). The title is an `h2`, under the area
- * header's `h1`; the cards' and the blank slate's headings are `h3`.
+ * Every word comes from the caller, translated and formatted. The title is
+ * an `h2`, under the area header's `h1`; the cards' and the blank slate's
+ * headings are `h3`.
+ *
+ * **From the model.** `DownloadDetail.optionsFor(download, attempts, { id, words })`
+ * gives the options for a Download and its Attempts
+ * (`src/app/models/download.js`, `attempt.js`): the view passes the words
+ * and the formats.
  *
  * **Attempts.** `attempts` takes DownloadAttempt options, each with its
  * `id`: the cards are keyed by it, so a card keeps its folding, and a
@@ -40,6 +67,11 @@ const SHOWN_ATTEMPTS = 4
  * is one more entry in each.
  *
  * @example
+ * // from the model
+ * DownloadDetail.render(DownloadDetail.optionsFor(download, await download.attempts(), { id: `download-${download.id}`, words }))
+ *
+ * @example
+ * // the same options, passed directly
  * DownloadDetail.render({
  *   id: `download-${download.id}`,
  *   values: { state: 'failed', format: 'PDF', navLabel: 'Download', attemptsLabel: 'Attempts', showOlderLabel: 'Show 2 older attempts' },
@@ -86,6 +118,66 @@ export default class DownloadDetail extends BaseComponent {
     this.rendersOne('empty', { component: Blankslate })
 
     this.validates('tabsMustHaveTheirWords', 'attemptsMustHaveTheirIds', 'noAttemptsMustSaySo', 'olderAttemptsMustHaveTheirButton')
+  }
+
+  /**
+   * The pane's options for a Download and its attempts. The model drives the
+   * pane: its name, state and link head it; its details are its name, the
+   * latest attempt's folder and configuration, the format the newest one to
+   * read the document found, and when it was asked for; and each attempt that started is a card from
+   * `DownloadAttempt.optionsFor`, newest first, keyed `<id>-attempt-<number>`.
+   * A queued attempt has not started, so it has no card: with none started,
+   * the blank slate shows. The view passes the words and the formats.
+   *
+   * @param {Download} download
+   * @param {Attempt[]} attempts its attempts, from `download.attempts()`
+   * @param {object} options
+   * @param {string} options.id the pane's id, which its cards' ids start with
+   * @param {DownloadDetailWords} options.words
+   * @returns {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} the pane's
+   *   options
+   */
+  static optionsFor (download, attempts, { id, words }) {
+    const newestFirst = attempts.toSorted((one, other) => other.number - one.number)
+    const started = newestFirst.filter(attempt => attempt.state !== AttemptState.QUEUED)
+    const latest = newestFirst.at(0) ?? null
+    // the document's format, once an attempt read it: a retry that has not read it yet keeps the one before's
+    const format = newestFirst.find(attempt => attempt.format !== null)?.format ?? null
+    const folderPath = latest?.folderPath ?? download.folderPath
+    const { details } = words
+    const item = (term, value) => ({ slots: { term, default: value } })
+
+    return {
+      id,
+      values: {
+        state: download.state,
+        format: format === null ? '' : details.format.value(format),
+        navLabel: words.nav,
+        attemptsLabel: words.attempts,
+        showOlderLabel: started.length > SHOWN_ATTEMPTS ? words.showOlder(started.length - SHOWN_ATTEMPTS) : ''
+      },
+      slots: {
+        title: download.name,
+        state: words.attempt.states[download.state],
+        stateFacts: words.stateFacts({ state: download.state, attempts: started.length, folderPath }),
+        link: download.link,
+        details: {
+          slots: {
+            items: [
+              item(details.name, download.name),
+              folderPath === null ? null : item(details.folder, folderPath),
+              format === null ? null : item(details.format.term, details.format.value(format)),
+              latest === null ? null : item(details.configuration.term, details.configuration.value(latest.configuration)),
+              item(details.requested.term, details.requested.value(download.requestedAt))
+            ].filter(Boolean)
+          }
+        },
+        attempts: started.map(attempt => ({ ...DownloadAttempt.optionsFor(attempt, { words: words.attempt }), id: `${id}-attempt-${attempt.number}` })),
+        empty: started.length === 0
+          ? { slots: { visual: { values: { name: 'clock' } }, heading: words.empty.heading, description: words.empty.description } }
+          : null
+      }
+    }
   }
 
   /**

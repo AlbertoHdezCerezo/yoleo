@@ -8,7 +8,9 @@ const MODELS = new URL('../../src/app/models/', import.meta.url)
 /** @returns {Promise<Array<typeof BaseModel>>} every model `src/app/models/` exports */
 async function appModels () {
   const files = readdirSync(MODELS).filter(file => file.endsWith('.js'))
-  const modules = await Promise.all(files.map(file => import(new URL(file, MODELS))))
+  // One after another: Jest's VM modules can evaluate a module before linking it when parallel imports share a
+  // cycle (attempt.js and download.js import each other).
+  const modules = await files.reduce(async (imported, file) => [...await imported, await import(new URL(file, MODELS))], Promise.resolve([]))
   return modules.flatMap(exports => Object.values(exports)).filter(exported => exported.prototype instanceof BaseModel)
 }
 

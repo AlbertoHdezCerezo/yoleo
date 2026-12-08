@@ -10,7 +10,7 @@ import { WaitQueue } from './wait_queue.js'
  * to the `next` lane, if there is one. See docs/design/workers.md.
  *
  * @example
- * const fetching = new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers }), ParseStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
+ * const fetching = new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), ParseStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
  * fetching.hasFreeSlot          // true
  * const job = await fetching.nextJob()
  * const running = fetching.occupy(job.id)

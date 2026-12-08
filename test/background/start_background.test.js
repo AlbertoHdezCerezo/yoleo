@@ -1,11 +1,13 @@
 import { IDBFactory } from 'fake-indexeddb'
 
-import { DATABASE_VERSION } from '../../src/background/database_schema.js'
+import { Job } from '../../src/app/models/job.js'
+import { DATABASE_STORES, DATABASE_VERSION } from '../../src/background/database_schema.js'
 import { startBackground } from '../../src/background/start_background.js'
 import { BaseEvent, EventFailed, INTERNAL_REASON } from '../../src/lib/events/index.js'
 import { BaseManager } from '../../src/lib/managers/index.js'
 import { BaseModel } from '../../src/lib/model/index.js'
 import { Database } from '../../src/lib/storage/index.js'
+import { FakePermissions } from '../support/browser/fake_permissions.js'
 import { FakeBrowser } from '../support/browser/fake_runtime.js'
 import { FakeApi, FakeCloud } from '../support/remarkable_cloud/fake_api.js'
 import { FILE_LINK, FakeSite } from '../support/transfer/fake_site.js'
@@ -44,6 +46,19 @@ class SendFile extends BaseEvent {
 class FileSent extends BaseEvent {
   static {
     this.named('test.background.fileSent')
+  }
+}
+
+class QueueDownload extends BaseEvent {
+  static {
+    this.named('test.background.queueDownload')
+    this.field('accountId', String, { required: true })
+  }
+}
+
+class DownloadQueued extends BaseEvent {
+  static {
+    this.named('test.background.downloadQueued')
   }
 }
 
@@ -94,10 +109,49 @@ class SendFileManager extends BaseManager {
   }
 }
 
-const MANAGERS = { Test: { Ping: PingManager, AddNote: AddNoteManager, SendFile: SendFileManager } }
+// Queues a download as Downloads.Start will: a job pending in the fetch lane, then a pull of the background's worker.
+class QueueDownloadManager extends BaseManager {
+  static {
+    this.triggeredBy(QueueDownload)
+    this.repliesWith(DownloadQueued)
+  }
+
+  async run ({ accountId }) {
+    await aDownloadJob(accountId).save()
+    await this.services.worker.pull()
+    return this.reply(DownloadQueued)
+  }
+}
+
+const MANAGERS = { Test: { Ping: PingManager, AddNote: AddNoteManager, SendFile: SendFileManager, QueueDownload: QueueDownloadManager } }
+
+/** @returns {Job} a download of the fake site's file to the account, pending in the fetch lane */
+const aDownloadJob = accountId => new Job({
+  type: 'download',
+  lane: 'fetch',
+  input: { link: FILE_LINK, sizeLimit: null, acceptedFormats: null, accountId, folderPath: '/YoLeo', name: 'Dune' },
+  queuedAt: '2026-12-08T10:00:00.000Z'
+})
+
+/** A site serving a PDF, which the background may fetch from. */
+const aPdfSite = () => new FakeSite({ headers: { 'content-type': 'application/pdf' }, chunks: ['%PDF-1.7'] })
+/** @returns {FakePermissions} with the fake site's access granted */
+const siteGranted = () => new FakePermissions({ granted: [new URL('/*', FILE_LINK).href] })
 
 /** @returns {Promise<void>} once the tasks already queued (IndexedDB's among them) have run */
 const queuedTasksRun = () => new Promise(resolve => setImmediate(resolve))
+
+// The worker answers asynchronously: how many turns of the event loop a condition may take to hold.
+const MOST_TURNS = 500
+
+/** Resolves once `condition()` holds, letting the event loop turn in between; fails after MOST_TURNS. */
+async function eventually (condition, turns = MOST_TURNS) {
+  if (await condition()) return
+  if (turns === 0) throw new Error('the condition never held')
+
+  await queuedTasksRun()
+  return eventually(condition, turns - 1)
+}
 
 /**
  * An IndexedDB whose databases start opening only when `finishOpening` is
@@ -127,11 +181,11 @@ function aSlowIndexedDB () {
 }
 
 /**
- * A background started with the given IndexedDB, connecting to `cloud` and
- * fetching from `site`, and a popup to trigger its managers from. `connects`
- * counts every connection to the cloud.
+ * A background started with the given IndexedDB, connecting to `cloud`,
+ * fetching from `site` with the sites `permissions` grants, and a popup to
+ * trigger its managers from. `connects` counts every connection to the cloud.
  */
-function aBackground (indexedDB = new IDBFactory(), { cloud = new FakeCloud(), site = new FakeSite() } = {}) {
+function aBackground (indexedDB = new IDBFactory(), { cloud = new FakeCloud(), site = new FakeSite(), permissions = new FakePermissions() } = {}) {
   const browser = new FakeBrowser()
   const background = browser.background()
   const popup = browser.page('popup/index.html')
@@ -140,7 +194,7 @@ function aBackground (indexedDB = new IDBFactory(), { cloud = new FakeCloud(), s
     connects.push(options)
     return FakeApi.connect({ ...options, cloud })
   }
-  const started = startBackground({ browser: { runtime: background }, managers: MANAGERS, indexedDB, connect, fetch: site.fetch })
+  const started = startBackground({ browser: { runtime: background, permissions }, managers: MANAGERS, indexedDB, connect, fetch: site.fetch })
   return { background, popup, started, connects }
 }
 
@@ -199,5 +253,29 @@ describe('startBackground', () => {
     expect(await popup.sendMessage(sendFile.toMessage())).toMatchObject({ name: FileSent.definition.name, replyTo: sendFile.eventId })
     expect(cloud.documents).toEqual([expect.objectContaining({ name: 'Dune' })])
     expect(connects).toHaveLength(1)
+  })
+
+  test('gives the managers the worker, which takes a download job pending in the fetch lane through fetching, checking and sending once pulled', async () => {
+    const cloud = new FakeCloud({ folders: ['/YoLeo'] })
+    const { popup } = aBackground(new IDBFactory(), { cloud, site: aPdfSite(), permissions: siteGranted() })
+    const queueDownload = new QueueDownload({ accountId: cloud.accountId }, { sender: 'popup' })
+
+    expect(await popup.sendMessage(queueDownload.toMessage())).toMatchObject({ name: DownloadQueued.definition.name })
+    await eventually(async () => (await Job.findByStatus('succeeded')).length === 1)
+
+    expect(await Job.findByStatus('succeeded')).toEqual([expect.objectContaining({ lane: 'send', step: 'succeeded' })])
+    expect(cloud.documents).toEqual([expect.objectContaining({ name: 'Dune' })])
+  })
+
+  test('starts the download jobs left pending, at start-up', async () => {
+    const indexedDB = new IDBFactory()
+    const cloud = new FakeCloud({ folders: ['/YoLeo'] })
+    BaseModel.useDatabase(await Database.open({ version: DATABASE_VERSION, stores: DATABASE_STORES, indexedDB }))
+    await aDownloadJob(cloud.accountId).save()
+
+    aBackground(indexedDB, { cloud, site: aPdfSite(), permissions: siteGranted() })
+    await eventually(async () => (await Job.findByStatus('succeeded')).length === 1)
+
+    expect(cloud.documents).toEqual([expect.objectContaining({ name: 'Dune' })])
   })
 })

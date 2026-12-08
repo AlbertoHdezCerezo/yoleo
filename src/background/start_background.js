@@ -1,10 +1,17 @@
 import { CloudConnection } from '../app/cloud/index.js'
+import { FETCH_CONCURRENCY, FetchStage } from '../app/downloads/stages/fetch_stage.js'
+import { ParseStage } from '../app/downloads/stages/parse_stage.js'
+import { SEND_CONCURRENCY, SendStage } from '../app/downloads/stages/send_stage.js'
+import { BackgroundWorker } from '../app/workers/background_worker.js'
+import { Lane } from '../app/workers/lane.js'
 import { FileParser } from '../lib/files/index.js'
 import { Logger, MemoryLogStore } from '../lib/logging/index.js'
 import { Initializer } from '../lib/managers/index.js'
 import { EventBroadcaster, EventRouter } from '../lib/messaging/index.js'
 import { BaseModel } from '../lib/model/index.js'
+import { Pipeline } from '../lib/pipeline/index.js'
 import { WebApi } from '../lib/remarkable_cloud/web_api/web_api.js'
+import { SiteAccess } from '../lib/site_access/index.js'
 import { Database } from '../lib/storage/index.js'
 import { Downloader, TransferHost, Uploader } from '../lib/transfer/index.js'
 import { DATABASE_STORES, DATABASE_VERSION } from './database_schema.js'
@@ -15,19 +22,22 @@ const LOG_CONTEXT = Object.freeze({ context: 'background' })
 /**
  * Starts the background: its logger, the database the models use, the event
  * router and broadcaster, the services every manager shares (the cloud
- * connection and the transfer host), and the managers, through
- * `Initializer`. All of it runs synchronously, so the router listens before
- * anything is awaited and the message that woke the background is not lost
- * (code-quality §6). The database is still opening when it returns: the
- * models wait for it. Building the services sends nothing: the cloud is
- * connected on first use. See docs/design/background.md.
+ * connection, the transfer host and the background worker), and the
+ * managers, through `Initializer`. All of it runs synchronously, so the
+ * router listens before anything is awaited and the message that woke the
+ * background is not lost (code-quality §6). Then the worker pulls, starting
+ * the jobs already pending. The database is still opening when it returns:
+ * the models, and the worker's pull, wait for it. Building the services
+ * sends nothing: the cloud is connected on first use. See
+ * docs/design/background.md.
  *
  * @example
  * // src/background/scripts.js
  * startBackground({ browser: extensionApi(), managers: Managers })
  *
  * @param {object} options
- * @param {{ runtime: object }} options.browser the browser's extension API, as `extensionApi()` returns it
+ * @param {{ runtime: object, permissions: import('../lib/site_access/site_access.js').PermissionsApi }} options.browser the
+ *   browser's extension API, as `extensionApi()` returns it
  * @param {import('../lib/managers/initializer.js').ManagerNamespaces} options.managers the managers' registry
  * @param {IDBFactory} [options.indexedDB] the browser's by default
  * @param {typeof WebApi.connect} [options.connect] connects to the signed-in cloud account; `WebApi.connect` by
@@ -42,7 +52,32 @@ export const startBackground = ({ browser, managers, indexedDB = globalThis.inde
   const broadcaster = new EventBroadcaster({ runtime: browser.runtime, logger })
   const cloud = new CloudConnection({ connect, logger })
   const transfers = transferHost({ cloud, fetch, logger })
-  new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers } }).start()
+  const worker = downloadWorker({ transfers, siteAccess: new SiteAccess({ permissions: browser.permissions }), logger })
+  new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()
+  // At start-up, the jobs left pending. Logged here, so a database that cannot open is not an unhandled rejection.
+  worker.pull().catch(error => logger.error(`Could not start the pending jobs: ${error.name}`))
+}
+
+/**
+ * The background worker, with the download lanes: fetching and checking the
+ * file, several at once, then sending it, one at a time (PE-4). Their stages
+ * share the background's transfer host, which holds a file from its fetch
+ * to its send (docs/design/workers.md, "Lanes").
+ *
+ * @param {object} options
+ * @param {TransferHost} options.transfers
+ * @param {SiteAccess} options.siteAccess
+ * @param {Logger} options.logger
+ * @returns {BackgroundWorker}
+ */
+function downloadWorker ({ transfers, siteAccess, logger }) {
+  return new BackgroundWorker({
+    logger,
+    lanes: [
+      new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), ParseStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' }),
+      new Lane({ name: 'send', pipeline: new Pipeline({ stages: [SendStage.using({ transfers })] }), concurrency: SEND_CONCURRENCY })
+    ]
+  })
 }
 
 /**

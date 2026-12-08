@@ -18,8 +18,11 @@ import { Job } from '../models/job.js'
  * Pulls, pauses, resumes, cancels and a job leaving its lane take turns, one
  * after another, so no job is started twice, or started while it is paused.
  *
+ * Every change to a job the worker saves (its status, lane or step) is then
+ * told to `onJobChange`, so the attempt the job runs can follow it.
+ *
  * @example
- * const worker = new BackgroundWorker({ lanes: [fetching, sending], logger })
+ * const worker = new BackgroundWorker({ lanes: [fetching, sending], logger, onJobChange: job => recorder.record(job) })
  * await worker.pull() // at start-up, and whenever a job is added
  * await worker.pause(jobId)
  * await worker.resume(jobId)
@@ -30,6 +33,8 @@ export class BackgroundWorker {
   #lanes
   /** @type {Logger} */
   #logger
+  /** @type {(job: Job) => Promise<void> | void} */
+  #onJobChange
   /** @type {Promise<unknown>} the last turn, which the next one waits for */
   #lastTurn = Promise.resolve()
 
@@ -37,10 +42,15 @@ export class BackgroundWorker {
    * @param {object} options
    * @param {Lane[]} options.lanes every lane jobs go through; each job records which one it is in
    * @param {Logger} options.logger each job logs to it, with its id and lane in the context
+   * @param {(job: Job) => Promise<void> | void} [options.onJobChange] called with the job, and awaited, after each
+   *   change to its status, lane or step is saved; nothing unless given. What it throws is logged, and the job
+   *   goes on. It is awaited within the worker's turn, so it must not await the worker's own methods (`pull`,
+   *   `pause`, …), which would wait for that turn to end
    */
-  constructor ({ lanes, logger }) {
+  constructor ({ lanes, logger, onJobChange = () => {} }) {
     this.#lanes = lanes
     this.#logger = logger
+    this.#onJobChange = onJobChange
   }
 
   /**
@@ -81,7 +91,7 @@ export class BackgroundWorker {
       const job = await Job.find(jobId)
       if (job.status !== 'paused') return
 
-      await job.resume()
+      await this.#save(job, () => job.resume())
       this.#loggerFor(job.id, job.lane).info(`${job.lane}: resumed`)
     })
     await this.pull()
@@ -134,7 +144,7 @@ export class BackgroundWorker {
     const job = await lane.nextJob()
     if (job === null) return
 
-    await job.start()
+    await this.#save(job, () => job.start())
     const running = lane.occupy(job.id)
     this.#run(lane, job, running).catch(error => {
       // Only the vault can fail here: the job keeps its last saved state, and the other jobs go on.
@@ -158,7 +168,7 @@ export class BackgroundWorker {
         resuming: job.resumeMidStage,
         onChange: ({ status }) => {
           running.record(status)
-          return job.recordStep(status)
+          return this.#save(job, () => job.recordStep(status))
         }
       })
       await this.#inTurn(() => this.#leave(lane, job, outcome, running))
@@ -194,10 +204,10 @@ export class BackgroundWorker {
    * @returns {Promise<void>}
    */
   async #moveOn (lane, job, { status, failure, output, resumeFrom, resumeMidStage }, interruption) {
-    if (status === 'failed') await job.fail(failure)
-    else if (status === 'paused') await job.pause({ input: output, resumeFrom, resumeMidStage })
-    else if (status === 'cancelled') await job.cancel()
-    else if (lane.next === null) await job.succeed()
+    if (status === 'failed') await this.#save(job, () => job.fail(failure))
+    else if (status === 'paused') await this.#save(job, () => job.pause({ input: output, resumeFrom, resumeMidStage }))
+    else if (status === 'cancelled') await this.#save(job, () => job.cancel())
+    else if (lane.next === null) await this.#save(job, () => job.succeed())
     else await this.#moveToNextLane(lane, job, output, interruption)
   }
 
@@ -209,7 +219,7 @@ export class BackgroundWorker {
    * @returns {Promise<void>}
    */
   async #moveToNextLane (lane, job, output, interruption) {
-    await job.moveTo(lane.next, { input: output })
+    await this.#save(job, () => job.moveTo(lane.next, { input: output }))
     // Asked after the lane's last stage had started, which cannot be stopped: it stops before the next lane.
     if (interruption !== null) await this.#stopWaiting(job, interruption)
   }
@@ -269,8 +279,25 @@ export class BackgroundWorker {
     const stops = cancelling ? ['pending', 'paused'] : ['pending']
     if (!stops.includes(was)) return
 
-    await (cancelling ? job.cancel() : job.pause())
+    await this.#save(job, () => cancelling ? job.cancel() : job.pause())
     this.#loggerFor(job.id, job.lane).info(`${job.lane}: ${interruption.status} while ${was}`)
+  }
+
+  /**
+   * Saves one of the job's moves, then tells `onJobChange`.
+   *
+   * @param {Job} job
+   * @param {() => Promise<boolean>} move saves the job's change
+   * @returns {Promise<void>}
+   */
+  async #save (job, move) {
+    await move()
+    try {
+      await this.#onJobChange(job)
+    } catch (error) {
+      // The job is saved: a listener that fails must not stop it, nor the other jobs.
+      this.#loggerFor(job.id, job.lane).error(`${job.lane}: the job change could not be heard (${error.name})`)
+    }
   }
 
   /**

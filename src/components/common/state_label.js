@@ -1,8 +1,8 @@
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
 
 /**
- * How one state of a download, a document or a notice looks at the start of
- * a line of facts: its tone and its icon. Every view asks this class, so a
+ * How one state of a download, a document, a notice, a batch's outcome or
+ * an attempt's step looks at the start of a line of facts: its tone and its icon. Every view asks this class, so a
  * state looks the same everywhere and changes look in one place.
  *
  * It is not a component: it gives a ListItemDescription its options, in a
@@ -81,6 +81,18 @@ export default class StateLabel {
    */
   static forNotice (kind) {
     return labelFrom(NOTICE_STATES, 'notice', kind)
+  }
+
+  /**
+   * How one step of a download's attempt looks on its line: a stage it went
+   * through, is in, or stopped in.
+   *
+   * @param {string} state one of `done`, `running`, `paused`, `interrupted`, `cancelled`, `failed`
+   * @returns {StateLabel}
+   * @throws {ArgumentError} when steps have no such state
+   */
+  static forStep (state) {
+    return labelFrom(STEP_STATES, 'step', state)
   }
 
   /**
@@ -172,6 +184,16 @@ const NOTICE_STATES = Object.freeze({
   connection: new StateLabel({ tone: 'attention', iconName: 'cloud-off' }),
   nearing50Days: new StateLabel({ tone: 'attention', iconName: 'alert' }),
   accessWithdrawn: new StateLabel({ tone: 'danger', iconName: 'no-access' })
+})
+
+/** @type {Readonly<Record<string, StateLabel>>} */
+const STEP_STATES = Object.freeze({
+  done: new StateLabel({ tone: 'success', iconName: 'check' }),
+  running: new StateLabel({ tone: 'ink', iconName: 'pulse' }),
+  paused: new StateLabel({ tone: 'muted', iconName: 'pause' }),
+  interrupted: new StateLabel({ tone: 'attention', iconName: 'alert' }),
+  cancelled: new StateLabel({ tone: 'muted', iconName: 'square' }),
+  failed: new StateLabel({ tone: 'danger', iconName: 'no-access' })
 })
 
 /** @type {Readonly<Record<string, StateLabel>>} */

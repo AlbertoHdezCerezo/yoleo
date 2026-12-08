@@ -2,6 +2,8 @@
  * @jest-environment jsdom
  */
 import { render } from 'lit-html'
+import { Attempt } from '../../../src/app/models/attempt.js'
+import { Download } from '../../../src/app/models/download.js'
 import DownloadDetail from '../../../src/components/downloads/download_detail_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -192,6 +194,142 @@ describe('DownloadDetail', () => {
       const { [name]: _, ...slots } = args.slots
 
       expect(errorFrom(() => DownloadDetail.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
+    })
+  })
+
+  describe('.optionsFor', () => {
+    const ATTEMPT_WORDS = {
+      heading: number => `Attempt ${number}`,
+      states: { queued: 'Queued', reading: 'Downloading', sending: 'Sending', paused: 'Paused', cancelled: 'Cancelled', interrupted: 'Interrupted', failed: 'Failed', onYourRemarkable: 'On your reMarkable' },
+      showSteps: 'Show steps',
+      hideSteps: 'Hide steps',
+      time: ({ startedAt }) => `from ${startedAt}`,
+      progress: ({ percent }) => `${percent}%`,
+      summary: ({ done }) => `${done} done`,
+      stages: { fetch: 'Get', parse: 'Check', send: 'Send' },
+      stepStates: { done: 'Done', paused: 'Paused', interrupted: 'Interrupted', cancelled: 'Cancelled', failed: 'Failed' },
+      stepFacts: ({ stage }) => stage,
+      notReachedTitle: stages => stages.join(', '),
+      notReachedFacts: ({ count }) => `${count} left`,
+      lineTime: at => at,
+      details: {
+        configuration: { term: 'Configuration', value: ({ kind }) => kind },
+        folder: { term: 'Folder' },
+        stop: { paused: 'Paused at', cancelled: 'Cancelled at', stopped: 'Stopped at', value: ({ stage }) => stage },
+        savedAs: { term: 'Saved as', value: ({ folderPath }) => folderPath }
+      }
+    }
+
+    /** Words that name what they were given, so a spec can see the facts each slot got. */
+    const WORDS = {
+      nav: 'Download',
+      attempts: 'Attempts',
+      showOlder: count => `Show ${count} older`,
+      stateFacts: ({ state, attempts, folderPath }) => `${state}, ${attempts} started, in ${folderPath}`,
+      details: {
+        name: 'Name',
+        folder: 'Folder',
+        format: { term: 'Format', value: format => format.toUpperCase() },
+        configuration: { term: 'Configuration', value: ({ kind }) => `configuration ${kind}` },
+        requested: { term: 'Asked for', value: at => `asked at ${at}` }
+      },
+      empty: { heading: 'No attempts yet', description: 'It is waiting for its turn.' },
+      attempt: ATTEMPT_WORDS
+    }
+
+    const download = (values = {}) => new Download({
+      id: 'download-fixture',
+      link: 'https://letters.example.org/quarterly-letter.pdf',
+      name: 'Quarterly letter',
+      requestedAt: 't0',
+      state: 'failed',
+      ...values
+    })
+
+    const failed = (number, values = {}) => new Attempt({
+      id: `attempt-${number}`,
+      downloadId: 'download-fixture',
+      number,
+      state: 'failed',
+      folderPath: '/YoLeo',
+      documentName: 'Quarterly letter',
+      configuration: { kind: 'default', folderPath: '/YoLeo', sizeLimit: null, acceptedFormats: null },
+      failure: { stage: 'fetch', reason: 'SITE_UNREACHABLE', retryable: true },
+      startedAt: `t${number}`,
+      finishedAt: `t${number}`,
+      steps: [{ stage: 'fetch', state: 'failed', startedAt: `t${number}`, endedAt: `t${number}`, detail: 'SITE_UNREACHABLE', percent: null }],
+      ...values
+    })
+    const queued = number => failed(number, { state: 'queued', failure: null, finishedAt: null, steps: [] })
+
+    const mountOf = async (model, attempts) => mount(DownloadDetail, DownloadDetail.optionsFor(model, attempts, { id: 'pane', words: WORDS }))
+    const detailsOf = element => [...element.querySelectorAll(':scope > dl > div')].map(item => [item.querySelector('dt').textContent.trim(), item.querySelector('dd').textContent.trim()])
+
+    test('heads the pane with the download\'s name, state and link', async () => {
+      const { element } = await mountOf(download(), [failed(1), failed(2)])
+
+      expect(element.querySelector('h2').textContent.trim()).toBe('Quarterly letter')
+      expect(stateLineOf(element).textContent).toContain('Failed')
+      expect(stateLineOf(element).textContent).toContain('failed, 2 started, in /YoLeo')
+      expect(element.textContent).toContain('https://letters.example.org/quarterly-letter.pdf')
+    })
+
+    test('has a card per attempt, newest first, keyed by the pane\'s id and its number, with only the newest open', async () => {
+      const { element } = await mountOf(download(), [failed(1), failed(2)])
+
+      expect(headingsOf(element)).toEqual(['Attempt 2', 'Attempt 1'])
+      expect(cardsOf(element).map(card => card.id)).toEqual(['pane-attempt-2', 'pane-attempt-1'])
+      expect(openOf(element)).toEqual(['true', 'false'])
+    })
+
+    test('leaves out an attempt still queued, which has not started', async () => {
+      const { element } = await mountOf(download({ state: 'queued' }), [failed(1), queued(2)])
+
+      expect(headingsOf(element)).toEqual(['Attempt 1'])
+      expect(tabOf(element).textContent.replace(/\s+/g, ' ').trim()).toBe('Attempts 1')
+    })
+
+    test('with no attempt started, the blank slate says so and the tab counts none', async () => {
+      const { element } = await mountOf(download({ state: 'queued' }), [queued(1)])
+
+      expect(cardsOf(element)).toEqual([])
+      expect(element.querySelector('[role="tabpanel"] h3').textContent.trim()).toBe('No attempts yet')
+      expect(tabOf(element).textContent.replace(/\s+/g, ' ').trim()).toBe('Attempts 0')
+      expect(stateLineOf(element).textContent).toContain('queued, 0 started, in /YoLeo')
+    })
+
+    test('its details are its name, the latest attempt\'s folder, format and configuration, and when it was asked for', async () => {
+      const { element } = await mountOf(download(), [failed(1), failed(2, { folderPath: '/YoLeo/Letters', format: 'pdf' })])
+
+      expect(detailsOf(element)).toEqual([
+        ['Name', 'Quarterly letter'],
+        ['Folder', '/YoLeo/Letters'],
+        ['Format', 'PDF'],
+        ['Configuration', 'configuration default'],
+        ['Asked for', 'asked at t0']
+      ])
+      expect(element.querySelector('[data-component="common--document-thumbnail"]').textContent.trim()).toBe('PDF')
+    })
+
+    test('a retry that has not read the document yet keeps the format an attempt before it found', async () => {
+      const { element } = await mountOf(download({ state: 'queued' }), [failed(1, { format: 'epub' }), queued(2)])
+
+      expect(detailsOf(element)).toContainEqual(['Format', 'EPUB'])
+    })
+
+    test('before an attempt reads the document, its details have no format and the thumbnail is a plain sheet', async () => {
+      const { element } = await mountOf(download(), [failed(1)])
+
+      expect(detailsOf(element).map(([term]) => term)).not.toContain('Format')
+      expect(element.querySelector('[data-component="common--document-thumbnail"]').textContent.trim()).toBe('')
+    })
+
+    test('past four attempts, the older ones wait behind a button that counts them', async () => {
+      const attempts = [1, 2, 3, 4, 5, 6].map(number => failed(number))
+      const { element } = await mountOf(download(), attempts)
+
+      expect(headingsOf(element)).toEqual(['Attempt 6', 'Attempt 5', 'Attempt 4', 'Attempt 3'])
+      expect(showOlderOf(element).textContent.trim()).toBe('Show 2 older')
     })
   })
 

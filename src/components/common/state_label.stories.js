@@ -62,6 +62,18 @@ const KINDS = [
       ['succeeded', '2 queued', 'Slides from the talk, Reading list for the seminar'],
       ['failed', '1 couldn’t', 'Quarterly letter, Q3: the website refused access (403)']
     ]
+  },
+  {
+    title: 'Attempt steps',
+    factory: 'forStep',
+    states: [
+      ['done', 'Done', '11:02:13 · 6 s'],
+      ['running', 'Sending', 'since 11:02:15 · 64%'],
+      ['paused', 'Paused', '11:41:16 · 14 s'],
+      ['interrupted', 'Interrupted', '09:12:22 · at 49%'],
+      ['cancelled', 'Cancelled', '11:41:09 · 7 s'],
+      ['failed', 'Failed', '10:48:13 · 1 s · the file is too large']
+    ]
   }
 ]
 
@@ -92,7 +104,7 @@ const narrow = content => html`<div class="tw:w-[320px] tw:max-w-[calc(100vw-6re
 export const Overview = {
   render: () => showcase(section({
     title: 'StateLabel',
-    description: 'How each state of a download, a document or a notice looks at the start of a line of facts: its ' +
+    description: 'How each state of a download, a document, a notice, a batch outcome or an attempt step looks at the start of a line of facts: its ' +
       'tone and its icon, before the word the view passes. Not a component: it gives a ListItemDescription its options.'
   }, appearances(() => KINDS.map(kind => group(kind.title, narrow(lines(...linesOf(kind))))))))
 }

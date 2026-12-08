@@ -1,27 +1,35 @@
+import { AttemptState } from '../../app/models/attempt_states.js'
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import Button, { BUTTON_SIZES } from '../common/button_controller.js'
 import DescriptionList from '../common/description_list_controller.js'
 import Heading from '../common/heading_controller.js'
 import Label from '../common/label_controller.js'
 import List from '../common/list_controller.js'
+import Log from '../common/log_controller.js'
 import ProgressBar from '../common/progress_bar_controller.js'
 import StateLabel from '../common/state_label.js'
 import Text from '../common/text_controller.js'
 
+/** @typedef {import('../../app/models/attempt.js').Attempt} Attempt */
+/** @typedef {import('../../app/models/attempt.js').AttemptStep} AttemptStep */
+/** @typedef {import('../../app/models/attempt.js').AttemptLine} AttemptLine */
+
+const { QUEUED, READING, SENDING, PAUSED, CANCELLED, INTERRUPTED, FAILED, ON_YOUR_REMARKABLE } = AttemptState
+
 /** An attempt's states: a download's, but for queued, which comes before any attempt. */
-const STATES = StateLabel.downloadStates.filter(state => state !== 'queued')
+const STATES = StateLabel.downloadStates.filter(state => state !== QUEUED)
 
 /** The states of an attempt under way: reading the page and the file, or sending it. */
-const RUNNING = ['reading', 'sending']
+const RUNNING = [READING, SENDING]
 
 /** The states with a bar in the header: work still under way, or held where it stopped. */
-const GOING = [...RUNNING, 'paused']
+const GOING = [...RUNNING, PAUSED]
 
 /**
  * The states said aloud: started, paused, failed and sent. The user cancels
  * an attempt themselves, and an interruption happens with the browser closed.
  */
-const ANNOUNCED = [...RUNNING, 'paused', 'failed', 'onYourRemarkable']
+const ANNOUNCED = [...RUNNING, PAUSED, FAILED, ON_YOUR_REMARKABLE]
 
 /**
  * The fold row is an invisible Button across the card: its medium size, border, nowrap, tight line, outer focus
@@ -44,13 +52,83 @@ const FOLD_ROW = {
  */
 const MUTED_TITLE = 'tw:**:data-[component=common--list-item-title]:text-ink-muted'
 
+/** A download's stages, in the order the pipeline runs them, and each one's icon. */
+const STAGE_ICONS = Object.freeze({ fetch: 'download', parse: 'file', send: 'tablet' })
+const STAGES = Object.freeze(Object.keys(STAGE_ICONS))
+
+/** The states a step closes in when the attempt stopped in it: the step keeps the attempt's. */
+const STOPPED_STEP_STATES = Object.freeze([PAUSED, CANCELLED, FAILED])
+
+/**
+ * The states in which the stages not reached may still be reached: "yet". An interrupted attempt is finished: it
+ * goes on as a new attempt.
+ */
+const MAY_GO_ON = Object.freeze([READING, SENDING, PAUSED])
+
+/** A log line's tone, from the level the pipeline logged it at. */
+const LINE_TONES = Object.freeze({ debug: 'muted', info: 'plain', warn: 'attention', error: 'danger' })
+
+/** The details' last row, by the attempt's state: where it stopped, or where it was saved. */
+const STOP_TERMS = Object.freeze({ [PAUSED]: 'paused', [CANCELLED]: 'cancelled', [INTERRUPTED]: 'stopped', [FAILED]: 'stopped' })
+const STOP_TONES = Object.freeze({ [INTERRUPTED]: 'attention', [FAILED]: 'danger' })
+
+const FULL_PERCENT = 100
+
+/**
+ * The words a card from an Attempt shows, translated and formatted by the
+ * view (CU-1): the model gives the facts, and each function words them.
+ * Times are ISO 8601, sizes bytes.
+ *
+ * @typedef {object} DownloadAttemptWords
+ * @property {(number: number) => string} heading the card's heading ("Attempt 2"), also the bar's name
+ * @property {Record<string, string>} states each state's word, by the state (`reading`: "Downloading", …)
+ * @property {string} showSteps the fold row's words while the steps are folded
+ * @property {string} hideSteps the fold row's words while they show
+ * @property {(times: { state: string, startedAt: string, endedAt: string | null }) => string} time when it
+ *   started and how long it took ("Today, 10:48 · 21 s"); `endedAt` is when it finished, or paused, and null
+ *   while it runs
+ * @property {(progress: { percent: number, step: number, steps: number }) => string} progress the bar's words
+ *   ("38% · step 2 of 3")
+ * @property {(summary: { state: string, done: number, step: number, steps: number }) => string} summary the fold
+ *   row's summary ("1 done, stopped at step 2 of 3"): how many stages are done, the one it reached last, and how
+ *   many there are
+ * @property {Record<string, string>} stages each stage's name, by its key (`fetch`, `parse`, `send`)
+ * @property {Record<string, string>} stepStates the word of a step `done`, `paused`, `interrupted`, `cancelled` or
+ *   `failed`; a step under way says the attempt's state's word
+ * @property {(facts: { step: AttemptStep, state: string }) => string} stepFacts what follows a step's state word
+ *   ("10:48:31 · 1 s"), from the step and how it reads: `done`, `running`, `paused`, `interrupted`, `cancelled` or
+ *   `failed` (an interrupted step is still open, as one running is)
+ * @property {(stages: string[]) => string} notReachedTitle the title of the row for the stages not reached, by
+ *   their keys ("Check the document, send it")
+ * @property {(left: { count: number, going: boolean }) => string} notReachedFacts its line ("2 steps not reached
+ *   yet"), `going` while they may still be
+ * @property {(at: string) => string} lineTime a log line's time ("10:48:31")
+ * @property {DownloadAttemptDetailWords} details
+ */
+
+/**
+ * The card's details: the configuration and the folder, then where it
+ * stopped or where it was saved.
+ *
+ * @typedef {object} DownloadAttemptDetailWords
+ * @property {{ term: string, value: (configuration: object) => string }} configuration the configuration it used,
+ *   as plain data
+ * @property {{ term: string }} folder
+ * @property {{ paused: string, cancelled: string, stopped: string, value: (stop: { stage: string | null, reason: string | null, progress: { done: number, total: number } | null }) => string }} stop
+ *   the terms "Paused at", "Cancelled at" and "Stopped at" (interrupted or failed), and the stage it stopped in, the
+ *   failure's reason and the progress, worded ("Check the document: the file is too large"); each may be null, as
+ *   for an attempt cancelled before its first stage
+ * @property {{ term: string, value: (document: { folderPath: string, documentName: string, format: string | null, sizeBytes: number | null }) => string }} savedAs
+ *   where it was saved on the reMarkable
+ */
+
 /**
  * One attempt at a download, as a card: a header with the heading, a Label
  * for the attempt's state, from StateLabel, its time and duration, a bar
  * while it runs or is paused and a small DescriptionList of facts; then a
  * full-width fold row ("Show steps", "Hide steps") with a summary; then the steps, a List of
- * expandable rows, one per stage reached, and one muted row for the stages
- * not reached. It has no buttons of its own: actions live in the area's
+ * expandable rows, one per step (a stage entered again after a pause is a
+ * step of its own), and one muted row for the stages not reached. It has no buttons of its own: actions live in the area's
  * header.
  *
  * It has Card's look, a 1px gray line with no ink edge and no shadow, but
@@ -72,19 +150,29 @@ const MUTED_TITLE = 'tw:**:data-[component=common--list-item-title]:text-ink-mut
  * changes to sending, paused, failed or on your reMarkable (it was sent).
  * Every word comes from the caller, translated and formatted.
  *
+ * **From the model.** `DownloadAttempt.optionsFor(attempt, { words })` gives
+ * the options for an Attempt (`src/app/models/attempt.js`): one row per step
+ * it went through, of the pipeline's three stages, each with the log lines
+ * written in it. The view passes the words and the formats, and adds the id
+ * and `open`.
+ *
  * @example
+ * // from the model
+ * DownloadAttempt.render({ ...DownloadAttempt.optionsFor(attempt, { words }), id: `attempt-${attempt.id}` })
+ *
+ * @example
+ * // the same options, passed directly
  * DownloadAttempt.render({
- *   values: { state: 'reading', open: true, showLabel: 'Show steps', hideLabel: 'Hide steps', progressText: '38% · step 2 of 4' },
+ *   values: { state: 'reading', open: true, showLabel: 'Show steps', hideLabel: 'Hide steps', progressText: '37% · step 1 of 3' },
  *   slots: {
  *     heading: 'Attempt 1',
  *     state: 'Downloading',
- *     time: 'Today, 11:41 · 9 s so far',
- *     progress: { values: { value: 38, label: 'Attempt 1' } },
- *     details: { slots: { items: [{ slots: { term: 'Started by', default: 'You, from the toolbar' } }] } },
- *     summary: '1 done, on step 2 of 4',
+ *     time: 'Today, 11:41 · under way',
+ *     progress: { values: { value: 37, label: 'Attempt 1' } },
+ *     details: { slots: { items: [{ slots: { term: 'Configuration', default: 'Default · up to 100 MB' } }, { slots: { term: 'Folder', default: '/YoLeo' } }] } },
+ *     summary: 'On step 1 of 3',
  *     steps: [
- *       { slots: { default: 'Read the page', leadingVisual: { values: { name: 'globe' } }, descriptions: [readDone], extra: readLog } },
- *       { slots: { default: 'Download the file', leadingVisual: { values: { name: 'download' } }, descriptions: [downloading], extra: html`${bar}${downloadLog}` } }
+ *       { slots: { default: 'Get the document', leadingVisual: { values: { name: 'download' } }, descriptions: [downloading], extra: html`${bar}${log}` } }
  *     ],
  *     notReached: { slots: { default: 'Check the document, send it', leadingVisual: { values: { name: 'file' } }, descriptions: [{ slots: { icon: { values: { name: 'square' } }, default: '2 steps not reached yet' } }] } }
  *   }
@@ -111,10 +199,180 @@ export default class DownloadAttempt extends BaseComponent {
     this.rendersOne('progress', { component: ProgressBar })
     this.rendersOne('details', { component: DescriptionList })
     this.rendersOne('summary', { required: true })
-    this.rendersMany('steps', { required: true })
+    // none when it failed before its first stage, with no account connected (DL-15)
+    this.rendersMany('steps')
     this.rendersOne('notReached')
 
-    this.validates('foldRowMustHaveItsWords', 'progressOnlyWhileGoing', 'progressMustHaveItsWords')
+    this.validates('foldRowMustHaveItsWords', 'progressOnlyWhileGoing', 'progressMustHaveItsWords', 'stepsMustHaveARow')
+  }
+
+  /**
+   * The card's options for an Attempt. The model drives the card: its state,
+   * its progress while it goes, the configuration and folder it used, where
+   * it stopped or was saved, and one row per step it went through, each with
+   * the log lines written in it, then one row for the stages it did not
+   * reach. A log line's tone follows its level. The view passes the words
+   * and the formats; whether the steps show, and the id, stay its own, as
+   * they are for DownloadDetail.
+   *
+   * @param {Attempt} attempt one that started: not queued
+   * @param {object} options
+   * @param {DownloadAttemptWords} options.words
+   * @returns {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} the card's
+   *   options, to which the view adds its id and whether it is open
+   */
+  static optionsFor (attempt, { words }) {
+    const heading = words.heading(attempt.number)
+    const percent = DownloadAttempt.#percentOf(attempt.progress)
+    const bar = GOING.includes(attempt.state) && percent !== null
+    const states = attempt.steps.map(step => DownloadAttempt.#stepStateOf(step, attempt.state))
+    const reached = attempt.steps.length === 0 ? 0 : STAGES.indexOf(attempt.steps.at(-1).stage) + 1
+    const done = new Set(attempt.steps.filter((_, index) => states[index] === 'done').map(({ stage }) => stage)).size
+
+    return {
+      values: {
+        state: attempt.state,
+        showLabel: words.showSteps,
+        hideLabel: words.hideSteps,
+        progressText: bar ? words.progress({ percent, step: reached, steps: STAGES.length }) : ''
+      },
+      slots: {
+        heading,
+        state: words.states[attempt.state],
+        time: words.time({ state: attempt.state, startedAt: attempt.startedAt, endedAt: DownloadAttempt.#endedAtOf(attempt) }),
+        progress: bar ? { values: { value: percent, label: heading } } : null,
+        details: { slots: { items: DownloadAttempt.#detailsFor(attempt, words.details) } },
+        summary: words.summary({ state: attempt.state, done, step: reached, steps: STAGES.length }),
+        steps: attempt.steps.map((step, index) => DownloadAttempt.#stepFor(attempt, index, states[index], words)),
+        notReached: DownloadAttempt.#notReachedFor(attempt.state, reached, words)
+      }
+    }
+  }
+
+  /**
+   * @param {{ done: number, total: number } | null} progress
+   * @returns {number | null} how much is done, 0 to 100; null before its first progress or with nothing to measure
+   */
+  static #percentOf (progress) {
+    return progress === null || progress.total <= 0 ? null : Math.floor(progress.done / progress.total * FULL_PERCENT)
+  }
+
+  /**
+   * @param {Attempt} attempt
+   * @returns {string | null} when it finished or, paused, when its last step closed; null while it runs
+   */
+  static #endedAtOf (attempt) {
+    if (attempt.finishedAt !== null) return attempt.finishedAt
+    return attempt.state === PAUSED ? attempt.steps.at(-1)?.endedAt ?? null : null
+  }
+
+  /**
+   * How a step reads: `done` once it closed going on, the state it stopped in, or `running` while the attempt is in
+   * it, `interrupted` when the background stopped in it.
+   *
+   * @param {AttemptStep} step
+   * @param {string} attemptState
+   * @returns {string} a step's state, as `StateLabel.forStep` draws it
+   */
+  static #stepStateOf (step, attemptState) {
+    if (STOPPED_STEP_STATES.includes(step.state)) return step.state
+    if (step.endedAt !== null) return 'done'
+    return attemptState === INTERRUPTED ? INTERRUPTED : 'running'
+  }
+
+  /**
+   * @param {Attempt} attempt
+   * @param {DownloadAttemptDetailWords} words
+   * @returns {object[]} DescriptionList items: the configuration, the folder, and where it stopped or was saved
+   */
+  static #detailsFor (attempt, words) {
+    const item = (term, value, tone) => ({ slots: { term, default: tone ? Text.render({ tone, slots: { default: value } }) : value } })
+    const items = [
+      item(words.configuration.term, words.configuration.value(attempt.configuration)),
+      item(words.folder.term, attempt.folderPath)
+    ]
+    if (attempt.state === ON_YOUR_REMARKABLE) {
+      const { folderPath, documentName, format, sizeBytes } = attempt
+      return [...items, item(words.savedAs.term, words.savedAs.value({ folderPath, documentName, format, sizeBytes }))]
+    }
+    if (!Object.hasOwn(STOP_TERMS, attempt.state)) return items
+
+    const stop = {
+      stage: attempt.steps.at(-1)?.stage ?? attempt.failure?.stage ?? null,
+      reason: attempt.failure?.reason ?? null,
+      progress: attempt.progress
+    }
+    return [...items, item(words.stop[STOP_TERMS[attempt.state]], words.stop.value(stop), STOP_TONES[attempt.state])]
+  }
+
+  /**
+   * One step as ListItem options: the stage's icon and name, its state line,
+   * and in its extra the bar while it has one, over the lines logged in it.
+   *
+   * @param {Attempt} attempt
+   * @param {number} index the step's position
+   * @param {string} state how it reads, as `StateLabel.forStep` draws it
+   * @param {DownloadAttemptWords} words
+   * @returns {object} ListItem options
+   */
+  static #stepFor (attempt, index, state, words) {
+    const step = attempt.steps[index]
+    const name = words.stages[step.stage]
+    const bar = ['running', PAUSED].includes(state) && step.percent !== null
+      ? ProgressBar.render({ size: 'small', paused: state === PAUSED, values: { value: step.percent, label: name } })
+      : null
+    const lines = attempt.lines
+      .filter(line => DownloadAttempt.#stepIndexOf(attempt.steps, line) === index)
+      .map(line => ({ tone: LINE_TONES[line.level], values: { datetime: line.at }, slots: { time: words.lineTime(line.at), default: line.message } }))
+    const log = lines.length > 0 ? Log.render({ slots: { lines } }) : null
+    const word = state === 'running' ? words.states[step.state] : words.stepStates[state]
+    return {
+      slots: {
+        default: name,
+        leadingVisual: { values: { name: STAGE_ICONS[step.stage] } },
+        descriptions: [StateLabel.forStep(state).descriptionWith({ word, facts: words.stepFacts({ step, state }) })],
+        // nothing to open when it has neither
+        extra: bar || log ? html`<div class="tw:flex tw:flex-col tw:gap-2.5">${bar}${log}</div>` : undefined
+      }
+    }
+  }
+
+  /**
+   * The step a log line belongs to: the last one of its stage that started by
+   * the time it was written; else, for a line of no stage or of a stage with
+   * no step yet ("paused before it started"), the last one of any stage that
+   * started by then; else the first. No line of the log is left out (HI-4).
+   *
+   * @param {AttemptStep[]} steps
+   * @param {AttemptLine} line
+   * @returns {number} the step's position; -1 only when there are no steps
+   */
+  static #stepIndexOf (steps, line) {
+    const startedBy = step => step.startedAt <= line.at
+    const ofItsStage = steps.findLastIndex(step => step.stage === line.stage && startedBy(step))
+    if (ofItsStage !== -1) return ofItsStage
+
+    return Math.max(steps.findLastIndex(startedBy), steps.length > 0 ? 0 : -1)
+  }
+
+  /**
+   * @param {string} state the attempt's
+   * @param {number} reached how many stages it reached
+   * @param {DownloadAttemptWords} words
+   * @returns {object | null} ListItem options for the stages after the last one reached; null when it reached
+   *   them all
+   */
+  static #notReachedFor (state, reached, words) {
+    const left = STAGES.slice(reached)
+    if (left.length === 0) return null
+
+    return {
+      slots: {
+        default: words.notReachedTitle(left),
+        leadingVisual: { values: { name: STAGE_ICONS[left[0]] } },
+        descriptions: [{ slots: { icon: { values: { name: 'square' } }, default: words.notReachedFacts({ count: left.length, going: MAY_GO_ON.includes(state) }) } }]
+      }
+    }
   }
 
   /**
@@ -145,6 +403,16 @@ export default class DownloadAttempt extends BaseComponent {
    */
   static progressMustHaveItsWords ({ slots, progressText }) {
     return !slots.progress || progressText !== ''
+  }
+
+  /**
+   * The steps show at least one row: a step reached, or the stages not reached.
+   *
+   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
+   * @returns {boolean}
+   */
+  static stepsMustHaveARow ({ slots }) {
+    return slots.steps.length > 0 || Boolean(slots.notReached)
   }
 
   /**

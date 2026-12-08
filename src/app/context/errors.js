@@ -1,6 +1,7 @@
 /**
- * A bug in a page or a story: a view looks for its application context
- * where none was provided.
+ * A bug in how a page or a story set up its application context or its
+ * vault: a view looks for its context where none was provided, or a mock
+ * fixture does not validate.
  *
  * @example
  * contextOf(document.createElement('div')) // throws ContextError

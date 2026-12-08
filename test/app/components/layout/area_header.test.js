@@ -51,6 +51,14 @@ describe('AreaHeader', () => {
       expect(heading.textContent).toBe('Downloads')
     })
 
+    test.each(['small', 'large'])('the %s title has the id <id>-title and tabindex -1, so a view can move focus to it', async (size) => {
+      const { element } = await mount(AreaHeader, { id: 'notices-header', size, slots: { title: 'Notices' } })
+      const heading = element.querySelector('h1')
+
+      expect(heading.id).toBe('notices-header-title')
+      expect(heading.getAttribute('tabindex')).toBe('-1')
+    })
+
     test('back renders an invisible small IconButton with a chevron before the title', async () => {
       const { element } = await mount(AreaHeaderComponent, {
         slots: { title: 'Details and log', back: { values: { label: 'Back to downloads' } } }

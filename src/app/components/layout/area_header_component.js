@@ -109,18 +109,21 @@ export class AreaHeaderComponent extends BaseComponent {
   /**
    * The title as the page's `<h1>`: a large Heading in the Manager; in the
    * popup and the side panel, 14px semibold in the header's interface
-   * font, a size Heading doesn't have.
+   * font, a size Heading doesn't have. It has the id `<id>-title` and
+   * `tabindex="-1"`, so a view can move focus to it when what had focus is gone.
    *
    * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {import('lit-html').TemplateResult}
    */
   static titleFor (renderArguments) {
     const title = renderArguments.slots.title.render()
+    const id = `${renderArguments.id}-title`
+    const attributes = { tabindex: '-1' }
     if (renderArguments.size === 'large') {
-      return HeadingComponent.render({ tag: 'h1', size: 'large', classes: TITLE_WRAP, slots: { default: title } })
+      return HeadingComponent.render({ tag: 'h1', id, attributes, size: 'large', classes: TITLE_WRAP, slots: { default: title } })
     }
     // a flex h1, so the Text's line alone sets its height
-    return renderArguments.htmlTag('h1', { classes: `tw:flex tw:m-0 ${TITLE_WRAP}` })
+    return renderArguments.htmlTag('h1', { id, attributes, classes: `tw:flex tw:m-0 ${TITLE_WRAP}` })
       .render(TextComponent.render({ font: 'ui', weight: 'semibold', classes: TITLE_WRAP, slots: { default: title } }))
   }
 }

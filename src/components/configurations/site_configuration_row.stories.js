@@ -1,0 +1,263 @@
+import { html } from 'lit-html'
+import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
+import { DownloadConfiguration } from '../../app/models/download_configuration.js'
+import { PickerFolder } from '../common/folder_picker_controller.js'
+import List from '../common/list_controller.js'
+import SelectionPanel from '../common/selection_panel_controller.js'
+import AreaHeader from '../layout/area_header_controller.js'
+import ConfigurationEditor from './configuration_editor_controller.js'
+import SiteConfigurationRow from './site_configuration_row.js'
+
+// No Playground: SiteConfigurationRow is not a component, only the options it gives a ListItem.
+export default { title: 'Configurations/SiteConfigurationRow', parameters: { layout: 'fullscreen' } }
+
+/**
+ * One of the Configurations view's methods. The view is not on main yet (it comes after #281's application
+ * context), so nothing runs them here: the rows only show what they would run.
+ *
+ * @param {string} method
+ * @returns {import('../../lib/ui_framework/component/render_arguments.js').BoundMethod} what the view's
+ *   `boundMethodToChildComponent(method)` gives
+ */
+const press = method => ({ identifier: 'yo-configurations--configurations-view', method })
+
+/** The words the view passes every row, in English until CU-1's translations. */
+const WORDS = {
+  defaultName: 'Default',
+  formats: { every: 'PDF and EPUB', pdf: 'PDF only', epub: 'EPUB only' },
+  noLimit: 'No limit',
+  megabytes: count => `${new Intl.NumberFormat('en').format(count)} MB`
+}
+
+/** The words the view passes the editor of an open row. */
+const EDITOR_WORDS = {
+  site: { label: 'Site', caption: 'Applies to links on this site and its subdomains.', placeholder: 'example.org' },
+  folder: { label: 'Folder', hint: 'Only folders are listed, never your documents.', treeLabel: 'Folders on your reMarkable', loadingText: 'Loading folders' },
+  sizeLimit: { label: 'Size limit', noLimit: 'No limit', unit: 'MB', inputLabel: 'Limit in MB' },
+  formats: { label: 'Formats', pdf: 'PDF', epub: 'EPUB' },
+  buttons: { save: 'Save', cancel: 'Cancel', delete: 'Delete' }
+}
+
+/** @returns {PickerFolder[]} My files › Books, YoLeo › Papers, all listed, so nothing waits for a view */
+const folders = () => [new PickerFolder({
+  id: 'root',
+  name: 'My files',
+  path: '/',
+  children: [
+    new PickerFolder({ id: 'books', name: 'Books', path: '/Books', children: [] }),
+    new PickerFolder({
+      id: 'yoleo',
+      name: 'YoLeo',
+      path: '/YoLeo',
+      children: [new PickerFolder({ id: 'yoleo-papers', name: 'Papers', path: '/YoLeo/Papers', children: [] })]
+    })
+  ]
+})]
+
+/** Cp01's configurations: the default and four sites, as the view reads them from the vault. */
+const CONFIGURATIONS = {
+  default: DownloadConfiguration.fromObject({ id: 'default', kind: 'default', folderPath: '/YoLeo' }),
+  arxiv: DownloadConfiguration.fromObject({ id: 'arxiv', kind: 'site', site: 'arxiv.org', folderPath: '/YoLeo/Papers', acceptedFormats: ['pdf'] }),
+  gutenberg: DownloadConfiguration.fromObject({ id: 'gutenberg', kind: 'site', site: 'gutenberg.org', folderPath: '/Books', acceptedFormats: ['epub'] }),
+  neurips: DownloadConfiguration.fromObject({
+    id: 'neurips',
+    kind: 'site',
+    site: 'proceedings.neurips.cc',
+    folderPath: '/YoLeo/Conferences/NeurIPS/Papers to read/2026',
+    acceptedFormats: ['pdf'],
+    sizeLimit: 20_000_000
+  }),
+  exampleCorp: DownloadConfiguration.fromObject({ id: 'example-corp', kind: 'site', site: 'example-corp.com', folderPath: '/Work/Reports', sizeLimit: 50_000_000 })
+}
+const SITES = [CONFIGURATIONS.arxiv, CONFIGURATIONS.gutenberg, CONFIGURATIONS.neurips, CONFIGURATIONS.exampleCorp]
+
+/** Cp21's long texts: a site name over two lines, and a folder path the row shortens in the middle. */
+const LONG = [
+  DownloadConfiguration.fromObject({
+    id: 'long-site',
+    kind: 'site',
+    site: 'research-papers.department-of-computer-science.example-university.edu',
+    folderPath: '/YoLeo/University/Department of Computer Science/Research papers to read before the seminar',
+    acceptedFormats: ['pdf'],
+    sizeLimit: 1_250_000_000
+  }),
+  DownloadConfiguration.fromObject({
+    id: 'long-path',
+    kind: 'site',
+    site: 'jahresberichte.beispielunternehmen.de',
+    folderPath: '/Arbeit/Berichte/Jahresabschlussberichtszusammenfassungsentwürfe/2026/Quartal 4',
+    sizeLimit: 50_000_000
+  })
+]
+
+/**
+ * A configuration's row options, with what the view passes and the options on top. A site gets its checkbox's
+ * name and the view's select method; the default never does.
+ *
+ * @param {string} prefix keeps ids apart when a story shows a list twice
+ * @param {DownloadConfiguration} configuration
+ * @param {object} [options] opensInPlace, expanded, current, selected
+ * @returns {object} ListItem options
+ */
+const rowOf = (prefix, configuration, options = {}) => SiteConfigurationRow.optionsFor(configuration, {
+  id: `${prefix}-${configuration.id}`,
+  words: WORDS,
+  open: press('toggleOpen'),
+  ...(configuration.kind === 'site' && { selectLabel: `Select ${configuration.site}`, select: press('toggleSelection') }),
+  ...options
+})
+
+/**
+ * A row open in place, in the popup: its editor drawn from the configuration.
+ *
+ * @param {string} prefix
+ * @param {DownloadConfiguration} configuration
+ * @returns {object} ListItem options
+ */
+const openRowOf = (prefix, configuration) => rowOf(prefix, configuration, {
+  opensInPlace: true,
+  expanded: true,
+  editor: ConfigurationEditor.optionsFor(configuration, { words: EDITOR_WORDS, folders: folders() })
+})
+
+/**
+ * Content at a surface's width, never wider than a narrow canvas. Width classes are passed written out in full, so
+ * Tailwind generates them.
+ *
+ * @param {string} width a `tw:w-[…]` class
+ * @param {unknown} content
+ * @returns {import('lit-html').TemplateResult}
+ */
+const box = (width, content) => html`<div class="${width} tw:max-w-[calc(100vw-6rem)]">${content}</div>`
+
+/**
+ * Rows in a List named as the view names it, at a width.
+ *
+ * @param {string} label the list's name: "Default" or "Sites"
+ * @param {object[]} items ListItem options
+ * @param {string} [width] a `tw:w-[…]` class
+ * @returns {import('lit-html').TemplateResult}
+ */
+const list = (label, items, width = 'tw:w-[424px]') => box(width, html`
+  <div class="tw:border-t tw:border-line">${List.render({ aria: { label }, slots: { items } })}</div>`)
+
+/**
+ * The Default list, then the Sites list, as the view stacks them (Cp01).
+ *
+ * @param {string} prefix
+ * @param {object} [options]
+ * @param {string} [options.width] a `tw:w-[…]` class
+ * @param {DownloadConfiguration | null} [options.current] the open configuration, beside the list
+ * @returns {import('lit-html').TemplateResult}
+ */
+const lists = (prefix, { width = 'tw:w-[424px]', current = null } = {}) => column(
+  list('Default', [rowOf(prefix, CONFIGURATIONS.default, { current: current === CONFIGURATIONS.default })], width),
+  list('Sites', SITES.map(site => rowOf(prefix, site, { current: current === site })), width)
+)
+
+// A form is a landmark named by its title, and axe wants every landmark's name to be unique on the page. A view
+// shows one editor, so the names repeat only because these stories put several open rows side by side.
+const SEVERAL_FORMS = { a11y: { config: { rules: [{ id: 'landmark-unique', enabled: false }] } } }
+
+export const Overview = {
+  render: () => showcase(section({
+    title: 'SiteConfigurationRow',
+    description: 'One download configuration as a row of the Configurations view (Cp01): the kind\'s icon, the ' +
+      'name, the folder, then the formats and the size limit, and a chevron. Not a component: it gives a ListItem ' +
+      'its options, read from a DownloadConfiguration.'
+  }, appearances(appearance => lists(`overview-${appearance}`))))
+}
+
+export const Kinds = {
+  render: () => showcase(section({
+    title: 'Kinds',
+    description: 'The default shows the star and its name; a site shows the globe and its site. Every format reads ' +
+      '"PDF and EPUB", one reads its own words, and the size limit reads "No limit" or megabytes.'
+  }, column(
+    example('Default · every format, no limit', list('Default', [rowOf('kinds', CONFIGURATIONS.default)])),
+    example('Site · one format, no limit', list('Sites', [rowOf('kinds', CONFIGURATIONS.arxiv)])),
+    example('Site · every format, 50 MB', list('Sites', [rowOf('kinds', CONFIGURATIONS.exampleCorp)]))
+  )))
+}
+
+export const OpenInPlace = {
+  name: 'Open in place',
+  parameters: SEVERAL_FORMS,
+  render: () => showcase(section({
+    title: 'Open in place',
+    description: 'In the popup a row opens in place (Cp02, Cp03): expanded, with the ink bar and a chevron down, it ' +
+      'drops its two lines and holds the editor, named by the row\'s title.'
+  }, column(
+    example('The default (Cp02)', list('Default', [openRowOf('in-place', CONFIGURATIONS.default)])),
+    example('A site (Cp03)', list('Sites', [openRowOf('in-place', CONFIGURATIONS.arxiv), ...SITES.slice(1).map(site => rowOf('in-place', site, { opensInPlace: true }))]))
+  )))
+}
+
+export const Selecting = {
+  name: 'Select mode',
+  render: () => showcase(section({
+    title: 'Select mode',
+    description: 'Cp16: only the sites, the default hidden. Every row shows its checkbox, named "Select" and its site; ' +
+      'two are ticked, on the sunk fill. The selection panel floats under the rows, its Actions menu holding Delete.'
+  }, appearances(appearance => box('tw:w-[424px]', html`
+    <div class="tw:relative tw:pb-18">
+      ${AreaHeader.render({
+        slots: {
+          title: 'Configurations',
+          buttons: [{ id: `selecting-${appearance}-done`, variant: 'invisible', slots: { default: 'Done' } }]
+        }
+      })}
+      ${List.render({
+        aria: { label: 'Sites' },
+        selecting: true,
+        slots: { items: SITES.map(site => rowOf(`selecting-${appearance}`, site, { selected: [CONFIGURATIONS.arxiv, CONFIGURATIONS.neurips].includes(site) })) }
+      })}
+      ${SelectionPanel.render({
+        id: `selecting-${appearance}-panel`,
+        values: {
+          selecting: true,
+          count: 2,
+          total: SITES.length,
+          countLabel: '2 selected',
+          label: 'Selection',
+          selectAllLabel: 'Select all sites',
+          cancelLabel: 'Clear',
+          actionsLabel: 'Actions',
+          actionsHint: 'Tick at least one site',
+          startLabel: 'Selecting sites.',
+          cancelledLabel: 'Selection cleared.',
+          returnFocusId: `selecting-${appearance}-done`
+        },
+        slots: { menu: { slots: { groups: [{ slots: { items: [{ variant: 'danger', slots: { default: 'Delete…', leadingVisual: { values: { name: 'trash' } } } }] } }] } } }
+      })}
+    </div>`))))
+}
+
+export const Current = {
+  render: () => showcase(section({
+    title: 'Current',
+    description: 'The open row in the side panel or the Manager (Cm02): arxiv.org, whose editor shows beside the ' +
+      'list, on the sunk fill with the ink bar. It keeps its two lines.'
+  }, appearances(appearance => lists(`current-${appearance}`, { width: 'tw:w-[480px]', current: CONFIGURATIONS.arxiv }))))
+}
+
+export const LongTexts = {
+  name: 'Long texts',
+  render: () => showcase(section({
+    title: 'Long texts',
+    description: 'Cp21: a long site cuts after two lines and shows in full in its tooltip; a long folder path is ' +
+      'shortened in the middle and still read whole; a large limit is grouped in the user\'s conventions.'
+  }, example('Popup · 424px', list('Sites', LONG.map(site => rowOf('long', site))))))
+}
+
+export const Surfaces = {
+  render: () => showcase(section({
+    title: 'Surfaces',
+    description: 'The same lists in the popup, the side panel\'s 344px list (Cs01) and the Manager\'s list column ' +
+      '(Cm01): only the width changes.'
+  }, column(
+    example('Popup · 424px', lists('popup')),
+    example('Side panel · 344px', lists('side-panel', { width: 'tw:w-[344px]' })),
+    example('Manager list column · 480px', lists('manager', { width: 'tw:w-[480px]' }))
+  )))
+}

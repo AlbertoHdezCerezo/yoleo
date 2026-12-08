@@ -125,12 +125,12 @@ export const Overview = {
   render: () => showcase(section({
     title: 'List',
     description: 'A plain list of rows, each with its own controls: a running, a failed and a finished download, the ' +
-      'first one selected and the last one open, and the rows that stand in while a list loads.'
+      'last one open; the same rows in select mode, two of them ticked; and the rows that stand in while a list loads.'
   }, appearances(appearance => html`
-    ${group('Downloads', list('Downloads', downloads(`overview-${appearance}`, {
+    ${group('Downloads', list('Downloads', downloads(`overview-${appearance}`, { current: `overview-${appearance}-slides` })))}
+    ${group('Select mode', list('Downloads', downloads(`overview-selecting-${appearance}`, {
       selectable: true,
-      selected: [`overview-${appearance}-attention`],
-      current: `overview-${appearance}-slides`
+      selected: [`overview-selecting-${appearance}-attention`, `overview-selecting-${appearance}-slides`]
     }), { selecting: true }))}
     ${group('Loading', list('Downloads', [], { values: { busy: true } }))}`)))
 }
@@ -164,9 +164,10 @@ export const Configurations = story({
 }, appearance => list('Configurations', configurations(`configurations-${appearance}`)))
 
 export const Selecting = story({
-  title: 'Selecting',
-  description: 'As on Dp11: while the list is selecting, every row shows its checkbox; two are ticked and sunk. At ' +
-    'rest, a row shows its checkbox on hover or when a control inside it has keyboard focus.'
+  title: 'Select mode',
+  description: 'While the list is selecting, every row shows its checkbox, which a click anywhere on the row ticks, ' +
+    'and drops its own buttons, the actions and the ⋯ menu, so nothing acts on one row alone. Two rows are ticked ' +
+    'and sunk. Out of select mode no row shows a checkbox.'
 }, appearance => list('Downloads', downloads(`selecting-${appearance}`, {
   selectable: true,
   selected: [`selecting-${appearance}-attention`, `selecting-${appearance}-slides`]
@@ -249,18 +250,20 @@ export const RowMenu = {
 export const Keyboard = {
   render: () => showcase(section({
     title: 'Keyboard',
-    description: 'Tab moves through each row\'s controls in reading order. Focus inside a row shows its checkbox, one ' +
-      'Shift+Tab away, and a row that opens draws its focus edge inside the row. The play function tabs into each list.'
+    description: 'Tab moves through each row\'s controls in reading order. In select mode the checkbox is each row\'s ' +
+      'only stop, so Tab goes row to row and Space ticks. A row that opens draws its focus edge inside the row. The ' +
+      'play function tabs into each list.'
   }, html`
-    ${group('Downloads', list('Downloads', downloads('keyboard', { selectable: true })))}
+    ${group('Downloads', list('Downloads', downloads('keyboard')))}
+    ${group('Downloads · select mode', list('Downloads', downloads('keyboard-selecting', { selectable: true }), { selecting: true }))}
     ${group('Configurations', list('Configurations', configurations('keyboard')))}`)),
   play: async ({ canvasElement }) => {
-    const [firstAction] = canvasElement.querySelectorAll('[data-controller="yo-common--icon-button"]')
-    firstAction.focus()
-    const checkbox = firstAction.closest('li').querySelector('input[type="checkbox"]')
-    await waitFor(() => expect(checkbox.checkVisibility()).toBe(true))
-    await userEvent.tab({ shift: true })
-    await expect(document.activeElement).toBe(checkbox)
+    const [first, second] = canvasElement.querySelectorAll('[aria-label="Downloads"][data-selecting="true"] input[type="checkbox"]')
+    first.focus()
+    await userEvent.tab()
+    await expect(document.activeElement).toBe(second)
+    await userEvent.keyboard(' ')
+    await expect(second.checked).toBe(true)
     const titleButton = canvasElement.querySelector('[aria-label="Configurations"] button[aria-expanded]')
     titleButton.focus()
     await userEvent.tab()

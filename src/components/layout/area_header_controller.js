@@ -13,8 +13,9 @@ const TITLE_WRAP = 'tw:min-w-0 tw:wrap-break-word'
  * before it for a drill-in, and the area's buttons and More menu pushed to
  * the end. Small in the popup and the side panel, large in the Manager.
  *
- * It only lays out what the view gives it: which buttons show (Select, or
- * Done while selecting) is the view's state, passed down like any other.
+ * It only lays out what the view gives it: which buttons show is the view's
+ * state, passed down like any other; in select mode the view passes no
+ * buttons and no More menu.
  * The header decides how its children look: small Buttons in the caller's
  * variant, an invisible small IconButton with a chevron for Back, and the
  * More menu's ⋯ trigger, named by `menuLabel`, opening at the end.
@@ -23,12 +24,12 @@ const TITLE_WRAP = 'tw:min-w-0 tw:wrap-break-word'
  * frames that place it own the landmarks.
  *
  * @example
- * // Downloads, popup (Dp01)
+ * // Notices, popup (Np01)
  * AreaHeader.render({
  *   values: { menuLabel: 'More' },
  *   slots: {
- *     title: 'Downloads',
- *     buttons: [{ variant: 'invisible', slots: { default: 'Select' }, actions: { press: this.boundMethodToChildComponent('startSelecting') } }],
+ *     title: 'Notices',
+ *     buttons: [{ variant: 'invisible', slots: { default: 'Mark all as read' }, actions: { press: this.boundMethodToChildComponent('markAllAsRead') } }],
  *     menu: { slots: { groups: [moreGroup] } }
  *   }
  * })
@@ -78,8 +79,8 @@ export default class AreaHeader extends BaseComponent {
 
   /**
    * Back, the title, then the buttons and the More menu at the end. The
-   * buttons are placed by position: when Select is the first button and
-   * becomes Done, the same element stays, with the focus on it.
+   * buttons are placed by position: a button that keeps its place when the
+   * view renders the header again keeps its element, and the focus on it.
    *
    * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
    * @returns {import('lit-html').TemplateResult}

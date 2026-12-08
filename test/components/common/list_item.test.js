@@ -4,7 +4,7 @@
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import ListItem from '../../../src/components/common/list_item_controller.js'
-import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
+import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -14,6 +14,7 @@ import * as Components from '../../../src/components/index.js'
 const TITLE = 'Annual report 2025'
 const ROW = { id: 'download-7', slots: { default: TITLE } }
 const SELECTABLE = { ...ROW, values: { selectLabel: `Select ${TITLE}` } }
+const SELECTING = { ...ROW, values: { selectLabel: `Select ${TITLE}`, selecting: true } }
 const PAUSE = { values: { label: 'Pause' }, slots: { icon: { values: { name: 'pause' } } } }
 const CANCEL = { values: { label: 'Cancel' }, slots: { icon: { values: { name: 'x' } } } }
 const MENU = {
@@ -64,10 +65,12 @@ const reported = []
 class Downloads extends BaseComponent {
   static {
     this.identifier = 'yo-test--downloads'
+    this.value('selecting', StimulusValueTypes.Boolean, { default: false })
   }
 
   static template () {
     return Components.Common.List.render({
+      selecting: this.selecting,
       slots: {
         items: [{
           ...SELECTABLE,
@@ -90,14 +93,14 @@ class Downloads extends BaseComponent {
 
 /** @type {{ application: Application, container: HTMLElement }[]} */
 const views = []
-const mountView = async () => {
+const mountView = async ({ selecting = false } = {}) => {
   const container = document.createElement('div')
   document.body.append(container)
   const application = new Application(container)
   views.push({ application, container })
   register(application, Components)
   application.register(Downloads.identifier, Downloads)
-  render(Downloads.render(), container)
+  render(Downloads.render({ values: { selecting } }), container)
   await application.start()
   return container.querySelector('[data-controller="yo-common--list-item"]')
 }
@@ -124,6 +127,7 @@ describe('ListItem', () => {
     test.each([
       ['a leading visual with a thumbnail', { slots: { default: TITLE, leadingVisual: { values: { name: 'file' } }, thumbnail: 'cover' } }],
       ['selected without a select label', { selected: true, slots: { default: TITLE } }],
+      ['selecting without a select label', { values: { selecting: true }, slots: { default: TITLE } }],
       ['expandable without being interactive', { values: { expandable: true }, slots: { default: TITLE } }],
       ['a panel on a row that is not expandable', { values: { interactive: true }, slots: { default: TITLE, panel: 'Name' } }],
       ['a missing title', {}],
@@ -179,7 +183,7 @@ describe('ListItem', () => {
     })
 
     test('selected, gets the sunk fill unless current, and its checkbox is ticked', async () => {
-      const { element } = await mount(ListItem, { ...SELECTABLE, selected: true })
+      const { element } = await mount(ListItem, { ...SELECTING, selected: true })
 
       expect(element.dataset.selected).toBe('true')
       expect(element.classList).toContain('tw:data-[selected=true]:not-data-[current=true]:bg-sunk')
@@ -196,7 +200,7 @@ describe('ListItem', () => {
       expect(element.firstElementChild.getAttribute('aria-hidden')).toBe('true')
     })
 
-    test('dimmed, dims the title\'s line only: not the descriptions, the extra, the checkbox, the cover or the visuals', async () => {
+    test('dimmed, dims the title\'s line only: not the descriptions, the extra, the cover or the visuals', async () => {
       const { element } = await mount(ListItem, {
         ...SELECTABLE,
         dimmed: true,
@@ -219,13 +223,18 @@ describe('ListItem', () => {
       expect(titleLine.contains(iconButtonsOf(element)[0])).toBe(true)
       expect(titleLine.contains(element.querySelector('[data-controller="yo-common--list-item-description"]'))).toBe(false)
       expect(titleLine.contains(element.querySelector('button:not([data-controller])'))).toBe(false)
-      expect(titleLine.contains(checkboxOf(element))).toBe(false)
       expect(titleLine.contains(element.querySelector('img'))).toBe(false)
       expect(titleLine.contains(element.querySelector('[data-yo-common--icon-name-value="chevron-right"]'))).toBe(false)
     })
 
+    test('dimmed in select mode, leaves the checkbox as it is', async () => {
+      const { element } = await mount(ListItem, { ...SELECTING, dimmed: true })
+
+      expect(checkboxOf(element).closest('[class*="opacity-70"]')).toBeNull()
+    })
+
     test('dimmed, combines with selected and current', async () => {
-      const { element } = await mount(ListItem, { ...SELECTABLE, dimmed: true, selected: true, current: true })
+      const { element } = await mount(ListItem, { ...SELECTING, dimmed: true, selected: true, current: true })
 
       expect(element.dataset).toEqual(expect.objectContaining({ dimmed: 'true', selected: 'true', current: 'true' }))
       expect(element.classList).toContain('tw:data-[current=true]:bg-sunk')
@@ -243,20 +252,37 @@ describe('ListItem', () => {
       expect(titleOf(element).textContent).toBe(`Unread ${TITLE}`)
     })
 
-    test('with a select label, holds a checkbox named by it, shown only on hover, focus or while selecting', async () => {
+    test('out of select mode, has no checkbox, even with a select label', async () => {
       const { element } = await mount(ListItem, SELECTABLE)
+
+      expect(checkboxOf(element)).toBeNull()
+    })
+
+    test('in select mode, holds a checkbox named by the select label, its label stretched over the row', async () => {
+      const { element } = await mount(ListItem, SELECTING)
       const holder = checkboxOf(element).parentElement
 
       expect(checkboxOf(element).dataset.labelVisuallyHidden).toBe('true')
       expect(checkboxOf(element).textContent.trim()).toBe(`Select ${TITLE}`)
       expect(checkboxOf(element).querySelector('input').checked).toBe(false)
-      expect([...holder.classList]).toEqual(expect.arrayContaining(['tw:hidden', 'tw:group-data-[selecting=true]/list:flex']))
+      expect([...checkboxOf(element).classList]).toEqual(expect.arrayContaining(['tw:after:absolute', 'tw:after:inset-0', 'tw:after:z-20']))
+      // not positioned, so the row, which is, holds the stretch
+      expect(holder.className).toBe('tw:flex tw:mt-1')
+      expect(holder.parentElement.classList).toContain('tw:relative')
     })
 
-    test('without a select label, has no checkbox', async () => {
-      const { element } = await mount(ListItem, ROW)
+    test('in select mode, drops the trailing actions, the menu, the title button and the open panel', async () => {
+      const { element } = await mount(ListItem, {
+        ...SELECTING,
+        values: { ...SELECTING.values, interactive: true, expandable: true, expanded: true },
+        slots: { ...ROW.slots, trailingActions: [PAUSE], trailingMenu: MENU, panel: html`<form>Name</form>` }
+      })
 
-      expect(checkboxOf(element)).toBeNull()
+      expect(iconButtonsOf(element)).toHaveLength(0)
+      expect(element.querySelector('[data-controller="yo-common--menu"]')).toBeNull()
+      expect(titleButtonOf(element)).toBeNull()
+      expect(titleOf(element)).not.toBeNull()
+      expect(element.querySelector('form')).toBeNull()
     })
 
     test('renders a ListItemDescription per description, in order, under the title\'s line', async () => {
@@ -390,9 +416,17 @@ describe('ListItem', () => {
 
   describe('#requestSelect', () => {
     test('a change of the checkbox reports select with the new state to the caller', async () => {
-      const element = await mountView()
+      const element = await mountView({ selecting: true })
 
       checkboxOf(element).querySelector('input').click()
+
+      expect(reported).toEqual([['select', true]])
+    })
+
+    test('a click on the checkbox\'s label, which covers the row, ticks it too', async () => {
+      const element = await mountView({ selecting: true })
+
+      checkboxOf(element).click()
 
       expect(reported).toEqual([['select', true]])
     })

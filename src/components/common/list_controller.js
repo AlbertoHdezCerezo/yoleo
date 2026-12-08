@@ -12,10 +12,11 @@ const PLACEHOLDERS = [
 
 /**
  * A plain list of rows (ListItems), each with its own controls: not a
- * listbox, since its rows hold buttons and checkboxes. It switches every
- * row's checkbox on while the user is `selecting`, and shows four skeleton
- * rows while it is `busy` with no rows yet. Rows sit on the page colour with
- * a line under each one, and no frame around the list.
+ * listbox, since its rows hold buttons and checkboxes. While `selecting`
+ * (select mode) it passes that to every row, which shows its checkbox and
+ * drops its own buttons, so the view never sets it row by row. It shows
+ * four skeleton rows while it is `busy` with no rows yet. Rows sit on the
+ * page colour with a line under each one, and no frame around the list.
  *
  * Rows are placed by position: rendering the list again updates them in
  * place, so a row keeps its element and the focus inside it, but a row's own
@@ -28,7 +29,7 @@ const PLACEHOLDERS = [
  * @example
  * List.render({
  *   aria: { label: 'Downloads' },
- *   selecting: this.selectedCount > 0,
+ *   selecting: this.selecting,
  *   values: { busy: this.loading },
  *   slots: { items: downloads.map(download => ({ slots: { default: download.title } })) }
  * })
@@ -36,23 +37,25 @@ const PLACEHOLDERS = [
 export default class List extends BaseComponent {
   static {
     this.defaultTag('ul', { allowed: ['ul'] })
-    this.classes('tw:group/list tw:m-0 tw:p-0 tw:list-none tw:flex tw:flex-col')
-    // yes/no: writes data-selecting, which the rows' checkbox holders read
+    this.classes('tw:m-0 tw:p-0 tw:list-none tw:flex tw:flex-col')
+    // yes/no: select mode, passed to every row
     this.variants('selecting', { false: '', true: '' }, { default: false })
     this.value('busy', StimulusValueTypes.Boolean, { default: false })
     this.aria({ busy: ({ busy }) => busy || null })
-    this.rendersMany('items', { component: ListItem })
+    // ListItem options without `selecting`: the list adds it
+    this.rendersMany('items', { component: ListItem, completedInTemplate: true })
   }
 
   /**
-   * The rows, by position; the loading rows while busy with none.
+   * The rows, by position, each told whether the list is selecting; the
+   * loading rows while busy with none.
    *
    * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
     if (this.busy && this.slots.items.length === 0) return html`${PLACEHOLDERS.map(skeletonRow)}`
-    return html`${this.slots.items}`
+    return html`${this.slots.items.map(item => item.render({ values: { selecting: this.selecting } }))}`
   }
 }
 

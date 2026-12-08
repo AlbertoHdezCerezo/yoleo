@@ -13,6 +13,7 @@ import * as Components from '../../../src/components/index.js'
 // interactive: each row has a title button to hold the focus
 const row = title => ({ values: { interactive: true }, slots: { default: title } })
 const ROWS = [row('Annual report 2025'), row('Slides from the talk'), row('Attention is all you need')]
+const SELECTABLE = ROWS.map(item => ({ ...item, values: { ...item.values, selectLabel: `Select ${item.slots.default}` } }))
 
 const errorFrom = (render) => {
   try {
@@ -45,7 +46,7 @@ describe('List', () => {
       const { element } = await mount(List, { aria: { label: 'Downloads' }, slots: { items: ROWS } })
 
       expect(element.localName).toBe('ul')
-      expect([...element.classList]).toEqual(expect.arrayContaining(['tw:group/list', 'tw:m-0', 'tw:p-0', 'tw:list-none', 'tw:flex', 'tw:flex-col']))
+      expect([...element.classList]).toEqual(expect.arrayContaining(['tw:m-0', 'tw:p-0', 'tw:list-none', 'tw:flex', 'tw:flex-col']))
       expect(element.getAttribute('aria-label')).toBe('Downloads')
       expect(rowsOf(element).map(item => item.localName)).toEqual(['li', 'li', 'li'])
       expect(titlesOf(element)).toEqual(['Annual report 2025', 'Slides from the talk', 'Attention is all you need'])
@@ -53,10 +54,31 @@ describe('List', () => {
       expect(element.hasAttribute('aria-busy')).toBe(false)
     })
 
-    test('selecting, writes data-selecting for the rows\' checkboxes', async () => {
-      const { element } = await mount(List, { selecting: true, slots: { items: ROWS } })
+    test('not selecting, tells no row to select: no checkbox, and the title buttons stay', async () => {
+      const { element } = await mount(List, { slots: { items: SELECTABLE } })
+
+      rowsOf(element).forEach(item => {
+        expect(item.querySelector('input[type="checkbox"]')).toBeNull()
+        expect(item.querySelector('[id$="-title"]').closest('button')).not.toBeNull()
+      })
+    })
+
+    test('selecting, writes data-selecting and puts every row in select mode: its checkbox, no title button', async () => {
+      const { element } = await mount(List, { selecting: true, slots: { items: SELECTABLE } })
 
       expect(element.dataset.selecting).toBe('true')
+      rowsOf(element).forEach(item => {
+        expect(item.querySelector('input[type="checkbox"]')).not.toBeNull()
+        expect(item.querySelector('[id$="-title"]').closest('button')).toBeNull()
+      })
+    })
+
+    test('selecting, raises the rows\' ArgumentError for a row with no select label', () => {
+      // the rows are completed, and so checked, when the list's template is written
+      const error = errorFrom(() => render(List.render({ selecting: true, slots: { items: ROWS } }), document.createElement('div')))
+
+      expect(error).toBeInstanceOf(ArgumentError)
+      expect(error.component).toBe('yo-common--list-item')
     })
 
     test('busy with no items, is aria-busy and shows four loading rows hidden from screen readers', async () => {

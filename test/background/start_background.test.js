@@ -7,6 +7,8 @@ import { BaseManager } from '../../src/lib/managers/index.js'
 import { BaseModel } from '../../src/lib/model/index.js'
 import { Database } from '../../src/lib/storage/index.js'
 import { FakeBrowser } from '../support/browser/fake_runtime.js'
+import { FakeApi, FakeCloud } from '../support/remarkable_cloud/fake_api.js'
+import { FILE_LINK, FakeSite } from '../support/transfer/fake_site.js'
 
 class Ping extends BaseEvent {
   static {
@@ -30,6 +32,18 @@ class NoteAdded extends BaseEvent {
   static {
     this.named('test.background.noteAdded')
     this.field('notes', Number, { required: true })
+  }
+}
+
+class SendFile extends BaseEvent {
+  static {
+    this.named('test.background.sendFile')
+  }
+}
+
+class FileSent extends BaseEvent {
+  static {
+    this.named('test.background.fileSent')
   }
 }
 
@@ -64,7 +78,23 @@ class AddNoteManager extends BaseManager {
   }
 }
 
-const MANAGERS = { Test: { Ping: PingManager, AddNote: AddNoteManager } }
+// Reads the background's services: the account from the cloud connection, then a file sent through the transfer host.
+class SendFileManager extends BaseManager {
+  static {
+    this.triggeredBy(SendFile)
+    this.repliesWith(FileSent)
+  }
+
+  async run () {
+    const { cloud, transfers } = this.services
+    const account = await cloud.account()
+    await transfers.download('job-1', FILE_LINK)
+    await transfers.upload('job-1', { accountId: account.id, format: 'pdf', folderPath: '/YoLeo', name: 'Dune' })
+    return this.reply(FileSent)
+  }
+}
+
+const MANAGERS = { Test: { Ping: PingManager, AddNote: AddNoteManager, SendFile: SendFileManager } }
 
 /** @returns {Promise<void>} once the tasks already queued (IndexedDB's among them) have run */
 const queuedTasksRun = () => new Promise(resolve => setImmediate(resolve))
@@ -96,13 +126,22 @@ function aSlowIndexedDB () {
   return { indexedDB, finishOpening: () => held.forEach(open => open()) }
 }
 
-/** A background started with the given IndexedDB, and a popup to trigger its managers from. */
-function aBackground (indexedDB = new IDBFactory()) {
+/**
+ * A background started with the given IndexedDB, connecting to `cloud` and
+ * fetching from `site`, and a popup to trigger its managers from. `connects`
+ * counts every connection to the cloud.
+ */
+function aBackground (indexedDB = new IDBFactory(), { cloud = new FakeCloud(), site = new FakeSite() } = {}) {
   const browser = new FakeBrowser()
   const background = browser.background()
   const popup = browser.page('popup/index.html')
-  const started = startBackground({ browser: { runtime: background }, managers: MANAGERS, indexedDB })
-  return { background, popup, started }
+  const connects = []
+  const connect = (options) => {
+    connects.push(options)
+    return FakeApi.connect({ ...options, cloud })
+  }
+  const started = startBackground({ browser: { runtime: background }, managers: MANAGERS, indexedDB, connect, fetch: site.fetch })
+  return { background, popup, started, connects }
 }
 
 describe('startBackground', () => {
@@ -149,5 +188,16 @@ describe('startBackground', () => {
       replyTo: addNote.eventId,
       payload: { reason: INTERNAL_REASON }
     })
+  })
+
+  test('gives the managers the cloud connection and the transfer host, which connects through that same connection', async () => {
+    const cloud = new FakeCloud({ folders: ['/YoLeo'] })
+    const site = new FakeSite({ headers: { 'content-type': 'application/pdf' }, chunks: ['%PDF-1.7'] })
+    const { popup, connects } = aBackground(new IDBFactory(), { cloud, site })
+    const sendFile = new SendFile({}, { sender: 'popup' })
+
+    expect(await popup.sendMessage(sendFile.toMessage())).toMatchObject({ name: FileSent.definition.name, replyTo: sendFile.eventId })
+    expect(cloud.documents).toEqual([expect.objectContaining({ name: 'Dune' })])
+    expect(connects).toHaveLength(1)
   })
 })

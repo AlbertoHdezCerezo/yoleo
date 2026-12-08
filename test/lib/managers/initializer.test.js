@@ -29,6 +29,9 @@ class Disconnected extends BaseEvent {
   }
 }
 
+// The services every manager that ran was given, in the order they ran.
+let servicesGiven = []
+
 class StartManager extends BaseManager {
   static {
     this.triggeredBy(StartDownload)
@@ -36,6 +39,7 @@ class StartManager extends BaseManager {
   }
 
   async run () {
+    servicesGiven.push(this.services)
     return this.reply(DownloadStarted)
   }
 }
@@ -49,6 +53,7 @@ class DisconnectManager extends BaseManager {
   }
 
   async run () {
+    servicesGiven.push(this.services)
     return this.reply(Disconnected)
   }
 }
@@ -63,17 +68,47 @@ class ListManager {
 }
 
 // An initialiser for the managers in a background, and a popup to trigger them from.
-function anInitializer (managers) {
+function anInitializer (managers, services) {
   const browser = new FakeBrowser()
   const background = browser.background()
   const logger = new Logger({ store: new MemoryLogStore() })
   const router = new EventRouter({ runtime: background, logger })
   const broadcaster = new EventBroadcaster({ runtime: background, logger })
-  return { background, router, popup: browser.page('popup/index.html'), initializer: new Initializer({ managers, router, broadcaster, logger }) }
+  return { background, router, popup: browser.page('popup/index.html'), initializer: new Initializer({ managers, router, broadcaster, logger, services }) }
 }
+
+beforeEach(() => {
+  servicesGiven = []
+})
 
 describe('Initializer', () => {
   describe('#start', () => {
+    test('gives every manager the same services, frozen', async () => {
+      const cloud = {}
+      const transfers = {}
+      const { popup, initializer } = anInitializer({ Downloads: { Start: StartManager }, Account: { Disconnect: DisconnectManager } }, { cloud, transfers })
+
+      initializer.start()
+      await popup.sendMessage(new StartDownload({}, { sender: 'popup' }).toMessage())
+      await popup.sendMessage(new StartDownload({}, { sender: 'popup' }).toMessage())
+      await popup.sendMessage(new Disconnect({}, { sender: 'popup' }).toMessage())
+
+      expect(servicesGiven).toHaveLength(3)
+      servicesGiven.forEach(services => expect(services).toBe(servicesGiven[0]))
+      expect(servicesGiven[0]).toEqual({ cloud, transfers })
+      expect(servicesGiven[0].cloud).toBe(cloud)
+      expect(Object.isFrozen(servicesGiven[0])).toBe(true)
+    })
+
+    test('gives every manager no services when it is given none', async () => {
+      const { popup, initializer } = anInitializer({ Downloads: { Start: StartManager } })
+
+      initializer.start()
+      await popup.sendMessage(new StartDownload({}, { sender: 'popup' }).toMessage())
+
+      expect(servicesGiven).toEqual([{}])
+    })
+
     test('registers every manager under its trigger\'s name, and makes the router listen, before it returns', async () => {
       const { background, router, popup, initializer } = anInitializer({ Downloads: { Start: StartManager }, Account: { Disconnect: DisconnectManager } })
 

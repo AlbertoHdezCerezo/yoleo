@@ -9,6 +9,17 @@ const BACKGROUND = 'background'
 /** @typedef {import('../events/index.js').BaseEvent} BaseEvent */
 
 /**
+ * What the background shares with every manager, built once when it starts
+ * (`startBackground`): `cloud`, the one connection to the cloud account, and
+ * `transfers`, the transfer host. Frozen.
+ *
+ * @typedef {Readonly<Record<string, unknown>>} ManagerServices
+ */
+
+/** The services of a manager given none. */
+const NO_SERVICES = Object.freeze({})
+
+/**
  * What a page triggers a manager through: its application context, which
  * holds the page's `MessageClient` and knows which page it is.
  *
@@ -77,6 +88,8 @@ export class BaseManager {
   #broadcaster
   /** @type {import('../logging/index.js').Logger} */
   #logger
+  /** @type {ManagerServices} */
+  #services
   /** @type {BaseEvent | null} the trigger being handled */
   #trigger = null
 
@@ -87,12 +100,27 @@ export class BaseManager {
    * @param {object} options
    * @param {import('../messaging/index.js').EventBroadcaster} options.broadcaster
    * @param {import('../logging/index.js').Logger} options.logger
+   * @param {ManagerServices} [options.services] what the background shares with every manager; none by default
    * @throws {import('../declarations/index.js').DeclarationError} when the manager's declarations are wrong
    */
-  constructor ({ broadcaster, logger }) {
+  constructor ({ broadcaster, logger, services = NO_SERVICES }) {
     this.#manager.definition.validate()
     this.#broadcaster = broadcaster
     this.#logger = logger
+    this.#services = services
+  }
+
+  /**
+   * What the background shares with every manager: `cloud` (a
+   * `CloudConnection`) and `transfers` (the `TransferHost`).
+   *
+   * @example
+   * const account = await this.services.cloud.connectedAccount()
+   *
+   * @returns {ManagerServices}
+   */
+  get services () {
+    return this.#services
   }
 
   /**

@@ -20,7 +20,7 @@ import { BaseManager } from './base_manager.js'
  * @example
  * import * as Managers from '../app/managers/index.js'
  *
- * new Initializer({ managers: Managers, router, broadcaster, logger }).start()
+ * new Initializer({ managers: Managers, router, broadcaster, logger, services: { cloud, transfers } }).start()
  */
 export class Initializer {
   /** @type {ManagerNamespaces} */
@@ -31,6 +31,8 @@ export class Initializer {
   #broadcaster
   /** @type {import('../logging/index.js').Logger} */
   #logger
+  /** @type {import('./base_manager.js').ManagerServices} */
+  #services
 
   /**
    * @param {object} options
@@ -38,12 +40,15 @@ export class Initializer {
    * @param {import('../messaging/index.js').EventRouter} options.router
    * @param {import('../messaging/index.js').EventBroadcaster} options.broadcaster given to every manager, to publish
    * @param {import('../logging/index.js').Logger} options.logger given to every manager
+   * @param {Record<string, unknown>} [options.services] what the background shares with every manager
+   *   (`cloud`, `transfers`), given to each frozen; none by default
    */
-  constructor ({ managers, router, broadcaster, logger }) {
+  constructor ({ managers, router, broadcaster, logger, services = {} }) {
     this.#managers = managers
     this.#router = router
     this.#broadcaster = broadcaster
     this.#logger = logger
+    this.#services = Object.freeze({ ...services })
   }
 
   /**
@@ -53,7 +58,7 @@ export class Initializer {
    * router under its trigger's name, and makes the router listen, all
    * synchronously, so the message that woke the background is not lost
    * (code-quality §6). Each trigger is handled by a fresh instance of its
-   * manager.
+   * manager, given the same services.
    *
    * @throws {import('../declarations/index.js').DeclarationError} when a manager's declarations are wrong, or two
    *   managers are triggered by the same event
@@ -67,7 +72,7 @@ export class Initializer {
 
     managers.forEach(Manager => {
       this.#router.handle(Manager.definition.trigger.definition.name, (message, context) => {
-        return new Manager({ broadcaster: this.#broadcaster, logger: this.#logger }).handle(message, context)
+        return new Manager({ broadcaster: this.#broadcaster, logger: this.#logger, services: this.#services }).handle(message, context)
       })
     })
     this.#router.listen()

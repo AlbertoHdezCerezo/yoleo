@@ -133,7 +133,7 @@ The transfer host is where a job's file lives while a download runs: it fetches 
 
 ```js
 // background
-const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: WebApi.connect, logger })
+const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.account(), logger })
 
 const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
 file.size; file.type          // a HeldFile: the bytes stay in the host
@@ -182,7 +182,7 @@ Either way the host forgets the account, as for any `AccessLostError`, so the ne
 
 ### Where it runs
 
-In the background, in Chrome and Firefox alike, for now (Alberto, 7 Dec 2026). The technical design puts it in an offscreen document in Chrome, because Chrome stops the background after 30 seconds with no extension activity, and a held file goes with it. The first version keeps it in the background to get a pipeline working without a second context:
+In the background, in Chrome and Firefox alike, for now (Alberto, 7 Dec 2026). `startBackground` builds it once and gives it to every manager as `services.transfers`, connecting through the background's one cloud connection, `services.cloud` ([background.md](background.md#services), [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326)). The technical design puts it in an offscreen document in Chrome, because Chrome stops the background after 30 seconds with no extension activity, and a held file goes with it. The first version keeps it in the background to get a pipeline working without a second context:
 
 - A running download or upload keeps the background awake only through extension calls: the background must broadcast its progress to the pages (an `EventBroadcaster#publish`, which calls `runtime.sendMessage`) at least once every 30 seconds while it runs. Reading the response or sending the file does not count.
 - A job waiting with its file held and no extension activity for 30 seconds (in a lane, or on a slow cloud) can lose its file when Chrome stops the background, as can any job when Chrome stops it for an update or memory. That job is taken up as interrupted and starts again from its first lane (#206).
@@ -211,6 +211,5 @@ Two problems the checks found on the way, for the stages and the Uploader to sol
 
 - **Dropping what a job holds when it ends** failed, or cancelled while paused (the fetch stage does not run then): the background's wiring (#205).
 - **The memory budget** of 400 MB across fetches ([PE-11](../requirements/non-functional-requirements.md#pe-11)): parked; the background worker controls how many fetches run at once, not the memory they hold ([workers.md](workers.md#later)).
-- **Wiring the host**: the background entry point ([background.md](background.md)) builds the `TransferHost`, with the worker ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)).
 - **Interrupted jobs** (#206): a job whose file was lost when the background stopped starts again from its first lane.
 - **The offscreen document** in Chrome ([#263](https://github.com/AlbertoHdezCerezo/yoleo/issues/263)), so a held file outlives the background.

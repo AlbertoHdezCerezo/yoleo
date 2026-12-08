@@ -33,6 +33,11 @@ const ALLOWLIST = [
     file: 'src/components/common/icon_controller.js',
     call: 'unsafeSVG',
     reason: "the icon's shapes, from the fixed set in icons.js; the name rule refuses any other name"
+  },
+  {
+    file: 'src/app/pages/tab.js',
+    call: 'outerHTML',
+    reason: "read, never set: the reader's page gives its markup back, which Page parses into an inert DOMParser document that nothing renders"
   }
 ]
 

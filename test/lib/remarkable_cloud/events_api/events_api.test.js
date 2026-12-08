@@ -16,6 +16,8 @@ const MANIFEST = JSON.parse(readFileSync(new URL('../../../../src/manifest.json'
 
 // The origins the manifest lets the extension reach, on every browser.
 const GRANTED_ORIGINS = [...MANIFEST['chromium:host_permissions'], ...MANIFEST['firefox:permissions']]
+  // Firefox's list also holds API permissions (`activeTab`): only the site patterns count
+  .filter((permission) => permission.includes('://'))
   .map((pattern) => new URL(pattern.replace('*', '')).origin)
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/

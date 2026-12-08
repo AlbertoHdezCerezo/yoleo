@@ -198,6 +198,22 @@ The first page managers, behind the Configurations view ([UC36](../requirements/
 
 Website names and folder paths are the user's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
+## The Pages manager
+
+`Pages.Scan.call()` ([#327](https://github.com/AlbertoHdezCerezo/yoleo/issues/327)), behind New download, gives the `DocumentLink`s of the page the reader is on, in page order. It throws `NoPageError` or `PageUnreadableError` (`src/app/pages/errors.js`), which New download tells apart. Its classes are in `src/app/pages/`: `Tab`, a browser tab, and `Page`, the inert copy of its page. Each takes the browser's API unless given a fake (`test/support/browser/fake_tabs.js`).
+
+**Why it runs in the page.** The popup, the side panel and the Manager are extension pages, so they may use `tabs` and `scripting` themselves, with the access the reader's click gave (`activeTab`). Scanning is short and holds no token, so no background and no event are needed ("Managers that run in the page", above). The page can also ask the browser which tab it is, which the background cannot.
+
+**Which tab it reads.** Only the Manager is a tab: `Tab.current()` (`tabs.getCurrent()`) is `null` in the popup and the side panel.
+
+- **The popup and the side panel:** `Tab.active()`, the active tab of the page's own window (`tabs.query({ active: true, currentWindow: true })`).
+- **The Manager:** `tab.opener()`, the tab it was opened from. The browser keeps it as the Manager tab's `openerTabId`, so YoLeo stores nothing; whatever opens the Manager passes `openerTabId` to `tabs.create`. A Manager opened on its own, or whose tab is closed, has none: `NoPageError`. It reads whatever that tab shows now.
+- **Either way:** a tab that shows no web page YoLeo may read (`chrome:`, `about:`, a file, an address the browser hides) raises `PageUnreadableError`, as does a page the browser refuses to run in.
+
+Then `Tab#page()` copies the page into YoLeo's page and runs the scanner on the copy ([link-scraper.md](link-scraper.md#how-new-download-reads-the-readers-page)).
+
+Links, page addresses and pages are the reader's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
 ## Not yet
 
 The managers and events of each area; the other background services (the worker, `services.worker`, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); the page's application context; the restricted list of what page scripts may trigger, with the widget.

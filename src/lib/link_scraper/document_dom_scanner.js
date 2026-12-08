@@ -20,16 +20,28 @@ const FORMATS_BY_MEDIA_TYPE = Object.freeze({ 'application/pdf': 'pdf', 'applica
  * const links = scanner.scan()
  * links[0].url    // 'https://example.com/papers/attention.pdf'
  * links[0].format // 'pdf'
+ *
+ * // A copy of a page parsed elsewhere (DOMParser) has its parser's address and is always HTML
+ * new DocumentDomScanner(copy, { url: 'https://example.com/attention.pdf', contentType: 'application/pdf' })
  */
 export class DocumentDomScanner {
   /** @type {Document} */
   #document
+  /** @type {string} */
+  #url
+  /** @type {string} */
+  #contentType
 
   /**
    * @param {Document} document the page to read
+   * @param {object} [page] what the page is, when the document is a copy of it
+   * @param {string} [page.url] the page's address; the document's unless given
+   * @param {string} [page.contentType] the page's media type; the document's unless given
    */
-  constructor (document) {
+  constructor (document, { url = document.URL, contentType = document.contentType } = {}) {
     this.#document = document
+    this.#url = url
+    this.#contentType = contentType
   }
 
   /**
@@ -57,10 +69,10 @@ export class DocumentDomScanner {
    * @returns {DocumentLink | null}
    */
   #pageLink () {
-    const url = this.#webUrl(this.#document.URL)
+    const url = this.#webUrl(this.#url)
     if (url === null) return null
 
-    const format = this.#formatOfMediaType(this.#document.contentType) ?? this.#formatOfFileName(url.pathname)
+    const format = this.#formatOfMediaType(this.#contentType) ?? this.#formatOfFileName(url.pathname)
     if (format === null) return null
 
     const text = this.#collapsedWhitespace(this.#document.title) || new DocumentUrl(url).fileName

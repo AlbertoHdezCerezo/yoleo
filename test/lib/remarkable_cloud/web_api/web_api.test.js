@@ -12,6 +12,8 @@ const MANIFEST = JSON.parse(readFileSync(new URL('../../../../src/manifest.json'
 
 // The match patterns the manifest grants, on every browser.
 const GRANTED_PATTERNS = [...MANIFEST['chromium:host_permissions'], ...MANIFEST['firefox:permissions']]
+  // Firefox's list also holds API permissions (`activeTab`): only the site patterns count
+  .filter((permission) => permission.includes('://'))
 
 // The origins the manifest lets the extension reach.
 const GRANTED_ORIGINS = GRANTED_PATTERNS.map((pattern) => new URL(pattern.replace('*', '')).origin)

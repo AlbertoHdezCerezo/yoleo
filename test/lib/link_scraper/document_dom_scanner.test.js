@@ -138,6 +138,23 @@ describe('DocumentDomScanner', () => {
       expect([first.url, first.format]).toEqual(['https://example.com/viewer?id=7', 'epub'])
     })
 
+    it('lists the page first from the address and content type it is given, for a copy of a page', () => {
+      const copy = pageFrom('pdf_viewer.html')
+
+      const [first] = new DocumentDomScanner(copy, { url: 'https://other.example/viewer?id=7', contentType: 'application/pdf' }).scan()
+
+      expect([first.url, first.format]).toEqual(['https://other.example/viewer?id=7', 'pdf'])
+    })
+
+    it('does not list a copy of a page as a document when its given address and content type are a web page\'s', () => {
+      window.history.replaceState(null, '', '/papers/attention.pdf')
+      const copy = pageFrom('pdf_viewer.html')
+
+      const links = new DocumentDomScanner(copy, { url: 'https://example.com/reading/list.html', contentType: 'text/html' }).scan()
+
+      expect(urlsOf(links)).toEqual(['https://example.com/papers/bert.pdf'])
+    })
+
     it('returns no links for a page without document links', () => {
       expect(scan('no_documents.html')).toEqual([])
     })

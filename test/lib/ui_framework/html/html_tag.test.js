@@ -171,6 +171,23 @@ describe('HtmlTag', () => {
       expect(element.dataset.written).toBe('yes')
     })
 
+    test('gives an element with a directive and no content a template of its own, so lit never reuses a plain one for it', () => {
+      // stands in for a component's directive, which renders its template inside the element
+      const rendersInside = directive(class extends Directive {
+        render () { return noChange }
+        update ({ element }) {
+          render(html`<b>Component</b>`, element)
+          return noChange
+        }
+      })
+      const pane = shown => html`<section>${shown}</section>`
+
+      render(pane(new HtmlTag({ tag: 'div' }).render(html`<i>Plain</i>`)), container)
+      render(pane(new HtmlTag({ tag: 'div', directive: rendersInside() }).render()), container)
+
+      expect(container.querySelector('section').textContent.trim()).toBe('Component')
+    })
+
     test('places the directive on a void element too', () => {
       render(new HtmlTag({ tag: 'input', directive: writesAnAttribute() }).render(), container)
 

@@ -111,6 +111,13 @@ describe('StateLabel', () => {
     })
   })
 
+  describe('.noticeKinds', () => {
+    test('lists the six kinds a notice can be of, each with its label', () => {
+      expect(StateLabel.noticeKinds).toEqual(['onYourRemarkable', 'failed', 'downloadsWaiting', 'connection', 'nearing50Days', 'accessWithdrawn'])
+      StateLabel.noticeKinds.forEach(kind => expect(StateLabel.forNotice(kind)).toBeInstanceOf(StateLabel))
+    })
+  })
+
   describe('.forStep', () => {
     test.each([
       ['done', 'success', 'check'],

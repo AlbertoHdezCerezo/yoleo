@@ -83,6 +83,11 @@ export default class StateLabel {
     return labelFrom(NOTICE_STATES, 'notice', kind)
   }
 
+  /** @returns {string[]} the kinds a notice can be of, for a view's value to check against */
+  static get noticeKinds () {
+    return Object.keys(NOTICE_STATES)
+  }
+
   /**
    * How one step of a download's attempt looks on its line: a stage it went
    * through, is in, or stopped in.

@@ -38,8 +38,9 @@ const OUTCOME_BAR_HEIGHT = { 'tw:h-1': false, 'tw:h-1.5': true }
  *
  * The box has the id `${id}-box`, takes `tabindex="-1"` and is named by
  * the title, so the view can move the focus to it when it swaps it in.
- * Close dispatches `dismiss`; the view puts SelectionPanel back, or
- * nothing, and returns the focus to its list.
+ * Close dispatches `dismiss`; the view removes it and returns the focus to
+ * its list. SelectionPanel doesn't come back: the batch ended select mode
+ * when it started.
  *
  * @example
  * // running (Dp14)

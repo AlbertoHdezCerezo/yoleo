@@ -12,6 +12,9 @@ const MOVES = {
   End: (index, count) => count - 1
 }
 
+/** Every text the panel shows or reads out, and where the focus returns: none can be empty. */
+const LABELS = ['label', 'selectAllLabel', 'cancelLabel', 'actionsLabel', 'actionsHint', 'startLabel', 'cancelledLabel', 'returnFocusId']
+
 // The floating box's look, exported so BatchStatus, which takes the panel's place during a batch, shares it.
 
 /** The layer: full width, at the bottom of the list area, centred, transparent to clicks. */
@@ -21,17 +24,24 @@ export const FLOATING_BOX_CLASSES = 'tw:relative tw:pointer-events-auto ' +
   'tw:bg-surface tw:text-ink tw:border tw:border-edge tw:shadow-hard tw:font-ui tw:text-sm'
 
 /**
- * The panel that floats at the bottom centre of a list while any of its rows
- * are selected: a select-all checkbox (a dash while only some rows are
- * selected), the count, Clear, and a primary Actions button that opens a Menu
- * of the list's batch operations, upwards. The view keeps the selection; the
- * panel shows it and reports what the user asks for. Every word comes from
- * the caller.
+ * The panel that floats at the bottom centre of a list for as long as the
+ * list is `selecting` (select mode), from "0 selected": a select-all
+ * checkbox (a dash while only some rows are selected), the count, Cancel,
+ * and a primary Actions button that opens a Menu of the list's batch
+ * operations, upwards. Actions is inactive while nothing is ticked, and its
+ * tooltip says why (`actionsHint`). The view keeps the selection and select
+ * mode; the panel shows them and reports what the user asks for: Cancel
+ * ends select mode, unticking Select all clears the selection. Every word
+ * comes from the caller.
  *
  * It is a toolbar with one Tab stop (a roving tabindex): Left and Right move
  * between its three controls and wrap, Home and End go to the ends. A status
- * region, always in the page, announces the count when it changes. When the
- * panel hides while it holds the focus, the focus goes to `returnFocusId`.
+ * region, always in the page, says `startLabel` and the count when select
+ * mode starts, then the count when it changes; a second one says
+ * `cancelledLabel` when select mode ends with the panel still there. When a
+ * batch ends select mode, the view renders BatchStatus in the panel's place,
+ * so nothing is said here. When the panel hides while it holds the focus,
+ * the focus goes to `returnFocusId`: the ListCountBar's button.
  *
  * Its element is a full-width layer at the bottom of the list's scrolling
  * area, which is `relative`; clicks pass through it to the rows.
@@ -39,17 +49,25 @@ export const FLOATING_BOX_CLASSES = 'tw:relative tw:pointer-events-auto ' +
  * @example
  * SelectionPanel.render({
  *   values: {
+ *     selecting: this.selecting,
  *     count: this.selected.size,
  *     total: this.downloads.length,
  *     countLabel: t('selected', { count: this.selected.size }),
  *     label: 'Selection',
  *     selectAllLabel: 'Select all downloads',
- *     clearLabel: 'Clear',
+ *     cancelLabel: 'Cancel',
  *     actionsLabel: 'Actions',
- *     returnFocusId: 'downloads-select'
+ *     actionsHint: 'Tick at least one download',
+ *     startLabel: 'Selecting downloads.',
+ *     cancelledLabel: 'Selection cancelled.',
+ *     returnFocusId: 'downloads-count-button'
  *   },
  *   slots: { menu: { slots: { groups: [{ slots: { items: [{ slots: { default: 'Pause' }, actions: { select: this.boundMethodToChildComponent('pauseSelected') } }] } }] } } },
- *   actions: { selectAll: this.boundMethodToChildComponent('selectAll'), clear: this.boundMethodToChildComponent('clearSelection') }
+ *   actions: {
+ *     selectAll: this.boundMethodToChildComponent('selectAll'),
+ *     clear: this.boundMethodToChildComponent('clearSelection'),
+ *     cancel: this.boundMethodToChildComponent('stopSelecting')
+ *   }
  * })
  */
 export default class SelectionPanel extends BaseComponent {
@@ -57,21 +75,32 @@ export default class SelectionPanel extends BaseComponent {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes(FLOATING_LAYER_CLASSES)
 
+    // a value, not a variant: its change is what says "Selection cancelled." and returns the focus
+    this.value('selecting', StimulusValueTypes.Boolean, { default: false })
     this.value('count', StimulusValueTypes.Number, { default: 0 })
     this.value('total', StimulusValueTypes.Number, { default: 0 })
     this.value('countLabel', StimulusValueTypes.String, { default: '' })
     this.value('label', StimulusValueTypes.String)
     this.value('selectAllLabel', StimulusValueTypes.String)
-    this.value('clearLabel', StimulusValueTypes.String)
+    this.value('cancelLabel', StimulusValueTypes.String)
     this.value('actionsLabel', StimulusValueTypes.String)
+    this.value('actionsHint', StimulusValueTypes.String)
+    this.value('startLabel', StimulusValueTypes.String)
+    this.value('cancelledLabel', StimulusValueTypes.String)
     this.value('returnFocusId', StimulusValueTypes.String)
+    // set by the panel itself, never passed: whether select mode has just ended, so the status region says so
+    this.value('cancelled', StimulusValueTypes.Boolean, { default: false })
 
     // Menu options without the trigger: the panel adds it
     this.rendersOne('menu', { component: Menu, required: true, completedInTemplate: true })
     this.target('toolbar')
-    this.actions({ selectAll: 'yo-common--selection-panel:select-all', clear: 'yo-common--selection-panel:clear' })
+    this.actions({
+      selectAll: 'yo-common--selection-panel:select-all',
+      clear: 'yo-common--selection-panel:clear',
+      cancel: 'yo-common--selection-panel:cancel'
+    })
 
-    this.validates('labelsCannotBeEmpty', 'selectionMustHaveACountLabel')
+    this.validates('labelsCannotBeEmpty', 'selectingNeedsACountLabel')
   }
 
   /**
@@ -80,29 +109,31 @@ export default class SelectionPanel extends BaseComponent {
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {boolean}
    */
-  static labelsCannotBeEmpty ({ label, selectAllLabel, clearLabel, actionsLabel, returnFocusId }) {
-    return [label, selectAllLabel, clearLabel, actionsLabel, returnFocusId].every(text => text !== '')
+  static labelsCannotBeEmpty (renderArguments) {
+    return LABELS.every(name => renderArguments[name] !== '')
   }
 
   /**
-   * The count shown and announced while anything is selected.
+   * The count shown and announced for as long as select mode lasts, "0
+   * selected" included.
    *
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {boolean}
    */
-  static selectionMustHaveACountLabel ({ count, countLabel }) {
-    return count === 0 || countLabel !== ''
+  static selectingNeedsACountLabel ({ selecting, countLabel }) {
+    return !selecting || countLabel !== ''
   }
 
   /**
-   * The toolbar, shown while anything is selected, then the status region,
-   * outside it so it is in the page before the first selection.
+   * The toolbar, shown in select mode, then the status regions, outside it
+   * so they are in the page before select mode starts.
    *
    * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const shown = this.count > 0
+    const shown = this.selecting
+    const nothingSelected = this.count === 0
     const toolbar = this.htmlTag('div', {
       attributes: { role: 'toolbar' },
       aria: { label: this.label },
@@ -118,30 +149,43 @@ export default class SelectionPanel extends BaseComponent {
     })
     // the status region says it, so a screen reader moving through the panel doesn't hear it twice
     const status = this.htmlTag('span', { attributes: { role: 'status' }, classes: 'tw:sr-only' })
+    const cancelled = this.htmlTag('span', { attributes: { role: 'status' }, classes: 'tw:sr-only' })
+    const announcement = nothingSelected ? `${this.startLabel} ${this.countLabel}` : this.countLabel
     return html`
       ${toolbar.render(html`
         ${Checkbox.render({
           id: `${this.id}-select-all`,
           labelVisuallyHidden: true,
-          values: { checked: shown && this.count === this.total, indeterminate: shown && this.count < this.total },
+          values: { checked: !nothingSelected && this.count === this.total, indeterminate: !nothingSelected && this.count < this.total },
           slots: { default: this.selectAllLabel },
           actions: { change: this.boundMethodToChildComponent('toggleAll') }
         })}
         ${Text.render({ font: 'ui', weight: 'semibold', tabular: true, aria: { hidden: true }, classes: 'tw:whitespace-nowrap', slots: { default: this.countLabel } })}
         ${Button.render({
-          id: `${this.id}-clear`,
+          id: `${this.id}-cancel`,
           variant: 'invisible',
           size: 'small',
-          slots: { default: this.clearLabel },
-          actions: { press: this.boundMethodToChildComponent('requestClear') }
+          slots: { default: this.cancelLabel },
+          actions: { press: this.boundMethodToChildComponent('requestCancel') }
         })}
         ${this.slots.menu.render({
-          // Menu names its trigger `${id}-trigger`
+          // Menu names its trigger `${id}-trigger`; an inactive trigger stops the click, so the menu doesn't open
           id: `${this.id}-actions`,
           values: { align: 'end' },
-          slots: { button: { variant: 'primary', size: 'small', slots: { default: this.actionsLabel } } }
+          slots: {
+            button: {
+              variant: 'primary',
+              size: 'small',
+              inactive: nothingSelected,
+              slots: {
+                default: this.actionsLabel,
+                tooltip: nothingSelected ? { values: { direction: 'n' }, slots: { default: this.actionsHint } } : undefined
+              }
+            }
+          }
         })}`)}
-      ${status.render(shown ? this.countLabel : nothing)}`
+      ${status.render(shown ? announcement : nothing)}
+      ${cancelled.render(this.cancelled ? this.cancelledLabel : nothing)}`
   }
 
   /** The select-all box is the Tab stop until another control is used. */
@@ -155,6 +199,9 @@ export default class SelectionPanel extends BaseComponent {
   /** The clear action's own method, before the caller's: the view changes `count`. */
   clear () {}
 
+  /** The cancel action's own method, before the caller's: the view ends select mode. */
+  cancel () {}
+
   /**
    * Select all was ticked (from empty or from the dash) or unticked.
    *
@@ -164,9 +211,9 @@ export default class SelectionPanel extends BaseComponent {
     this.dispatch(event.target.checked ? 'select-all' : 'clear')
   }
 
-  /** Clear was pressed. */
-  requestClear () {
-    this.dispatch('clear')
+  /** Cancel was pressed. */
+  requestCancel () {
+    this.dispatch('cancel')
   }
 
   /**
@@ -199,14 +246,20 @@ export default class SelectionPanel extends BaseComponent {
   }
 
   /**
-   * Hidden while it holds the focus (after Clear, or the last row
-   * unselected), the panel hands the focus to `returnFocusId`, so it is not
-   * lost on the page.
+   * Select mode started: the last "Selection cancelled." goes, so it isn't
+   * read again. Select mode ended: it is said, and the panel, hidden while
+   * it holds the focus (after Cancel), hands the focus to `returnFocusId`,
+   * so it is not lost on the page. Nothing happens when the panel first
+   * connects, whatever it shows.
    *
-   * @param {number} count
+   * @param {boolean} selecting
+   * @param {boolean | undefined} previous on connect, the default (false) or undefined
    */
-  countValueChanged (count) {
-    if (count > 0 || !this.toolbarTarget.contains(document.activeElement)) return
+  selectingValueChanged (selecting, previous) {
+    // On connect Stimulus passes the default as previous: select mode only ends when it was on.
+    if (selecting === Boolean(previous)) return
+    this.cancelledValue = !selecting
+    if (selecting || !this.toolbarTarget.contains(document.activeElement)) return
     this.element.getRootNode().getElementById(this.returnFocusIdValue)?.focus()
   }
 
@@ -216,14 +269,14 @@ export default class SelectionPanel extends BaseComponent {
   }
 
   /**
-   * @returns {HTMLElement[]} select all's input, Clear and the Actions button, found by the ids the panel gave
+   * @returns {HTMLElement[]} select all's input, Cancel and the Actions button, found by the ids the panel gave
    *   them: a search for components in the toolbar would find the box's label, and every item of the menu
    */
   get #controls () {
     const root = this.element.getRootNode()
     return [
       root.getElementById(`${this.element.id}-select-all`).querySelector('input'),
-      root.getElementById(`${this.element.id}-clear`),
+      root.getElementById(`${this.element.id}-cancel`),
       root.getElementById(`${this.element.id}-actions-trigger`)
     ]
   }

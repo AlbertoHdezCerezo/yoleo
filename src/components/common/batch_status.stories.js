@@ -45,27 +45,24 @@ const NOTICES = [
 ]
 
 /**
- * A list area as a view draws it while a batch runs on its selected rows:
- * the real List, selecting, with the BatchStatus floating at the bottom in
+ * A list area as a view draws it while a batch runs on the rows that were
+ * selected: the real List, out of select mode, since a batch ends it once it
+ * starts, with the BatchStatus floating at the bottom in
  * the selection panel's place.
  *
  * @param {object} area
  * @param {string} area.width the surface's width classes
  * @param {string} area.label names the list
  * @param {string[][]} area.rows
- * @param {number} area.selected how many rows, from the top, the batch runs on
  * @param {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} area.status
  * @returns {import('lit-html').TemplateResult}
  */
-const listArea = ({ width, label, rows, selected, status }) => html`
+const listArea = ({ width, label, rows, status }) => html`
   <div class="tw:relative tw:h-80 tw:overflow-hidden tw:bg-page tw:border tw:border-edge ${width}">
     ${List.render({
       aria: { label },
-      selecting: true,
       slots: {
-        items: rows.map(([title, facts], index) => ({
-          selected: index < selected,
-          values: { selectLabel: `Select ${title}` },
+        items: rows.map(([title, facts]) => ({
           slots: { default: title, descriptions: [{ slots: { default: facts } }] }
         }))
       }
@@ -86,7 +83,7 @@ const SENT_AGAIN = {
   }
 }
 
-const downloads = (width, status) => listArea({ width, label: 'Downloads', rows: DOWNLOADS, selected: 3, status })
+const downloads = (width, status) => listArea({ width, label: 'Downloads', rows: DOWNLOADS, status })
 
 export const Overview = {
   render: () => showcase(section({
@@ -133,8 +130,8 @@ export const Done = {
   render: () => showcase(section({
     title: 'Done',
     description: 'The bar is split by outcome, success then danger, in proportion; an outcome no item had draws no ' +
-      'segment. Each outcome gets a line in words, so the colours are never the only cue. Close puts the selection ' +
-      'panel back.'
+      'segment. Each outcome gets a line in words, so the colours are never the only cue. Close takes the box ' +
+      'away: the batch ended select mode, so the selection panel doesn\'t come back.'
   }, examples(
     example('All succeeded · 3 of 3', downloads(POPUP, {
       id: 'done-all',
@@ -168,14 +165,12 @@ export const Areas = {
         width: MANAGER,
         label: 'Documents',
         rows: DOCUMENTS,
-        selected: 3,
         status: { id: 'documents-running', values: { completed: 1, total: 3, title: 'Moving 2 of 3…', percentText: '33%' } }
       })),
       example('Done · side panel, 400px', listArea({
         width: SIDE_PANEL,
         label: 'Documents',
         rows: DOCUMENTS,
-        selected: 3,
         status: {
           id: 'documents-done',
           done: true,
@@ -196,7 +191,6 @@ export const Areas = {
         width: MANAGER,
         label: 'Configurations',
         rows: CONFIGURATIONS,
-        selected: 2,
         status: {
           id: 'configurations-done',
           done: true,
@@ -212,14 +206,12 @@ export const Areas = {
         width: SIDE_PANEL,
         label: 'Notices',
         rows: NOTICES,
-        selected: 3,
         status: { id: 'notices-running', values: { completed: 2, total: 3, title: 'Removing 3 of 3…', percentText: '66%' } }
       })),
       example('Done · side panel, 400px', listArea({
         width: SIDE_PANEL,
         label: 'Notices',
         rows: NOTICES,
-        selected: 3,
         status: {
           id: 'notices-done',
           done: true,

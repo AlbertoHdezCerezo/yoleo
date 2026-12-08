@@ -44,13 +44,14 @@ const ACTION_ICONS = Object.freeze({
  * comes from the view (CU-1). ListItem's own rules still run when the List
  * renders.
  *
- * A Downloads list always shows every row's checkbox, not only on hover: its
- * List is always `selecting`.
+ * The Downloads list selects like every list (see "Select mode" in
+ * `docs/design/components.md`): its List passes `selecting` to the rows, so
+ * a row in select mode shows its checkbox instead of its actions and More.
  *
  * @example
  * Common.List.render({
  *   aria: { label: 'Downloads' },
- *   selecting: true,
+ *   selecting: this.selecting,
  *   slots: {
  *     items: [DownloadRow.forDownload('failed').itemWith({
  *       id: 'download-12',

@@ -109,7 +109,7 @@ const file = await transfers.download('attempt-1', link, { maxBytes, signal, onP
 file.size; file.type          // a HeldFile: the bytes stay in the host
 const parsed = await transfers.parse('attempt-1')
 parsed.format; parsed.supported
-const documentId = await transfers.upload('attempt-1', { format: parsed.format, folderPath: '/YoLeo', name: 'Dune', onProgress })
+const documentId = await transfers.upload('attempt-1', { accountId, format: parsed.format, folderPath: '/YoLeo', name: 'Dune', onProgress })
 transfers.release('attempt-1')
 ```
 
@@ -117,7 +117,7 @@ transfers.release('attempt-1')
 |---|---|---|
 | `download` | fetches `link` with the Downloader, and keeps the `Blob` under `jobId` | a `HeldFile` (`jobId`, `size`, `type`) |
 | `parse` | reads the job's `Blob` with the `FileParser` | a `ParsedFile` (`format`, `supported`) |
-| `upload` | connects (`connect({ logger })`, kept while it works) and sends the job's `Blob` with the Uploader, typed by `format` | the new document's id |
+| `upload` | connects (`connect({ logger })`, kept while it works), validates that the browser is still on that account and that it is the one `accountId` names, and sends the job's `Blob` with the Uploader, typed by `format` | the new document's id |
 | `release` | drops the job's `Blob` | nothing |
 
 `upload` sends the file with the media type of the `format` the parse stage found (`'pdf'` → `application/pdf`, `'epub'` → `application/epub+zip`), not the site's `Content-Type`, which may carry parameters, be missing or be wrong ([#291](https://github.com/AlbertoHdezCerezo/yoleo/issues/291)). It wraps the same bytes in a new `Blob`, with no copy; the held `Blob`, and so `HeldFile#type`, keep the site's type for the parse stage's failure details.
@@ -125,6 +125,13 @@ transfers.release('attempt-1')
 `onProgress` gets the Downloader's or the Uploader's progress (`done`, `total`) unchanged: the caller knows which job it asked for. `download`'s `signal` goes to the Downloader, so an aborted download rejects with `signal.reason` unchanged.
 
 The host takes no decisions: it never picks a folder or a name, never retries and never reads storage. A `download` for a job that already has a file or is downloading one, or a `parse`, `upload` or `release` for a job holding none, is a `TransferError`: a bug in the caller. The Downloader's and the cloud library's errors pass through unchanged. When an upload fails with an `AccessLostError`, the host forgets the account, so the next upload connects again (the browser may have signed in to another account).
+
+With the web API, YoLeo acts as whoever is signed in to app.remarkable.com in the browser, so the file could go to another account than the one YoLeo is connected to ([#140](https://github.com/AlbertoHdezCerezo/yoleo/issues/140)), even after the host connected to the right one: the user may sign in to another account later. So before every upload, the kept account's included, the host validates two things, and sends nothing when either fails:
+
+- **The browser is still on the kept account:** `Account#checkConnectivity` reads the signed-in user again (and the library's generation and one folder, three small reads, while sends run one at a time). Another account throws the API's own `AccessLostError` with `reason: 'another-account'` (`WebApi.AccessLostError`); a signed-out browser, `'signed-out'`.
+- **The kept account is the one YoLeo is connected to:** `upload` takes the `accountId` it expects and compares it with the kept `Account`'s `id`, which differs when the host connected while another account was signed in. The host throws `BaseApi.AccessLostError` with `reason: 'another-account'` itself, the one cloud error it makes, since no API call failed.
+
+Either way the host forgets the account, as for any `AccessLostError`, so the next upload connects again once the right account is signed in. Neither id is logged ([SE-5](../requirements/non-functional-requirements.md#se-5)). Ticket: [#153](https://github.com/AlbertoHdezCerezo/yoleo/issues/153).
 
 ### Where it runs
 

@@ -128,6 +128,13 @@ describe('ListItemDescription', () => {
       expect(error.component).toBe('yo-common--list-item-description')
     })
 
+    test('refuses an icon on a line without the icon column', () => {
+      const error = errorFrom(() => ListItemDescription.render({ iconColumn: false, slots: { icon: { values: { name: 'link' } }, default: 'PDF' } }))
+
+      expect(error).toBeInstanceOf(ArgumentError)
+      expect(error.component).toBe('yo-common--list-item-description')
+    })
+
     test('refuses an icon outside the set with the Icon\'s own error', () => {
       const error = errorFrom(() => ListItemDescription.render({ slots: { icon: { values: { name: 'unicorn' } }, default: 'PDF' } }))
 
@@ -145,6 +152,7 @@ describe('ListItemDescription', () => {
       expect(element.dataset.tone).toBe('muted')
       expect(element.dataset.wrap).toBe('false')
       expect(element.dataset.path).toBe('false')
+      expect(element.dataset.iconColumn).toBe('true')
     })
 
     test.each([
@@ -168,6 +176,16 @@ describe('ListItemDescription', () => {
       expect(cellOf(element).localName).toBe('span')
       expect(cellOf(element).children).toHaveLength(0)
       expect(textOf(element).textContent.trim()).toBe('The page could not be read.')
+    })
+
+    test('without the icon column, draws no cell and gives the text the whole line', async () => {
+      const { element } = await mount(ListItemDescription, { iconColumn: false, slots: { default: 'PDF · arxiv.org' } })
+
+      expect(element.dataset.iconColumn).toBe('false')
+      expect(element.classList).toContain('tw:grid-cols-[minmax(0,1fr)]')
+      expect(element.classList).not.toContain('tw:grid-cols-[16px_minmax(0,1fr)]')
+      expect(element.children).toHaveLength(1)
+      expect(textOf(element).textContent.trim()).toBe('PDF · arxiv.org')
     })
 
     test('the text is a small, muted, tabular Text, cut on one line', async () => {

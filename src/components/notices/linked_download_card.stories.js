@@ -1,13 +1,9 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import Button from '../common/button_controller.js'
-import Eyebrow from '../common/eyebrow_controller.js'
-import ListItemDescription from '../common/list_item_description_controller.js'
-import StateLabel from '../common/state_label.js'
-import Text from '../common/text_controller.js'
 import SidePanelPinnedArea from '../layout/side_panel_pinned_area_controller.js'
 import LinkedDownloadCard from './linked_download_card_controller.js'
+import NoticeDetail from './notice_detail_controller.js'
 
 export default { title: 'Notices/LinkedDownloadCard', parameters: { layout: 'fullscreen' } }
 
@@ -50,39 +46,28 @@ const cardOptions = ({ state, word, facts }, { title, link } = LETTER, format = 
 const narrow = (content) => html`<div class="tw:w-[336px] tw:max-w-[calc(100vw-6rem)]">${content}</div>`
 
 /**
- * The eyebrow "The download" and the card under it, 12px apart, as
- * NoticeDetails places them.
+ * A failed download's notice details, around the card, as NoticeDetail draws them.
  *
  * @param {object} options LinkedDownloadCard options
+ * @param {string} surface NoticeDetail's
  * @returns {import('lit-html').TemplateResult}
  */
-const theDownload = (options) => html`
-  <div class="tw:flex tw:flex-col tw:gap-3">
-    ${Eyebrow.render({ tag: 'p', slots: { default: 'The download' } })}
-    ${LinkedDownloadCard.render(options)}
-  </div>`
-
-/**
- * A failed download's notice details, around the card. NoticeDetails has no
- * ticket yet: plain markup and the real components stand in for it.
- *
- * @param {object} options LinkedDownloadCard options
- * @returns {import('lit-html').TemplateResult}
- */
-const noticeDetails = (options) => html`
-  <div class="tw:flex tw:flex-col tw:gap-5">
-    <div class="tw:flex tw:flex-col tw:gap-2">
-      ${Text.render({ tag: 'p', size: 'large', weight: 'semibold', slots: { default: `Couldn’t send “${options.slots.title}”` } })}
-      ${ListItemDescription.render(StateLabel.forNotice('failed').descriptionWith({ word: 'Failure', facts: 'Today, 10:48' }))}
-    </div>
-    ${Text.render({ tag: 'p', slots: { default: 'The website refused access (403).' } })}
-    <div class="tw:flex tw:flex-wrap tw:gap-2">
-      ${Button.render({ size: 'small', variant: 'primary', slots: { default: 'Open the download', leadingVisual: { values: { name: 'arrow-right' } } } })}
-      ${Button.render({ size: 'small', slots: { default: 'Try again', leadingVisual: { values: { name: 'retry' } } } })}
-      ${Button.render({ size: 'small', variant: 'invisible', slots: { default: 'Remove', leadingVisual: { values: { name: 'trash' } } } })}
-    </div>
-    ${theDownload(options)}
-  </div>`
+const noticeDetail = (options, surface) => NoticeDetail.render({
+  surface,
+  values: { kind: 'failed', linkedDownloadLabel: 'The download' },
+  slots: {
+    title: `Couldn’t send “${options.slots.title}”`,
+    kind: 'Failed',
+    time: 'Today, 10:48',
+    message: 'The website refused access (403).',
+    buttons: [
+      { variant: 'primary', slots: { default: 'Open the download', leadingVisual: { values: { name: 'list' } } } },
+      { slots: { default: 'Try again', leadingVisual: { values: { name: 'retry' } } } },
+      { variant: 'invisible', slots: { default: 'Remove', leadingVisual: { values: { name: 'trash' } } } }
+    ],
+    linkedDownload: options
+  }
+})
 
 export const Overview = {
   render: () => showcase(section({
@@ -130,16 +115,16 @@ export const InANotice = {
       'where its line does.'
   }, column(
     example('Manager · the detail pane · 560px, as Nm01', html`
-      <div class="tw:w-[560px] tw:max-w-[calc(100vw-6rem)] tw:bg-page tw:p-6">${noticeDetails(cardOptions(FAILED))}</div>`),
+      <div class="tw:w-[560px] tw:max-w-[calc(100vw-6rem)] tw:bg-page tw:p-6">${noticeDetail(cardOptions(FAILED), 'manager')}</div>`),
     example('Manager · a long title and link, cut · as Nm13', html`
-      <div class="tw:w-[560px] tw:max-w-[calc(100vw-6rem)] tw:bg-page tw:p-6">${theDownload(cardOptions(FAILED, LONG))}</div>`),
+      <div class="tw:w-[560px] tw:max-w-[calc(100vw-6rem)] tw:bg-page tw:p-6">${noticeDetail(cardOptions(FAILED, LONG), 'manager')}</div>`),
     example('Side panel · the pinned area · 400px, as Ns01', html`
       <div class="tw:w-[400px] tw:max-w-[calc(100vw-6rem)]">
         ${SidePanelPinnedArea.render({
           slots: {
             eyebrow: 'Selected',
             close: { values: { label: 'Close the notice’s details' } },
-            default: noticeDetails(cardOptions(FAILED))
+            default: noticeDetail(cardOptions(FAILED), 'sidePanel')
           }
         })}
       </div>`)

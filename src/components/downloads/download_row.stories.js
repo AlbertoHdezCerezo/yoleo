@@ -1,6 +1,8 @@
 import { html } from 'lit-html'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
 import List from '../common/list_controller.js'
+import ListCountBar from '../common/list_count_bar_controller.js'
+import SelectionPanel from '../common/selection_panel_controller.js'
 import DownloadRow from './download_row.js'
 
 // No Playground: DownloadRow is not a component, only the options it gives a ListItem.
@@ -141,26 +143,65 @@ const rowOf = (prefix, { key, state, title, link, word, facts, progress, reason 
   ...options
 })
 
+/** The Downloads batch operations, as on the select-mode boards: Cancel downloads, so it isn't taken for Cancel. */
+const BATCH_ACTIONS = [
+  { slots: { items: [{ slots: { default: 'Pause', leadingVisual: icon('pause') } }, { slots: { default: 'Resume', leadingVisual: icon('play') } }, { slots: { default: 'Cancel downloads', leadingVisual: icon('x') } }] } },
+  { slots: { items: [{ slots: { default: 'Send again', leadingVisual: icon('retry') } }, { variant: 'danger', slots: { default: 'Remove from the list…', leadingVisual: icon('trash') } }] } }
+]
+
 /**
- * Rows in a List, as they always sit, at a width; never wider than the canvas. A Downloads list is always `selecting`,
- * so every row shows its checkbox. Width classes are passed written out in full, so Tailwind generates them.
+ * Rows in a List, as the view will place them, at a width; never wider than the canvas: the count bar on top, then
+ * the rows. In select mode the bar reads Cancel, every row shows its checkbox instead of its buttons, and the
+ * selection panel floats under the rows, which keep room below them. Width classes are passed written out in full,
+ * so Tailwind generates them.
  *
  * @param {object[]} items ListItem options
  * @param {object} [options]
+ * @param {string} [options.prefix] keeps ids apart when a story shows a list twice
  * @param {string} [options.width] a `tw:w-[…]` class
+ * @param {boolean} [options.selecting] select mode
  * @returns {import('lit-html').TemplateResult}
  */
-const list = (items, { width = 'tw:w-[440px]' } = {}) => html`
-  <div class="${width} tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">
-    ${List.render({ aria: { label: 'Downloads' }, selecting: true, slots: { items } })}
-  </div>`
+const list = (items, { prefix = 'downloads', width = 'tw:w-[440px]', selecting = false } = {}) => {
+  const count = items.filter(item => item.selected).length
+  return html`
+    <div class="${width} tw:relative tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line ${selecting ? 'tw:pb-18' : ''}">
+      ${ListCountBar.render({
+        id: `${prefix}-count`,
+        selecting,
+        values: { countLabel: items.length === 1 ? '1 download' : `${items.length} downloads`, selectLabel: 'Select', cancelLabel: 'Cancel' }
+      })}
+      ${List.render({ aria: { label: 'Downloads' }, selecting, slots: { items } })}
+      ${selecting
+        ? SelectionPanel.render({
+          id: `${prefix}-panel`,
+          values: {
+            selecting,
+            count,
+            total: items.length,
+            countLabel: `${count} selected`,
+            label: 'Selection',
+            selectAllLabel: 'Select all downloads',
+            cancelLabel: 'Cancel',
+            actionsLabel: 'Actions',
+            actionsHint: 'Tick at least one download',
+            startLabel: 'Selecting downloads.',
+            cancelledLabel: 'Selection cancelled.',
+            returnFocusId: `${prefix}-count-button`
+          },
+          slots: { menu: { slots: { groups: BATCH_ACTIONS } } }
+        })
+        : ''}
+    </div>`
+}
 
 export const Overview = {
   render: () => showcase(section({
     title: 'DownloadRow',
-    description: 'One download as a row of the Downloads list (Dp01): the title, the link line, the state line, a ' +
-      'bar or a reason, the state\'s inline actions and More. Not a component: it gives a ListItem its options.'
-  }, appearances(appearance => list(DP01.map(download => rowOf(`overview-${appearance}`, download))))))
+    description: 'One download as a row of the Downloads list (Dp01), under the list\'s count bar: the title, the link ' +
+      'line, the state line, a bar or a reason, the state\'s inline actions and More. Not a component: it gives a ' +
+      'ListItem its options.'
+  }, appearances(appearance => list(DP01.map(download => rowOf(`overview-${appearance}`, download)), { prefix: `overview-${appearance}` }))))
 }
 
 export const States = {
@@ -169,17 +210,19 @@ export const States = {
     description: 'DownloadRow.forDownload(state), one row per state: raised while under way, with a bar (paused ' +
       'when paused, as in Ds16) or the reason a download failed, and the state\'s inline actions.'
   }, appearances(appearance => column(...Object.values(DOWNLOADS).map(download =>
-    example(download.state, list([rowOf(`states-${appearance}`, download)])))))))
+    example(download.state, list([rowOf(`states-${appearance}`, download)], { prefix: `states-${appearance}-${download.key}` })))))))
 }
 
 export const Selecting = {
+  name: 'Select mode',
   render: () => showcase(section({
-    title: 'Selecting',
-    description: 'Two rows selected, on the sunk fill (Dp11). A Downloads list always shows every row\'s checkbox, ' +
-      'not only on hover.'
+    title: 'Select mode',
+    description: 'After Select: every row shows its checkbox and drops its inline actions and More, so nothing acts ' +
+      'on one download alone; two are ticked, on the sunk fill. The count bar reads Cancel, and the selection panel ' +
+      'floats under the rows, its Actions menu holding the Downloads batch operations, Cancel downloads among them.'
   }, appearances(appearance => list(DP01.map(download => rowOf(`selecting-${appearance}`, download, {
     selected: [DOWNLOADS.queued, DOWNLOADS.failed].includes(download)
-  }))))))
+  })), { prefix: `selecting-${appearance}`, selecting: true }))))
 }
 
 export const Current = {
@@ -189,7 +232,7 @@ export const Current = {
       'the sunk fill with the ink bar.'
   }, appearances(appearance => list(DP01.map(download => rowOf(`current-${appearance}`, download, {
     current: download === DOWNLOADS.failed
-  })), { width: 'tw:w-[480px]' }))))
+  })), { prefix: `current-${appearance}`, width: 'tw:w-[480px]' }))))
 }
 
 export const LongTexts = {
@@ -198,17 +241,21 @@ export const LongTexts = {
     title: 'Long texts',
     description: 'Dp23: the title cuts after two lines and shows in full in its tooltip, the link and state lines ' +
       'cut at the end, and the reason wraps.'
-  }, list(LONG.map(download => rowOf('long', download)), { width: 'tw:w-[424px]' })))
+  }, list(LONG.map(download => rowOf('long', download)), { prefix: 'long', width: 'tw:w-[424px]' })))
 }
 
 export const Surfaces = {
   render: () => showcase(section({
     title: 'Surfaces',
-    description: 'The same list in the popup, the side panel (Ds01) and the Manager\'s list column: only the width ' +
-      'changes.'
+    description: 'The same list in the popup, the side panel\'s 344px list (Ds01) and the Manager\'s list column, at ' +
+      'rest and in select mode: only the width changes, and the selection panel fits each without wrapping.'
   }, column(
-    example('Popup · 424px', list(DP01.map(download => rowOf('popup', download)), { width: 'tw:w-[424px]' })),
-    example('Side panel · 400px', list(DP01.map(download => rowOf('side-panel', download)), { width: 'tw:w-[400px]' })),
-    example('Manager list column · 480px', list(DP01.map(download => rowOf('manager', download)), { width: 'tw:w-[480px]' }))
+    example('Popup · 424px', list(DP01.map(download => rowOf('popup', download)), { prefix: 'popup', width: 'tw:w-[424px]' })),
+    example('Side panel · 344px, select mode', list(DP01.map(download => rowOf('side-panel', download, {
+      selected: download === DOWNLOADS.failed
+    })), { prefix: 'side-panel', width: 'tw:w-[344px]', selecting: true })),
+    example('Manager list column · 480px, select mode', list(DP01.map(download => rowOf('manager', download, {
+      selected: [DOWNLOADS.queued, DOWNLOADS.failed].includes(download)
+    })), { prefix: 'manager', width: 'tw:w-[480px]', selecting: true }))
   )))
 }

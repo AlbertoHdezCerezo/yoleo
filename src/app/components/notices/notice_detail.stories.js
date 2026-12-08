@@ -2,7 +2,7 @@ import { html } from 'lit-html'
 import { playground } from '../../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../../.storybook/showcase.js'
 import { ListComponent } from '../../../lib/ui_framework/components/list_component.js'
-import { AreaHeaderComponent } from '../layout/area_header_component.js'
+import { SectionHeaderComponent } from '../layout/section_header_component.js'
 import { ListDetailLayoutComponent } from '../layout/list_detail_layout_component.js'
 import { SidePanelPinnedAreaComponent } from '../layout/side_panel_pinned_area_component.js'
 import { NoticeDetailComponent } from './notice_detail_component.js'
@@ -209,16 +209,16 @@ export const Surfaces = {
   render: () => showcase(section({
     title: 'Surfaces',
     description: 'Where the pane goes: the popup\'s drill-in under its "Notice" header with Back, the side panel\'s ' +
-      'pinned "Selected" area and the Manager\'s detail pane, at most 640px wide. The popup and the side panel draw an ' +
+      'pinned "Selected" section and the Manager\'s detail pane, at most 640px wide. The popup and the side panel draw an ' +
       'xsmall title; the Manager a small one.'
   }, examples(
     // The popup's drill-in is the view's: the header and a plain box at the popup's width stand in for its frame.
     example('Popup · drill-in', html`
       <div class="tw:w-[480px] tw:max-w-[calc(100vw-6rem)] tw:flex tw:flex-col tw:gap-4 tw:border tw:border-line tw:bg-surface tw:px-8 tw:py-6">
-        ${AreaHeaderComponent.render({ slots: { title: 'Notice', back: { values: { label: 'Back to notices' } } } })}
+        ${SectionHeaderComponent.render({ slots: { title: 'Notice', back: { values: { label: 'Back to notices' } } } })}
         ${NoticeDetailComponent.render(detailOptions(NOTICES.failed, 'popup'))}
       </div>`),
-    example('Side panel · pinned "Selected" area (Ns01)', html`
+    example('Side panel · pinned "Selected" section (Ns01)', html`
       <div class="tw:w-[400px] tw:max-w-[calc(100vw-6rem)] tw:border tw:border-line tw:bg-page">
         ${SidePanelPinnedAreaComponent.render({
           slots: {

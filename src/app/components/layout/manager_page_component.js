@@ -1,20 +1,20 @@
 import { BaseComponent, html } from '../../../lib/ui_framework/index.js'
 import { BannerComponent } from '../../../lib/ui_framework/components/banner_component.js'
 import { AppFooterComponent } from './app_footer_component.js'
-import { AreaHeaderComponent } from './area_header_component.js'
+import { SectionHeaderComponent } from './section_header_component.js'
 import { TopBarComponent } from './top_bar_component.js'
 
 /**
- * The shell every Manager page renders in. In an area (`mode: 'area'`, the
+ * The shell every Manager page renders in. In an section (`mode: 'section'`, the
  * default): the TopBar across the top, then a centred 1120px column with
- * the area's large header, the "Not connected" banner when there is one,
- * flush under the header, and the area's content (a ListDetailLayout),
+ * the section's large header, the "Not connected" banner when there is one,
+ * flush under the header, and the section's content (a ListDetailLayout),
  * which fills the height left; the AppFooter at the bottom. During set-up
  * (`mode: 'setup'`): the same TopBar, in its set-up mode, over a sunk
  * background with the wizard's card centred on it, and the footer.
  *
  * The page owns the landmarks, once each: the TopBar is the `navigation`,
- * the column (or the set-up area) is `main`, the footer is `contentinfo`.
+ * the column (or the set-up section) is `main`, the footer is `contentinfo`.
  * The header's title is the page's only `<h1>`; in set-up, the card's
  * heading is. The page fills its parent's height.
  *
@@ -23,7 +23,7 @@ import { TopBarComponent } from './top_bar_component.js'
  * the caller passes.
  *
  * @example
- * // an area (Dm01)
+ * // an section (Dm01)
  * Layout.ManagerPage.render({
  *   slots: {
  *     topBar: { values: { label: 'YoLeo', profileLabel: 'Profile and preferences' }, slots: { tabs, cloudStatus, avatar } },
@@ -50,10 +50,10 @@ export class ManagerPageComponent extends BaseComponent {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:h-full tw:flex tw:flex-col tw:bg-page tw:text-ink tw:font-ui')
     // which parts show and where the content sits; the frame around them looks the same in both
-    this.variants('mode', { area: '', setup: '' }, { default: 'area' })
+    this.variants('mode', { section: '', setup: '' }, { default: 'section' })
 
     this.rendersOne('topBar', { component: TopBarComponent, required: true })
-    this.rendersOne('header', { component: AreaHeaderComponent })
+    this.rendersOne('header', { component: SectionHeaderComponent })
     this.rendersOne('banner', { component: BannerComponent })
     this.rendersOne('default', { required: true })
     this.rendersOne('footer', { component: AppFooterComponent, required: true })
@@ -66,11 +66,11 @@ export class ManagerPageComponent extends BaseComponent {
    * @returns {boolean}
    */
   static areaNeedsAHeader ({ mode, slots }) {
-    return mode !== 'area' || slots.header.hasContent
+    return mode !== 'section' || slots.header.hasContent
   }
 
   /**
-   * Set-up has nowhere to show an area's header or banner: the wizard's
+   * Set-up has nowhere to show an section's header or banner: the wizard's
    * card carries its own heading.
    *
    * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
@@ -114,7 +114,7 @@ export class ManagerPageComponent extends BaseComponent {
   }
 
   /**
-   * The sunk area under the TopBar, with the wizard's card centred both ways.
+   * The sunk section under the TopBar, with the wizard's card centred both ways.
    *
    * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {import('lit-html').TemplateResult}

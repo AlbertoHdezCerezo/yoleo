@@ -9,8 +9,8 @@ import { TextComponent } from '../../../lib/ui_framework/components/text_compone
 const TITLE_WRAP = 'tw:min-w-0 tw:wrap-break-word'
 
 /**
- * The bar on top of every area: the area's title, an optional Back button
- * before it for a drill-in, and the area's buttons and More menu pushed to
+ * The bar on top of every section: the section's title, an optional Back button
+ * before it for a drill-in, and the section's buttons and More menu pushed to
  * the end. Small in the popup and the side panel, large in the Manager.
  *
  * It only lays out what the view gives it: which buttons show is the view's
@@ -25,7 +25,7 @@ const TITLE_WRAP = 'tw:min-w-0 tw:wrap-break-word'
  *
  * @example
  * // Notices, popup (Np01)
- * AreaHeader.render({
+ * SectionHeader.render({
  *   values: { menuLabel: 'More' },
  *   slots: {
  *     title: 'Notices',
@@ -36,14 +36,14 @@ const TITLE_WRAP = 'tw:min-w-0 tw:wrap-break-word'
  *
  * @example
  * // Details, popup drill-in (Dp19)
- * AreaHeader.render({
+ * SectionHeader.render({
  *   slots: {
  *     title: 'Details and log',
  *     back: { values: { label: 'Back to downloads' }, actions: { press: this.boundMethodToChildComponent('closeDetails') } }
  *   }
  * })
  */
-export class AreaHeaderComponent extends BaseComponent {
+export class SectionHeaderComponent extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     // in a pane too narrow for the title and the buttons, the buttons wrap onto a line of their own
@@ -95,7 +95,7 @@ export class AreaHeaderComponent extends BaseComponent {
         classes: 'tw:-ml-2',
         slots: { icon: { values: { name: 'chevron-left' } } }
       })}
-      ${AreaHeaderComponent.titleFor(this)}
+      ${SectionHeaderComponent.titleFor(this)}
       ${end.render(html`
         ${buttons.map(button => button.render({ size: 'small' }))}
         ${menu.render({

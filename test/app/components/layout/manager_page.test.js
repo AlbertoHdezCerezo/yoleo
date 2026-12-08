@@ -55,11 +55,11 @@ describe('ManagerPage', () => {
 
       expect(element.localName).toBe('div')
       expect(element.dataset.component).toBe('layout--manager-page')
-      expect(element.dataset.mode).toBe('area')
+      expect(element.dataset.mode).toBe('section')
       expect([...element.classList]).toEqual(expect.arrayContaining(PAGE))
     })
 
-    describe('in an area', () => {
+    describe('in an section', () => {
       test('renders the TopBar, the centred column holding main, and the footer, in that order', async () => {
         const { element } = await mount(ManagerPageComponent, AREA)
         const [topBar, holder, footer] = element.children
@@ -81,7 +81,7 @@ describe('ManagerPage', () => {
         const [header, contentHolder] = main.children
 
         expect(main.children).toHaveLength(2)
-        expect(header.dataset.component).toBe('layout--area-header')
+        expect(header.dataset.component).toBe('layout--section-header')
         expect(header.dataset.size).toBe('large')
         expect(header.querySelector('h1').textContent).toBe('Downloads')
         expect([...contentHolder.classList]).toEqual(expect.arrayContaining(CONTENT_HOLDER))
@@ -91,7 +91,7 @@ describe('ManagerPage', () => {
       test('the header is large whatever size the caller passes', async () => {
         const { element } = await mount(ManagerPageComponent, withSlots(AREA, { header: { ...HEADER, size: 'small' } }))
 
-        expect(componentIn(element, 'layout--area-header').dataset.size).toBe('large')
+        expect(componentIn(element, 'layout--section-header').dataset.size).toBe('large')
       })
 
       test('the header\'s title is the page\'s only h1', async () => {
@@ -110,7 +110,7 @@ describe('ManagerPage', () => {
         const { element } = await mount(ManagerPageComponent, withSlots(AREA, { banner: BANNER }))
         const [header, banner, contentHolder] = element.querySelector('main').children
 
-        expect(header.dataset.component).toBe('layout--area-header')
+        expect(header.dataset.component).toBe('layout--section-header')
         expect(banner.dataset.component).toBe('ui--banner')
         expect(banner.dataset.flush).toBe('true')
         expect(banner.dataset.variant).toBe('attention')
@@ -145,16 +145,16 @@ describe('ManagerPage', () => {
         expect(footer.dataset.component).toBe('layout--app-footer')
       })
 
-      test('has no area header: the card\'s heading is the page\'s only h1', async () => {
+      test('has no section header: the card\'s heading is the page\'s only h1', async () => {
         const { element } = await mount(ManagerPageComponent, SETUP)
 
-        expect(componentIn(element, 'layout--area-header')).toBeNull()
+        expect(componentIn(element, 'layout--section-header')).toBeNull()
         expect([...element.querySelectorAll('h1')].map(heading => heading.textContent)).toEqual(['Connect YoLeo to your reMarkable'])
       })
     })
 
     test.each([
-      ['an area', AREA],
+      ['an section', AREA],
       ['set-up', SETUP]
     ])('in %s, has one navigation, one main and one footer', async (_, args) => {
       const { element } = await mount(ManagerPageComponent, args)
@@ -165,7 +165,7 @@ describe('ManagerPage', () => {
     })
 
     test.each([
-      ['an area', AREA],
+      ['an section', AREA],
       ['set-up', SETUP]
     ])('in %s, renders the footer on the Manager surface, whatever the caller passes', async (_, args) => {
       const { element } = await mount(ManagerPageComponent, withSlots(args, { footer: { ...FOOTER, surface: 'popup' } }))
@@ -176,10 +176,10 @@ describe('ManagerPage', () => {
     })
 
     test.each([
-      ['an area without a header', withSlots(AREA, { header: undefined })],
-      ['an area without a top bar', withSlots(AREA, { topBar: undefined })],
-      ['an area without content', withSlots(AREA, { default: undefined })],
-      ['an area without a footer', withSlots(AREA, { footer: undefined })],
+      ['an section without a header', withSlots(AREA, { header: undefined })],
+      ['an section without a top bar', withSlots(AREA, { topBar: undefined })],
+      ['an section without content', withSlots(AREA, { default: undefined })],
+      ['an section without a footer', withSlots(AREA, { footer: undefined })],
       ['set-up with a header', withSlots(SETUP, { header: HEADER })],
       ['set-up with a banner', withSlots(SETUP, { banner: BANNER })],
       ['set-up without a top bar', withSlots(SETUP, { topBar: undefined })],
@@ -194,11 +194,11 @@ describe('ManagerPage', () => {
       expect(error.component).toBe('yo-layout--manager-page')
     })
 
-    test('refuses a header without a title, through AreaHeader', () => {
+    test('refuses a header without a title, through SectionHeader', () => {
       const error = errorFrom(() => ManagerPageComponent.render(withSlots(AREA, { header: { slots: {} } })))
 
       expect(error).toBeInstanceOf(ArgumentError)
-      expect(error.component).toBe('yo-layout--area-header')
+      expect(error.component).toBe('yo-layout--section-header')
     })
   })
 })

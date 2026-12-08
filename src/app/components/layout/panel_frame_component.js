@@ -1,14 +1,14 @@
 import { BaseComponent, html } from '../../../lib/ui_framework/index.js'
 import { BannerComponent } from '../../../lib/ui_framework/components/banner_component.js'
 import { AppFooterComponent } from './app_footer_component.js'
-import { AreaHeaderComponent } from './area_header_component.js'
+import { SectionHeaderComponent } from './section_header_component.js'
 import { NavRailComponent } from './nav_rail_component.js'
 import { SidePanelPinnedAreaComponent } from './side_panel_pinned_area_component.js'
 
 /**
- * The shell every area renders in, in the popup and in the side panel: the
- * NavRail on the left; on the right, the area's small header, the pinned
- * block (side panel only), then the area's content, with the flush banner
+ * The shell every section renders in, in the popup and in the side panel: the
+ * NavRail on the left; on the right, the section's small header, the pinned
+ * block (side panel only), then the section's content, with the flush banner
  * at its top when there is one; the AppFooter across the bottom. Only the
  * content scrolls, so the rail, the header and the footer stay in view.
  *
@@ -42,7 +42,7 @@ export class PanelFrameComponent extends BaseComponent {
     this.variants('surface', { popup: '', sidePanel: '' }, { default: 'popup' })
 
     this.rendersOne('rail', { component: NavRailComponent, required: true })
-    this.rendersOne('header', { component: AreaHeaderComponent, required: true })
+    this.rendersOne('header', { component: SectionHeaderComponent, required: true })
     this.rendersOne('pinned', { component: SidePanelPinnedAreaComponent })
     this.rendersOne('banner', { component: BannerComponent })
     this.rendersOne('default', { required: true })

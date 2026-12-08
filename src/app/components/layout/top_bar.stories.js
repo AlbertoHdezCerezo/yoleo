@@ -7,8 +7,8 @@ export default { title: 'Layout/TopBar', parameters: { layout: 'fullscreen' } }
 
 const NAME = 'Alberto Hernandez'
 
-/** The five areas, with the icons the boards draw. */
-const AREAS = [
+/** The five sections, with the icons the boards draw. */
+const SECTIONS = [
   { key: 'newDownload', label: 'New download', icon: 'plus', href: '#new-download' },
   { key: 'downloads', label: 'Downloads', icon: 'list', href: '#downloads' },
   { key: 'documents', label: 'Documents', icon: 'file', href: '#documents' },
@@ -16,30 +16,30 @@ const AREAS = [
   { key: 'configurations', label: 'Configurations', icon: 'sliders', href: '#configurations' }
 ]
 
-/** What is waiting in each area, as on Dm01: four running downloads, four unread notices. */
+/** What is waiting in each section, as on Dm01: four running downloads, four unread notices. */
 const COUNTS = { downloads: 4, notices: 4 }
 
 /**
- * The tabs, one area current.
+ * The tabs, one section current.
  *
- * @param {string} current the current area's key
- * @param {Record<string, number>} [counts] counts by area key
+ * @param {string} current the current section's key
+ * @param {Record<string, number>} [counts] counts by section key
  * @returns {object[]} TopBarTab options
  */
-const tabs = (current, counts = COUNTS) => AREAS.map(({ key, label, icon, href }) => ({
+const tabs = (current, counts = COUNTS) => SECTIONS.map(({ key, label, icon, href }) => ({
   values: { label, icon, count: counts[key] ?? 0 },
   current: key === current,
   attributes: { href }
 }))
 
 /**
- * The bar of an area, as on Dm01 and Mx01.
+ * The bar of an section, as on Dm01 and Mx01.
  *
- * @param {string} current the current area's key
+ * @param {string} current the current section's key
  * @param {Record<string, number>} [counts]
  * @returns {object} TopBar options
  */
-const areas = (current, counts) => ({
+const sections = (current, counts) => ({
   values: { label: 'YoLeo', profileLabel: 'Profile and preferences' },
   slots: {
     tabs: tabs(current, counts),
@@ -59,7 +59,7 @@ const areas = (current, counts) => ({
 const named = (bar, name) => ({ ...bar, values: { ...bar.values, label: `YoLeo, ${name}` } })
 
 /**
- * The bar with its tabs as buttons, for a view that switches areas with a
+ * The bar with its tabs as buttons, for a view that switches sections with a
  * press rather than a link: the same look.
  *
  * @param {object} bar TopBar options
@@ -108,28 +108,28 @@ const bothAppearances = content => column(...['light', 'dark'].map(appearance =>
 
 export const Overview = {
   render: () => showcase(section(
-    { title: 'TopBar', description: 'The Manager\'s navigation across the top: the wordmark, the five areas as tabs with their counters, the cloud status and the avatar that opens the profile. During set-up, only the wordmark, "Set up" and a help link.' },
+    { title: 'TopBar', description: 'The Manager\'s navigation across the top: the wordmark, the five sections as tabs with their counters, the cloud status and the avatar that opens the profile. During set-up, only the wordmark, "Set up" and a help link.' },
     bothAppearances(appearance => column(
-      example('Areas · Downloads current · Dm01', manager(TopBarComponent.render(named(areas('downloads'), `areas, ${appearance}`)))),
+      example('Sections · Downloads current · Dm01', manager(TopBarComponent.render(named(sections('downloads'), `sections, ${appearance}`)))),
       example('Set-up · PairP3', manager(TopBarComponent.render(named(SETUP, `set-up, ${appearance}`))))))))
 }
 
 export const Playground = playground(TopBarComponent, {
   // Both modes' slots, so switching the mode shows the other bar; each mode reads only its own.
-  args: { label: 'YoLeo', profileLabel: 'Profile and preferences', slots: { ...areas('downloads').slots, ...SETUP.slots } },
+  args: { label: 'YoLeo', profileLabel: 'Profile and preferences', slots: { ...sections('downloads').slots, ...SETUP.slots } },
   frame: bar => manager(bar)
 })
 
 export const CurrentArea = {
-  name: 'Current area',
+  name: 'Current section',
   render: () => showcase(section(
-    { title: 'Current area', description: 'Each area current: in ink, underlined the bar\'s full height and marked as the current page. The counters say what is waiting in Downloads and Notices, and leave when there is nothing. A view that switches areas with a press gets buttons that look the same.' },
-    group('With counters', column(...AREAS.map(({ key, label }) =>
-      example(`${label} · Downloads 4, Notices 4`, manager(TopBarComponent.render(named(areas(key), `${label} current, with counters`))))))),
-    group('Without counters', column(...AREAS.map(({ key, label }) =>
-      example(label, manager(TopBarComponent.render(named(areas(key, {}), `${label} current, without counters`))))))),
+    { title: 'Current section', description: 'Each section current: in ink, underlined the bar\'s full height and marked as the current page. The counters say what is waiting in Downloads and Notices, and leave when there is nothing. A view that switches sections with a press gets buttons that look the same.' },
+    group('With counters', column(...SECTIONS.map(({ key, label }) =>
+      example(`${label} · Downloads 4, Notices 4`, manager(TopBarComponent.render(named(sections(key), `${label} current, with counters`))))))),
+    group('Without counters', column(...SECTIONS.map(({ key, label }) =>
+      example(label, manager(TopBarComponent.render(named(sections(key, {}), `${label} current, without counters`))))))),
     group('As buttons', example('Downloads current · buttons instead of links',
-      manager(TopBarComponent.render(named(withButtonTabs(areas('downloads')), 'tabs as buttons')))))))
+      manager(TopBarComponent.render(named(withButtonTabs(sections('downloads')), 'tabs as buttons')))))))
 }
 
 export const SetUp = {

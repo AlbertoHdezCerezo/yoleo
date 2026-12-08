@@ -22,7 +22,7 @@ const rowMenu = id => ({
   }
 })
 
-// The rows of each area's list, as the screens draw them. Made-up content only; `prefix` keeps ids apart.
+// The rows of each section's list, as the screens draw them. Made-up content only; `prefix` keeps ids apart.
 const DOWNLOADS = [
   ['report', 'Annual report 2025', 'example-corp.com/investors/annual-report-2025.pdf', 'PDF · 4.8 MB · /YoLeo'],
   ['attention', 'Attention is all you need', 'arxiv.org/pdf/1706.03762', 'PDF · 2.2 MB · /YoLeo/Papers'],
@@ -49,7 +49,7 @@ const downloadRows = (prefix, rows, current) => rows.map(([key, title, link, fac
   slots: { default: title, descriptions: [line('link', link), line('file', facts)], trailingMenu: rowMenu(`${prefix}-${key}`) }
 }))
 
-/** The list column's content: in the views, SearchFilterBar (#216) above the area's list; here only the list. */
+/** The list column's content: in the views, SearchFilterBar (#216) above the section's list; here only the list. */
 const list = (label, items) => ListComponent.render({ aria: { label }, slots: { items } })
 
 const downloads = (prefix, current) => list('Downloads', downloadRows(prefix, DOWNLOADS, current))
@@ -72,7 +72,7 @@ const configurations = prefix => list('Configurations', CONFIGURATIONS.map(([key
   }
 })))
 
-// What each area's pane says while nothing is chosen.
+// What each section's pane says while nothing is chosen.
 const PLACEHOLDERS = {
   downloads: { visual: icon('list'), heading: 'Select a download', description: 'Its details and log appear here.' },
   documents: { visual: icon('file'), heading: 'Select a document', description: 'Its folder, size and pages appear here.' },
@@ -80,7 +80,7 @@ const PLACEHOLDERS = {
   configurations: { visual: icon('sliders'), heading: 'Select a configuration', description: 'Its folder, size limit and formats appear here to edit.' },
   newDownload: { visual: icon('download'), heading: 'Pick a document or paste a link', description: 'Its preview, name and folder appear here, ready to send to your reMarkable.' }
 }
-const placeholder = area => ({ slots: PLACEHOLDERS[area] })
+const placeholder = section => ({ slots: PLACEHOLDERS[section] })
 
 /**
  * The open download's details, as Dm01 draws them. Stands in for the
@@ -114,15 +114,15 @@ const downloadDetails = (logLines = 3) => html`
 
 /**
  * A Manager screen at 1280×800, scrolling sideways on a narrower canvas. The
- * top bar and the area header stand in for TopBar (#211) and AreaHeader
+ * top bar and the section header stand in for TopBar (#211) and SectionHeader
  * (#200); ManagerPage places them with the split.
  *
  * @param {object} options
  * @param {'light' | 'dark'} options.appearance
- * @param {string} options.area the area's title, in the header
+ * @param {string} options.section the section's title, in the header
  * @param {unknown} options.layout the ListDetailLayout
  */
-const managerScreen = ({ appearance, area, layout }) => html`
+const managerScreen = ({ appearance, section, layout }) => html`
   <div class="tw:max-w-full tw:overflow-x-auto">
     <div data-appearance=${appearance} class="tw:flex tw:h-[800px] tw:w-[1280px] tw:flex-col tw:border tw:border-edge tw:bg-page tw:font-ui tw:text-ink">
       <div class="tw:flex tw:h-14 tw:shrink-0 tw:items-center tw:border-b tw:border-line tw:bg-surface tw:px-6">
@@ -130,7 +130,7 @@ const managerScreen = ({ appearance, area, layout }) => html`
       </div>
       <div class="tw:mx-auto tw:flex tw:min-h-0 tw:w-[1120px] tw:flex-1 tw:flex-col">
         <div class="tw:flex tw:h-20 tw:shrink-0 tw:items-end tw:border-b-2 tw:border-edge tw:pb-3">
-          <span class="tw:font-content tw:text-3xl tw:font-semibold">${area}</span>
+          <span class="tw:font-content tw:text-3xl tw:font-semibold">${section}</span>
         </div>
         ${layout}
       </div>
@@ -158,7 +158,7 @@ export const Overview = {
       description: 'As on Dm01: the 480px list column on the left with the open download marked, its details in the pane on the right.'
     }, APPEARANCES.map(([appearance, label]) => group(label, managerScreen({
       appearance,
-      area: 'Downloads',
+      section: 'Downloads',
       layout: ListDetailLayoutComponent.render({
         slots: { list: downloads(`overview-${appearance}`, 'letter'), detail: downloadDetails(), placeholder: placeholder('downloads') }
       })
@@ -168,7 +168,7 @@ export const Overview = {
       description: 'As on Cm01: with no configuration chosen, the pane shows the "Select a configuration" placeholder, centred in the pane.'
     }, APPEARANCES.map(([appearance, label]) => group(label, managerScreen({
       appearance,
-      area: 'Configurations',
+      section: 'Configurations',
       layout: ListDetailLayoutComponent.render({ slots: { list: configurations(`overview-configurations-${appearance}`), placeholder: placeholder('configurations') } })
     }))))
   )
@@ -183,7 +183,7 @@ export const NothingChosen = {
   name: 'Nothing chosen',
   render: () => showcase(section({
     title: 'Nothing chosen',
-    description: 'Each area\'s placeholder while no item is open: a normal Blankslate, the same size in every area.'
+    description: 'Each section\'s placeholder while no item is open: a normal Blankslate, the same size in every section.'
   },
   group('Downloads', place(ListDetailLayoutComponent.render({ slots: { list: downloads('nothing-downloads'), placeholder: placeholder('downloads') } }))),
   group('Documents', place(ListDetailLayoutComponent.render({ slots: { list: documents('nothing-documents'), placeholder: placeholder('documents') } }))),
@@ -203,7 +203,7 @@ export const LongList = {
     description: 'A long list in the column and a long log in the pane: each side scrolls on its own, and the header above stays put.'
   }, managerScreen({
     appearance: 'light',
-    area: 'Downloads',
+    section: 'Downloads',
     layout: ListDetailLayoutComponent.render({
       slots: { list: list('Downloads', downloadRows('long', LONG_DOWNLOADS, 'letter-0')), detail: downloadDetails(40), placeholder: placeholder('downloads') }
     })

@@ -17,7 +17,7 @@ const WORDMARK = 'YoLeo'
 
 /**
  * The Manager's navigation across the top: the YoLeo wordmark, the five
- * areas as labelled tabs, then, at the far end, the cloud status and the
+ * sections as labelled tabs, then, at the far end, the cloud status and the
  * user's avatar, which opens the profile. During set-up (`mode: 'setup'`)
  * there is nowhere to go yet: it shows only the wordmark, the set-up title
  * and a "Help with set-up" link at the end.
@@ -27,7 +27,7 @@ const WORDMARK = 'YoLeo'
  * for the view to open the profile.
  *
  * @example
- * // the areas (Dm01)
+ * // the sections (Dm01)
  * TopBar.render({
  *   values: { label: 'YoLeo', profileLabel: 'Profile and preferences' },
  *   actions: { openProfile: this.boundMethodToChildComponent('openProfile') },
@@ -55,13 +55,13 @@ export class TopBarComponent extends BaseComponent {
     this.classes('tw:h-14 tw:shrink-0 tw:px-6 tw:flex tw:items-center tw:gap-6 tw:bg-surface tw:border-b tw:border-line ' +
       'tw:font-ui tw:text-sm tw:font-medium tw:text-ink')
     // which parts show; the bar looks the same in both
-    this.variants('mode', { areas: '', setup: '' }, { default: 'areas' })
+    this.variants('mode', { sections: '', setup: '' }, { default: 'sections' })
 
     this.value('label', StimulusValueTypes.String, { default: '' })
     this.value('profileLabel', StimulusValueTypes.String, { default: '' })
     this.aria({ label: ({ label }) => label })
 
-    // areas
+    // sections
     this.rendersMany('tabs', { component: TopBarTabComponent })
     // CloudStatusIndicator options without the placement: the bar adds it
     this.rendersOne('cloudStatus', { component: CloudStatusIndicatorComponent })
@@ -72,7 +72,7 @@ export class TopBarComponent extends BaseComponent {
 
     this.actions({ openProfile: 'yo-layout--top-bar:open-profile' })
 
-    this.validates('labelMustBeGiven', 'areasNeedTabsCloudStatusAndAvatar', 'areasNeedAProfileLabel', 'setupNeedsATitleAndHelp')
+    this.validates('labelMustBeGiven', 'sectionsNeedTabsCloudStatusAndAvatar', 'sectionsNeedAProfileLabel', 'setupNeedsATitleAndHelp')
   }
 
   /**
@@ -87,8 +87,8 @@ export class TopBarComponent extends BaseComponent {
    * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {boolean}
    */
-  static areasNeedTabsCloudStatusAndAvatar ({ mode, slots }) {
-    return mode !== 'areas' || (slots.tabs.length > 0 && slots.cloudStatus.hasContent && slots.avatar.hasContent)
+  static sectionsNeedTabsCloudStatusAndAvatar ({ mode, slots }) {
+    return mode !== 'sections' || (slots.tabs.length > 0 && slots.cloudStatus.hasContent && slots.avatar.hasContent)
   }
 
   /**
@@ -97,8 +97,8 @@ export class TopBarComponent extends BaseComponent {
    * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {boolean}
    */
-  static areasNeedAProfileLabel ({ mode, profileLabel }) {
-    return mode !== 'areas' || profileLabel.trim() !== ''
+  static sectionsNeedAProfileLabel ({ mode, profileLabel }) {
+    return mode !== 'sections' || profileLabel.trim() !== ''
   }
 
   /**
@@ -117,7 +117,7 @@ export class TopBarComponent extends BaseComponent {
    */
   static template () {
     const wordmark = TextComponent.render({ size: 'large', weight: 'semibold', classes: WORDMARK_SIZE, slots: { default: WORDMARK } })
-    return html`${wordmark}${this.mode === 'setup' ? TopBarComponent.setupParts(this) : TopBarComponent.areaParts(this)}`
+    return html`${wordmark}${this.mode === 'setup' ? TopBarComponent.setupParts(this) : TopBarComponent.sectionParts(this)}`
   }
 
   /**
@@ -127,7 +127,7 @@ export class TopBarComponent extends BaseComponent {
    * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {import('lit-html').TemplateResult}
    */
-  static areaParts (renderArguments) {
+  static sectionParts (renderArguments) {
     const { tabs, cloudStatus } = renderArguments.slots
     // Tabs keep no state of their own, so lit reusing them by position needs no repeat().
     return html`

@@ -55,12 +55,13 @@ Connecting to the cloud account costs requests, so the background keeps one conn
 |---|---|
 | `account()` | The signed-in `WebApi.Account`, whoever it is: connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. |
 | `connectedAccount()` | `account()`, validated against YoLeo's `Account.connected()` (below). What a manager uses. |
-| `forget()` | Drops the kept connection, so the next call connects again (Account.Unpair). |
+| `forget()` | Drops the kept connection, so the next call connects again. |
 
 `connectedAccount()` refuses to read a library that is not the connected account's:
 
 - no YoLeo account connected → `NoAccountError`, and the cloud is not called ([DL-15](../requirements/functional-requirements.md#dl-15));
-- the cloud says nobody is signed in (`AccessLostError`, `'signed-out'`), or the signed-in account's id is not the YoLeo account's `cloudAccountId` → the YoLeo account records its access as lost (`loseAccess('signed-out' | 'another-account')`, [PA-5](../requirements/functional-requirements.md#pa-5)), the kept connection is dropped, and the `AccessLostError` is thrown (`BaseApi.AccessLostError`, `'another-account'`, for the second, as no API call failed).
+- the kept account is not YoLeo's → the connection is dropped and made again, once: the user may have connected another account from a page since, as the Account managers run there ([managers.md](managers.md#the-account-managers));
+- the cloud says nobody is signed in (`AccessLostError`, `'signed-out'`), or the signed-in account's id, newly connected, is not the YoLeo account's `cloudAccountId` → the YoLeo account records its access as lost (`loseAccess('signed-out' | 'another-account')`, [PA-5](../requirements/functional-requirements.md#pa-5)), the kept connection is dropped, and the `AccessLostError` is thrown (`BaseApi.AccessLostError`, `'another-account'`, for the second, as no API call failed).
 
 Logs name the outcome only (connected, could not connect and the error's name, access lost and its reason, forgotten): never an id, an e-mail address or a folder name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 

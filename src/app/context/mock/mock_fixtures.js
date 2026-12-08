@@ -258,7 +258,7 @@ export class MockFixtures {
 
   /** @returns {Account} the account YoLeo is connected to */
   static connectedAccount () {
-    return new Account({ cloudAccountId: 'cloud-account-fixture', email: 'reader@example.com', status: 'connected', connectedAt: CONNECTED_AT })
+    return new Account({ cloudAccountId: 'cloud-account-fixture', status: 'connected', connectedAt: CONNECTED_AT })
   }
 
   /** @returns {Account} the account whose access reMarkable withdrew (PA-5), waiting to be cleared */

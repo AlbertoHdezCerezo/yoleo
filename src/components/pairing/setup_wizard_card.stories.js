@@ -45,11 +45,10 @@ const BANNERS = {
   failed: { heading: 'Couldn’t connect', description: 'Something went wrong in YoLeo. Try again later.' }
 }
 
-// Made-up values only: the e-mail address is the user's (SE-5), and the card never shows it.
+// Made-up values only: the cloud's id for the account is the user's (SE-5), and the card never shows it.
 const ACCOUNT = new Account({
   id: 'account-fixture',
   cloudAccountId: 'cloud-account-fixture',
-  email: 'reader@example.org',
   connectedAt: '2026-12-08T15:42:00.000Z'
 })
 const DEFAULT_CONFIGURATION = new DownloadConfiguration({ kind: 'default', folderPath: '/YoLeo' })

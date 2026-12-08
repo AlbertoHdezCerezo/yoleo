@@ -32,7 +32,7 @@ async function rejectionOf (promise) {
   throw new Error('expected the promise to reject')
 }
 
-const connectAccount = () => Account.connect({ cloudAccountId: 'auth0|reader-fixture', email: 'reader@example.com' })
+const connectAccount = () => Account.connect({ cloudAccountId: 'auth0|reader-fixture' })
 
 /** @returns {Promise<Download>} a download whose latest attempt is in `state`, with that attempt's `failure` */
 async function downloadEndedIn (state, failure = null) {

@@ -1,9 +1,9 @@
 import { ContextError } from './errors.js'
 
 /**
- * What a view talks to the background through: the page it runs in, an
- * event and its reply, and broadcasts. A `MessageClient` is one; so is a
- * `MockApplicationContext`. See docs/design/messaging.md#application-context.
+ * What a view talks to the background and the other pages through: the
+ * page it runs in, an event and its reply, and broadcasts, received and
+ * published. A `MessageClient` is one; so is a `MockApplicationContext`. See docs/design/messaging.md#application-context.
  *
  * @typedef {object} ApplicationContext
  * @property {import('../../lib/events/base_event.js').EventSender} sender the page
@@ -11,6 +11,8 @@ import { ContextError } from './errors.js'
  *   resolves with the reply, never rejects
  * @property {(Event: typeof import('../../lib/events/index.js').BaseEvent, handler: (event: import('../../lib/events/index.js').BaseEvent) => void) => () => void} subscribe
  *   returns the function that ends the subscription
+ * @property {(event: import('../../lib/events/index.js').BaseEvent) => Promise<void> | void} publish
+ *   broadcasts the event to the other open pages, for a page manager whose work changes what they show
  */
 
 /** @type {WeakMap<Element, ApplicationContext>} the element each context was provided to */

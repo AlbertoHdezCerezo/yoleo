@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals'
 import { BaseEvent, EventFailed, EventRejected } from '../../../src/lib/events/index.js'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
-import { MessageClient } from '../../../src/lib/messaging/index.js'
+import { MessageClient, MessagingError } from '../../../src/lib/messaging/index.js'
 import { FakeBrowser } from '../../support/browser/fake_runtime.js'
 import { levelsLogged } from '../../support/logging.js'
 
@@ -230,6 +230,49 @@ describe('MessageClient', () => {
 
       expect(unsubscribed).not.toHaveBeenCalled()
       expect(subscribed).toHaveBeenCalledTimes(1)
+    })
+
+    test('receives the events another page publishes', async () => {
+      const { browser, client } = aClient()
+      const handler = jest.fn()
+      client.subscribe(DownloadChanged, handler)
+      const manager = new MessageClient({ runtime: browser.page('manager/index.html'), sender: 'manager', logger: new Logger({ store: new MemoryLogStore() }) })
+
+      await manager.publish(changed({ sender: 'manager' }))
+
+      expect(handler).toHaveBeenCalledWith(expect.objectContaining({ id: 'd1', sender: 'manager' }))
+    })
+  })
+
+  describe('#publish', () => {
+    test('sends the event to the other open pages, not to its own', async () => {
+      const { browser, client } = aClient()
+      const own = jest.fn()
+      const other = jest.fn()
+      client.subscribe(DownloadChanged, own)
+      new MessageClient({ runtime: browser.page('side_panel/index.html'), sender: 'sidePanel', logger: new Logger({ store: new MemoryLogStore() }) })
+        .subscribe(DownloadChanged, other)
+
+      await client.publish(changed({ sender: 'popup' }))
+
+      expect(other).toHaveBeenCalledTimes(1)
+      expect(other.mock.calls[0][0]).toBeInstanceOf(DownloadChanged)
+      expect(own).not.toHaveBeenCalled()
+    })
+
+    test('resolves when no other page is open', async () => {
+      const { client } = aClient()
+
+      await expect(client.publish(changed({ sender: 'popup' }))).resolves.toBeUndefined()
+    })
+
+    test.each([
+      ['does not validate', () => new DownloadChanged({}, { sender: 'popup' })],
+      ['is a reply', () => changed({ replyTo: 'e1', sender: 'popup' })]
+    ])('refuses an event that %s', async (_, event) => {
+      const { client } = aClient()
+
+      await expect(client.publish(event())).rejects.toBeInstanceOf(MessagingError)
     })
   })
 })

@@ -1,4 +1,5 @@
 import { EventFailed, EventRejected, INTERNAL_REASON, NO_REPLY_REASON } from '../events/index.js'
+import { EventBroadcaster } from './event_broadcaster.js'
 import { Sender } from './sender.js'
 
 /** How long a page waits for the reply to an event, unless told otherwise. */
@@ -15,7 +16,8 @@ const BACKGROUND = 'background'
 /**
  * A page's side of the messaging: it sends an event to the background and
  * resolves with the one event that replies to it, and it subscribes to the
- * events the background broadcasts. The application context of each page
+ * events the background or another page broadcasts, and it broadcasts the
+ * events a page manager publishes. The application context of each page
  * (popup, side panel, Manager) holds one. See docs/design/messaging.md.
  *
  * @example
@@ -24,6 +26,7 @@ const BACKGROUND = 'background'
  * reply instanceof DownloadStarted // or NoAccount, EventRejected, EventFailed
  *
  * const unsubscribe = client.subscribe(DownloadChanged, (event) => render(event))
+ * await client.publish(new CloudStatusChanged({ state: 'connected' }, { sender: 'popup' }))
  */
 export class MessageClient {
   /** @type {object} */
@@ -34,6 +37,8 @@ export class MessageClient {
   #timeoutMs
   /** @type {import('../logging/index.js').Logger} */
   #logger
+  /** @type {EventBroadcaster} */
+  #broadcaster
 
   /**
    * @param {object} options
@@ -47,6 +52,7 @@ export class MessageClient {
     this.#sender = sender
     this.#logger = logger
     this.#timeoutMs = timeoutMs
+    this.#broadcaster = new EventBroadcaster({ runtime, logger })
   }
 
   /** @returns {import('../events/base_event.js').EventSender} the page it runs in, the sender of the events it sends */
@@ -86,8 +92,8 @@ export class MessageClient {
   }
 
   /**
-   * Calls `handler` with each event of the class the background broadcasts,
-   * until unsubscribed. Messages of other names, replies, invalid ones and
+   * Calls `handler` with each event of the class the background or another
+   * page broadcasts, until unsubscribed. Messages of other names, replies, invalid ones and
    * messages from outside YoLeo are ignored.
    *
    * @param {EventClass} Event the class of the events to receive
@@ -104,6 +110,19 @@ export class MessageClient {
     }
     this.#runtime.onMessage.addListener(listener)
     return () => this.#runtime.onMessage.removeListener(listener)
+  }
+
+  /**
+   * Sends the event to every other open page, as `EventBroadcaster#publish`,
+   * for a page manager whose work changes what other pages show. The page
+   * itself does not receive it: it knows already.
+   *
+   * @param {import('../events/index.js').BaseEvent} event valid, and replying to none
+   * @returns {Promise<void>}
+   * @throws {import('./errors.js').MessagingError} when the event is not valid, or is a reply
+   */
+  async publish (event) {
+    await this.#broadcaster.publish(event)
   }
 
   /**

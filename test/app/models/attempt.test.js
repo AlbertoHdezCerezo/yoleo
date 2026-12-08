@@ -51,7 +51,7 @@ describe('Attempt', () => {
     const stores = ['downloads', 'attempts', 'jobs', 'accounts', 'downloadConfigurations']
     const database = await Database.open({ version: 1, stores, indexedDB: new IDBFactory() })
     BaseModel.useDatabase(database)
-    await Account.connect({ cloudAccountId: 'auth0|reader-fixture', email: 'reader@example.com' })
+    await Account.connect({ cloudAccountId: 'auth0|reader-fixture' })
   })
 
   describe('constructor', () => {

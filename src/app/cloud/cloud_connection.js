@@ -66,11 +66,13 @@ export class CloudConnection {
   }
 
   /**
-   * The signed-in account, validated as the one YoLeo is connected to. When
-   * nobody is signed in, or someone else is, YoLeo's account records that
-   * its access was lost (PA-5), the kept connection is dropped, and the
-   * `AccessLostError` is thrown, so no library but the connected account's
-   * is read.
+   * The signed-in account, validated as the one YoLeo is connected to. A
+   * kept connection to another account is dropped and made again once: the
+   * user may have connected another account from a page since (Account.Connect
+   * runs there). When nobody is signed in, or someone else still is, YoLeo's
+   * account records that its access was lost (PA-5), the kept connection is
+   * dropped, and the `AccessLostError` is thrown, so no library but the
+   * connected account's is read.
    *
    * @returns {Promise<CloudAccount>} the account YoLeo is connected to
    * @throws {import('../models/errors.js').NoAccountError} when YoLeo has no connected account (DL-15); the
@@ -82,7 +84,7 @@ export class CloudConnection {
   async connectedAccount () {
     const connected = await Account.connected()
     try {
-      const account = await this.account()
+      const account = await this.#signedInAs(connected)
       this.#validateIsTheConnectedAccount(account, connected)
       return account
     } catch (error) {
@@ -91,10 +93,22 @@ export class CloudConnection {
     }
   }
 
-  /** Drops the kept connection: the next call connects again (Account.Unpair). */
+  /** Drops the kept connection: the next call connects again. */
   forget () {
     this.#account = null
     this.#logger.info('connection forgotten', LOG_CONTEXT)
+  }
+
+  /**
+   * @param {Account} connected YoLeo's account
+   * @returns {Promise<CloudAccount>} the signed-in account: the kept one when it is YoLeo's, newly connected otherwise
+   */
+  async #signedInAs (connected) {
+    const kept = await this.account()
+    if (kept.id === connected.cloudAccountId) return kept
+
+    this.forget()
+    return this.account()
   }
 
   /** @returns {Promise<CloudAccount>} the signed-in account, newly connected */

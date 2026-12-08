@@ -27,13 +27,12 @@ const SLOTS = { steps: STEPS, heading: HEADING, primaryAction: PRIMARY }
 const EVERY_SLOT = { ...SLOTS, description: DESCRIPTION, connection: CONNECTION, default: SIGN_IN, banner: BANNER, secondaryAction: SECONDARY }
 const card = (slots = {}, options = {}) => ({ id: 'wizard', values: { connectionTitle: CONNECTION_TITLE }, ...options, slots: { ...SLOTS, ...slots } })
 
-// Made-up values only: the e-mail address is the user's (SE-5).
-const EMAIL = 'reader@example.org'
+// Made-up values only: the cloud's id for the account is the user's (SE-5).
+const CLOUD_ACCOUNT_ID = 'cloud-account-fixture'
 const CONNECTED_AT = '2026-12-08T09:30:00.000Z'
 const account = (overrides = {}) => new Account({
   id: 'account-fixture',
-  cloudAccountId: 'cloud-account-fixture',
-  email: EMAIL,
+  cloudAccountId: CLOUD_ACCOUNT_ID,
   connectedAt: CONNECTED_AT,
   ...overrides
 })
@@ -277,12 +276,12 @@ describe('SetupWizardCard', () => {
       expect(textOf(folder.querySelector('dd'))).toBe('/YoLeo')
     })
 
-    test('shows nothing else about the account, never its e-mail address (SE-5)', async () => {
+    test('shows nothing else about the account, never its cloud id (SE-5)', async () => {
       const { element } = await mount(SetupWizardCard, card({
         connection: SetupWizardCard.connectionFor(account(), { words: WORDS, dateFormat: DATE_FORMAT, configuration })
       }))
 
-      expect(element.outerHTML).not.toContain(EMAIL)
+      expect(element.outerHTML).not.toContain(CLOUD_ACCOUNT_ID)
     })
 
     test.each(['accessLost', 'disconnected'])('an account %s raises an ArgumentError naming it by its id', status => {
@@ -290,7 +289,7 @@ describe('SetupWizardCard', () => {
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.accountId).toBe('account-fixture')
-      expect(error.message).not.toContain(EMAIL)
+      expect(error.message).not.toContain(CLOUD_ACCOUNT_ID)
     })
   })
 })

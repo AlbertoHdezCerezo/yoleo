@@ -5,12 +5,12 @@ How events ([events.md](events.md)) travel between YoLeo's pages (the popup, the
 There are two kinds of traffic, and both carry `BaseEvent`s:
 
 - **An event and its reply.** A page sends an event to the background and gets back the one event that replies to it (its `replyTo` is the sent event's `eventId`), as the result of its call. Only the page that sent it receives the reply.
-- **Broadcasts.** The background publishes an event (a download changed) and every open page subscribed to its class receives it ([DL-12](../requirements/functional-requirements.md#dl-12)).
+- **Broadcasts.** The background publishes an event (a download changed) and every open page subscribed to its class receives it ([DL-12](../requirements/functional-requirements.md#dl-12)). A page publishes one too, through its `MessageClient`, when a page manager's work changes what the other pages show (the cloud's state, [#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)).
 
 ```
 src/lib/messaging/
   index.js               re-exports MessageClient, EventRouter, EventBroadcaster and MessagingError
-  message_client.js      MessageClient: send, subscribe (page side)
+  message_client.js      MessageClient: send, subscribe, publish (page side)
   event_router.js        EventRouter: handle, listen (background)
   event_broadcaster.js   EventBroadcaster: publish (background)
   sender.js              Sender: whether a message comes from YoLeo, and from which of its pages
@@ -103,7 +103,7 @@ Logs name an event by its `toString()` (its name, its ids, its sender) or, befor
 
 ## Application context
 
-A view never builds a `MessageClient`: it gets its page's **application context**, the one way views talk to the background ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Level 4 · application context"). It is only for the **background managers**: a page manager is called directly and reads the vault ([managers.md](managers.md#managers-that-run-in-the-page)). Ticket: [#281](https://github.com/AlbertoHdezCerezo/yoleo/issues/281).
+A view never builds a `MessageClient`: it gets its page's **application context**, the one way views talk to the background ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Level 4 · application context"). It is for the **background managers**, and for a page manager that tells the other pages what changed (the Account managers): a page manager is called directly and reads the vault ([managers.md](managers.md#managers-that-run-in-the-page)). Ticket: [#281](https://github.com/AlbertoHdezCerezo/yoleo/issues/281).
 
 ```
 src/app/context/
@@ -124,9 +124,10 @@ A context is anything with:
 |---|---|
 | `sender` | The page: `'popup'`, `'sidePanel'` or `'manager'`. `BaseManager.trigger` builds its event with it. |
 | `send(event, replies)` | Resolves with the reply, an instance of one of `replies`, `EventRejected` or `EventFailed`, whose `replyTo` is the event's `eventId`. Never rejects ([PE-1](../requirements/non-functional-requirements.md#pe-1)). |
-| `subscribe(EventClass, handler)` | Calls `handler` with each broadcast of that class; returns the function that ends the subscription. |
+| `subscribe(EventClass, handler)` | Calls `handler` with each broadcast of that class, from the background or another page; returns the function that ends the subscription. |
+| `publish(event)` | Broadcasts the event to the other open pages, as `EventBroadcaster#publish`: for a page manager whose work changes what they show ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)). The page itself does not receive it. |
 
-`MessageClient` has all three, so a page's `MessageClient` is its application context as it is. Views use them through the event and manager classes, only ever with events:
+`MessageClient` has all four, so a page's `MessageClient` is its application context as it is. Views use them through the event and manager classes, only ever with events:
 
 ```js
 // a page (src/popup/scripts.js), once the app shell provides it
@@ -180,7 +181,7 @@ An answer reads the models as the real manager would, from the story's vault (`a
 
 Page managers read the models straight from IndexedDB, so each story gets a **vault** of its own: `MockVault.open({ fixtures })` opens a database with a fresh name and the extension's stores (`DATABASE_STORES`), sets it with `BaseModel.useDatabase`, and saves the fixtures in it through the models' `save()`. `vault.delete()` deletes it.
 
-`MockFixtures.sample()` builds the models, in memory, with a getter and a setter for each, so a story can change what is seeded. No fixture holds a token, a cookie or a pairing code ([SE-5](../requirements/non-functional-requirements.md#se-5)); e-mail addresses use `example.com`, websites `.example`.
+`MockFixtures.sample()` builds the models, in memory, with a getter and a setter for each, so a story can change what is seeded. No fixture holds a token, a cookie or a pairing code ([SE-5](../requirements/non-functional-requirements.md#se-5)); websites use `.example`, and the account has no e-mail address ([SE-8](../requirements/non-functional-requirements.md#se-8)).
 
 | Fixture | What |
 |---|---|

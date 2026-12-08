@@ -119,6 +119,14 @@ describe('NoticeDetail', () => {
       expect(kindLineOf(element).querySelector('svg').getAttribute('data-yo-ui--icon-name-value')).toBe(name)
     })
 
+    test('gives the title the id <id>-title and tabindex -1, so a view can move focus to it', async () => {
+      const { element } = await mount(NoticeDetailComponent, { ...detail(), id: 'notice-7-detail' })
+      const title = element.querySelector('h2')
+
+      expect(title.id).toBe('notice-7-detail-title')
+      expect(title.getAttribute('tabindex')).toBe('-1')
+    })
+
     test('renders the message as a paragraph in the interface font', async () => {
       const { element } = await mount(NoticeDetailComponent, detail())
 

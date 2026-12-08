@@ -23,9 +23,12 @@ const ELLIPSIS = '…'
  * given, and a path is shortened to that width.
  *
  * A line without an icon keeps the empty column, so it lines up with the
- * ones above (a failure reason under its state). The tone colours the icon
- * and the state word; the text stays muted, and the word says what the
- * colour shows. Every text comes from the caller, formatted (CU-1).
+ * ones above (a failure reason under its state). A row whose lines never
+ * have an icon turns the column off (`iconColumn: false`), so its text
+ * lines up with the title instead (a document found on the page, "PDF ·
+ * arxiv.org"). The tone colours the icon and the state word; the text stays
+ * muted, and the word says what the colour shows. Every text comes from the
+ * caller, formatted (CU-1).
  *
  * **Folder paths.** With `path`, the text is a folder path shortened in the
  * middle instead of at the end: whole folders after the first are dropped,
@@ -39,6 +42,7 @@ const ELLIPSIS = '…'
  * { tone: 'danger', slots: { icon: { values: { name: 'no-access' } }, state: 'Failed', default: 'PDF · 4.8 MB · /YoLeo' } }
  * { wrap: true, slots: { default: 'The site asked for a sign-in, so the page could not be read.' } }
  * { path: true, slots: { icon: { values: { name: 'folder' } }, default: '/YoLeo/Papers to read/2026' } }
+ * { iconColumn: false, slots: { default: 'PDF · arxiv.org' } }
  *
  * @example
  * // on its own, two lines stacked as in a row
@@ -50,7 +54,12 @@ const ELLIPSIS = '…'
 export default class ListItemDescription extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
-    this.classes('tw:grid tw:grid-cols-[16px_minmax(0,1fr)] tw:gap-x-2.5 tw:items-center tw:min-h-[18px]')
+    this.classes('tw:grid tw:items-center tw:min-h-[18px]')
+    // the 16px icon column before the text, kept empty on a line without an icon
+    this.variants('iconColumn', {
+      true: 'tw:grid-cols-[16px_minmax(0,1fr)] tw:gap-x-2.5',
+      false: 'tw:grid-cols-[minmax(0,1fr)]'
+    }, { default: true })
     // the colour of the icon cell, inherited from the line; the Texts inside set their own
     this.variants('tone', {
       muted: 'tw:text-ink-muted',
@@ -70,7 +79,18 @@ export default class ListItemDescription extends BaseComponent {
     this.rendersOne('state')
     // the text: left out of a line whose state word says it all
     this.rendersOne('default')
-    this.validates('pathCannotWrap', 'wordsMustBeGiven')
+    this.validates('pathCannotWrap', 'wordsMustBeGiven', 'iconNeedsItsColumn')
+  }
+
+  /**
+   * The icon is drawn in its column; a line without the column has nowhere
+   * to put it.
+   *
+   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
+   * @returns {boolean}
+   */
+  static iconNeedsItsColumn ({ iconColumn, slots }) {
+    return iconColumn || slots.icon == null
   }
 
   /**
@@ -95,8 +115,9 @@ export default class ListItemDescription extends BaseComponent {
   }
 
   /**
-   * The icon cell, always drawn so the text keeps the second column, then
-   * the text with the state word before it.
+   * The icon cell, drawn even without an icon so the text keeps the second
+   * column, unless the column is off; then the text with the state word
+   * before it.
    *
    * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
    * @returns {import('lit-html').TemplateResult}
@@ -107,7 +128,7 @@ export default class ListItemDescription extends BaseComponent {
       ? html`${Text.render({ size: 'small', tone: this.tone === 'ink' ? 'default' : this.tone, slots: { default: this.slots.state } })}${separator}`
       : nothing
     return html`
-      <span class="tw:flex">${this.slots.icon ?? nothing}</span>
+      ${this.iconColumn ? html`<span class="tw:flex">${this.slots.icon ?? nothing}</span>` : nothing}
       ${Text.render({
         size: 'small',
         tone: 'muted',

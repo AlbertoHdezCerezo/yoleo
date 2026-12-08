@@ -47,13 +47,16 @@ const FAILED = line('no-access', 'PDF · /YoLeo · 10:48', { tone: 'danger', slo
 const ON_YOUR_REMARKABLE = { tone: 'success', slots: { icon: icon('check'), state: 'On your reMarkable' } }
 const REASON = line(null, 'The website refused access (403), so the page could not be read.', { wrap: true })
 const FOLDER = line('folder', '/YoLeo/Letters/Quarterly letters/2026/Third quarter', { path: true })
+/** A line of a row whose lines never have an icon, lined up with its title (a document found on the page). */
+const NO_ICON_COLUMN = line(null, 'PDF · arxiv.org', { iconColumn: false })
 
 export const Overview = {
   render: () => showcase(section({
     title: 'ListItemDescription',
     description: 'One line of secondary information: a 16px icon column, an optional state word in the line\'s tone, ' +
       'then the text, small and muted. It sits under a ListItem\'s title or on its own, in details, the current ' +
-      'download and a finished batch, and looks the same in both.'
+      'download and a finished batch, and looks the same in both. A row whose lines never have an icon turns the ' +
+      'column off, so the text lines up with the title.'
   }, appearances(appearance => {
     const id = key => `overview-${appearance}-${key}`
     return html`
@@ -61,7 +64,8 @@ export const Overview = {
       ${group('State word', bothUses('State word', [row(id('state'), [FAILED])], [FAILED]))}
       ${group('State word alone', bothUses('State word alone', [row(id('word'), [ON_YOUR_REMARKABLE])], [ON_YOUR_REMARKABLE]))}
       ${group('Wrapped reason', bothUses('Wrapped reason', [row(id('reason'), [FAILED, REASON])], [FAILED, REASON]))}
-      ${group('Shortened path', bothUses('Shortened path', [row(id('path'), [FOLDER])], [FOLDER]))}`
+      ${group('Shortened path', bothUses('Shortened path', [row(id('path'), [FOLDER])], [FOLDER]))}
+      ${group('No icon column', bothUses('No icon column', [row(id('no-icon-column'), [NO_ICON_COLUMN])], [NO_ICON_COLUMN]))}`
   })))
 }
 

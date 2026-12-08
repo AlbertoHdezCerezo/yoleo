@@ -36,7 +36,7 @@ const worker = new BackgroundWorker({
   logger,
   lanes: [
     new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers }), ParseStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' }),
-    new Lane({ name: 'send', pipeline: new Pipeline({ stages: [SendStage] }), concurrency: SEND_CONCURRENCY })
+    new Lane({ name: 'send', pipeline: new Pipeline({ stages: [SendStage.using({ transfers })] }), concurrency: SEND_CONCURRENCY })
   ]
 })
 ```

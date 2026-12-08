@@ -6,9 +6,10 @@
 src/app/downloads/stages/
   fetch_stage.js     FetchStage and FETCH_CONCURRENCY (#150), site access (#297)
   parse_stage.js     ParseStage (#152)
+  send_stage.js      SendStage and SEND_CONCURRENCY (#153)
 ```
 
-Each stage turns the errors of the library it wraps into its own failure reasons, so the UI never sees a library's error. Anything a stage does not expect is left to the pipeline, which fails the job as `INTERNAL` ([pipeline.md](pipeline.md#failures)). A failure's details carry status codes and sizes for the log, never the link, the folder or the name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+Each stage turns the errors of the library it wraps into its own failure reasons, so the UI never sees a library's error. Anything a stage does not expect is left to the pipeline, which fails the job as `INTERNAL` ([pipeline.md](pipeline.md#failures)). A failure's details carry status codes, sizes and error kinds for the log, never the link, the folder or the name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ## Giving a stage what it uses
 
@@ -113,4 +114,51 @@ What it does not catch: a PDF that starts well but is broken. The cloud refuses 
 ### Still to come
 
 - **The document's details and cover**, read from the file by the parser.
+- **The words the UI shows** for each reason, with the internationalisation library.
+
+## Send
+
+`SendStage` has the transfer host place the held file on the reMarkable, in the chosen folder under the chosen name ([DL-10](../requirements/functional-requirements.md#dl-10)), with the [Uploader](transfer.md#the-uploader) (`transfers.upload(jobId, { accountId, format, folderPath, name, onProgress })`), and turns every way that can fail into a reason the user understands. Ticket: [#153](https://github.com/AlbertoHdezCerezo/yoleo/issues/153).
+
+| | |
+|---|---|
+| Name | `send` |
+| Label | "Sending to your reMarkable" |
+| Input | `accountId`: the connected account's id, or `null` when none is; `format`, from the parse stage; `folderPath` and `name`, from the download's attempt. `file`, the fetch's `HeldFile`, is in the context too, but the host finds the bytes by the job's id |
+| Output | `{ documentId }`, the new document's id |
+| Dependencies | `transfers`, the `TransferHost`; `isOnline`, `() => navigator.onLine` unless given |
+| Lane | send, `SEND_CONCURRENCY` (1): documents are placed one at a time ([PE-4](../requirements/non-functional-requirements.md#pe-4)) |
+
+With no `accountId`, the stage fails with `NO_ACCOUNT` before reaching the cloud; the download is kept as failed, to be tried again after connecting ([DL-15](../requirements/functional-requirements.md#dl-15)). The Uploader's progress, `{ done, total }` in bytes, goes to `onProgress` with `fraction` = `done / total`, as for the fetch ([DL-12](../requirements/functional-requirements.md#dl-12)).
+
+### The account check
+
+With the web API, YoLeo acts as whoever is signed in to app.remarkable.com in the browser, not as the account it connected ([#140](https://github.com/AlbertoHdezCerezo/yoleo/issues/140)), and the user may sign in to another one at any time. So the stage passes the connected account's id, and before every upload, before sending anything, the transfer host reads the signed-in user again (`Account#checkConnectivity`) and compares the account with that id ([transfer.md](transfer.md#the-transfer-host)). When the browser is on another account, the host throws `AccessLostError` with `reason: 'another-account'`, and the stage fails with `OTHER_ACCOUNT`: the user signs in with the right account, then tries again.
+
+### Pause and cancel
+
+The stage declares neither: once sending starts, it can be neither paused nor cancelled, retries included ([DL-16](../requirements/functional-requirements.md#dl-16), [DL-17](../requirements/functional-requirements.md#dl-17); [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › "Download pipeline as a state machine"). The background worker refuses the interruption straight away ([workers.md](workers.md#pausing-resuming-and-cancelling)).
+
+### Failure reasons
+
+| Reason | From | Retryable | Transient |
+|---|---|---|---|
+| `NO_ACCOUNT` | no `accountId` ([DL-15](../requirements/functional-requirements.md#dl-15)) | yes, after connecting | no |
+| `NO_CONNECTION` | a `NetworkError` while the browser is offline | yes | yes |
+| `CLOUD_UNREACHABLE` | a `NetworkError` while online: no answer, timeout, 5xx ([F1](../requirements/use-cases.md#f1)) | yes | yes |
+| `ACCESS_LOST` | an `AccessLostError`, `reason: 'signed-out'` ([F3](../requirements/use-cases.md#f3), [PA-5](../requirements/functional-requirements.md#pa-5)) | yes, after signing in | no |
+| `OTHER_ACCOUNT` | an `AccessLostError`, `reason: 'another-account'` | yes, after signing in with the right account | no |
+| `OVER_CLOUD_LIMIT` | a `FileTooLargeError` (the fetch should have stopped it) | no | no |
+| `CLOUD_REFUSED` | a `CloudRejectedError` | no | no |
+| `CLOUD_CHANGED` | a `ProtocolError`: an answer YoLeo no longer understands ([SH-8](../requirements/functional-requirements.md#sh-8), [F4](../requirements/use-cases.md#f4)); YoLeo's own error, with support ([SH-3](../requirements/functional-requirements.md#sh-3)) | no | no |
+
+The errors are the cloud library's kinds (`BaseApi.NetworkError`, …), whichever API threw them. The details carry the error's kind (`{ kind: 'WebApi.NetworkError' }`; `'BaseApi.AccessLostError'` when the transfer host found it kept another account than the one expected) and, for a lost access, its `reason`; never the folder path, the name, or anything from the cloud's signed addresses ([SE-5](../requirements/non-functional-requirements.md#se-5)). Lost access is never taken for an outage ([F3](../requirements/use-cases.md#f3)): only a `NetworkError` is transient, and retried on its own ([PE-6](../requirements/non-functional-requirements.md#pe-6)). Anything else, such as the host's `TransferError` for a job holding no file or the cloud library's `ArgumentError` (bugs), is left to the pipeline: `INTERNAL`.
+
+Telling the account manager that access was lost, so YoLeo stops using the account (PA-5), is the background worker's and the account manager's job, from the job's outcome.
+
+### Still to come
+
+- **Releasing the file** from the transfer host once the job ends: the background worker does it ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)).
+- **The folder path and the name** come from the configuration, through the Download and Configuration models.
+- **A duplicate name** in the folder: the cloud allows it; [DL-6](../requirements/functional-requirements.md#dl-6) warns earlier.
 - **The words the UI shows** for each reason, with the internationalisation library.

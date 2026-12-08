@@ -6,6 +6,7 @@ import '../src/styles/yoleo.css'
 import { Application } from '@hotwired/stimulus'
 import { register } from '../src/lib/ui_framework/registry.js'
 import * as Components from '../src/components/index.js'
+import { applicationContext, cleanUpApplicationContext, loadApplicationContext } from './application_context.js'
 
 // Every component, registered with one Stimulus application for all stories.
 register(Application.start(), Components)
@@ -42,6 +43,9 @@ export default {
     }
   },
   initialGlobals: { appearance: 'browser' },
+  // Every story gets its own vault and mock application context (application_context.js).
+  loaders: [loadApplicationContext],
+  beforeEach: cleanUpApplicationContext,
   decorators: [
     // Set on <html>, where the Foundations pages watch for it.
     // "browser" matches no rule in the stylesheet, so it follows the
@@ -49,6 +53,7 @@ export default {
     (story, { globals }) => {
       document.documentElement.dataset.appearance = globals.appearance ?? 'browser'
       return story()
-    }
+    },
+    applicationContext
   ]
 }

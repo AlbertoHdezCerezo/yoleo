@@ -84,7 +84,7 @@ It also validates the definition of every event it names, so an event with wrong
 
 ## Triggering, on a page
 
-`Manager.trigger(context, fields)` builds the trigger with the page as its `sender` and sends it with `context.send(event, replies)`, `replies` being the events the manager declares. `context` is the page's application context, which holds its `MessageClient` (`send`) and knows which page it is (`sender`); until the application context exists, a `MessageClient` is one. It resolves with the reply as an instance of its class, and never rejects ([PE-1](../requirements/non-functional-requirements.md#pe-1)):
+`Manager.trigger(context, fields)` builds the trigger with the page as its `sender` and sends it with `context.send(event, replies)`, `replies` being the events the manager declares. `context` is the page's application context ([messaging.md](messaging.md#application-context)): its `MessageClient`, which knows which page it is (`sender`), or, in Storybook and the specs, a `MockApplicationContext`. It resolves with the reply as an instance of its class, and never rejects ([PE-1](../requirements/non-functional-requirements.md#pe-1)):
 
 | What happens | The reply |
 |---|---|
@@ -194,7 +194,7 @@ The first page managers, behind the Configurations view ([UC36](../requirements/
 | `Configurations.Delete.call(ids)` | the ids | A `BatchOutcome`; each failure's reason is `DEFAULT_REASON` (the default is never deleted) or `NOT_FOUND_REASON`. |
 
 - **Saving.** Without an `id`, the configuration is built as given; the model refuses a second default (`isTheOnlyDefault`). With one, the stored configuration is found and only its `site`, `folderPath`, `sizeLimit` and `acceptedFormats` change: its `kind` never does. A website that has a configuration already breaks `siteIsUnique` on `site`, so the view can offer to edit it (UC37). An `id` with no configuration raises the storage library's `RecordNotFoundError`: the view's list was out of date.
-- **Not yet.** Creating the default when the background starts, so a page and the background never both create one on first use; Storybook stories that seed a vault from the mock fixtures instead of answering events.
+- **Not yet.** Creating the default when the background starts, so a page and the background never both create one on first use.
 
 Website names and folder paths are the user's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
@@ -216,4 +216,4 @@ Links, page addresses and pages are the reader's: never in a log line or an erro
 
 ## Not yet
 
-The managers and events of each area; the other background services (the worker, `services.worker`, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); the page's application context; the restricted list of what page scripts may trigger, with the widget.
+The managers and events of each area; the other background services (the worker, `services.worker`, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); each page providing its `MessageClient` as its application context ([messaging.md](messaging.md#application-context)); the restricted list of what page scripts may trigger, with the widget.

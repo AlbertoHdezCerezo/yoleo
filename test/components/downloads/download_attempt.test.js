@@ -318,6 +318,12 @@ describe('DownloadAttempt', () => {
       expect(description.slots.default).toBe('facts of fetch at 40, running')
     })
 
+    test('a step\'s state line wraps, so a narrow pane never cuts its reason off', () => {
+      const [description] = optionsOf().slots.steps[0].slots.descriptions
+
+      expect(description.wrap).toBe(true)
+    })
+
     test('a step under way shows its bar, which a step done has not', async () => {
       const { element } = await mountOf({ steps: [step('fetch', 'reading', 't1', 't2', { percent: 100 }), step('parse', 'reading', 't2', null, { percent: 30 })] })
       stepButtonOf(rowsOf(element)[0]).click()
@@ -347,6 +353,14 @@ describe('DownloadAttempt', () => {
 
       expect(first).toEqual([['plain', 'at t1 started'], ['muted', 'at t2 progress'], ['plain', 'at t3 paused']])
       expect(second).toEqual([['attention', 'at t5 retrying'], ['danger', 'at t6 stopped']])
+    })
+
+    test('a log line stacks its time above its message in a narrow step, inside a container that measures it', async () => {
+      const { element } = await mountOf({ lines: [line('t1', 'info', 'fetch', 'started')] })
+      const [item] = linesOf(rowsOf(element)[0])
+
+      expect(item.classList).toContain('tw:@max-[240px]:grid-cols-1')
+      expect(item.closest('ol').parentElement.classList).toContain('tw:@container')
     })
 
     test('a line of a stage with no step yet goes to the step it was written in', async () => {

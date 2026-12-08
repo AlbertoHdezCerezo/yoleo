@@ -1,11 +1,15 @@
 /**
  * @jest-environment jsdom
  */
+import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import { Attempt } from '../../../src/app/models/attempt.js'
 import { Download } from '../../../src/app/models/download.js'
 import DownloadDetail from '../../../src/components/downloads/download_detail_controller.js'
+import * as Components from '../../../src/components/index.js'
+import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
+import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
 import { FakeResizeObserver } from '../../support/resize_observer.js'
 
@@ -26,8 +30,16 @@ const attempts = count => Array.from({ length: count }, (_, index) => attempt(co
 
 const EMPTY = { slots: { visual: { values: { name: 'clock' } }, heading: 'No attempts yet', description: '2 downloads are ahead of it.' } }
 
-const detail = ({ values = {}, slots = {} } = {}) => ({
+const icon = name => ({ values: { name } })
+const BUTTONS = [
+  { variant: 'primary', slots: { default: 'Try again', leadingVisual: icon('retry') } },
+  { tag: 'a', attributes: { href: 'https://letters.example.org/2026/q3/quarterly-letter.pdf', target: '_blank' }, slots: { default: 'Open the link', leadingVisual: icon('external') } },
+  { variant: 'invisible', slots: { default: 'Remove', leadingVisual: icon('trash') } }
+]
+
+const detail = ({ surface = 'manager', values = {}, slots = {} } = {}) => ({
   id: 'download-1',
+  ...(surface && { surface }),
   values: { state: 'failed', format: 'PDF', navLabel: 'Download', attemptsLabel: 'Attempts', ...values },
   slots: {
     title: 'Quarterly letter, Q3',
@@ -58,22 +70,113 @@ const openOf = element => cardsOf(element).map(card => card.querySelector('heade
 const tabOf = element => element.querySelector('[role="tab"]')
 const stateLineOf = element => element.querySelector('h2 + [data-component="common--list-item-description"]')
 const showOlderOf = element => [...element.querySelectorAll('[role="tabpanel"] button')].find(button => !button.closest('article'))
+const thumbnailOf = element => element.querySelector('[data-component="common--document-thumbnail"]')
+// the pane's own buttons, not the cards' nor the tabs'
+const buttonsOf = element => [...element.querySelectorAll(':scope > div > [data-component="common--button"]')]
+
+// The Downloads view with an open download, as its ticket has it: it hears Try again.
+const heard = []
+class Downloads extends BaseComponent {
+  static {
+    this.identifier = 'yo-test--downloads'
+  }
+
+  static template () {
+    return DownloadDetail.render(detail({
+      slots: { buttons: [{ slots: { default: 'Try again', leadingVisual: icon('retry') }, actions: { press: this.boundMethodToChildComponent('restart') } }] }
+    }))
+  }
+
+  restart () {
+    heard.push('restart')
+  }
+}
+
+/** @type {{ application: Application, container: HTMLElement }[]} */
+const views = []
+const mountDownloads = async () => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const application = new Application(container)
+  views.push({ application, container })
+  register(application, Components)
+  application.register(Downloads.identifier, Downloads)
+  render(Downloads.render(), container)
+  await application.start()
+  return container.querySelector('[data-controller="yo-downloads--download-detail"]')
+}
 
 beforeAll(() => {
   window.ResizeObserver = FakeResizeObserver
+})
+
+afterEach(() => {
+  heard.length = 0
+  views.splice(0).forEach(({ application, container }) => {
+    application.stop()
+    container.remove()
+  })
 })
 
 describe('DownloadDetail', () => {
   describe('.render', () => {
     test('renders the document\'s heading: the thumbnail, the title as h2, the state line and the link', async () => {
       const { element } = await mount(DownloadDetail, detail())
-      const thumbnail = element.querySelector('[data-component="common--document-thumbnail"]')
 
-      expect(thumbnail.dataset.size).toBe('medium')
-      expect(thumbnail.getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('PDF')
+      expect(thumbnailOf(element).getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('PDF')
       expect(element.querySelector('h2').textContent.trim()).toBe('Quarterly letter, Q3')
       expect(stateLineOf(element).textContent.trim()).toBe('Failed · 2 attempts')
       expect(stateLineOf(element).nextElementSibling.textContent.trim()).toBe('letters.example.org/2026/q3/quarterly-letter.pdf')
+    })
+
+    test('cuts the title after two lines', async () => {
+      const { element } = await mount(DownloadDetail, detail())
+
+      expect(element.querySelector('h2').classList).toContain('tw:line-clamp-2')
+    })
+
+    test('without its facts, the state\'s word stands alone', async () => {
+      const { element } = await mount(DownloadDetail, detail({ values: { state: 'onYourRemarkable' }, slots: { state: 'On your reMarkable', stateFacts: null } }))
+
+      expect(stateLineOf(element).textContent.trim()).toBe('On your reMarkable')
+    })
+
+    test.each([
+      [null, 'popup', 'medium', 'xsmall'],
+      ['sidePanel', 'sidePanel', 'medium', 'xsmall'],
+      ['manager', 'manager', 'large', 'small']
+    ])('on the %s surface, writes data-surface="%s" and draws a %s thumbnail and an %s title', async (surface, written, thumbnail, title) => {
+      const { element } = await mount(DownloadDetail, detail({ surface }))
+
+      expect(element.dataset.surface).toBe(written)
+      expect(thumbnailOf(element).dataset.size).toBe(thumbnail)
+      expect(element.querySelector('h2').dataset.size).toBe(title)
+    })
+
+    test('renders the buttons small, in the caller\'s order and variants, between the heading and the details', async () => {
+      const { element } = await mount(DownloadDetail, detail({ slots: { buttons: BUTTONS } }))
+      const row = buttonsOf(element)[0].parentElement
+
+      expect(buttonsOf(element).map(button => button.textContent.trim())).toEqual(['Try again', 'Open the link', 'Remove'])
+      expect(buttonsOf(element).map(button => button.dataset.size)).toEqual(['small', 'small', 'small'])
+      expect(buttonsOf(element).map(button => button.dataset.variant)).toEqual(['primary', 'default', 'invisible'])
+      expect(buttonsOf(element)[1].localName).toBe('a')
+      expect(row.previousElementSibling.contains(element.querySelector('h2'))).toBe(true)
+      expect(row.nextElementSibling.localName).toBe('dl')
+    })
+
+    test('a press runs the caller\'s method', async () => {
+      const element = await mountDownloads()
+
+      buttonsOf(element)[0].click()
+
+      expect(heard).toEqual(['restart'])
+    })
+
+    test('without buttons, draws no row for them', async () => {
+      const { element } = await mount(DownloadDetail, detail())
+
+      expect([...element.children].map(child => child.localName)).toEqual(['div', 'dl', 'div'])
     })
 
     test.each([
@@ -182,14 +285,15 @@ describe('DownloadDetail', () => {
       ['an attempt has no id', { slots: { attempts: [{ ...attempt(1), id: undefined }] } }],
       ['there are no attempts and no blank slate', { slots: { attempts: [] } }],
       ['there are more than four attempts and no words for the button', { slots: { attempts: attempts(5) } }],
-      ['the state is not one of a download\'s', { values: { state: 'sent' } }]
+      ['the state is not one of a download\'s', { values: { state: 'sent' } }],
+      ['the surface is not one it knows', { surface: 'widget' }]
     ])('is refused when %s', (_, changes) => {
       const args = detail(changes)
 
       expect(errorFrom(() => DownloadDetail.render(args))).toBeInstanceOf(ArgumentError)
     })
 
-    test.each(['title', 'state', 'stateFacts', 'link', 'details'])('is refused without its %s', (name) => {
+    test.each(['title', 'state', 'link', 'details'])('is refused without its %s', (name) => {
       const args = detail()
       const { [name]: _, ...slots } = args.slots
 
@@ -262,7 +366,7 @@ describe('DownloadDetail', () => {
     })
     const queued = number => failed(number, { state: 'queued', failure: null, finishedAt: null, steps: [] })
 
-    const mountOf = async (model, attempts) => mount(DownloadDetail, DownloadDetail.optionsFor(model, attempts, { id: 'pane', words: WORDS }))
+    const mountOf = async (model, attempts, options = {}) => mount(DownloadDetail, DownloadDetail.optionsFor(model, attempts, { id: 'pane', words: WORDS, ...options }))
     const detailsOf = element => [...element.querySelectorAll(':scope > dl > div')].map(item => [item.querySelector('dt').textContent.trim(), item.querySelector('dd').textContent.trim()])
 
     test('heads the pane with the download\'s name, state and link', async () => {
@@ -272,6 +376,30 @@ describe('DownloadDetail', () => {
       expect(stateLineOf(element).textContent).toContain('Failed')
       expect(stateLineOf(element).textContent).toContain('failed, 2 started, in /YoLeo')
       expect(element.textContent).toContain('https://letters.example.org/quarterly-letter.pdf')
+    })
+
+    test('draws the surface it is given, the popup by default', async () => {
+      const { element: popup } = await mountOf(download(), [failed(1)])
+      const { element: manager } = await mountOf(download(), [failed(1)], { surface: 'manager' })
+
+      expect(popup.dataset.surface).toBe('popup')
+      expect(manager.dataset.surface).toBe('manager')
+    })
+
+    test('draws the caller\'s buttons, and no row without them', async () => {
+      const { element: withButtons } = await mountOf(download(), [failed(1)], { buttons: BUTTONS })
+      const { element: without } = await mountOf(download(), [failed(1)])
+
+      expect(buttonsOf(withButtons).map(button => button.textContent.trim())).toEqual(['Try again', 'Open the link', 'Remove'])
+      expect(buttonsOf(without)).toEqual([])
+    })
+
+    test('with no facts in its words, the state\'s word stands alone', async () => {
+      const { element } = await mountOf(download({ state: 'onYourRemarkable' }), [failed(1, { state: 'onYourRemarkable', failure: null })], {
+        words: { ...WORDS, stateFacts: () => null }
+      })
+
+      expect(stateLineOf(element).textContent.trim()).toBe('On your reMarkable')
     })
 
     test('has a card per attempt, newest first, keyed by the pane\'s id and its number, with only the newest open', async () => {

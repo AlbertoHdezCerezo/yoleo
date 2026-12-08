@@ -1,4 +1,4 @@
-import { SUPPORTED_FORMATS } from '../../app/models/download_configuration.js'
+import { BYTES_IN_A_MEGABYTE, SUPPORTED_FORMATS } from '../../app/models/download_configuration.js'
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
 import Button from '../common/button_controller.js'
@@ -35,9 +35,6 @@ const BUTTONS = 'tw:flex tw:flex-wrap tw:items-center tw:gap-2'
 
 /** Delete sits at the end of the row. */
 const AT_THE_END = 'tw:ml-auto'
-
-/** 1 MB is 1,000,000 bytes: the field shows megabytes, and the DownloadConfiguration holds bytes. */
-export const BYTES_IN_A_MEGABYTE = 1_000_000
 
 /** The DownloadConfiguration's attributes each kind's editor has a field for, so the ones whose errors it shows. */
 const EDITED_ATTRIBUTES = Object.freeze({

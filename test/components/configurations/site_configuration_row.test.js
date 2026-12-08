@@ -238,7 +238,8 @@ describe('SiteConfigurationRow', () => {
 
     test.each([
       ['a select label', { selectLabel: 'Select the default' }],
-      ['selected', { selected: true }]
+      ['selected', { selected: true }],
+      ['a select method', { select: { identifier: Configurations.identifier, method: 'toggleSelection' } }]
     ])('raises an ArgumentError for the default with %s', (_, options) => {
       const error = optionsErrorFor(defaultConfiguration(), options)
 
@@ -264,6 +265,14 @@ describe('SiteConfigurationRow', () => {
       const { defaultName, megabytes, ...words } = WORDS
 
       expect(optionsErrorFor(siteConfiguration(), { words })).toBeUndefined()
+    })
+
+    test('needs no formats nor size words for an expanded row, which may hold a refused draft with no format', async () => {
+      const configuration = siteConfiguration({ acceptedFormats: [] })
+      const { formats, noLimit, ...words } = WORDS
+      const row = await mountRow(configuration, { words, opensInPlace: true, expanded: true, editor: editorFor(configuration) })
+
+      expect(row.querySelector('#configuration-1-panel form')).not.toBeNull()
     })
 
     test('names no site nor folder in its errors (SE-5)', () => {

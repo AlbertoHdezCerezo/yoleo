@@ -1,10 +1,13 @@
+import { IDBFactory } from 'fake-indexeddb'
 import { html } from 'lit-html'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
 import { DownloadConfiguration } from '../../app/models/download_configuration.js'
+import { BaseModel } from '../../lib/model/index.js'
+import { Database } from '../../lib/storage/index.js'
 import { PickerFolder } from '../common/folder_picker_controller.js'
 import List from '../common/list_controller.js'
+import ListCountBar from '../common/list_count_bar_controller.js'
 import SelectionPanel from '../common/selection_panel_controller.js'
-import AreaHeader from '../layout/area_header_controller.js'
 import ConfigurationEditor from './configuration_editor_controller.js'
 import SiteConfigurationRow from './site_configuration_row.js'
 
@@ -54,7 +57,7 @@ const folders = () => [new PickerFolder({
   ]
 })]
 
-/** Cp01's configurations: the default and four sites, as the view reads them from the vault. */
+/** Cp01's configurations: the default and four sites, with the ids the vault gave them. */
 const CONFIGURATIONS = {
   default: DownloadConfiguration.fromObject({ id: 'default', kind: 'default', folderPath: '/YoLeo' }),
   arxiv: DownloadConfiguration.fromObject({ id: 'arxiv', kind: 'site', site: 'arxiv.org', folderPath: '/YoLeo/Papers', acceptedFormats: ['pdf'] }),
@@ -155,6 +158,28 @@ const lists = (prefix, { width = 'tw:w-[424px]', current = null } = {}) => colum
   list('Sites', SITES.map(site => rowOf(prefix, site, { current: current === site })), width)
 )
 
+/**
+ * Saves the default and arxiv.org in a vault of the story's own, in memory, so their editors are a saved
+ * configuration's: arxiv.org's gets Delete, as in Cp03.
+ *
+ * @returns {Promise<{ saved: Record<string, DownloadConfiguration> }>}
+ */
+const savedConfigurations = async () => {
+  // the vault every model uses in this Storybook tab from now on: a story that reads models sets its own
+  BaseModel.useDatabase(await Database.open({ version: 1, stores: ['downloadConfigurations'], indexedDB: new IDBFactory() }))
+  const saved = async (values) => {
+    const configuration = new DownloadConfiguration(values)
+    await configuration.save()
+    return configuration
+  }
+  return {
+    saved: {
+      default: await saved({ kind: 'default', folderPath: '/YoLeo' }),
+      arxiv: await saved({ kind: 'site', site: 'arxiv.org', folderPath: '/YoLeo/Papers', acceptedFormats: ['pdf'] })
+    }
+  }
+}
+
 // A form is a landmark named by its title, and axe wants every landmark's name to be unique on the page. A view
 // shows one editor, so the names repeat only because these stories put several open rows side by side.
 const SEVERAL_FORMS = { a11y: { config: { rules: [{ id: 'landmark-unique', enabled: false }] } } }
@@ -173,64 +198,72 @@ export const Kinds = {
     title: 'Kinds',
     description: 'The default shows the star and its name; a site shows the globe and its site. Every format reads ' +
       '"PDF and EPUB", one reads its own words, and the size limit reads "No limit" or megabytes.'
-  }, column(
-    example('Default · every format, no limit', list('Default', [rowOf('kinds', CONFIGURATIONS.default)])),
-    example('Site · one format, no limit', list('Sites', [rowOf('kinds', CONFIGURATIONS.arxiv)])),
-    example('Site · every format, 50 MB', list('Sites', [rowOf('kinds', CONFIGURATIONS.exampleCorp)]))
-  )))
+  }, appearances(appearance => column(
+    example('Default · every format, no limit', list('Default', [rowOf(`kinds-${appearance}`, CONFIGURATIONS.default)])),
+    example('Site · one format, no limit', list('Sites', [rowOf(`kinds-${appearance}`, CONFIGURATIONS.arxiv)])),
+    example('Site · every format, 50 MB', list('Sites', [rowOf(`kinds-${appearance}`, CONFIGURATIONS.exampleCorp)]))
+  ))))
 }
 
 export const OpenInPlace = {
   name: 'Open in place',
   parameters: SEVERAL_FORMS,
-  render: () => showcase(section({
+  loaders: [savedConfigurations],
+  render: (_, { loaded: { saved } }) => showcase(section({
     title: 'Open in place',
     description: 'In the popup a row opens in place (Cp02, Cp03): expanded, with the ink bar and a chevron down, it ' +
-      'drops its two lines and holds the editor, named by the row\'s title.'
-  }, column(
-    example('The default (Cp02)', list('Default', [openRowOf('in-place', CONFIGURATIONS.default)])),
-    example('A site (Cp03)', list('Sites', [openRowOf('in-place', CONFIGURATIONS.arxiv), ...SITES.slice(1).map(site => rowOf('in-place', site, { opensInPlace: true }))]))
-  )))
+      'drops its two lines and holds the editor, named by the row\'s title. Both are saved, so the site\'s editor ' +
+      'ends with Delete.'
+  }, appearances(appearance => column(
+    example('The default (Cp02)', list('Default', [openRowOf(`in-place-${appearance}`, saved.default)])),
+    example('A site (Cp03)', list('Sites', [
+      openRowOf(`in-place-${appearance}`, saved.arxiv),
+      ...SITES.slice(1).map(site => rowOf(`in-place-${appearance}`, site, { opensInPlace: true }))
+    ]))
+  ))))
 }
 
 export const Selecting = {
   name: 'Select mode',
   render: () => showcase(section({
     title: 'Select mode',
-    description: 'Cp16: only the sites, the default hidden. Every row shows its checkbox, named "Select" and its site; ' +
-      'two are ticked, on the sunk fill. The selection panel floats under the rows, its Actions menu holding Delete.'
-  }, appearances(appearance => box('tw:w-[424px]', html`
-    <div class="tw:relative tw:pb-18">
-      ${AreaHeader.render({
-        slots: {
-          title: 'Configurations',
-          buttons: [{ id: `selecting-${appearance}-done`, variant: 'invisible', slots: { default: 'Done' } }]
-        }
-      })}
-      ${List.render({
-        aria: { label: 'Sites' },
-        selecting: true,
-        slots: { items: SITES.map(site => rowOf(`selecting-${appearance}`, site, { selected: [CONFIGURATIONS.arxiv, CONFIGURATIONS.neurips].includes(site) })) }
-      })}
-      ${SelectionPanel.render({
-        id: `selecting-${appearance}-panel`,
-        values: {
+    description: 'Cp16: only the sites, the default hidden. The count bar\'s Select reads Cancel; every row shows its ' +
+      'checkbox, named "Select" and its site, and two are ticked, on the sunk fill. The selection panel floats under ' +
+      'the rows, its Actions menu holding Delete.'
+  }, appearances(appearance => {
+    const prefix = `selecting-${appearance}`
+    return box('tw:w-[424px]', html`
+      <div class="tw:relative tw:border-t tw:border-line tw:pb-18">
+        ${ListCountBar.render({
+          id: `${prefix}-count`,
           selecting: true,
-          count: 2,
-          total: SITES.length,
-          countLabel: '2 selected',
-          label: 'Selection',
-          selectAllLabel: 'Select all sites',
-          cancelLabel: 'Clear',
-          actionsLabel: 'Actions',
-          actionsHint: 'Tick at least one site',
-          startLabel: 'Selecting sites.',
-          cancelledLabel: 'Selection cleared.',
-          returnFocusId: `selecting-${appearance}-done`
-        },
-        slots: { menu: { slots: { groups: [{ slots: { items: [{ variant: 'danger', slots: { default: 'Delete…', leadingVisual: { values: { name: 'trash' } } } }] } }] } } }
-      })}
-    </div>`))))
+          values: { countLabel: `${SITES.length} sites`, selectLabel: 'Select', cancelLabel: 'Cancel' }
+        })}
+        ${List.render({
+          aria: { label: 'Sites' },
+          selecting: true,
+          slots: { items: SITES.map(site => rowOf(prefix, site, { selected: [CONFIGURATIONS.arxiv, CONFIGURATIONS.neurips].includes(site) })) }
+        })}
+        ${SelectionPanel.render({
+          id: `${prefix}-panel`,
+          values: {
+            selecting: true,
+            count: 2,
+            total: SITES.length,
+            countLabel: '2 selected',
+            label: 'Selection',
+            selectAllLabel: 'Select all sites',
+            cancelLabel: 'Cancel',
+            actionsLabel: 'Actions',
+            actionsHint: 'Tick at least one site',
+            startLabel: 'Selecting sites.',
+            cancelledLabel: 'Selection cancelled.',
+            returnFocusId: `${prefix}-count-button`
+          },
+          slots: { menu: { slots: { groups: [{ slots: { items: [{ variant: 'danger', slots: { default: 'Delete…', leadingVisual: { values: { name: 'trash' } } } }] } }] } } }
+        })}
+      </div>`)
+  })))
 }
 
 export const Current = {

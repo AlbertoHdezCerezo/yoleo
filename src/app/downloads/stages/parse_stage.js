@@ -4,8 +4,8 @@ import { BaseStage } from '../../../lib/pipeline/index.js'
 /** @typedef {import('../../../lib/transfer/index.js').HeldFile} HeldFile */
 /** @typedef {import('../../../lib/files/index.js').ParsedFile} ParsedFile */
 
-// What the site sent when it answered with a page, often a sign-in page, or with nothing: not a document at all.
-const NOT_DOCUMENT_FORMATS = ['html', 'empty']
+/** What the site sent when it answered with a page, often a sign-in page, or with nothing: not a document at all. */
+export const NOT_DOCUMENT_FORMATS = ['html', 'empty']
 
 /**
  * The second stage of a download: the transfer host tells what the held file

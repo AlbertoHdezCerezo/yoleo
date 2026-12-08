@@ -303,6 +303,38 @@ describe('Download', () => {
     })
   })
 
+  describe('.sentBefore', () => {
+    /** @returns {Promise<Attempt>} the latest attempt of a download of `link` that reached the reMarkable at `finishedAt` */
+    async function sentAt (finishedAt, { link = LINK, folderPath = READER_FOLDER } = {}) {
+      const download = await Download.start({ link, folderPath })
+      const attempt = await download.latestAttempt()
+      attempt.state = 'onYourRemarkable'
+      attempt.finishedAt = finishedAt
+      await attempt.save()
+      download.state = 'onYourRemarkable'
+      await download.save()
+      return attempt
+    }
+
+    test('gives the attempt of the link that reached the reMarkable last', async () => {
+      await sentAt('2026-11-01T10:00:00.000Z', { folderPath: '/Older' })
+      const latest = await sentAt('2026-11-12T10:00:00.000Z')
+      await sentAt('2026-11-20T10:00:00.000Z', { link: 'https://example.com/other.pdf' })
+
+      const attempt = await Download.sentBefore(LINK)
+
+      expect(attempt.id).toBe(latest.id)
+      expect(attempt).toMatchObject({ finishedAt: '2026-11-12T10:00:00.000Z', folderPath: READER_FOLDER })
+    })
+
+    test('gives null when no download of the link reached the reMarkable', async () => {
+      await downloadEndedIn('failed', { reason: 'NOT_FOUND', retryable: false })
+      await Download.start({ link: LINK })
+
+      expect(await Download.sentBefore(LINK)).toBeNull()
+    })
+  })
+
   describe('.finished', () => {
     test('gives the downloads whose latest attempt is cancelled, interrupted, failed or on the reMarkable', async () => {
       await Download.start({ link: LINK })

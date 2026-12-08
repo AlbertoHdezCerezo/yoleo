@@ -2,6 +2,8 @@
 
 `src/app/downloads/stages/` holds the stages a download goes through: fetch, then parse, then send ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Download pipeline as a state machine", "Level 4 · pipeline decisions"). Each is a [pipeline](pipeline.md) stage; the [background worker](workers.md) runs fetch and parse in its fetch lane, three downloads at a time, and send in its send lane, one at a time. The bytes never pass through a stage: the [transfer host](transfer.md#the-transfer-host) holds them, and a stage only sees the `HeldFile` it answers with. They cover [UC8](../requirements/use-cases.md#uc8) and its failures, [SH-1](../requirements/functional-requirements.md#sh-1) (every failure has a reason the user understands) and [SH-2](../requirements/functional-requirements.md#sh-2) (and says whether Try again can help).
 
+Before a download starts, its preview reads the file once with the same limits and formats, and says what would be sent ([Previewing](#previewing)).
+
 ```
 src/app/downloads/stages/
   fetch_stage.js     FetchStage and FETCH_CONCURRENCY (#150), site access (#297)
@@ -170,3 +172,69 @@ Telling the account manager that access was lost, so YoLeo stops using the accou
 - **The folder path and the name** come from the configuration, through the Download and Configuration models.
 - **A duplicate name** in the folder: the cloud allows it; [DL-6](../requirements/functional-requirements.md#dl-6) warns earlier.
 - **The words the UI shows** for each reason, with the internationalisation library.
+
+## Previewing
+
+Before sending, YoLeo reads the file behind a link and says what will be sent and where ([UC5](../requirements/use-cases.md#uc5), [DL-5](../requirements/functional-requirements.md#dl-5)): its format and size, the name and folder a download of it would have, and the checks the view shows. It is a background manager, since the transfer host is in the background, not a stage: nothing is kept, no job is created, and the worker is not involved. Ticket: [#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330).
+
+```
+src/app/events/account/no_account.js           NoAccount ('account.noAccount')
+src/app/events/downloads/preview_download.js   PreviewDownload { link } ('downloads.preview')
+src/app/events/downloads/download_previewed.js DownloadPreviewed { preview } ('downloads.previewed')
+src/app/managers/downloads/preview_manager.js  Downloads.Preview
+src/app/downloads/preview.js                   Preview, and its PreviewCheck
+```
+
+```js
+const reply = await Managers.Downloads.Preview.trigger(context, { link })
+reply instanceof DownloadPreviewed   // reply.preview, the view's record
+reply.preview.checks                 // [{ kind: 'overSizeLimit', size, limit, site }, { kind: 'sentBefore', sentAt, folderPath }]
+reply instanceof NoAccount           // DL-15: set YoLeo up first
+```
+
+`PreviewDownload` validates its `link` with a rule of its own, `linkIsAWebAddress` (an absolute `http:` or `https:` address), so a link that is not one gets an `EventRejected` on the page, with nothing sent. The page asks for the site's access at the reader's click, before triggering it ([SE-9](../requirements/non-functional-requirements.md#se-9); [Site access](#site-access)).
+
+### What `Downloads.Preview` does
+
+1. `Account.connected()`: with none, the `NoAccountError` is rescued as `NoAccount`, and nothing is fetched ([DL-15](../requirements/functional-requirements.md#dl-15)).
+2. `Preview.read(link, { transfers: this.services.transfers })` finds the configuration in use (`DownloadConfiguration.forLink(link)`) and the last time the link reached the reMarkable (`Download.sentBefore(link)`, [models.md](models.md#download)), then reads the file through the [transfer host](transfer.md#the-transfer-host) under an id of its own, `preview-<uuid>`, never an attempt's: `download`, with `maxBytes` the cloud's limit (`FetchStage.maxBytes({ sizeLimit: null })`), so the size is known even over the configuration's; then `parse`; then `release`, whatever `parse` did. A fetch that fails holds nothing, so there is nothing to release.
+3. It replies `DownloadPreviewed { preview: preview.toObject() }`. A preview that finds a blocking check is still a `DownloadPreviewed`: the view decides what to show.
+
+The bytes are dropped once read: starting the download fetches the file again. Anything else the host throws (its `TransferError`, a bug) is an `EventFailed` (`INTERNAL`), the file released first.
+
+### The record
+
+| Field | |
+|---|---|
+| `url`, `site` | The link, and its host. |
+| `format` | What the bytes show (`'pdf'`, `'html'`, `'docx'`, …); `null` when the file could not be fetched. |
+| `title`, `fileName`, `author`, `pages` | `null` until a parser reads them ([#182](https://github.com/AlbertoHdezCerezo/yoleo/issues/182)); the transfer host does not keep the file name the site's answer gives yet. |
+| `size` | In bytes: the file's, or, over the cloud's limit, as far as the site said; `null` when it could not be fetched. |
+| `name` | `Download.nameFor(link)` ([DL-4](../requirements/functional-requirements.md#dl-4)). |
+| `folderPath` | The configuration's folder. |
+| `checks` | In the view's order: the four that block sending first, then the warnings. |
+
+### The checks
+
+The limits and the formats are the fetch and parse stages' own: the configuration's limit is the one `FetchStage.maxBytes` stops at, the cloud's is `WebApi.FILE_SIZE_LIMIT`, and a page or nothing is the parse stage's `NOT_DOCUMENT_FORMATS`.
+
+| Check | When | Blocks the form ([#334](https://github.com/AlbertoHdezCerezo/yoleo/issues/334)) |
+|---|---|---|
+| `unreadable { status }` | The site answered with an error (`SiteRefusedError`, its status), or did not answer while the browser is online (`NetworkError`, `status: null`), which is also what a site without YoLeo's access gives | yes |
+| `offline { site }` | A `NetworkError` while the browser is offline (`navigator.onLine`) | yes |
+| `webPage` | The bytes are a page, `'html'`, or nothing, `'empty'` | yes |
+| `unsupportedFormat { format }` | Any other format the parser does not support ([DL-3](../requirements/functional-requirements.md#dl-3)) | yes |
+| `overSizeLimit { size, limit, site }` | Over the configuration's limit ([DL-14](../requirements/functional-requirements.md#dl-14)); `site` is the configuration's, `null` for the default's | no |
+| `overCloudLimit { size, limit }` | A `FileTooLargeError` at the cloud's limit ([DL-18](../requirements/functional-requirements.md#dl-18)); the configuration's is not checked then | no |
+| `sentBefore { sentAt, folderPath }` | A download of the same link whose latest attempt reached the reMarkable ([DL-6](../requirements/functional-requirements.md#dl-6)): the one that finished last, its `finishedAt` and folder | no |
+| `plainHttp` | An `http:` link | no |
+
+The configuration's accepted formats ([CO-4](../requirements/functional-requirements.md#co-4)) are not a check: the parse stage refuses them when the download runs.
+
+Links, names and sites are never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)): the manager logs only its events' names and ids, and the transfer host the preview's id.
+
+### Still to come
+
+- **The document's title, author, pages and cover**, from the parsers ([#182](https://github.com/AlbertoHdezCerezo/yoleo/issues/182) and later), and the file name from the site's answer.
+- **Keeping the bytes for the start**, so starting the download does not fetch the file again.
+- **The words the view shows** for each check (the New download view, [#334](https://github.com/AlbertoHdezCerezo/yoleo/issues/334)).

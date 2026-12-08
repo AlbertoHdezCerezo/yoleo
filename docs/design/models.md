@@ -411,6 +411,7 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 | `#retry()` | Attempt n + 1 from the beginning, with the configuration and account in use now, `queued` ([SH-2](../requirements/functional-requirements.md#sh-2), [SH-9](../requirements/functional-requirements.md#sh-9)). The attempts before keep their log and failure. A `DownloadStateError` unless the latest attempt is retryable. |
 | `#destroy()` | Removes it and its attempts. A `DownloadStateError` while the latest attempt is unfinished. |
 | `Download.unfinished()`, `Download.finished()` | By the mirrored `state`. |
+| `Download.sentBefore(link)` | Of the downloads of `link` on the reMarkable (by the mirrored `state`), the latest attempt that finished last, with its `finishedAt` and `folderPath`; `null` when the link never reached it. The preview's `sentBefore` check ([DL-6](../requirements/functional-requirements.md#dl-6); [downloads.md](downloads.md#previewing)). |
 
 ### Attempt
 

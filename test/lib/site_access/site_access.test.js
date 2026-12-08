@@ -5,6 +5,20 @@ const LINK = 'https://site.example/private/report-fixture.pdf'
 const ORIGIN = 'https://site.example/*'
 
 describe('SiteAccess', () => {
+  describe('constructor', () => {
+    afterEach(() => {
+      delete process.env.EXTENSION_PUBLIC_BROWSER
+      delete globalThis.browser
+    })
+
+    test("asks the browser's permissions API unless given one", async () => {
+      process.env.EXTENSION_PUBLIC_BROWSER = 'firefox'
+      globalThis.browser = { permissions: new FakePermissions({ granted: [ORIGIN] }) }
+
+      await expect(new SiteAccess().has(LINK)).resolves.toBe(true)
+    })
+  })
+
   describe('#originOf', () => {
     const siteAccess = new SiteAccess({ permissions: new FakePermissions() })
 

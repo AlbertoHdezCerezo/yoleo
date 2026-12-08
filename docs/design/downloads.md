@@ -36,7 +36,7 @@ The transfer host keeps a job's file under the job's id, which the pipeline give
 
 YoLeo asks for no website's access at install, only for one site at a time, when the reader acts on a link there ([SE-9](../requirements/non-functional-requirements.md#se-9)), and talks only to the sites the reader downloads from ([SE-6](../requirements/non-functional-requirements.md#se-6)). Without a site's access the browser blocks the fetch, and the Downloader sees a `NetworkError`, the same as a site that is down ([transfer.md](transfer.md#checks-in-the-real-browser), S-A). So before fetching, the stage asks `siteAccess.has(link)`, and without the access it fails at once with `NO_SITE_ACCESS`: no fetch, and no retry on its own, since only the reader can grant it. Ticket: [#297](https://github.com/AlbertoHdezCerezo/yoleo/issues/297).
 
-`SiteAccess` (`src/lib/site_access/`) takes the browser's `permissions` API:
+`SiteAccess` (`src/lib/site_access/`) uses the browser's `permissions` API, from [`extensionApi()`](browser.md), unless another is given (a fake in tests):
 
 | | |
 |---|---|

@@ -1,3 +1,5 @@
+import { extensionApi } from '../browser/index.js'
+
 /**
  * The part of the browser's `permissions` API that site access uses.
  *
@@ -12,11 +14,11 @@
  * the reader acts on a link there (SE-9, SE-6); without it, the browser
  * blocks the fetch. See docs/design/downloads.md.
  *
- * The browser's `permissions` API is given, as for every library. Links and
- * origins are the user's: used, never logged (SE-5).
+ * It uses the browser's `permissions` API unless another is given, such as a
+ * fake in tests. Links and origins are the user's: used, never logged (SE-5).
  *
  * @example
- * const siteAccess = new SiteAccess({ permissions: browser.permissions })
+ * const siteAccess = new SiteAccess()
  * await siteAccess.has('https://example.com/a.pdf')       // false
  * await siteAccess.request('https://example.com/a.pdf')   // in a page, at the reader's click: true once granted
  */
@@ -25,10 +27,10 @@ export class SiteAccess {
   #permissions
 
   /**
-   * @param {object} dependencies
-   * @param {PermissionsApi} dependencies.permissions the browser's `permissions` API
+   * @param {object} [dependencies]
+   * @param {PermissionsApi} [dependencies.permissions] the browser's `permissions` API unless given
    */
-  constructor ({ permissions }) {
+  constructor ({ permissions = extensionApi().permissions } = {}) {
     this.#permissions = permissions
   }
 

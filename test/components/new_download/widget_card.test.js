@@ -151,7 +151,10 @@ describe('WidgetCard', () => {
       ['menuLabel', { ...VALUES, menuLabel: '' }],
       ['closeLabel', { ...VALUES, closeLabel: '' }]
     ])('with an empty %s raises an ArgumentError, from its IconButton', (_, values) => {
-      expect(() => WidgetCard.render({ values, slots: { menu: MENU, form: FORM } })).toThrow(ArgumentError)
+      const error = errorFrom(() => WidgetCard.render({ values, slots: { menu: MENU, form: FORM } }))
+
+      expect(error).toBeInstanceOf(ArgumentError)
+      expect(error.component).toBe('yo-common--icon-button')
     })
 
     test('without a menu raises an ArgumentError', () => {

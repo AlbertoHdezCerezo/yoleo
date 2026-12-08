@@ -54,7 +54,7 @@ const CLOSE_ICON = { values: { name: 'x' } }
  *
  * It is a non-modal `dialog`, named by its header, that traps no focus.
  * Close, or Escape anywhere inside it, asks to close it (`close`); an open
- * menu or folder picker takes its own Escape first. Closing it and giving
+ * menu, folder picker or label tooltip takes its own Escape first. Closing it and giving
  * focus back to its mark are the view's.
  *
  * It sets every text style it relies on, on its own element, and inherits

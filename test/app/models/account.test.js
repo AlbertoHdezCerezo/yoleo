@@ -2,11 +2,9 @@ import { IDBFactory } from 'fake-indexeddb'
 
 import { Account } from '../../../src/app/models/account.js'
 import { AccountAlreadyConnectedError, AccountStateError, DomainError, NoAccountError } from '../../../src/app/models/errors.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { ArgumentError, BaseModel } from '../../../src/lib/model/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
 
-const EMAIL = 'reader@example.com'
-const OTHER_EMAIL = 'other.reader@example.com'
 const CLOUD_ACCOUNT_ID = 'auth0|reader-fixture'
 const OTHER_CLOUD_ACCOUNT_ID = 'auth0|other-reader-fixture'
 
@@ -14,7 +12,6 @@ const at = iso => () => new Date(iso)
 const brokenRules = model => model.errors.map(({ field, rule }) => ({ field, rule }))
 const validValues = {
   cloudAccountId: CLOUD_ACCOUNT_ID,
-  email: EMAIL,
   connectedAt: '2026-12-05T10:00:00.000Z'
 }
 
@@ -34,7 +31,7 @@ describe('Account', () => {
     BaseModel.useDatabase(database)
   })
 
-  const connect = (overrides = {}) => Account.connect({ cloudAccountId: CLOUD_ACCOUNT_ID, email: EMAIL, ...overrides })
+  const connect = (overrides = {}) => Account.connect({ cloudAccountId: CLOUD_ACCOUNT_ID, ...overrides })
 
   async function accountWithStatus (status) {
     const account = await connect()
@@ -54,15 +51,19 @@ describe('Account', () => {
       expect(await account.validate()).toBe(true)
     })
 
-    test('requires the cloud account id, the e-mail address and when it connected', async () => {
+    test('requires the cloud account id and when it connected', async () => {
       const account = new Account()
 
       expect(await account.validate()).toBe(false)
       expect(brokenRules(account)).toEqual([
         { field: 'cloudAccountId', rule: 'required' },
-        { field: 'email', rule: 'required' },
         { field: 'connectedAt', rule: 'required' }
       ])
+    })
+
+    test('has no e-mail address (SE-8)', () => {
+      expect(new Account(validValues).toObject()).not.toHaveProperty('email')
+      expect(() => new Account({ ...validValues, email: 'reader@example.com' })).toThrow(ArgumentError)
     })
 
     test('refuses a status or an access-lost reason outside the allowed ones', async () => {
@@ -74,14 +75,6 @@ describe('Account', () => {
         { field: 'accessLostReason', rule: 'in' }
       ])
     })
-
-    test('never puts the e-mail address in a validation error', async () => {
-      const account = new Account({ ...validValues, cloudAccountId: '', status: 'paired', accessLostReason: 'expired' })
-      await account.validate()
-
-      expect(account.errors).toHaveLength(3)
-      account.errors.forEach(error => expect(error.message).not.toContain(EMAIL))
-    })
   })
 
   describe('.connect', () => {
@@ -91,19 +84,24 @@ describe('Account', () => {
       expect(account.draft).toBe(false)
       expect(account.status).toBe('connected')
       expect(account.connectedAt).toBe('2026-12-05T10:00:00.000Z')
-      expect(await Account.find(account.id)).toMatchObject({ cloudAccountId: CLOUD_ACCOUNT_ID, email: EMAIL, status: 'connected' })
+      expect(await Account.find(account.id)).toMatchObject({ cloudAccountId: CLOUD_ACCOUNT_ID, status: 'connected' })
     })
 
-    test('connects the same record again after a disconnection, with the e-mail address refreshed', async () => {
+    test('stores no e-mail address (SE-8)', async () => {
+      const account = await connect()
+
+      expect((await Account.find(account.id)).toObject()).not.toHaveProperty('email')
+    })
+
+    test('connects the same record again after a disconnection, connected since now', async () => {
       const first = await connect({ now: at('2026-12-05T10:00:00.000Z') })
       await first.disconnect()
 
-      const again = await connect({ email: OTHER_EMAIL, now: at('2026-12-06T10:00:00.000Z') })
+      const again = await connect({ now: at('2026-12-06T10:00:00.000Z') })
 
       expect(again.id).toBe(first.id)
       expect(await Account.search()).toHaveLength(1)
       expect(await Account.find(first.id)).toMatchObject({
-        email: OTHER_EMAIL,
         status: 'connected',
         connectedAt: '2026-12-06T10:00:00.000Z'
       })
@@ -124,7 +122,7 @@ describe('Account', () => {
       const first = await connect()
       await first.disconnect()
 
-      const other = await connect({ cloudAccountId: OTHER_CLOUD_ACCOUNT_ID, email: OTHER_EMAIL })
+      const other = await connect({ cloudAccountId: OTHER_CLOUD_ACCOUNT_ID })
 
       expect(other.id).not.toBe(first.id)
       expect(await Account.search()).toHaveLength(2)
@@ -133,11 +131,11 @@ describe('Account', () => {
     test.each(['connected', 'accessLost'])('refuses another account while one is %s', async status => {
       await accountWithStatus(status)
 
-      const error = await rejectionOf(connect({ cloudAccountId: OTHER_CLOUD_ACCOUNT_ID, email: OTHER_EMAIL }))
+      const error = await rejectionOf(connect({ cloudAccountId: OTHER_CLOUD_ACCOUNT_ID }))
 
       expect(error).toBeInstanceOf(AccountAlreadyConnectedError)
       expect(error).toBeInstanceOf(DomainError)
-      expect(error.message).not.toContain(EMAIL)
+      expect(error.message).not.toContain(CLOUD_ACCOUNT_ID)
       expect(await Account.search()).toHaveLength(1)
     })
 
@@ -148,10 +146,10 @@ describe('Account', () => {
     })
 
     test('writes nothing when the values are not valid, and says why', async () => {
-      const account = await connect({ email: '' })
+      const account = await connect({ cloudAccountId: '' })
 
       expect(account.draft).toBe(true)
-      expect(brokenRules(account)).toEqual([{ field: 'email', rule: 'required' }])
+      expect(brokenRules(account)).toEqual([{ field: 'cloudAccountId', rule: 'required' }])
       expect(await Account.search()).toEqual([])
     })
   })
@@ -191,7 +189,7 @@ describe('Account', () => {
       const error = await rejectionOf(Account.connected())
 
       expect(error).toBeInstanceOf(NoAccountError)
-      expect(error.message).not.toContain(EMAIL)
+      expect(error.message).not.toContain(CLOUD_ACCOUNT_ID)
     })
   })
 
@@ -220,7 +218,7 @@ describe('Account', () => {
       const error = await rejectionOf(account.loseAccess('signed-out'))
 
       expect(error).toBeInstanceOf(AccountStateError)
-      expect(error.message).not.toContain(EMAIL)
+      expect(error.message).not.toContain(CLOUD_ACCOUNT_ID)
       expect((await Account.find(account.id)).status).toBe(status)
     })
   })
@@ -244,7 +242,7 @@ describe('Account', () => {
       const error = await rejectionOf(account.clear())
 
       expect(error).toBeInstanceOf(AccountStateError)
-      expect(error.message).not.toContain(EMAIL)
+      expect(error.message).not.toContain(CLOUD_ACCOUNT_ID)
       expect((await Account.find(account.id)).status).toBe(status)
     })
   })
@@ -254,7 +252,7 @@ describe('Account', () => {
       const account = await accountWithStatus('connected')
 
       expect(await account.disconnect()).toBe(true)
-      expect(await Account.find(account.id)).toMatchObject({ status: 'disconnected', email: EMAIL })
+      expect(await Account.find(account.id)).toMatchObject({ status: 'disconnected', cloudAccountId: CLOUD_ACCOUNT_ID })
     })
 
     test.each(['accessLost', 'disconnected'])('refuses an account that is %s', async status => {
@@ -263,7 +261,7 @@ describe('Account', () => {
       const error = await rejectionOf(account.disconnect())
 
       expect(error).toBeInstanceOf(AccountStateError)
-      expect(error.message).not.toContain(EMAIL)
+      expect(error.message).not.toContain(CLOUD_ACCOUNT_ID)
       expect((await Account.find(account.id)).status).toBe(status)
     })
   })

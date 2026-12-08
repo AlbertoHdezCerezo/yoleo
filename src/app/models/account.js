@@ -15,11 +15,12 @@ const systemClock = () => new Date()
  * what happened. Records are never destroyed, as the history points at them.
  * See docs/design/models.md#account.
  *
- * The e-mail address is the user's: it is never logged nor put in an error
- * message (SE-5).
+ * It keeps no e-mail address (SE-8). A record written before keeps its own
+ * in the vault, as saving writes only the attributes that changed; nothing
+ * reads it.
  *
  * @example
- * const account = await Account.connect({ cloudAccountId: cloud.id, email: cloud.email })
+ * const account = await Account.connect({ cloudAccountId: cloud.id })
  * await account.loseAccess('signed-out') // status 'accessLost'
  * await account.clear()                  // status 'disconnected': connecting is possible again
  */
@@ -28,8 +29,6 @@ export class Account extends BaseModel {
     this.storedIn('accounts')
     // The cloud's stable id for the account, the user's `sub`: the same across reconnections.
     this.attribute('cloudAccountId', String, { required: true })
-    // Shown to say which account YoLeo is connected to (PA-2).
-    this.attribute('email', String, { required: true })
     this.attribute('status', String, { in: ['connected', 'accessLost', 'disconnected'], default: 'connected' })
     // ISO 8601; "since when" (PA-2).
     this.attribute('connectedAt', String, { required: true })
@@ -58,22 +57,19 @@ export class Account extends BaseModel {
   /**
    * Connects the account the browser is signed in to: the record with that
    * `cloudAccountId` when there is one, so its history comes back (PA-7),
-   * otherwise a new one. The e-mail address is refreshed, as it may have
-   * changed since.
+   * otherwise a new one.
    *
    * @param {object} options
    * @param {string} options.cloudAccountId the cloud's id for the account, the user's `sub`
-   * @param {string} options.email the account's e-mail address
    * @param {() => Date} [options.now] the clock, replaceable in tests
    * @returns {Promise<Account>} the account, saved when valid; when not, nothing is written and `errors` says why
    * @throws {AccountAlreadyConnectedError} when an account is in use, connected or with its access lost (PA-3, PA-6)
    */
-  static async connect ({ cloudAccountId, email, now = systemClock }) {
+  static async connect ({ cloudAccountId, now = systemClock }) {
     await Account.#validateNoAccountIsCurrent()
 
     const [known] = await Account.search({ cloudAccountId })
     const account = known ?? new Account({ cloudAccountId })
-    account.email = email
     account.status = 'connected'
     account.connectedAt = now().toISOString()
     account.accessLostAt = null
@@ -152,7 +148,7 @@ export class Account extends BaseModel {
 
   /**
    * @param {string} move
-   * @returns {AccountStateError} naming the account by id and its status, never its e-mail address (SE-5)
+   * @returns {AccountStateError} naming the account by its YoLeo id and its status, never its cloud id (SE-5)
    */
   #stateError (move) {
     return new AccountStateError(`Account "${this.id}" is ${this.status}: it cannot ${move}`)

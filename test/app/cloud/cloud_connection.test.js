@@ -83,7 +83,7 @@ describe('CloudConnection', () => {
 
     test('resolves with the signed-in account when it is the one YoLeo is connected to', async () => {
       const { cloud, connection } = aConnection()
-      await Account.connect({ cloudAccountId: cloud.accountId, email: cloud.email })
+      await Account.connect({ cloudAccountId: cloud.accountId })
 
       expect(await connection.connectedAccount()).toBe(await connection.account())
       expect((await Account.connected()).status).toBe('connected')
@@ -91,7 +91,7 @@ describe('CloudConnection', () => {
 
     test('records the access as lost, signed out, and raises the AccessLostError when nobody is signed in', async () => {
       const { cloud, connection } = aConnection()
-      await Account.connect({ cloudAccountId: cloud.accountId, email: cloud.email })
+      await Account.connect({ cloudAccountId: cloud.accountId })
       cloud.signOut()
 
       const error = await rejectionOf(connection.connectedAccount())
@@ -103,7 +103,7 @@ describe('CloudConnection', () => {
 
     test('records the access as lost to another account, raises the AccessLostError, and connects again next time', async () => {
       const { connects, connection } = aConnection()
-      await Account.connect({ cloudAccountId: OTHER_CLOUD_ACCOUNT_ID, email: 'other.reader@example.com' })
+      await Account.connect({ cloudAccountId: OTHER_CLOUD_ACCOUNT_ID })
 
       const error = await rejectionOf(connection.connectedAccount())
 
@@ -111,7 +111,21 @@ describe('CloudConnection', () => {
       expect(error.reason).toBe('another-account')
       expect(await Account.current()).toMatchObject({ status: 'accessLost', accessLostReason: 'another-account' })
       await connection.account()
-      expect(connects).toHaveLength(2)
+      expect(connects).toHaveLength(3)
+    })
+
+    test('connects again, once, when it kept another account: one connected from a page since', async () => {
+      let cloud = new FakeCloud()
+      const connect = (options) => FakeApi.connect({ ...options, cloud })
+      const connection = new CloudConnection({ connect, logger: new Logger({ store: new MemoryLogStore() }) })
+      const first = await Account.connect({ cloudAccountId: cloud.accountId })
+      await connection.connectedAccount()
+      await first.disconnect()
+      cloud = new FakeCloud()
+      await Account.connect({ cloudAccountId: cloud.accountId })
+
+      expect((await connection.connectedAccount()).id).toBe(cloud.accountId)
+      expect((await Account.current()).status).toBe('connected')
     })
   })
 
@@ -129,7 +143,7 @@ describe('CloudConnection', () => {
 
   test('never logs an account id or an e-mail address', async () => {
     const { cloud, store, connection } = aConnection()
-    await Account.connect({ cloudAccountId: OTHER_CLOUD_ACCOUNT_ID, email: 'other.reader@example.com' })
+    await Account.connect({ cloudAccountId: OTHER_CLOUD_ACCOUNT_ID })
 
     await rejectionOf(connection.connectedAccount())
     connection.forget()
@@ -138,7 +152,7 @@ describe('CloudConnection', () => {
 
     const lines = logged(store)
     expect(lines.length).toBeGreaterThan(0)
-    ;[cloud.accountId, cloud.email, OTHER_CLOUD_ACCOUNT_ID, 'other.reader@example.com'].forEach(secret => {
+    ;[cloud.accountId, cloud.email, OTHER_CLOUD_ACCOUNT_ID].forEach(secret => {
       expect(lines.join('\n')).not.toContain(secret)
     })
   })

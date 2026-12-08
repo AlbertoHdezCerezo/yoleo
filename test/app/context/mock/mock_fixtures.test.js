@@ -66,7 +66,7 @@ describe('MockFixtures', () => {
     test('saves the account, the configurations and the downloads, through the models', async () => {
       await MockFixtures.sample().save()
 
-      expect(await Account.current()).toMatchObject({ email: 'reader@example.com', status: 'connected' })
+      expect(await Account.current()).toMatchObject({ cloudAccountId: 'cloud-account-fixture', status: 'connected' })
       expect((await DownloadConfiguration.sites()).map(({ site }) => site).toSorted()).toEqual(['books.example', 'papers.example'])
       expect(await Download.search()).toHaveLength(StateLabel.downloadStates.length)
     })

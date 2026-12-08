@@ -159,10 +159,10 @@ A manager is the one place for each thing YoLeo can be asked to do, but not ever
 
 | Runs in the page, called directly | Runs in the background, triggered by an event |
 |---|---|
-| Reading records, and writing one whose model holds every rule: list, save and delete configurations. | Work the worker owns (start, pause, cancel a download), work that talks to the reMarkable cloud or holds its token (pairing, the cloud's status, its folders), work that must outlive the page. |
+| Reading records, and writing one whose model holds every rule: list, save and delete configurations. Connecting and unpairing the account, which the page waits for. | Work the worker owns (start, pause, cancel a download), work that shares the background's cloud connection (the cloud's status, its folders), work that must outlive the page. |
 | A plain class with a static `call(…)`, returning models or a small named result (`BatchOutcome`), and throwing the model's errors. | A `BaseManager`: `triggeredBy`, `repliesWith`, `rescues`, `run(event)` (above). |
 
-The extension's pages and its background share an origin, so they share the same IndexedDB vault: a page reads and writes the models as the background does, with no round trip. A page manager does only short work (one read, one save), since the popup may close at any moment, and publishes nothing. When it has to tell other pages that something changed, it becomes a background manager, and its callers change from `call` to `trigger`.
+The extension's pages and its background share an origin, so they share the same IndexedDB vault: a page reads and writes the models as the background does, with no round trip. A page manager does only short work (one read, one save, or one question to the cloud the page waits for), since the popup may close at any moment. When it has to tell other pages that something changed, it takes the page's application context and publishes through it (`context.publish(event)`, [messaging.md](messaging.md#the-contract)); Alberto decided it for the Account managers on 8 Dec 2026 ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)).
 
 ```js
 // src/app/managers/configurations/save_manager.js
@@ -197,6 +197,39 @@ The first page managers, behind the Configurations view ([UC36](../requirements/
 - **Not yet.** Creating the default when the background starts, so a page and the background never both create one on first use.
 
 Website names and folder paths are the user's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+## The Account managers
+
+Connecting YoLeo to a reMarkable account, showing it and disconnecting it ([UC1](../requirements/use-cases.md#uc1), [UC2](../requirements/use-cases.md#uc2), [UC4](../requirements/use-cases.md#uc4)); ticket [#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329). YoLeo connects through the browser's sign-in at my.remarkable.com ([remarkable-cloud.md](remarkable-cloud.md#connecting)): there is no pairing code, which stays for the internal API later. The model holds the rules ([models.md](models.md#account)).
+
+**All three run in the page** (Alberto, 8 Dec 2026): the page waits for the whole of the work, and nothing of it belongs in the background. The page shares the vault with the background, and may reach the cloud itself (the extension's host permissions cover its pages). Connect and Unpair take the page's application context, to tell the other open pages the cloud's state changed with `CloudStatusChanged { state }` (`'cloud.statusChanged'`: `connected`, `notConnected`, `noAccess`; `src/app/events/cloud/`).
+
+| Manager | Called with | Returns | Throws | Publishes |
+|---|---|---|---|---|
+| `Account.Connect.call(context)` | the page's context | the `Account`, connected | `BaseApi.AccessLostError` (nobody is signed in), `AccountAlreadyConnectedError` ([PA-3](../requirements/functional-requirements.md#pa-3)), `BaseApi.NetworkError` (no answer), any other `CloudError` | `CloudStatusChanged { state: 'connected' }` |
+| `Account.Unpair.call(context)` | the page's context | the `Account`, now `disconnected` | `NoAccountError` (no account in use) | `CloudStatusChanged { state: 'noAccess' }` |
+| `Profile.Show.call()` | nothing | the `Account` in use, or `null` | — | — |
+
+The views read the account's `status`, `connectedAt`, `accessLostAt` and `accessLostReason` ([PA-2](../requirements/functional-requirements.md#pa-2)). It holds no e-mail address: YoLeo keeps none ([SE-8](../requirements/non-functional-requirements.md#se-8)).
+
+- **`Account.Connect`** asks the cloud who is signed in (`api.connect`, renewing the web session once; `api` is the reMarkable API it is given, `WebApi` unless a spec gives a `FakeApi`), then `Account.connect({ cloudAccountId })` records it, reusing the record of an account that connected before ([PA-7](../requirements/functional-requirements.md#pa-7)). On `AccessLostError` the view asks the user to sign in at my.remarkable.com and press Connect again. Nothing is stored or published but on success.
+- **`Account.Unpair`** takes the account in use (`Account.current()`): a connected one is disconnected ([PA-4](../requirements/functional-requirements.md#pa-4)), one whose access was lost is cleared ([PA-6](../requirements/functional-requirements.md#pa-6)). The record stays, and its history with it. Nothing is asked of the cloud: the browser's sign-in at my.remarkable.com is the user's, and stays.
+- **`Profile.Show`** only reads the record: no context, no cloud call.
+- **The background's cloud connection** is not told: it notices. `CloudConnection#connectedAccount` reads the connected `Account` each time, and connects again once when the account it kept is not that one ([background.md](background.md#cloud-the-cloudconnection)).
+
+```js
+try {
+  const account = await Managers.Account.Connect.call(context)   // the Account, connected
+} catch (error) {
+  // BaseApi.AccessLostError, AccountAlreadyConnectedError, BaseApi.NetworkError: the view says which
+}
+await Managers.Account.Unpair.call(context)   // the Account, disconnected; NoAccountError when none
+await Managers.Profile.Show.call()            // the Account in use, or null
+```
+
+**Not yet.** The pairing code (the internal API), the cloud's status check (`Cloud.Check`), and what downloads do when the account is unpaired. The background's router answers a page's broadcast with a warning and an `EventFailed` nobody reads, as it has no handler for it.
+
+The managers write no log; the cloud library's never holds an id or an e-mail address ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ## The Pages manager
 

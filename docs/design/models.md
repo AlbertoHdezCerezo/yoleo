@@ -213,7 +213,7 @@ src/app/models/
   errors.js                  DomainError and each model's errors
 ```
 
-`DomainError` is the base of the business errors a model throws: a request that breaks a rule of the domain, such as connecting a second account. It is not a `ModelError`, which is about the library's mechanics. Each model adds its own errors to `errors.js`. Like a `ValidationError`, a domain error's message never holds a value that is the user's, such as an e-mail address ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+`DomainError` is the base of the business errors a model throws: a request that breaks a rule of the domain, such as connecting a second account. It is not a `ModelError`, which is about the library's mechanics. Each model adds its own errors to `errors.js`. Like a `ValidationError`, a domain error's message never holds a value that is the user's, such as the cloud's id for the account ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 | Error | Thrown by | When |
 |---|---|---|
@@ -225,20 +225,21 @@ src/app/models/
 
 ## Account
 
-The reMarkable account YoLeo is connected to ([UC1](../requirements/use-cases.md#uc1)–[UC4](../requirements/use-cases.md#uc4)). It holds what YoLeo shows about the connection, which account and since when ([PA-2](../requirements/functional-requirements.md#pa-2)), and the rules of connecting and disconnecting.
+The reMarkable account YoLeo is connected to ([UC1](../requirements/use-cases.md#uc1)–[UC4](../requirements/use-cases.md#uc4)). It holds what YoLeo shows about the connection, its state and since when ([PA-2](../requirements/functional-requirements.md#pa-2)), and the rules of connecting and disconnecting.
 
 | Attribute | |
 |---|---|
 | `cloudAccountId` | Required. The cloud's stable id for the account, the user's `sub`: the same across reconnections. |
-| `email` | Required. Shown to say which account; the user's, so never logged nor put in an error. |
 | `status` | `connected` (the default), `accessLost` or `disconnected`. |
 | `connectedAt` | Required. When it last connected, ISO 8601. |
 | `accessLostAt`, `accessLostReason` | When and why the access was lost: `signed-out` or `another-account`, as the cloud library reports it. |
 
-**Connecting is the browser's sign-in.** With the web API, the user signs in at my.remarkable.com and the manager asks the cloud who is signed in ([remarkable-cloud.md](remarkable-cloud.md#connecting)); there is no pairing code, which belongs to the sync API later. The manager then calls `Account.connect({ cloudAccountId, email })` with the answer.
+**Connecting is the browser's sign-in.** With the web API, the user signs in at my.remarkable.com and the manager asks the cloud who is signed in ([remarkable-cloud.md](remarkable-cloud.md#connecting)); there is no pairing code, which belongs to the sync API later. `Account.Connect` then calls `Account.connect({ cloudAccountId })` with the answer ([managers.md](managers.md#the-account-managers)).
+
+**No e-mail address.** YoLeo keeps none ([SE-8](../requirements/non-functional-requirements.md#se-8)); Alberto decided it on 8 Dec 2026 ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)). A record written before keeps its own in the vault, since saving writes only the attributes that changed, but nothing reads it.
 
 ```js
-const account = await Account.connect({ cloudAccountId: cloud.id, email: cloud.email })
+const account = await Account.connect({ cloudAccountId: cloud.id })
 await Account.current()        // the account in use, connected or with its access lost, or null
 await Account.connected()      // the connected account, or NoAccountError
 
@@ -260,7 +261,7 @@ await account.disconnect()
 
 | Move | From | To | Records |
 |---|---|---|---|
-| `Account.connect()` | no account in use | `connected` | `connectedAt`, the e-mail address refreshed; the access-lost time and reason forgotten |
+| `Account.connect()` | no account in use | `connected` | `connectedAt`; the access-lost time and reason forgotten |
 | `#loseAccess(reason)` | `connected` | `accessLost` | `accessLostAt`, `accessLostReason` ([PA-5](../requirements/functional-requirements.md#pa-5)) |
 | `#clear()` | `accessLost` | `disconnected` | nothing: when and why the access was lost stay ([PA-6](../requirements/functional-requirements.md#pa-6)) |
 | `#disconnect()` | `connected` | `disconnected` | nothing ([PA-4](../requirements/functional-requirements.md#pa-4)) |
@@ -273,7 +274,7 @@ A move from any other status throws an `AccountStateError` and writes nothing. E
 
 **Times.** `connect` and `loseAccess` take an optional `now` clock, as the pipeline does, so tests set the times.
 
-Cancelling running downloads on disconnecting and telling the user are the managers'.
+Telling the user is the managers' (`Account.Connect`, `Account.Unpair`); what downloads do when the account is unpaired is not decided yet.
 
 ## DownloadConfiguration
 

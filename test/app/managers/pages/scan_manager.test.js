@@ -12,7 +12,7 @@ const SITE = 'site.example'
 const PAGE_URL = `https://${SITE}/private/reading-list-fixture`
 const LINK = `https://${SITE}/papers/private-paper-fixture.pdf`
 const PAGE = `<a href="${LINK}">Private paper</a><a href="https://${SITE}/about">About</a>`
-const MANAGER_URL = 'chrome-extension://yoleo-extension-fixture/manager/index.html#new-download'
+const MANAGER_URL = 'chrome-extension://yoleo-extension-fixture/options/index.html#new-download'
 
 // The browser as YoLeo's page sees it (chrome): the reader's page in window 1, a Manager opened
 // from it in window 2. The page that asks is the popup in window 1, or, `inTheManager`, the Manager.

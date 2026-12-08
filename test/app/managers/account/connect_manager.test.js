@@ -37,9 +37,9 @@ function aPopup () {
   const browser = new FakeBrowser()
   const logger = new Logger({ store: new MemoryLogStore() })
   const cloud = new FakeCloud()
-  const context = new MessageClient({ runtime: browser.page('popup/index.html'), sender: 'popup', logger })
+  const context = new MessageClient({ runtime: browser.page('action/index.html'), sender: 'popup', logger })
   const statuses = jest.fn()
-  new MessageClient({ runtime: browser.page('side_panel/index.html'), sender: 'sidePanel', logger }).subscribe(CloudStatusChanged, statuses)
+  new MessageClient({ runtime: browser.page('sidebar/index.html'), sender: 'sidePanel', logger }).subscribe(CloudStatusChanged, statuses)
   const call = () => ConnectManager.call(context, { api: apiSignedInTo(cloud), logger })
   return { cloud, statuses, call }
 }

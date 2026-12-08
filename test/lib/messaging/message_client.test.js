@@ -38,7 +38,7 @@ class DownloadChanged extends BaseEvent {
 function aClient () {
   const browser = new FakeBrowser()
   const background = browser.background()
-  const popup = browser.page('popup/index.html')
+  const popup = browser.page('action/index.html')
   const store = new MemoryLogStore()
   const client = new MessageClient({ runtime: popup, sender: 'popup', logger: new Logger({ store }), timeoutMs: TIMEOUT_MS })
   return { browser, background, popup, client, store }
@@ -203,7 +203,7 @@ describe('MessageClient', () => {
     })
 
     test.each([
-      ['another extension', browser => browser.otherExtensionPage('popup/index.html')],
+      ['another extension', browser => browser.otherExtensionPage('action/index.html')],
       ['a web page', browser => browser.contentScript('https://site.example/')]
     ])('ignores events from %s', async (_, contextIn) => {
       const { browser, popup, client } = aClient()
@@ -236,7 +236,7 @@ describe('MessageClient', () => {
       const { browser, client } = aClient()
       const handler = jest.fn()
       client.subscribe(DownloadChanged, handler)
-      const manager = new MessageClient({ runtime: browser.page('manager/index.html'), sender: 'manager', logger: new Logger({ store: new MemoryLogStore() }) })
+      const manager = new MessageClient({ runtime: browser.page('options/index.html'), sender: 'manager', logger: new Logger({ store: new MemoryLogStore() }) })
 
       await manager.publish(changed({ sender: 'manager' }))
 
@@ -250,7 +250,7 @@ describe('MessageClient', () => {
       const own = jest.fn()
       const other = jest.fn()
       client.subscribe(DownloadChanged, own)
-      new MessageClient({ runtime: browser.page('side_panel/index.html'), sender: 'sidePanel', logger: new Logger({ store: new MemoryLogStore() }) })
+      new MessageClient({ runtime: browser.page('sidebar/index.html'), sender: 'sidePanel', logger: new Logger({ store: new MemoryLogStore() }) })
         .subscribe(DownloadChanged, other)
 
       await client.publish(changed({ sender: 'popup' }))

@@ -27,9 +27,9 @@ async function rejectionOf (promise) {
 function aManagerPage () {
   const browser = new FakeBrowser()
   const logger = new Logger({ store: new MemoryLogStore() })
-  const context = new MessageClient({ runtime: browser.page('manager/index.html'), sender: 'manager', logger })
+  const context = new MessageClient({ runtime: browser.page('options/index.html'), sender: 'manager', logger })
   const statuses = jest.fn()
-  new MessageClient({ runtime: browser.page('popup/index.html'), sender: 'popup', logger }).subscribe(CloudStatusChanged, statuses)
+  new MessageClient({ runtime: browser.page('action/index.html'), sender: 'popup', logger }).subscribe(CloudStatusChanged, statuses)
   return { statuses, call: () => UnpairManager.call(context) }
 }
 

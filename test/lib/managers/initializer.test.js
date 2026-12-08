@@ -74,7 +74,7 @@ function anInitializer (managers, services) {
   const logger = new Logger({ store: new MemoryLogStore() })
   const router = new EventRouter({ runtime: background, logger })
   const broadcaster = new EventBroadcaster({ runtime: background, logger })
-  return { background, router, popup: browser.page('popup/index.html'), initializer: new Initializer({ managers, router, broadcaster, logger, services }) }
+  return { background, router, popup: browser.page('action/index.html'), initializer: new Initializer({ managers, router, broadcaster, logger, services }) }
 }
 
 beforeEach(() => {

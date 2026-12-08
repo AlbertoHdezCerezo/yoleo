@@ -28,7 +28,7 @@ function aRouter () {
   const store = new MemoryLogStore()
   const router = new EventRouter({ runtime: background, logger: new Logger({ store }) })
   router.listen()
-  return { browser, background, popup: browser.page('popup/index.html'), router, store }
+  return { browser, background, popup: browser.page('action/index.html'), router, store }
 }
 
 const startFrom = sender => new StartDownload({ link: LINK }, { sender })
@@ -66,14 +66,14 @@ describe('EventRouter', () => {
       const handler = jest.fn(startedIn)
       router.handle(StartDownload.definition.name, handler)
 
-      await browser.page('side_panel/index.html').sendMessage(startFrom('background').toMessage())
+      await browser.page('sidebar/index.html').sendMessage(startFrom('background').toMessage())
 
       expect(handler).toHaveBeenCalledWith(expect.anything(), { sender: 'sidePanel' })
     })
 
     test.each([
       ['a content script', browser => browser.contentScript('https://site.example/')],
-      ['another extension', browser => browser.otherExtensionPage('popup/index.html')]
+      ['another extension', browser => browser.otherExtensionPage('action/index.html')]
     ])('replies to an event from %s with an EventFailed, and logs a warning', async (_, contextIn) => {
       const { browser, router, store } = aRouter()
       const handler = jest.fn(startedIn)

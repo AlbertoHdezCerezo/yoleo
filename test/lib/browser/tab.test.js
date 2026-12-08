@@ -7,7 +7,7 @@ import { FakeScripting, FakeTabs } from '../../support/browser/fake_tabs.js'
 
 // jsdom's own document, at this address (above), stands for the reader's page FakeScripting runs in
 const PAGE_URL = 'https://site.example/private/reading-list-fixture'
-const MANAGER_URL = 'chrome-extension://yoleo-extension-fixture/manager/index.html#new-download'
+const MANAGER_URL = 'chrome-extension://yoleo-extension-fixture/options/index.html#new-download'
 const PAGE = '<a href="https://site.example/papers/first-fixture.pdf">First paper</a><a href="https://site.example/about">About</a>'
 
 // The reader's page in window 1, and a Manager opened from it in window 2.

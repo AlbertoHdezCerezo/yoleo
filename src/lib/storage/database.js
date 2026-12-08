@@ -20,6 +20,8 @@ export class Database {
   #connection
   /** @type {string[]} */
   #stores
+  /** @type {IDBFactory} */
+  #indexedDB
 
   /**
    * Opens the database, or creates it. When `version` is higher than the one
@@ -61,7 +63,7 @@ export class Database {
         reject(new StorageError(`Could not open database "${name}" at version ${version}: another tab holds an older version open`))
       }
     })
-    return new Database({ connection, stores })
+    return new Database({ connection, stores, indexedDB })
   }
 
   /**
@@ -70,10 +72,12 @@ export class Database {
    * @param {object} options
    * @param {IDBDatabase} options.connection the open database
    * @param {string[]} options.stores the declared store names
+   * @param {IDBFactory} options.indexedDB the factory it was opened with
    */
-  constructor ({ connection, stores }) {
+  constructor ({ connection, stores, indexedDB }) {
     this.#connection = connection
     this.#stores = stores
+    this.#indexedDB = indexedDB
   }
 
   /**
@@ -84,6 +88,25 @@ export class Database {
   store (name) {
     this.#validateStoreIsDeclared(name)
     return new Store({ connection: this.#connection, name })
+  }
+
+  /**
+   * Closes the database and deletes it, with every record in it. Its stores
+   * cannot be used afterwards.
+   *
+   * @returns {Promise<void>}
+   * @throws {StorageError} when the browser refuses to delete it, or another
+   *   tab holds it open
+   */
+  async delete () {
+    const { name } = this.#connection
+    this.#connection.close()
+    await new Promise((resolve, reject) => {
+      const request = this.#indexedDB.deleteDatabase(name)
+      request.onsuccess = () => resolve()
+      request.onerror = () => reject(new StorageError(`Could not delete database "${name}" (${request.error?.name})`))
+      request.onblocked = () => reject(new StorageError(`Could not delete database "${name}": another tab holds it open`))
+    })
   }
 
   /** @param {string} name */

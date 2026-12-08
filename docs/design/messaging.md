@@ -84,7 +84,7 @@ A page's listeners never return `true` and never call `sendResponse`: an event o
 The sender is read from the browser's own information about it (`onMessage`'s second argument), never from the message (`Sender`, in `sender.js`):
 
 - **YoLeo** is a document of this extension: its `id` is this extension's and its `url` is inside the extension. A content script shares the extension's `id` but runs inside a web page, so its `url` is the web page's: it is not YoLeo.
-- **A YoLeo page** is YoLeo, at one of the pages' paths: `popup/index.html` (`'popup'`), `side_panel/index.html` (`'sidePanel'`) or `manager/index.html` (`'manager'`).
+- **A YoLeo page** is YoLeo, at one of the pages' paths in the built extension: `action/index.html` (`'popup'`), `sidebar/index.html` (`'sidePanel'`) or `options/index.html` (`'manager'`). Extension.js names each page's folder after its manifest key, not after its source folder (`src/popup/`, `src/side_panel/`, `src/manager/`).
 
 The router accepts events only from YoLeo's pages (code-quality §6); content scripts will get their own restricted list with the widget. A page accepts broadcasts only from YoLeo. A reply is from `'background'`: only the background replies, and `sendResponse` carries no sender of its own.
 

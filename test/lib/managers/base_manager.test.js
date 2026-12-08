@@ -70,7 +70,7 @@ const started = function (event) { return this.reply(DownloadStarted, { link: ev
 function aBackground () {
   const browser = new FakeBrowser()
   const background = browser.background()
-  const popup = browser.page('popup/index.html')
+  const popup = browser.page('action/index.html')
   const store = new MemoryLogStore()
   const logger = new Logger({ store })
   const broadcaster = new EventBroadcaster({ runtime: background, logger })

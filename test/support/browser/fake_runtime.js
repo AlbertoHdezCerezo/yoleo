@@ -28,7 +28,7 @@ const CHANNEL_CLOSED = 'The message port closed before a response was received.'
  * @example
  * const browser = new FakeBrowser()
  * const background = browser.background()
- * const popup = browser.page('popup/index.html')
+ * const popup = browser.page('action/index.html')
  * background.onMessage.addListener((message, sender, sendResponse) => { sendResponse('pong'); return true })
  * await popup.sendMessage('ping') // 'pong'
  */
@@ -44,7 +44,7 @@ export class FakeBrowser {
   }
 
   /**
-   * @param {string} path where the page is served inside the extension (`'popup/index.html'`)
+   * @param {string} path where the page is served inside the extension (`'action/index.html'`)
    * @returns {FakeRuntime} one of the extension's pages
    */
   page (path) {

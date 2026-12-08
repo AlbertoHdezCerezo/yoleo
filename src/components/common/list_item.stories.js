@@ -144,14 +144,6 @@ export const TrailingVisual = story(section({
   description: 'A muted icon at the row\'s end: the chevron of a row that opens.'
 }, column(shown('Chevron', [row('trailing', { values: { interactive: true }, slots: { default: 'arxiv.org', trailingVisual: icon('chevron-right') } })]))))
 
-export const VisualAlignment = story(section({
-  title: 'Visual alignment',
-  description: 'The leading and trailing visuals sit on the title\'s first line, or in the middle of the row ' +
-    '(`visualAlignment: \'center\'`), as the Configurations rows place their icon and chevron.'
-}, column(
-  shown('Title · default', [row('visual-title', { values: { interactive: true }, slots: { default: 'arxiv.org', leadingVisual: icon('globe'), trailingVisual: icon('chevron-right') } })]),
-  shown('Center', [row('visual-center', { visualAlignment: 'center', values: { interactive: true }, slots: { default: 'arxiv.org', leadingVisual: icon('globe'), trailingVisual: icon('chevron-right') } })]))))
-
 export const Extra = story(section({
   title: 'Extra',
   description: 'Under the lines, lined up with their text, and clickable even in a row that opens: a progress bar with ' +

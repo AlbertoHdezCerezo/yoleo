@@ -2,6 +2,7 @@
 import { jest } from '@jest/globals'
 import { Downloader, HeldFile, SiteRefusedError, TransferError, TransferHost, Uploader } from '../../../src/lib/transfer/index.js'
 import { FileParser, ParsedFile } from '../../../src/lib/files/index.js'
+import { BaseApi } from '../../../src/lib/remarkable_cloud/base_api/base_api.js'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
 import { FakeApi, FakeCloud } from '../../support/remarkable_cloud/fake_api.js'
 import { FakeSite, FILE_LINK } from '../../support/transfer/fake_site.js'
@@ -59,7 +60,7 @@ describe('TransferHost', () => {
       await host.download('job-1', FILE_LINK)
 
       await expect(host.download('job-1', FILE_LINK)).rejects.toBeInstanceOf(TransferError)
-      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
       expect(await cloud.documents[0].file.text()).toBe('%PDF-1.7 fixture')
     })
 
@@ -123,7 +124,7 @@ describe('TransferHost', () => {
 
       await host.parse('job-1')
 
-      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
       expect(await cloud.documents[0].file.text()).toBe('%PDF-1.7 fixture')
     })
 
@@ -149,7 +150,7 @@ describe('TransferHost', () => {
       await host.download('job-1', FILE_LINK)
       await host.download('job-2', FILE_LINK)
 
-      const documentId = await host.upload('job-2', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      const documentId = await host.upload('job-2', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
 
       expect(cloud.documents).toEqual([expect.objectContaining({ id: documentId, name: NAME })])
       expect(await cloud.documents[0].file.text()).toBe('%PDF-2.0 other')
@@ -163,7 +164,7 @@ describe('TransferHost', () => {
       const { host, cloud } = aHost({ site: new FakeSite({ headers, chunks: CHUNKS }) })
       await host.download('job-1', FILE_LINK)
 
-      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
 
       expect(cloud.documents[0].file.type).toBe('application/pdf')
       expect(await cloud.documents[0].file.text()).toBe('%PDF-1.7 fixture')
@@ -173,35 +174,35 @@ describe('TransferHost', () => {
       const { host, cloud } = aHost({ site: new FakeSite({ headers: { 'content-type': 'binary/octet-stream' }, chunks: ['PK\x03\x04 fixture'] }) })
       await host.download('job-1', FILE_LINK)
 
-      await host.upload('job-1', { format: 'epub', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'epub', folderPath: FOLDER_PATH, name: NAME })
 
       expect(cloud.documents[0].file.type).toBe('application/epub+zip')
     })
 
     test('passes on the Uploader\'s progress', async () => {
-      const { host } = aHost()
+      const { host, cloud } = aHost()
       await host.download('job-1', FILE_LINK)
       const onProgress = jest.fn()
 
-      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME, onProgress })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME, onProgress })
 
       expect(onProgress.mock.calls.at(-1)).toEqual([{ done: 16, total: 16 }])
     })
 
     test('rejects with a TransferError for a job holding no file', async () => {
-      const { host, connect } = aHost()
+      const { host, cloud, connect } = aHost()
 
-      await expect(host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(TransferError)
+      await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(TransferError)
       expect(connect).not.toHaveBeenCalled()
     })
 
     test('connects once and reuses the account', async () => {
-      const { host, connect } = aHost()
+      const { host, cloud, connect } = aHost()
       await host.download('job-1', FILE_LINK)
       await host.download('job-2', FILE_LINK)
 
-      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
-      await host.upload('job-2', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-2', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
 
       expect(connect).toHaveBeenCalledTimes(1)
     })
@@ -210,10 +211,10 @@ describe('TransferHost', () => {
       const { host, cloud, connect } = aHost()
       await host.download('job-1', FILE_LINK)
       cloud.goOffline()
-      await expect(host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(FakeApi.NetworkError)
+      await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(FakeApi.NetworkError)
       cloud.goOnline()
 
-      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
 
       expect(connect).toHaveBeenCalledTimes(2)
       expect(cloud.documents).toHaveLength(1)
@@ -222,21 +223,99 @@ describe('TransferHost', () => {
     test('connects again after the account was lost', async () => {
       const { host, cloud, connect } = aHost()
       await host.download('job-1', FILE_LINK)
-      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
       cloud.failNext('Folder#upload', new FakeApi.AccessLostError('signed out', { reason: 'signed-out' }))
-      await expect(host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(FakeApi.AccessLostError)
+      await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(FakeApi.AccessLostError)
 
-      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
 
       expect(connect).toHaveBeenCalledTimes(2)
+    })
+
+    describe('the account check', () => {
+      const OTHER_ACCOUNT_ID = 'other-account-id-fixture'
+
+      test('sends the file when the account is the one expected', async () => {
+        const { host, cloud } = aHost()
+        await host.download('job-1', FILE_LINK)
+
+        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+
+        expect(cloud.documents).toHaveLength(1)
+      })
+
+      test('rejects with an AccessLostError when the account is not the one expected, and sends nothing', async () => {
+        const { host, cloud } = aHost()
+        await host.download('job-1', FILE_LINK)
+
+        await expect(host.upload('job-1', { accountId: OTHER_ACCOUNT_ID, format: 'pdf', folderPath: FOLDER_PATH, name: NAME }))
+          .rejects.toMatchObject({ constructor: BaseApi.AccessLostError, reason: 'another-account' })
+        expect(cloud.documents).toEqual([])
+      })
+
+      test('checks the account kept from an earlier upload again', async () => {
+        const { host, cloud, connect } = aHost()
+        await host.download('job-1', FILE_LINK)
+        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+
+        await expect(host.upload('job-1', { accountId: OTHER_ACCOUNT_ID, format: 'pdf', folderPath: FOLDER_PATH, name: NAME }))
+          .rejects.toMatchObject({ reason: 'another-account' })
+        expect(connect).toHaveBeenCalledTimes(1)
+        expect(cloud.documents).toHaveLength(1)
+      })
+
+      test('rejects with the cloud\'s AccessLostError, and sends nothing, when the browser signed in to another account after the account was kept', async () => {
+        const { host, cloud } = aHost()
+        await host.download('job-1', FILE_LINK)
+        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+        const switched = new FakeApi.AccessLostError('another account', { reason: 'another-account' })
+        cloud.failNext('Account#checkConnectivity', switched)
+
+        await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBe(switched)
+        expect(cloud.documents).toHaveLength(1)
+      })
+
+      test('connects again after the browser was found signed in to another account', async () => {
+        const { host, cloud, connect } = aHost()
+        await host.download('job-1', FILE_LINK)
+        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+        cloud.failNext('Account#checkConnectivity', new FakeApi.AccessLostError('another account', { reason: 'another-account' }))
+        await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toThrow()
+
+        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+
+        expect(connect).toHaveBeenCalledTimes(2)
+        expect(cloud.documents).toHaveLength(2)
+      })
+
+      test('connects again after another account was found', async () => {
+        const { host, cloud, connect } = aHost()
+        await host.download('job-1', FILE_LINK)
+        await expect(host.upload('job-1', { accountId: OTHER_ACCOUNT_ID, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toThrow()
+
+        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+
+        expect(connect).toHaveBeenCalledTimes(2)
+        expect(cloud.documents).toHaveLength(1)
+      })
+
+      test('logs neither account id', async () => {
+        const { host, cloud, store } = aHost()
+        await host.download('job-1', FILE_LINK)
+        await expect(host.upload('job-1', { accountId: OTHER_ACCOUNT_ID, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toThrow()
+
+        const logged = JSON.stringify(store.list())
+        expect(logged).not.toContain(OTHER_ACCOUNT_ID)
+        expect(logged).not.toContain(cloud.accountId)
+      })
     })
 
     test('never logs the folder path or the name', async () => {
       const { host, cloud, store } = aHost()
       await host.download('job-1', FILE_LINK)
-      await host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
       cloud.failNext('Folder#upload', new FakeApi.NetworkError('the cloud did not answer'))
-      await expect(host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toThrow()
+      await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toThrow()
 
       const logged = JSON.stringify(store.list())
       expect(logged).not.toContain('YoLeo/Papers')
@@ -246,12 +325,12 @@ describe('TransferHost', () => {
 
   describe('#release', () => {
     test('drops the job\'s file', async () => {
-      const { host } = aHost()
+      const { host, cloud } = aHost()
       await host.download('job-1', FILE_LINK)
 
       host.release('job-1')
 
-      await expect(host.upload('job-1', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(TransferError)
+      await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(TransferError)
     })
 
     test('keeps the other jobs\' files', async () => {
@@ -261,7 +340,7 @@ describe('TransferHost', () => {
 
       host.release('job-1')
 
-      await host.upload('job-2', { format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+      await host.upload('job-2', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
       expect(cloud.documents).toHaveLength(1)
     })
 

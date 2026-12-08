@@ -1,4 +1,5 @@
 import { BaseApi } from '../remarkable_cloud/base_api/base_api.js'
+import { ANOTHER_ACCOUNT } from '../remarkable_cloud/web_api/errors.js'
 import { TransferError } from './errors.js'
 import { HeldFile } from './held_file.js'
 import { LOG_CONTEXT } from './log_context.js'
@@ -39,7 +40,7 @@ const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/e
  * const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: WebApi.connect, logger })
  * const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
  * const parsed = await transfers.parse('attempt-1')
- * const documentId = await transfers.upload('attempt-1', { format: parsed.format, folderPath: '/YoLeo', name: 'Dune', onProgress })
+ * const documentId = await transfers.upload('attempt-1', { accountId, format: parsed.format, folderPath: '/YoLeo', name: 'Dune', onProgress })
  * await transfers.release('attempt-1')
  */
 export class TransferHost {
@@ -120,10 +121,16 @@ export class TransferHost {
   /**
    * Sends the job's file to the folder at `folderPath` as a new document
    * named `name`, typed by `format` rather than by the site's `Content-Type`.
-   * It connects to the account the first time, and keeps it.
+   * It connects to the account the first time, and keeps it. Before every
+   * upload it validates that the file would reach the account YoLeo is
+   * connected to: with the web API, it would reach whoever is signed in to
+   * the browser now, so it checks the kept account's connectivity, which
+   * reads the signed-in user again, and compares the account with
+   * `accountId` (#140).
    *
    * @param {string} jobId
    * @param {object} options
+   * @param {string} options.accountId the id of the account YoLeo is connected to, which the file must go to
    * @param {DocumentFormat} options.format what the parse stage found the file to be, from its
    *   bytes (`ParsedFile#format`), not the link's guess
    * @param {string} options.folderPath where the document goes (`'/YoLeo'`); never logged
@@ -131,15 +138,21 @@ export class TransferHost {
    * @param {(progress: UploadProgress) => void} [options.onProgress] called as the file is sent
    * @returns {Promise<string>} the new document's id
    * @throws {TransferError} when the job holds no file
+   * @throws {import('../remarkable_cloud/base_api/errors.js').AccessLostError} with reason
+   *   `'another-account'`, sending nothing, when the browser is signed in to another account
+   *   than the one kept (the API's own error), or the one kept is not the one `accountId`
+   *   names (`BaseApi.AccessLostError`, the host's)
    * @throws {import('../remarkable_cloud/base_api/errors.js').CloudError} the cloud library's
-   *   error, from connecting or from the Uploader
+   *   error, from connecting, from the connectivity check or from the Uploader
    */
-  async upload (jobId, { format, folderPath, name, onProgress }) {
+  async upload (jobId, { accountId, format, folderPath, name, onProgress }) {
     this.#validateJobHoldsAFile(jobId)
     // The same bytes, not a copy, under the type the cloud accepts; the held Blob keeps the site's.
     const file = new Blob([this.#files.get(jobId)], { type: MEDIA_TYPES[format] })
     const account = await this.#connected()
     try {
+      await account.checkConnectivity()
+      this.#validateIsTheAccount(account, accountId)
       const document = await this.#uploader.upload(file, { account, folderPath, name, onProgress })
       return document.id
     } catch (error) {
@@ -173,6 +186,14 @@ export class TransferHost {
     if (this.#files.has(jobId)) return
 
     throw new TransferError(`job ${jobId} holds no file`)
+  }
+
+  // The host connected while another account was signed in: that one would get the file. Like any
+  // lost access, the account is forgotten, so the next upload connects again. Neither id is logged (SE-5).
+  #validateIsTheAccount (account, accountId) {
+    if (account.id === accountId) return
+
+    throw new BaseApi.AccessLostError('upload: connected to another account', { reason: ANOTHER_ACCOUNT })
   }
 
   /** @returns {Promise<Account>} the account, connected the first time; a failed connection is tried again next time */

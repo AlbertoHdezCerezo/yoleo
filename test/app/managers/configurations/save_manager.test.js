@@ -1,18 +1,27 @@
-import { ConfigurationRefused } from '../../../../src/app/events/configurations/configuration_refused.js'
-import { ConfigurationSaved } from '../../../../src/app/events/configurations/configuration_saved.js'
-import { SaveConfiguration } from '../../../../src/app/events/configurations/save_configuration.js'
+import { IDBFactory } from 'fake-indexeddb'
+
 import { SaveManager } from '../../../../src/app/managers/configurations/save_manager.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
-import { handled, useEmptyDatabase } from '../../../support/managers.js'
+import { BaseModel } from '../../../../src/lib/model/index.js'
+import { Database, RecordNotFoundError } from '../../../../src/lib/storage/index.js'
 
 const SITE = 'arxiv.org'
 const OTHER_SITE = 'example.org'
 const FOLDER_PATH = '/Private papers'
 
 const siteValues = (overrides = {}) => ({ kind: 'site', site: SITE, folderPath: FOLDER_PATH, ...overrides })
-const brokenRules = refused => refused.validationErrors.map(({ field, rule }) => ({ field, rule }))
-const saveFromPopup = configuration => new SaveConfiguration({ configuration }, { sender: 'popup' })
+const brokenRules = model => model.errors.map(({ field, rule }) => ({ field, rule }))
 const stored = async () => (await DownloadConfiguration.search()).map(configuration => configuration.toObject())
+
+/** @returns {Promise<unknown>} what the promise rejected with */
+async function rejectionOf (promise) {
+  try {
+    await promise
+  } catch (error) {
+    return error
+  }
+  throw new Error('expected the promise to reject')
+}
 
 async function storedSite (overrides = {}) {
   const configuration = new DownloadConfiguration(siteValues(overrides))
@@ -22,90 +31,75 @@ async function storedSite (overrides = {}) {
 
 describe('SaveManager', () => {
   beforeEach(async () => {
-    await useEmptyDatabase(['downloadConfigurations'])
+    BaseModel.useDatabase(await Database.open({ version: 1, stores: ['downloadConfigurations'], indexedDB: new IDBFactory() }))
   })
 
-  describe('#run', () => {
-    test("saves a new website's configuration and replies with it, with its id", async () => {
-      const { reply } = await handled(SaveManager, saveFromPopup(siteValues({ acceptedFormats: ['pdf'] })))
+  describe('.call', () => {
+    test("saves a new website's configuration", async () => {
+      const configuration = await SaveManager.call(siteValues({ acceptedFormats: ['pdf'] }))
 
-      expect(reply).toBeInstanceOf(ConfigurationSaved)
-      expect(reply.configuration).toEqual({ ...siteValues({ acceptedFormats: ['pdf'] }), id: expect.any(String), sizeLimit: null })
-      expect((await DownloadConfiguration.find(reply.configuration.id)).toObject()).toEqual(reply.configuration)
+      expect(configuration.errors).toEqual([])
+      expect((await DownloadConfiguration.find(configuration.id)).toObject())
+        .toEqual({ ...siteValues({ acceptedFormats: ['pdf'] }), id: configuration.id, sizeLimit: null })
     })
 
     test("saves the default's folder, limit and formats", async () => {
       const { id } = await DownloadConfiguration.default()
       const changes = { folderPath: FOLDER_PATH, sizeLimit: 1_000_000, acceptedFormats: ['epub'] }
 
-      const { reply } = await handled(SaveManager, saveFromPopup({ id, kind: 'default', site: null, ...changes }))
+      const configuration = await SaveManager.call({ id, kind: 'default', site: null, ...changes })
 
-      expect(reply).toBeInstanceOf(ConfigurationSaved)
+      expect(configuration.errors).toEqual([])
       expect((await DownloadConfiguration.default()).toObject()).toEqual({ id, kind: 'default', site: null, ...changes })
     })
 
     test("saves a website's changes and keeps its kind, whatever kind is sent", async () => {
       const { id } = await storedSite()
 
-      const { reply } = await handled(SaveManager, saveFromPopup({ id, kind: 'default', site: OTHER_SITE, folderPath: '/Elsewhere' }))
+      const configuration = await SaveManager.call({ id, kind: 'default', site: OTHER_SITE, folderPath: '/Elsewhere' })
 
-      expect(reply).toBeInstanceOf(ConfigurationSaved)
+      expect(configuration.errors).toEqual([])
       expect(await DownloadConfiguration.find(id)).toMatchObject({ kind: 'site', site: OTHER_SITE, folderPath: '/Elsewhere' })
     })
 
     test.each([
       ['an invalid folder', { folderPath: 'Papers' }, { field: 'folderPath', rule: 'folderPathIsAbsolute' }],
       ['no format', { acceptedFormats: [] }, { field: 'acceptedFormats', rule: 'acceptedFormatsAreNotEmpty' }]
-    ])('refuses %s, and changes nothing stored', async (_, changes, rule) => {
+    ])('does not save %s, and says why', async (_, changes, rule) => {
       const { id } = await storedSite()
       const before = await stored()
 
-      const { reply } = await handled(SaveManager, saveFromPopup({ ...siteValues(changes), id }))
+      const configuration = await SaveManager.call({ ...siteValues(changes), id })
 
-      expect(reply).toBeInstanceOf(ConfigurationRefused)
-      expect(brokenRules(reply)).toEqual([rule])
+      expect(brokenRules(configuration)).toEqual([rule])
       expect(await stored()).toEqual(before)
     })
 
-    test('refuses a website that has a configuration already, and stores nothing', async () => {
+    test('does not save a website that has a configuration already, and says why', async () => {
       await storedSite()
       const before = await stored()
 
-      const { reply } = await handled(SaveManager, saveFromPopup(siteValues({ site: `www.${SITE}` })))
+      const configuration = await SaveManager.call(siteValues({ site: `www.${SITE}` }))
 
-      expect(reply).toBeInstanceOf(ConfigurationRefused)
-      expect(brokenRules(reply)).toEqual([{ field: 'site', rule: 'siteIsUnique' }])
+      expect(brokenRules(configuration)).toEqual([{ field: 'site', rule: 'siteIsUnique' }])
       expect(await stored()).toEqual(before)
     })
 
-    test('refuses a second default', async () => {
+    test('does not save a second default', async () => {
       await DownloadConfiguration.default()
 
-      const { reply } = await handled(SaveManager, saveFromPopup({ kind: 'default', folderPath: FOLDER_PATH }))
+      const configuration = await SaveManager.call({ kind: 'default', folderPath: FOLDER_PATH })
 
-      expect(reply).toBeInstanceOf(ConfigurationRefused)
-      expect(brokenRules(reply)).toEqual([{ field: null, rule: 'isTheOnlyDefault' }])
+      expect(brokenRules(configuration)).toEqual([{ field: null, rule: 'isTheOnlyDefault' }])
     })
 
-    test('refuses an id with no configuration', async () => {
-      const { reply } = await handled(SaveManager, saveFromPopup({ ...siteValues(), id: 'unknown-id' }))
+    test('raises a RecordNotFoundError for an id with no configuration, naming no website nor folder', async () => {
+      const error = await rejectionOf(SaveManager.call({ ...siteValues(), id: 'unknown-id' }))
 
-      expect(reply).toBeInstanceOf(ConfigurationRefused)
-      expect(brokenRules(reply)).toEqual([{ field: 'id', rule: 'exists' }])
+      expect(error).toBeInstanceOf(RecordNotFoundError)
+      expect(error.message).not.toContain(SITE)
+      expect(error.message).not.toContain(FOLDER_PATH)
       expect(await stored()).toEqual([])
-    })
-
-    test('logs, and refuses, with no website name nor folder path', async () => {
-      await storedSite()
-
-      const unknown = await handled(SaveManager, saveFromPopup({ ...siteValues(), id: 'unknown-id' }))
-      const taken = await handled(SaveManager, saveFromPopup(siteValues()))
-
-      const said = [unknown, taken].flatMap(({ reply, logs }) => [...logs, JSON.stringify(reply.payload)]).join('\n')
-
-      expect(unknown.logs).toHaveLength(1)
-      expect(said).not.toContain(SITE)
-      expect(said).not.toContain(FOLDER_PATH)
     })
   })
 })

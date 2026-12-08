@@ -1,29 +1,20 @@
-import { BaseManager } from '../../../lib/managers/index.js'
-import { ConfigurationsListed } from '../../events/configurations/configurations_listed.js'
-import { ListConfigurations } from '../../events/configurations/list_configurations.js'
 import { DownloadConfiguration } from '../../models/download_configuration.js'
 
 /**
- * Lists the download configurations for the Configurations view: the
- * default first, created if it does not exist yet (CO-1), then every
- * website's by name. See docs/design/managers.md#the-configurations-managers.
+ * Lists the download configurations, for the Configurations view (UC36–UC40).
+ * It runs in the page and is called directly: reading needs nothing from the
+ * background. See docs/design/managers.md#managers-that-run-in-the-page.
  *
  * @example
- * const listed = await Managers.Configurations.List.trigger(context, {})
- * listed.configurations // [default, …sites], each as toObject() with its id
+ * const configurations = await Managers.Configurations.List.call()
+ * configurations // [the default, …the websites' by name]
  */
-export class ListManager extends BaseManager {
-  static {
-    this.triggeredBy(ListConfigurations)
-    this.repliesWith(ConfigurationsListed)
-  }
-
+export class ListManager {
   /**
-   * @param {ListConfigurations} event
-   * @returns {Promise<ConfigurationsListed>}
+   * @returns {Promise<DownloadConfiguration[]>} the default first, created if it does not exist yet (CO-1), then
+   *   every website's configuration by the website's name
    */
-  async run (event) {
-    const configurations = [await DownloadConfiguration.default(), ...await DownloadConfiguration.sites()]
-    return this.reply(ConfigurationsListed, { configurations: configurations.map(configuration => configuration.toObject()) })
+  static async call () {
+    return [await DownloadConfiguration.default(), ...await DownloadConfiguration.sites()]
   }
 }

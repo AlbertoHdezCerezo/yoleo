@@ -267,10 +267,10 @@ Links, page addresses and pages are the reader's: never in a log line or an erro
 
 | Manager | Called with | Returns |
 |---|---|---|
-| `Cloud.ConnectivityCheck.call()` | nothing | The cloud's state, one of `CloudStatusChanged`'s `CONNECTED`, `NOT_CONNECTED` or `NO_ACCESS` (`checking` is the shell's own, while it waits). |
+| `Cloud.ConnectivityCheck.call()` | nothing | The cloud's state, one of `CloudStatusChanged`'s `CONNECTED`, `NOT_CONNECTED` or `NO_ACCESS` (`checking` is the app layout's own, while it waits). |
 | `Folders.List.call({ parentId })` | a folder's id, or nothing (`null`) for the top level | The `TreeFolder`s in it, by name. |
 
-**Cloud.ConnectivityCheck**, behind the cloud's status the app shell shows when a page opens and checks again when it is pressed ([UC45](../requirements/use-cases.md#uc45), [PE-1](../requirements/non-functional-requirements.md#pe-1)). It calls the connection's `checkConnectivity()`, which connects, validates the account and checks it ([background.md](background.md#cloud-the-remarkablecloudconnection)):
+**Cloud.ConnectivityCheck**, behind the cloud's status the app layout shows when a page opens and checks again when it is pressed ([UC45](../requirements/use-cases.md#uc45), [PE-1](../requirements/non-functional-requirements.md#pe-1)). It calls the connection's `checkConnectivity()`, which connects, validates the account and checks it ([background.md](background.md#cloud-the-remarkablecloudconnection)):
 
 | What happens | The state |
 |---|---|
@@ -278,7 +278,7 @@ Links, page addresses and pages are the reader's: never in a log line or an erro
 | `NoAccountError`, or `AccessLostError` (recorded on the account by the `RemarkableCloudConnection`, [PA-5](../requirements/functional-requirements.md#pa-5); the pages and the background share the vault) | `noAccess` |
 | `NetworkError` | `notConnected` |
 
-Any other error (a `ProtocolError`, [SH-8](../requirements/functional-requirements.md#sh-8), or a bug) is thrown; the shell shows it as not connected. It publishes nothing: the other open pages learn of a change from the Account managers' `CloudStatusChanged` ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)), and each page checks for itself when it opens.
+Any other error (a `ProtocolError`, [SH-8](../requirements/functional-requirements.md#sh-8), or a bug) is thrown; the app layout shows it as not connected. It publishes nothing: the other open pages learn of a change from the Account managers' `CloudStatusChanged` ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)), and each page checks for itself when it opens.
 
 **Folders.List**, behind the folder picker ([DL-5](../requirements/functional-requirements.md#dl-5), [UC7](../requirements/use-cases.md#uc7)). The cloud lists every folder at once (`listFolders()`, which leaves out the trash) and knows only each one's parent, so the picker asks for one level at a time, as it opens it. The account's `fileSystem.folderTree()`, a `FolderTree` ([remarkable-cloud.md](remarkable-cloud.md#file-system)), gives the folders in `parentId`, sorted by name, each a `TreeFolder` with `PickerFolder`'s fields but its children ([#207](https://github.com/AlbertoHdezCerezo/yoleo/issues/207)): `id`, `name`, `path` from its ancestors (`/Books/Novels`) and `hasChildren`, whether any folder is in it. An id no folder has gives none. It throws `NoAccountError` with no account ([DL-15](../requirements/functional-requirements.md#dl-15)), and the cloud's `AccessLostError` or `NetworkError` when it cannot be read: the picker says "Folders can't be listed right now."
 
@@ -288,4 +288,4 @@ Folder names and paths are the user's: never logged ([SE-5](../requirements/non-
 
 ## Not yet
 
-The managers and events of each area; the other background services (the worker, `services.worker`, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); each page providing its `MessageClient` as its application context ([messaging.md](messaging.md#application-context)); the restricted list of what page scripts may trigger, with the widget.
+The managers and events of each area; the other background services (the worker, `services.worker`, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); the restricted list of what page scripts may trigger, with the widget.

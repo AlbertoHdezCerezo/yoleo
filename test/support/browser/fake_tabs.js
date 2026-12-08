@@ -20,8 +20,9 @@ const CANNOT_ACCESS = 'Cannot access the contents of the page.'
 
 /**
  * The browser's `tabs` API, as one of YoLeo's pages sees it: `query`
- * (`active`, `currentWindow`), `getCurrent`, and `get`, which rejects for a
- * closed tab. The page is in a window (the popup, the side panel) or is a
+ * (`active`, `currentWindow`), `getCurrent`, `get`, which rejects for a
+ * closed tab, and `create` and `update`, which open a tab in the current
+ * window or change one, made active. The page is in a window (the popup, the side panel) or is a
  * tab itself (the Manager). Tabs are copied on the way out, without the page.
  *
  * @example
@@ -68,6 +69,28 @@ export class FakeTabs {
   }
 
   /**
+   * @param {{ url: string, openerTabId?: number }} properties
+   * @returns {Promise<object>} the new tab, active in the current window
+   */
+  async create ({ url, openerTabId }) {
+    const id = Math.max(0, ...this.all.map(tab => tab.id)) + 1
+    this.#activate({ id, windowId: this.currentWindowId, url, openerTabId })
+    return browserTab(this.find(id))
+  }
+
+  /**
+   * @param {number} tabId
+   * @param {{ url?: string, active?: boolean }} properties
+   * @returns {Promise<object>} the tab, changed
+   */
+  async update (tabId, { url, active }) {
+    const tab = this.find(tabId)
+    if (url !== undefined) tab.url = url
+    if (active) this.#activate(tab)
+    return browserTab(tab)
+  }
+
+  /**
    * @param {number} tabId
    * @returns {FakeTab} the tab itself, for the fakes and the specs
    * @throws {Error} as the browser rejects, when there is none
@@ -77,6 +100,40 @@ export class FakeTabs {
     if (tab === undefined) throw new Error(NO_TAB)
 
     return tab
+  }
+
+  /**
+   * Makes the tab the active one of its window, adding it when it is new.
+   *
+   * @param {FakeTab} tab
+   */
+  #activate (tab) {
+    this.all.filter(({ windowId }) => windowId === tab.windowId).forEach(other => { other.active = false })
+    if (!this.all.includes(tab)) this.all.push(tab)
+    tab.active = true
+  }
+}
+
+/**
+ * The browser's `windows` API: `update`, which brings a window to the front.
+ *
+ * @example
+ * const windows = new FakeWindows()
+ * await windows.update(2, { focused: true })
+ * windows.focusedId // 2
+ */
+export class FakeWindows {
+  /** @type {number | null} the window brought to the front last */
+  focusedId = null
+
+  /**
+   * @param {number} windowId
+   * @param {{ focused?: boolean }} properties
+   * @returns {Promise<{ id: number }>}
+   */
+  async update (windowId, { focused }) {
+    if (focused) this.focusedId = windowId
+    return { id: windowId }
   }
 }
 

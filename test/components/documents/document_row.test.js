@@ -6,7 +6,7 @@ import { render } from 'lit-html'
 import { icons } from '../../../src/components/common/icons.js'
 import StateLabel from '../../../src/components/common/state_label.js'
 import DocumentRow from '../../../src/components/documents/document_row.js'
-import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
+import { BaseComponent, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { FakeResizeObserver } from '../../support/resize_observer.js'
@@ -56,10 +56,11 @@ let rowsOf = () => []
 class Documents extends BaseComponent {
   static {
     this.identifier = 'yo-test--documents'
+    this.value('selecting', StimulusValueTypes.Boolean, { default: false })
   }
 
   static template () {
-    return Components.Common.List.render({ aria: { label: 'Documents' }, slots: { items: rowsOf(this) } })
+    return Components.Common.List.render({ aria: { label: 'Documents' }, selecting: this.selecting, slots: { items: rowsOf(this) } })
   }
 
   rename () { reported.push('rename') }
@@ -76,9 +77,11 @@ const views = []
  * Mounts the view with the rows it builds, and gives the first row's element.
  *
  * @param {(view: object) => object[]} rows ListItem options, from the view's render arguments
+ * @param {object} [options]
+ * @param {boolean} [options.selecting] whether the list is in select mode
  * @returns {Promise<Element>}
  */
-const mountRows = async (rows) => {
+const mountRows = async (rows, { selecting = false } = {}) => {
   rowsOf = rows
   const container = document.createElement('div')
   document.body.append(container)
@@ -86,15 +89,15 @@ const mountRows = async (rows) => {
   views.push({ application, container })
   register(application, Components)
   application.register(Documents.identifier, Documents)
-  render(Documents.render(), container)
+  render(Documents.render({ values: { selecting } }), container)
   await application.start()
   return container.querySelector('[data-controller="yo-common--list-item"]')
 }
 
-/** Mounts one row of a document in that state, with what a view passes and the options on top. */
-const mountRow = (state, options = {}) => mountRows(view => [
+/** Mounts one row of a document in that state, with what a view passes and the options on top, in a list. */
+const mountRow = (state, options = {}, list = {}) => mountRows(view => [
   DocumentRow.forDocument(state).itemWith(documentIn(name => view.boundMethodToChildComponent(name), state, options))
-])
+], list)
 
 const errorFrom = (call) => {
   try {
@@ -240,8 +243,8 @@ describe('DocumentRow', () => {
       expect(more.closest('[data-controller="yo-common--menu"]').getAttribute('data-yo-common--menu-align-value')).toBe('end')
     })
 
-    test('passes selected and current to the row, and names its checkbox by the select label', async () => {
-      const row = await mountRow('gone', { selected: true, current: true })
+    test('passes selected and current to the row, and, in select mode, names its checkbox by the select label', async () => {
+      const row = await mountRow('gone', { selected: true, current: true }, { selecting: true })
 
       expect(row.dataset.selected).toBe('true')
       expect(row.dataset.current).toBe('true')
@@ -258,16 +261,24 @@ describe('DocumentRow', () => {
       expect(row.hasAttribute('aria-current')).toBe(false)
     })
 
-    test('makes the title open the document, and passes select and open to the row', async () => {
+    test('makes the title open the document, and passes open to the row', async () => {
       const row = await mountRows(view => [DocumentRow.forDocument('onYourRemarkable').itemWith(documentIn(name => view.boundMethodToChildComponent(name), 'onYourRemarkable', {
-        select: view.boundMethodToChildComponent('toggle'),
         open: view.boundMethodToChildComponent('show')
       }))])
 
-      row.querySelector('input[type="checkbox"]').click()
       row.querySelector('#document-42-title').closest('button').click()
 
-      expect(reported).toEqual([['select', true], 'open'])
+      expect(reported).toEqual(['open'])
+    })
+
+    test('in select mode, passes select to the row\'s checkbox', async () => {
+      const row = await mountRows(view => [DocumentRow.forDocument('onYourRemarkable').itemWith(documentIn(name => view.boundMethodToChildComponent(name), 'onYourRemarkable', {
+        select: view.boundMethodToChildComponent('toggle')
+      }))], { selecting: true })
+
+      row.querySelector('input[type="checkbox"]').click()
+
+      expect(reported).toEqual([['select', true]])
     })
 
     test.each([

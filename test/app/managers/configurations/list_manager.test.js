@@ -1,55 +1,38 @@
-import { ConfigurationsListed } from '../../../../src/app/events/configurations/configurations_listed.js'
-import { ListConfigurations } from '../../../../src/app/events/configurations/list_configurations.js'
+import { IDBFactory } from 'fake-indexeddb'
+
 import { ListManager } from '../../../../src/app/managers/configurations/list_manager.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
-import { handled, useEmptyDatabase } from '../../../support/managers.js'
-
-const SITE = 'arxiv.org'
-const OTHER_SITE = 'example.org'
-const FOLDER_PATH = '/Private papers'
+import { BaseModel } from '../../../../src/lib/model/index.js'
+import { Database } from '../../../../src/lib/storage/index.js'
 
 async function storedSite (site) {
-  const configuration = new DownloadConfiguration({ kind: 'site', site, folderPath: FOLDER_PATH })
+  const configuration = new DownloadConfiguration({ kind: 'site', site, folderPath: '/Papers' })
   await configuration.save()
   return configuration
 }
 
-const listFromPopup = () => new ListConfigurations({}, { sender: 'popup' })
+const idsOf = configurations => configurations.map(({ id }) => id)
 
 describe('ListManager', () => {
   beforeEach(async () => {
-    await useEmptyDatabase(['downloadConfigurations'])
+    BaseModel.useDatabase(await Database.open({ version: 1, stores: ['downloadConfigurations'], indexedDB: new IDBFactory() }))
   })
 
-  describe('#run', () => {
-    test('lists only the default, created, when nothing is stored', async () => {
-      const { reply } = await handled(ListManager, listFromPopup())
+  describe('.call', () => {
+    test('lists only the default, created and stored, when nothing is stored', async () => {
+      const configurations = await ListManager.call()
 
-      expect(reply).toBeInstanceOf(ConfigurationsListed)
-      expect(reply.configurations).toEqual([expect.objectContaining({ id: expect.any(String), kind: 'default' })])
-      expect((await DownloadConfiguration.search()).map(configuration => configuration.toObject())).toEqual(reply.configurations)
+      expect(configurations).toEqual([expect.objectContaining({ kind: 'default', id: expect.any(String) })])
+      expect(idsOf(await DownloadConfiguration.search())).toEqual(idsOf(configurations))
     })
 
-    test("lists the default first, then the websites' by name, each with its id", async () => {
-      const other = await storedSite(OTHER_SITE)
-      const site = await storedSite(SITE)
+    test("lists the default first, then the websites' by name", async () => {
+      const other = await storedSite('example.org')
+      const site = await storedSite('arxiv.org')
 
-      const { reply } = await handled(ListManager, listFromPopup())
+      const configurations = await ListManager.call()
 
-      expect(reply.configurations).toEqual([
-        (await DownloadConfiguration.default()).toObject(),
-        site.toObject(),
-        other.toObject()
-      ])
-    })
-
-    test('logs no website name nor folder path', async () => {
-      await storedSite(SITE)
-
-      const { logs } = await handled(ListManager, listFromPopup())
-
-      expect(logs.join('\n')).not.toContain(SITE)
-      expect(logs.join('\n')).not.toContain(FOLDER_PATH)
+      expect(idsOf(configurations)).toEqual([(await DownloadConfiguration.default()).id, site.id, other.id])
     })
   })
 })

@@ -117,7 +117,7 @@ Managers are found like the components: `scripts/registries.js` writes `src/app/
 
 `new Initializer({ managers, router, broadcaster, logger }).start()`, called synchronously at the top level of the background script, by `startBackground` ([background.md](background.md)):
 
-1. validates every manager's definition; two managers triggered by the same event raise a `DeclarationError` naming both;
+1. validates the definition of every `BaseManager` (the managers that run in the page are left out); two managers triggered by the same event raise a `DeclarationError` naming both;
 2. registers each one with the router, `router.handle(trigger's name, (message, context) => new Manager({ broadcaster, logger }).handle(message, context))`;
 3. calls `router.listen()`, so the message that woke the background is not lost (code-quality §6).
 
@@ -134,27 +134,50 @@ Pages import a manager class only for `trigger`. Importing a manager, or the mod
 | `DeclarationError` (declarations library) | A manager's definition is wrong, or two managers share a trigger. |
 | `ManagerError` | A manager replies with an event it does not declare, or does not define `run`. Replied to with an `EventFailed`. |
 
-## The Configurations managers
+## Managers that run in the page
 
-The first real managers, behind the Configurations view ([UC36](../requirements/use-cases.md#uc36)–[UC40](../requirements/use-cases.md#uc40)); ticket [#309](https://github.com/AlbertoHdezCerezo/yoleo/issues/309). They show the pattern every area follows: the events in `src/app/events/<area>/`, the managers in `src/app/managers/<area>/`, and the model doing the work, so each `run` only finds, changes and saves a `DownloadConfiguration` ([models.md](models.md#downloadconfiguration)).
+A manager is the one place for each thing YoLeo can be asked to do, but not every one needs an event. Alberto settled it on 8 Dec 2026 ([#309](https://github.com/AlbertoHdezCerezo/yoleo/issues/309)): **a manager runs in the page and is called directly, unless its work belongs in the background.** Only background managers have a trigger and replies.
 
+| Runs in the page, called directly | Runs in the background, triggered by an event |
+|---|---|
+| Reading records, and writing one whose model holds every rule: list, save and delete configurations. | Work the worker owns (start, pause, cancel a download), work that talks to the reMarkable cloud or holds its token (pairing, the cloud's status, its folders), work that must outlive the page. |
+| A plain class with a static `call(…)`, returning models or a small named result (`BatchOutcome`), and throwing the model's errors. | A `BaseManager`: `triggeredBy`, `repliesWith`, `rescues`, `run(event)` (above). |
+
+The extension's pages and its background share an origin, so they share the same IndexedDB vault: a page reads and writes the models as the background does, with no round trip. A page manager does only short work (one read, one save), since the popup may close at any moment, and publishes nothing. When it has to tell other pages that something changed, it becomes a background manager, and its callers change from `call` to `trigger`.
+
+```js
+// src/app/managers/configurations/save_manager.js
+export class SaveManager {
+  static async call ({ id, ...values }) {
+    const configuration = id == null ? new DownloadConfiguration(values) : await changed(id, values)
+    await configuration.save()
+    return configuration                  // saved when its errors are empty
+  }
+}
+
+// a Configurations view
+const configuration = await Managers.Configurations.Save.call(values)
+if (configuration.errors.length > 0) this.errorsValue = configuration.errors.map(error => error.toObject())
 ```
-src/app/events/configurations/    ListConfigurations, ConfigurationsListed, SaveConfiguration, ConfigurationSaved,
-                                  ConfigurationRefused, DeleteConfigurations, ConfigurationsDeleted
-src/app/managers/configurations/  list_manager.js, save_manager.js, delete_manager.js
-```
 
-| Manager | Trigger | Replies |
+Both kinds live in `src/app/managers/<area>/` and are found the same way (`Managers.Configurations.Save`). The `Initializer` registers only the `BaseManager`s.
+
+**A batch** (several ids at once) goes item by item and never stops at a failure ([SH-5](../requirements/functional-requirements.md#sh-5)). It returns a `BatchOutcome` (`src/lib/managers/batch_outcome.js`): `succeeded`, the ids done, and `failed`, a `BatchFailure { id, reason }` for each other one, its reason one of the manager's own constants.
+
+### The Configurations managers
+
+The first page managers, behind the Configurations view ([UC36](../requirements/use-cases.md#uc36)–[UC40](../requirements/use-cases.md#uc40)). Each finds, changes and saves a `DownloadConfiguration` ([models.md](models.md#downloadconfiguration)), which holds every rule.
+
+| Manager | Called with | Returns |
 |---|---|---|
-| `Configurations.List` | `ListConfigurations` (`configurations.list`) | `ConfigurationsListed { configurations }`: the default first, created if needed ([CO-1](../requirements/functional-requirements.md#co-1)), then the websites' by name, each as its `toObject()` with its `id`. |
-| `Configurations.Save` | `SaveConfiguration { configuration }` (`configurations.save`) | `ConfigurationSaved { configuration }`, or `ConfigurationRefused { validationErrors }` with nothing saved. |
-| `Configurations.Delete` | `DeleteConfigurations { ids }` (`configurations.delete`), at least one id | `ConfigurationsDeleted { succeeded, failed }`. |
+| `Configurations.List.call()` | nothing | The default first, created if needed ([CO-1](../requirements/functional-requirements.md#co-1)), then the websites' by name (`DownloadConfiguration.sites()`). |
+| `Configurations.Save.call(values)` | `kind`, `site`, `folderPath`, `sizeLimit`, `acceptedFormats`; the `id` of one that exists | The configuration: saved when its `errors` are empty; nothing is saved otherwise. |
+| `Configurations.Delete.call(ids)` | the ids | A `BatchOutcome`; each failure's reason is `DEFAULT_REASON` (the default is never deleted) or `NOT_FOUND_REASON`. |
 
-- **Saving.** Without an `id`, `configuration` is a new configuration, built as sent; the model refuses a second default (`isTheOnlyDefault`). With one, the stored configuration is found and only its `site`, `folderPath`, `sizeLimit` and `acceptedFormats` change: its `kind` never does.
-- **Validation errors are a refusal reply,** not an `EventRejected`: the trigger was valid, the configuration it carries is not. `ConfigurationRefused`'s `validationErrors` are the model's `errors` as their `toObject()`, `{ owner, field, rule }`, so they cross the browser as plain data. A website that has a configuration already breaks `siteIsUnique` on `site`, so the view can offer to edit it (UC37). An `id` with no configuration, a `RecordNotFoundError` the manager `rescues`, breaks `exists` on `id`: the view's list was out of date.
-- **A batch replies `{ succeeded, failed }`,** the shape every batch in the catalogue gives ([#281](https://github.com/AlbertoHdezCerezo/yoleo/issues/281)): `succeeded` the ids done, `failed` one `{ id, reason }` for each other one. `Configurations.Delete` deletes each id in turn and never stops at a failure ([SH-5](../requirements/functional-requirements.md#sh-5)); its reasons are `'DEFAULT'` (the default is never deleted) and `'NOT_FOUND'`, exported with `ConfigurationsDeleted`.
+- **Saving.** Without an `id`, the configuration is built as given; the model refuses a second default (`isTheOnlyDefault`). With one, the stored configuration is found and only its `site`, `folderPath`, `sizeLimit` and `acceptedFormats` change: its `kind` never does. A website that has a configuration already breaks `siteIsUnique` on `site`, so the view can offer to edit it (UC37). An `id` with no configuration raises the storage library's `RecordNotFoundError`: the view's list was out of date.
+- **Not yet.** Creating the default when the background starts, so a page and the background never both create one on first use; Storybook stories that seed a vault from the mock fixtures instead of answering events.
 
-No other page is told that a configuration changed: no broadcast until a view needs one. Website names and folder paths are the user's: they are in the payloads, never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+Website names and folder paths are the user's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ## Not yet
 

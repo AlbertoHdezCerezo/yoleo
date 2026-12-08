@@ -55,6 +55,13 @@ class DisconnectManager extends BaseManager {
 
 class TriggerlessManager extends BaseManager {}
 
+// A manager that runs in the page: a plain class, called directly.
+class ListManager {
+  static async call () {
+    return []
+  }
+}
+
 // An initialiser for the managers in a background, and a popup to trigger them from.
 function anInitializer (managers) {
   const browser = new FakeBrowser()
@@ -79,6 +86,16 @@ describe('Initializer', () => {
       const disconnect = new Disconnect({}, { sender: 'popup' })
       expect(await popup.sendMessage(start.toMessage())).toMatchObject({ name: DownloadStarted.definition.name, replyTo: start.eventId })
       expect(await popup.sendMessage(disconnect.toMessage())).toMatchObject({ name: Disconnected.definition.name, replyTo: disconnect.eventId })
+    })
+
+    test('leaves out the managers that run in the page, which no event triggers', async () => {
+      const { router, popup, initializer } = anInitializer({ Configurations: { List: ListManager }, Downloads: { Start: StartManager } })
+
+      initializer.start()
+
+      const start = new StartDownload({}, { sender: 'popup' })
+      expect(await popup.sendMessage(start.toMessage())).toMatchObject({ name: DownloadStarted.definition.name })
+      expect(() => router.handle(StartDownload.definition.name, () => null)).toThrow(MessagingError)
     })
 
     test('raises a DeclarationError naming a manager whose declarations are wrong, and registers nothing', () => {

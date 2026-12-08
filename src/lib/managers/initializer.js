@@ -1,11 +1,14 @@
 import { duplicatesIn } from '../declarations/index.js'
+import { BaseManager } from './base_manager.js'
 
 /**
  * The managers, as `scripts/registries.js` writes them in
  * `src/app/managers/index.js`: one namespace per area folder, each manager
  * under its file's name without `_manager.js` (`Managers.Downloads.Start`).
+ * A manager that runs in the page is a plain class, called directly; only
+ * the `BaseManager`s are triggered by an event.
  *
- * @typedef {Record<string, Record<string, typeof import('./base_manager.js').BaseManager>>} ManagerNamespaces
+ * @typedef {Record<string, Record<string, Function>>} ManagerNamespaces
  */
 
 /**
@@ -44,7 +47,9 @@ export class Initializer {
   }
 
   /**
-   * Validates every manager's declarations, registers each one with the
+   * Validates the declarations of every manager triggered by an event (a
+   * `BaseManager`; the managers that run in the page are left out),
+   * registers each one with the
    * router under its trigger's name, and makes the router listen, all
    * synchronously, so the message that woke the background is not lost
    * (code-quality §6). Each trigger is handled by a fresh instance of its
@@ -54,7 +59,9 @@ export class Initializer {
    *   managers are triggered by the same event
    */
   start () {
-    const managers = Object.values(this.#managers).flatMap(namespace => Object.values(namespace))
+    const managers = Object.values(this.#managers)
+      .flatMap(namespace => Object.values(namespace))
+      .filter(Manager => Manager.prototype instanceof BaseManager)
     managers.forEach(Manager => Manager.definition.validate())
     this.#triggersMustBeUnique(managers)
 

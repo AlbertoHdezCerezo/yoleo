@@ -68,7 +68,7 @@ const unsubscribe = client.subscribe(DownloadChanged, (event) => { … })   // e
 
 **`EventBroadcaster#publish(event)`** validates the event and sends it to every open page. An invalid event, or one with a `replyTo` (a reply is never broadcast), raises a `MessagingError`: a bug in the publisher. It resolves once the browser has taken the event; with no page open the browser rejects the send, which is normal: it is logged at debug level and `publish` still resolves.
 
-**`MessageClient#subscribe(Event, handler)`** calls `handler` with each event of `Event`'s the page receives, rebuilt with `fromMessage` and validated, and returns the function that ends the subscription. The application context ends its subscriptions when its component disconnects. Messages of other names, replies (`replyTo` set), events that do not validate and messages from outside YoLeo are ignored.
+**`MessageClient#subscribe(Event, handler)`** calls `handler` with each event of `Event`'s the page receives, rebuilt with `fromMessage` and validated, and returns the function that ends the subscription. A view ends its subscriptions, made through its page's application context, when its component disconnects. Messages of other names, replies (`replyTo` set), events that do not validate and messages from outside YoLeo are ignored.
 
 ## Why `sendMessage`, and no port
 
@@ -101,6 +101,116 @@ The router accepts events only from YoLeo's pages (code-quality §6); content sc
 
 Logs name an event by its `toString()` (its name, its ids, its sender) or, before the router has built it, by its name and `eventId`. The payload is never logged, and neither is an error's message, which may quote it: only the error's name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
+## Application context
+
+A view never builds a `MessageClient`: it gets its page's **application context**, the one way views talk to the background ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Level 4 · application context"). It is only for the **background managers**: a page manager is called directly and reads the vault ([managers.md](managers.md#managers-that-run-in-the-page)). Ticket: [#281](https://github.com/AlbertoHdezCerezo/yoleo/issues/281).
+
+```
+src/app/context/
+  provided_context.js                provideContext(element, context), contextOf(element)
+  errors.js                          ContextError
+  mock/
+    mock_application_context.js      MockApplicationContext
+    mock_script.js                   MockScript and MockStep: timed broadcasts
+    mock_fixtures.js                 MockFixtures and DownloadFixture: the sample models
+    mock_vault.js                    MockVault: a story's own seeded vault
+```
+
+### The contract
+
+A context is anything with:
+
+| Member | What it does |
+|---|---|
+| `sender` | The page: `'popup'`, `'sidePanel'` or `'manager'`. `BaseManager.trigger` builds its event with it. |
+| `send(event, replies)` | Resolves with the reply, an instance of one of `replies`, `EventRejected` or `EventFailed`, whose `replyTo` is the event's `eventId`. Never rejects ([PE-1](../requirements/non-functional-requirements.md#pe-1)). |
+| `subscribe(EventClass, handler)` | Calls `handler` with each broadcast of that class; returns the function that ends the subscription. |
+
+`MessageClient` has all three, so a page's `MessageClient` is its application context as it is. Views use them through the event and manager classes, only ever with events:
+
+```js
+// a page (src/popup/scripts.js), once the app shell provides it
+const application = Application.start()
+provideContext(document.body, new MessageClient({ runtime: browserApi().runtime, sender: 'popup', logger }))
+register(application, Components)
+
+// a view
+connect () {
+  this.#context = contextOf(this.element)
+  this.#unsubscribe = DownloadChanged.subscribe(this.#context, (event) => this.#show(event.download))
+}
+disconnect () { this.#unsubscribe() }
+async requestStart () {
+  const reply = await Managers.Downloads.Start.trigger(this.#context, { link: this.linkValue })
+  // one of the events it repliesWith, EventRejected (its validationErrors) or EventFailed ('INTERNAL' or 'NO_REPLY')
+}
+async load () {
+  this.configurations = await Managers.Configurations.List.call()   // a page manager: no context
+}
+```
+
+`BaseEvent.subscribe(context, handler)` is the twin of `BaseManager.trigger`: it returns `context.subscribe(this, handler)`.
+
+### The lookup
+
+**`provideContext(element, context)`** ties a context to an element. **`contextOf(element)`** returns the context of the nearest element, the element itself included, that has one; with none up to the root it raises a `ContextError`, since a page or a story that forgot to provide one is a bug. It is a lookup by element, not a global, so a Storybook docs page that shows several stories at once gives each its own context.
+
+- **The extension:** each page provides its `MessageClient` to its `body` before registering the components. The app shell ticket adds that line to every page; until then no page provides a context. A background manager with no `run` yet replies `EventFailed` (`'INTERNAL'`), and the view shows its failure or empty state.
+- **Storybook and the specs** use the mock context and a seeded vault, below. No extension page does.
+
+### The mock context
+
+A **`MockApplicationContext`** answers the background managers' triggers itself, in memory, and broadcasts what it is given. It starts with no answers: each view ticket sets the ones its stories need, with its area's events.
+
+| Member | What it does |
+|---|---|
+| `new MockApplicationContext({ sender, replyDelayMs })` | `replyDelayMs`: how long a reply takes, 250 ms unless given (0 in specs), so views show their pending state. |
+| `sender` | The page. |
+| `send(event, replies)` | As `MessageClient#send`. An event that does not validate gets an `EventRejected` at once, and runs no answer. Otherwise its answer runs after `replyDelayMs`, and its reply crosses as a message (`toMessage()`, a structured clone, `fromMessage(…, 'background')`), so a view never holds a reference into what the answer built. No answer, an answer that throws or rejects, or a reply that is not one of `replies`, does not validate, replies to another event or cannot cross as a message: an `EventFailed` (`'INTERNAL'`). |
+| `subscribe(EventClass, handler)` | Calls `handler` with a copy of each event of that class the context publishes. |
+| `publish(event)` | Broadcasts it, as `EventBroadcaster#publish`: one that does not validate, or is a reply, raises a `MessagingError`. |
+| `answer(TriggerClass, (event) => reply)` | Sets, or replaces, the answer to a trigger. The answer may be `async`, to read the vault. |
+| `replyTo(event, ReplyClass, fields)` | Builds the reply to `event`, from `'background'`. A reply that carries a record carries its model's `toObject()`. |
+| `play(script)` | Publishes a `MockScript`'s steps one after the other, each `afterMs` after the one before; a script an answer plays starts once its reply has been delivered. |
+| `stop()` | Cancels every step still to come. |
+
+An answer reads the models as the real manager would, from the story's vault (`await Download.find(id)`), so what a page manager returns and what a background reply carries agree.
+
+### The fixtures and the vault
+
+Page managers read the models straight from IndexedDB, so each story gets a **vault** of its own: `MockVault.open({ fixtures })` opens a database with a fresh name and the extension's stores (`DATABASE_STORES`), sets it with `BaseModel.useDatabase`, and saves the fixtures in it through the models' `save()`. `vault.delete()` deletes it.
+
+`MockFixtures.sample()` builds the models, in memory, with a getter and a setter for each, so a story can change what is seeded. No fixture holds a token, a cookie or a pairing code ([SE-5](../requirements/non-functional-requirements.md#se-5)); e-mail addresses use `example.com`, websites `.example`.
+
+| Fixture | What |
+|---|---|
+| `downloads` | A `DownloadFixture` (a `Download` and its `Attempt`s) in each state of `StateLabel.downloadStates`, newest first: `reading` at 40 %, `failed` with `TOO_LARGE`, `onYourRemarkable` with its reMarkable document. Each attempt points at its download, the account and the default configuration. |
+| `account` | A connected `Account` (`reader@example.com`). `MockFixtures.accessLostAccount()` is the one whose access was lost ([PA-5](../requirements/functional-requirements.md#pa-5)); `null` gives the "no account" case. |
+| `configurations` | The default `DownloadConfiguration`, then two websites', by name. |
+
+### In Storybook
+
+`.storybook/application_context.js`, wired in `.storybook/preview.js`:
+
+- **`loadApplicationContext`**, a loader, runs before each story renders: it builds `MockFixtures.sample()`, lets the story change it, opens the story's vault with it, then builds its `MockApplicationContext`. Both are in the story's `loaded`.
+- **`applicationContext`**, a decorator, wraps the story in an element (`display: contents`, so the layout is unchanged) that the context is provided to.
+- **`cleanUpApplicationContext`**, a `beforeEach`, stops the context's scripts and deletes the vault once the story is gone.
+
+A story changes them through `parameters.applicationContext`: `sender` (`'popup'` unless given), `seed(fixtures)`, to change what is seeded, and `setUp(context)`, to set answers or play a script.
+
+```js
+export const AccessLost = {
+  parameters: {
+    applicationContext: {
+      seed: (fixtures) => { fixtures.account = MockFixtures.accessLostAccount() },
+      setUp: (context) => context.answer(CheckConnectivity, (event) => context.replyTo(event, ConnectivityChecked, { state: 'noAccess' }))
+    }
+  }
+}
+```
+
+`BaseModel.useDatabase` sets one vault for the whole page, so on a docs page that renders several stories at once, page managers read the vault of the story loaded last. A Controls change loads the story again: a new vault, seeded afresh, so what was done in the story is reset. A vault is deleted when its story is left, not when the preview reloads, so a reload leaves a `yoleo-story-…` database behind in Storybook's origin.
+
 ## Not yet
 
-The events each area sends; page scripts' restricted list, with the widget; the application context itself, which holds a page's `MessageClient` (Extension skeleton); the side panel and Manager pages, whose paths `sender.js` names ahead of them.
+The events each area sends, and each view's mock answers with them; page scripts' restricted list, with the widget; each page providing its `MessageClient` as its application context, in the app shell ticket; the side panel and Manager pages, whose paths `sender.js` names ahead of them.

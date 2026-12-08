@@ -5,6 +5,7 @@ import Eyebrow from '../common/eyebrow_controller.js'
 import { PickerFolder } from '../common/folder_picker_controller.js'
 import Link from '../common/link_controller.js'
 import DownloadForm from './download_form_controller.js'
+import WidgetCard from './widget_card_controller.js'
 
 export default { title: 'NewDownload/DownloadForm', parameters: { layout: 'fullscreen' } }
 
@@ -158,15 +159,12 @@ const managerPane = content => box('tw:w-[720px]', html`
     ${content}
   </div>`)
 
-// Wx05: plain markup stands in for the link widget's card (its ticket is not written yet), with the form inside.
-const widgetCard = content => box('tw:w-[360px]', html`
-  <div class="tw:border tw:border-edge tw:bg-surface tw:font-ui tw:text-ink tw:shadow-hard">
-    <div class="tw:flex tw:items-center tw:gap-2 tw:border-b tw:border-line tw:px-4 tw:py-2.5">
-      <span class="tw:font-content tw:text-[13px] tw:font-semibold">YoLeo</span>
-      <span class="tw:text-[11px] tw:text-ink-muted">Send to reMarkable</span>
-    </div>
-    <div class="tw:p-4">${content}</div>
-  </div>`)
+// Wx05: the link widget's card, with the form in it; the card sets the form's widget surface.
+const WIDGET_CARD_MENU = { slots: { groups: [{ slots: { items: [{ slots: { default: 'Open YoLeo' } }] } }] } }
+const widgetCard = (args = {}) => WidgetCard.render({
+  values: { label: 'YoLeo', title: 'Send to reMarkable', menuLabel: 'More', closeLabel: 'Close' },
+  slots: { menu: WIDGET_CARD_MENU, form: options({ ...args, surface: 'widget' }) }
+})
 
 /**
  * New download in the popup, with the view stood in for: sending checks the name, then the download starts and,
@@ -204,7 +202,7 @@ export const Overview = {
       'and the button. The same form in New download and the link widget; only its spacing and the preview\'s size change.'
   }, appearances(() => column(
     example('Ready · popup (Fn04)', popup(form())),
-    example('Ready · widget card (Wx05)', widgetCard(form({ surface: 'widget' })))))))
+    example('Ready · widget card (Wx05)', widgetCard())))))
 }
 
 export const Playground = playground(DownloadForm, {
@@ -261,9 +259,8 @@ export const Surfaces = {
     example('Popup · 480px (Fn04)', popup(form())),
     example('Side panel · 400px', sidePanel(form({ surface: 'sidePanel' }))),
     example('Manager pane (Mx04)', managerPane(form({ surface: 'manager' }))),
-    example('Widget card · ready (Wx05)', widgetCard(form({ surface: 'widget' }))),
-    example('Widget card · the folder flags (Wx08)', widgetCard(form({
-      surface: 'widget',
+    example('Widget card · ready (Wx05)', widgetCard()),
+    example('Widget card · the folder flags (Wx08)', widgetCard({
       slots: { folder: folderField({ id: 'yoleo-papers', path: '/YoLeo/Papers' }), flags: flags('journal.example.org') }
-    }))))))
+    })))))
 }

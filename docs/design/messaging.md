@@ -130,10 +130,9 @@ A context is anything with:
 `MessageClient` has all four, so a page's `MessageClient` is its application context as it is. Views use them through the event and manager classes, only ever with events:
 
 ```js
-// a page (src/popup/scripts.js), once the app shell provides it
-const application = Application.start()
-provideContext(document.body, new MessageClient({ runtime: browserApi().runtime, sender: 'popup', logger }))
-register(application, Components)
+// a page (src/page/start_page.js, docs/design/pages.md)
+provideContext(document.body, new MessageClient({ runtime: extensionApi().runtime, sender: 'popup', logger }))
+register(Application.start(), Components)
 
 // a view
 connect () {
@@ -156,7 +155,7 @@ async load () {
 
 **`provideContext(element, context)`** ties a context to an element. **`contextOf(element)`** returns the context of the nearest element, the element itself included, that has one; with none up to the root it raises a `ContextError`, since a page or a story that forgot to provide one is a bug. It is a lookup by element, not a global, so a Storybook docs page that shows several stories at once gives each its own context.
 
-- **The extension:** each page provides its `MessageClient` to its `body` before registering the components. The app shell ticket adds that line to every page; until then no page provides a context. A background manager with no `run` yet replies `EventFailed` (`'INTERNAL'`), and the view shows its failure or empty state.
+- **The extension:** each page provides its `MessageClient` to its `body` before registering the components (`startPage`, [pages.md](pages.md#the-pages)). A background manager with no `run` yet replies `EventFailed` (`'INTERNAL'`), and the view shows its failure or empty state.
 - **Storybook and the specs** use the mock context and a seeded vault, below. No extension page does.
 
 ### The mock context
@@ -214,4 +213,4 @@ export const AccessLost = {
 
 ## Not yet
 
-The events each area sends, and each view's mock answers with them; page scripts' restricted list, with the widget; each page providing its `MessageClient` as its application context, in the app shell ticket; the side panel and Manager pages, whose paths `sender.js` names ahead of them.
+The events each area sends, and each view's mock answers with them; page scripts' restricted list, with the widget, whose content script will send its events as `'widget'` ([#335](https://github.com/AlbertoHdezCerezo/yoleo/issues/335)): until then the router answers any message that is not from a YoLeo page with `EventFailed` (`'INTERNAL'`).

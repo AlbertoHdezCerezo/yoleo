@@ -5,7 +5,7 @@ import { NoAccountError } from '../../models/errors.js'
 
 /**
  * Checks whether YoLeo reaches the reMarkable cloud, for the cloud's status
- * the app shell shows when a page opens and checks again when it is pressed
+ * the app layout shows when a page opens and checks again when it is pressed
  * (UC45, PE-1). A lost access is recognised here too, and recorded on the
  * account by the `CloudConnection` (PA-5). It runs in the page and is called
  * directly: it only asks the cloud, with a connection of the page's own. See
@@ -21,7 +21,7 @@ export class ConnectivityCheckManager {
    * @returns {Promise<string>} `CONNECTED`, `NOT_CONNECTED` or `NO_ACCESS` (`cloud_status_changed.js`), the
    *   states CloudStatusIndicator shows
    * @throws {import('../../../lib/remarkable_cloud/base_api/errors.js').CloudError} any other error from the
-   *   cloud, such as a `ProtocolError` (SH-8): the shell shows it as not connected
+   *   cloud, such as a `ProtocolError` (SH-8): the app layout shows it as not connected
    */
   static async call ({ cloud = CloudConnection.forPage() } = {}) {
     try {

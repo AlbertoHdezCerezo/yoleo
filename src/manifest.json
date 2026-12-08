@@ -14,7 +14,8 @@
   },
   "chromium:permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "sidePanel"
   ],
   "chromium:host_permissions": [
     "https://app.remarkable.com/*",
@@ -45,6 +46,17 @@
   },
   "firefox:browser_action": {
     "default_popup": "popup/index.html"
+  },
+  "chromium:side_panel": {
+    "default_path": "side_panel/index.html"
+  },
+  "firefox:sidebar_action": {
+    "default_panel": "side_panel/index.html",
+    "default_title": "YoLeo"
+  },
+  "options_ui": {
+    "page": "manager/index.html",
+    "open_in_tab": true
   },
   "background": {
     "chromium:service_worker": "background/scripts.js",

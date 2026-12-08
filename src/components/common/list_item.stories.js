@@ -48,8 +48,8 @@ export const Overview = {
   render: () => showcase(section({
     title: 'ListItem',
     description: 'One row of a List: a leading icon or a cover, a title cut after two lines, lines of description on ' +
-      'a 16px icon grid, room for a progress bar or an action, icon buttons and a ⋯ menu on the title\'s line, and the ' +
-      'row states.'
+      'a 16px icon grid, room for a progress bar or an action, icon buttons and a ⋯ menu on the title\'s line, the ' +
+      'row states, and a row in select mode, with its checkbox and without its own buttons.'
   }, appearances(appearance => {
     const id = key => `overview-${appearance}-${key}`
     return html`
@@ -67,7 +67,6 @@ export const Overview = {
         row(id('cover'), { slots: { thumbnail: cover(), trailingActions: [action('Rename', 'pencil')] } })
       ]))}
       ${group('States', rows('States', [
-        row(id('selected'), { selected: true, values: { selectLabel: 'Select Attention is all you need' } }),
         row(id('current'), { current: true, slots: { default: 'Slides from the talk' } }),
         row(id('unread'), { prominent: true, values: { marker: 'Unread' }, slots: { default: 'Slides from the talk is on your reMarkable' } }),
         row(id('dimmed'), { dimmed: true, slots: { default: 'Lecture notes, week 3', descriptions: [GONE] } }),
@@ -75,15 +74,19 @@ export const Overview = {
           values: { interactive: true },
           slots: { default: 'arxiv.org', leadingVisual: icon('globe'), trailingVisual: icon('chevron-right'), descriptions: [line('folder', '/YoLeo/Papers to read/2026', { path: true })] }
         })
+      ]))}
+      ${group('Select mode', rows('Select mode', [
+        row(id('selected'), { selected: true, values: { selectLabel: 'Select Attention is all you need' }, slots: { trailingActions: [action('Pause', 'pause')] } }),
+        row(id('not-selected'), { values: { selectLabel: 'Select Slides from the talk' }, slots: { default: 'Slides from the talk' } })
       ], { selecting: true }))}`
   })))
 }
 
 export const Playground = playground(ListItem, {
-  args: { id: 'playground', slots: { default: 'Attention is all you need', descriptions: LINES } },
+  args: { id: 'playground', selectLabel: 'Select Attention is all you need', slots: { default: 'Attention is all you need', descriptions: LINES } },
   // A row only sits in a list; List's items take a row's options, not a rendered row, so the list is drawn here.
   frame: component => html`
-    <ul aria-label="Playground" data-selecting="false" class="tw:group/list tw:m-0 tw:w-[440px] tw:max-w-full tw:list-none tw:border-t tw:border-line tw:p-0">${component}</ul>`
+    <ul aria-label="Playground" class="tw:m-0 tw:w-[440px] tw:max-w-full tw:list-none tw:border-t tw:border-line tw:p-0">${component}</ul>`
 })
 
 export const TitleAndDescriptions = story(
@@ -176,8 +179,9 @@ export const Marker = story(stateSection({
 
 export const Selected = story(section({
   title: 'Selected',
-  description: 'The checkbox is ticked and the row sunk, here in a list that is selecting, so every checkbox shows. At ' +
-    'rest a row shows its checkbox on hover and on keyboard focus inside it.'
+  description: 'In select mode every row shows its checkbox, whose label covers the whole row, so a click anywhere on ' +
+    'it ticks; a selected row is ticked and sunk. Its own buttons are gone, so nothing acts on one row alone. Out ' +
+    'of select mode no row shows a checkbox.'
 }, appearances(appearance => column(shown('Selected, then not selected', [
   row(`selected-${appearance}`, { selected: true, values: { selectLabel: 'Select Attention is all you need' } }),
   row(`selected-${appearance}-plain`, { values: { selectLabel: 'Select Slides from the talk' }, slots: { default: 'Slides from the talk' } })

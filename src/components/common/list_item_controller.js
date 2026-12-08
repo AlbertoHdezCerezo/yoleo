@@ -10,10 +10,13 @@ import Menu from './menu_controller.js'
 const VISUAL_HOLDER = 'tw:flex tw:shrink-0 tw:mt-1 tw:text-ink-muted'
 
 /**
- * Above an interactive row's stretched title button: the checkbox, the trailing buttons and the extra stay clickable
- * on their own, and the pointer reaches the title itself, the cut title's tooltip trigger.
+ * Above an interactive row's stretched title button: the trailing buttons and the extra stay clickable on their own,
+ * and the pointer reaches the title itself, the cut title's tooltip trigger.
  */
 const ABOVE_THE_ROW = 'tw:relative tw:z-10'
+
+/** In select mode, the checkbox's label stretched over the whole row, above everything raised in it. */
+const STRETCHED_OVER_THE_ROW = 'tw:after:absolute tw:after:inset-0 tw:after:z-20'
 
 /**
  * One row of a List: the shared grammar of the Downloads, Documents,
@@ -21,8 +24,14 @@ const ABOVE_THE_ROW = 'tw:relative tw:z-10'
  * Literata, cut after two lines; lines of description on a 16px icon grid;
  * room under them for a progress bar or one action; small icon buttons on
  * the title's line, with a thin line before the ⋯ menu; a muted trailing
- * visual; and a selection checkbox, shown on hover, on keyboard focus
- * inside the row and while its List is `selecting`.
+ * visual; and, while its List is `selecting` (select mode), a selection
+ * checkbox.
+ *
+ * In select mode a row picks itself for a batch, and nothing in it acts on
+ * the row alone: it shows its checkbox, whose hit area covers the whole
+ * row, and drops its trailing actions, its menu, its title button and its
+ * open panel. Out of select mode it shows no checkbox. Its List passes
+ * `selecting` to every row.
  *
  * States: on white (`prominent`: a running download, an unread notice),
  * `selected` (sunk fill), `current` (the open row: sunk fill and an ink bar),
@@ -83,6 +92,8 @@ export default class ListItem extends BaseComponent {
 
     this.value('marker', StimulusValueTypes.String, { default: '' })
     this.value('selectLabel', StimulusValueTypes.String, { default: '' })
+    // set by the List, for every row: select mode
+    this.value('selecting', StimulusValueTypes.Boolean, { default: false })
     this.value('interactive', StimulusValueTypes.Boolean, { default: false })
     this.value('expandable', StimulusValueTypes.Boolean, { default: false })
     this.value('expanded', StimulusValueTypes.Boolean, { default: false })
@@ -101,7 +112,10 @@ export default class ListItem extends BaseComponent {
 
     this.actions({ select: 'yo-common--list-item:select', open: 'yo-common--list-item:open' })
 
-    this.validates('cannotHaveBothLeadingVisualAndThumbnail', 'selectedNeedsASelectLabel', 'expandableMustBeInteractive', 'panelNeedsAnExpandableRow')
+    this.validates(
+      'cannotHaveBothLeadingVisualAndThumbnail', 'selectedNeedsASelectLabel', 'selectingNeedsASelectLabel',
+      'expandableMustBeInteractive', 'panelNeedsAnExpandableRow'
+    )
   }
 
   /**
@@ -122,6 +136,16 @@ export default class ListItem extends BaseComponent {
    */
   static selectedNeedsASelectLabel ({ selected, selectLabel }) {
     return !selected || selectLabel !== ''
+  }
+
+  /**
+   * In select mode every row shows its checkbox, which needs a name.
+   *
+   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
+   * @returns {boolean}
+   */
+  static selectingNeedsASelectLabel ({ selecting, selectLabel }) {
+    return !selecting || selectLabel !== ''
   }
 
   /**
@@ -176,22 +200,20 @@ export default class ListItem extends BaseComponent {
   }
 
   /**
-   * The selection checkbox, in a holder shown while the list is selecting,
-   * else on hover, else on keyboard focus inside the row: three conditions
-   * that exclude each other.
+   * The selection checkbox, in select mode only. Its label stretches over
+   * the row, above the title and the extra, so a click anywhere on the row
+   * ticks it; the holder is not positioned, so the row is what the stretch
+   * fills.
    *
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} item
    * @returns {unknown}
    */
   static checkboxFor (item) {
-    if (!item.selectLabel) return nothing
-    const holder = item.htmlTag('span', {
-      classes: `${ABOVE_THE_ROW} tw:hidden tw:mt-1 tw:group-data-[selecting=true]/list:flex ` +
-        'tw:group-data-[selecting=false]/list:group-hover/item:flex ' +
-        'tw:group-data-[selecting=false]/list:not-group-hover/item:group-focus-within/item:flex'
-    })
+    if (!item.selecting) return nothing
+    const holder = item.htmlTag('span', { classes: 'tw:flex tw:mt-1' })
     return holder.render(Checkbox.render({
       labelVisuallyHidden: true,
+      classes: STRETCHED_OVER_THE_ROW,
       values: { checked: item.selected },
       slots: { default: item.selectLabel },
       actions: { change: item.boundMethodToChildComponent('requestSelect') }
@@ -200,7 +222,8 @@ export default class ListItem extends BaseComponent {
 
   /**
    * The title, in Literata, cut after two lines, bold with a marker; in a
-   * button stretched over the row when the row is interactive.
+   * button stretched over the row when the row is interactive, except in
+   * select mode, where the checkbox covers the row instead.
    *
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} item
    * @returns {import('lit-html').TemplateResult}
@@ -214,7 +237,7 @@ export default class ListItem extends BaseComponent {
       values: { marker: item.marker },
       slots: { default: item.slots.default }
     })
-    if (!item.interactive) return title
+    if (!item.interactive || item.selecting) return title
     const button = item.htmlTag('button', {
       attributes: { type: 'button' },
       aria: {
@@ -230,25 +253,27 @@ export default class ListItem extends BaseComponent {
   }
 
   /**
-   * Whether the row shows its panel: it has one, and it is open.
+   * Whether the row shows its panel: it has one, it is open, and the list
+   * is not in select mode.
    *
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} item
    * @returns {boolean}
    */
   static showsPanel (item) {
-    return Boolean(item.slots.panel) && item.expanded
+    return Boolean(item.slots.panel) && item.expanded && !item.selecting
   }
 
   /**
    * The trailing actions, always invisible and small and described by the
-   * title, then the thin line and the ⋯ menu, as the caller made it.
+   * title, then the thin line and the ⋯ menu, as the caller made it; none in
+   * select mode, where nothing acts on one row.
    *
    * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} item
    * @returns {unknown}
    */
   static trailingFor (item) {
     const { trailingActions, trailingMenu } = item.slots
-    if (trailingActions.length === 0 && !trailingMenu) return nothing
+    if (item.selecting || (trailingActions.length === 0 && !trailingMenu)) return nothing
     const actions = trailingActions.map(action => action.render({ variant: 'invisible', size: 'small', aria: { describedby: `${item.id}-title` } }))
     const line = trailingActions.length > 0 && trailingMenu
       ? html`<span aria-hidden="true" class="tw:w-px tw:h-4 tw:mx-1.5 tw:bg-line"></span>`

@@ -6,8 +6,6 @@ import AreaHeader from './area_header_controller.js'
 export default { title: 'Layout/AreaHeader', parameters: { layout: 'fullscreen' } }
 
 const button = (label, options = {}) => ({ variant: 'invisible', ...options, slots: { default: label, ...options.slots } })
-const SELECT = button('Select')
-const DONE = button('Done')
 const MARK_ALL_AS_READ = button('Mark all as read')
 // Add a site is the one boxed button, as on Cp01
 const ADD_A_SITE = button('Add a site', { variant: 'default', slots: { leadingVisual: { values: { name: 'plus' } } } })
@@ -21,10 +19,10 @@ const DOWNLOADS_MORE = menu('Remove finished downloads from the list')
 
 /** Each area's header, as on its list board. */
 const AREAS = {
-  downloads: { values: { menuLabel: 'More' }, slots: { title: 'Downloads', buttons: [SELECT], menu: DOWNLOADS_MORE } },
-  documents: { values: { menuLabel: 'More' }, slots: { title: 'Documents', buttons: [SELECT], menu: DOCUMENTS_MORE } },
-  notices: { values: { menuLabel: 'More' }, slots: { title: 'Notices', buttons: [MARK_ALL_AS_READ, SELECT], menu: NOTICES_MORE } },
-  configurations: { slots: { title: 'Configurations', buttons: [SELECT, ADD_A_SITE] } },
+  downloads: { values: { menuLabel: 'More' }, slots: { title: 'Downloads', menu: DOWNLOADS_MORE } },
+  documents: { values: { menuLabel: 'More' }, slots: { title: 'Documents', menu: DOCUMENTS_MORE } },
+  notices: { values: { menuLabel: 'More' }, slots: { title: 'Notices', buttons: [MARK_ALL_AS_READ], menu: NOTICES_MORE } },
+  configurations: { slots: { title: 'Configurations', buttons: [ADD_A_SITE] } },
   newDownload: { slots: { title: 'New download' } }
 }
 
@@ -68,7 +66,7 @@ export const Playground = playground(AreaHeader, {
 
 export const Areas = {
   render: () => showcase(section(
-    { title: 'Areas', description: 'Each area\'s header in the popup: Select and More in Downloads and Documents, Mark all as read before them in Notices, Select and a boxed Add a site in Configurations, the title alone in New download.' },
+    { title: 'Areas', description: 'Each area\'s header in the popup: More in Downloads and Documents, Mark all as read before it in Notices, a boxed Add a site in Configurations, the title alone in New download. Select is not in the header: it is on the count bar over each list.' },
     column(
       example('Downloads · Dp01', pane(AreaHeader.render(AREAS.downloads))),
       example('Documents', pane(AreaHeader.render(AREAS.documents))),
@@ -79,10 +77,10 @@ export const Areas = {
 
 export const Selecting = {
   render: () => showcase(section(
-    { title: 'Selecting', description: 'While rows are selected, the view passes Done in place of the area\'s buttons and menu, in every area and surface.' },
+    { title: 'Selecting', description: 'In select mode the view passes neither the area\'s buttons nor its More menu, so nothing in the header acts beside the batch: the count bar\'s Cancel and the selection panel end it.' },
     column(
-      example('Downloads, selecting · Dp11', pane(AreaHeader.render({ slots: { title: 'Downloads', buttons: [DONE] } }))),
-      example('Manager, selecting', managerPane(AreaHeader.render({ size: 'large', slots: { title: 'Downloads', buttons: [DONE] } }))))))
+      example('Downloads, selecting · popup', pane(AreaHeader.render({ slots: { title: 'Downloads' } }))),
+      example('Configurations, selecting · Manager', managerPane(AreaHeader.render({ size: 'large', slots: { title: 'Configurations' } }))))))
 }
 
 export const DrillIn = {

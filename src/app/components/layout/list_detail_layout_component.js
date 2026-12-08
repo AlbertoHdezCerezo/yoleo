@@ -5,8 +5,8 @@ import { BlankslateComponent } from '../../../lib/ui_framework/components/blanks
 const PLACEHOLDER_SIZE = 'normal'
 
 /**
- * The Manager's split under the area header: a 480px column on the left
- * with the area's list, and a pane on the right with what the view shows
+ * The Manager's split under the section header: a 480px column on the left
+ * with the section's list, and a pane on the right with what the view shows
  * for the chosen item (its details, an editor, a preview). While nothing is
  * chosen, the pane shows the placeholder, a Blankslate saying what to
  * select, centred both ways. Each side scrolls on its own, and the split
@@ -18,7 +18,7 @@ const PLACEHOLDER_SIZE = 'normal'
  * the row the user acted on, and only the view moves it to the pane.
  *
  * The layout sets the placeholder's size itself, replacing any the caller
- * passes, so every area's placeholder looks the same.
+ * passes, so every section's placeholder looks the same.
  *
  * @example
  * Layout.ListDetailLayout.render({

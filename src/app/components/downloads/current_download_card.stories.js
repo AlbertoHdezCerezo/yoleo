@@ -4,7 +4,7 @@ import { appearances, column, example, section, showcase } from '../../../../.st
 import { DocumentThumbnailComponent } from '../../../lib/ui_framework/components/document_thumbnail_component.js'
 import { ListComponent } from '../../../lib/ui_framework/components/list_component.js'
 import StateLabel from '../../../lib/ui_framework/components/state_label.js'
-import { AreaHeaderComponent } from '../layout/area_header_component.js'
+import { SectionHeaderComponent } from '../layout/section_header_component.js'
 import { SidePanelPinnedAreaComponent } from '../layout/side_panel_pinned_area_component.js'
 import { CurrentDownloadCardComponent } from './current_download_card_component.js'
 
@@ -93,7 +93,7 @@ const cardOptions = ({ state, word, title, link, format, done, size, percent }) 
  * The card in the pinned area, as the Downloads view places it.
  *
  * @param {object} download one of DOWNLOADS
- * @param {string} eyebrow the area's eyebrow: "Now", or "Interrupted" (Ds16)
+ * @param {string} eyebrow the section's eyebrow: "Now", or "Interrupted" (Ds16)
  * @returns {import('lit-html').TemplateResult}
  */
 const pinned = (download, eyebrow = 'Now') => SidePanelPinnedAreaComponent.render({
@@ -191,11 +191,11 @@ export const LongTexts = {
 export const InTheSidePanel = {
   render: () => showcase(section({
     title: 'In the side panel',
-    description: 'Under the area header, pinned above the list at the side panel’s 400px. The list below has the same ' +
+    description: 'Under the section header, pinned above the list at the side panel’s 400px. The list below has the same ' +
       'download’s row, whose buttons the card leaves out.'
   }, example('Downloads · “Now” (Ds01)', html`
     <div class="${WIDTH} tw:flex tw:flex-col tw:border tw:border-line tw:bg-page">
-      ${AreaHeaderComponent.render({ slots: { title: 'Downloads', buttons: [{ variant: 'invisible', slots: { default: 'Select' } }] } })}
+      ${SectionHeaderComponent.render({ slots: { title: 'Downloads', buttons: [{ variant: 'invisible', slots: { default: 'Select' } }] } })}
       ${pinned(DOWNLOADS.sending)}
       ${ListComponent.render({
         aria: { label: 'Downloads' },

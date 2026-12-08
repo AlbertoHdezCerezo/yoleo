@@ -21,24 +21,24 @@ const WIDTH = 'tw:w-[400px] tw:max-w-[calc(100vw-6rem)]'
 const PANEL_WIDTH = `${WIDTH} tw:md:max-w-[calc(50vw-5rem)]`
 
 /**
- * The side panel around the pinned area: its area header, the pinned block and the list that scrolls under it.
- * Plain markup stands in for SidePanelFrame and AreaHeader (#200); the list is the real List.
+ * The side panel around the pinned area: its section header, the pinned block and the list that scrolls under it.
+ * Plain markup stands in for SidePanelFrame and SectionHeader (#200); the list is the real List.
  *
  * @param {object} options
- * @param {string} options.area the area's name, its header's heading
+ * @param {string} options.section the section's name, its header's heading
  * @param {unknown} options.pinned what SidePanelPinnedArea.render() returns
  * @param {string[]} options.rows the list's titles; none leaves the list out
  * @param {string} [options.width]
  * @returns {import('lit-html').TemplateResult}
  */
-const sidePanel = ({ area, pinned, rows, width = WIDTH }) => html`
+const sidePanel = ({ section, pinned, rows, width = WIDTH }) => html`
   <div class="${width} tw:flex tw:flex-col tw:border tw:border-line tw:bg-page">
     <div class="tw:border-b tw:border-line tw:bg-surface tw:px-8 tw:py-5">
-      ${HeadingComponent.render({ tag: 'h3', size: 'small', slots: { default: area } })}
+      ${HeadingComponent.render({ tag: 'h3', size: 'small', slots: { default: section } })}
     </div>
     ${pinned}
     ${rows.length
-      ? ListComponent.render({ aria: { label: area }, slots: { items: rows.map(title => ({ slots: { default: title } })) } })
+      ? ListComponent.render({ aria: { label: section }, slots: { items: rows.map(title => ({ slots: { default: title } })) } })
       : nothing}
   </div>`
 
@@ -222,14 +222,14 @@ export const Overview = {
   parameters: SEVERAL_SIDE_PANELS,
   render: () => showcase(section({
     title: 'SidePanelPinnedArea',
-    description: 'The raised block under the side panel’s area header: what the view pins there, under an eyebrow that ' +
+    description: 'The raised block under the side panel’s section header: what the view pins there, under an eyebrow that ' +
       'names it and, when the view allows it, a Close button. The list below it scrolls; the pinned block stays.'
   }, appearances(() => column(
     example('“Now” · the current download, no Close (Ds01)', sidePanel({
-      area: 'Downloads', pinned: currentDownload(), rows: DOWNLOADS, width: PANEL_WIDTH
+      section: 'Downloads', pinned: currentDownload(), rows: DOWNLOADS, width: PANEL_WIDTH
     })),
     example('“Selected” · a chosen download, with Close (Ds03)', sidePanel({
-      area: 'Downloads', pinned: chosenDownload(), rows: DOWNLOADS, width: PANEL_WIDTH
+      section: 'Downloads', pinned: chosenDownload(), rows: DOWNLOADS, width: PANEL_WIDTH
     }))))))
 }
 
@@ -241,22 +241,22 @@ export const Playground = playground(SidePanelPinnedAreaComponent, {
       default: 'What the view pins: the current download, the chosen item’s details, an editor or a preview.'
     }
   },
-  frame: (area) => html`<div class=${WIDTH}>${area}</div>`
+  frame: (section) => html`<div class=${WIDTH}>${section}</div>`
 })
 
-export const Areas = {
+export const Sections = {
   parameters: SEVERAL_SIDE_PANELS,
   render: () => showcase(section({
-    title: 'Areas',
+    title: 'Sections',
     description: 'The pinned blocks of the boards, rebuilt with one spacing: the eyebrow’s row, as high as Close, then ' +
       '16px, then the content. Plain markup and base components stand in for each view’s content, or the real component where it exists.'
   }, column(
-    example('Downloads · “Now” (Ds01)', sidePanel({ area: 'Downloads', pinned: currentDownload(), rows: DOWNLOADS })),
-    example('Downloads · “Selected” with Close (Ds03)', sidePanel({ area: 'Downloads', pinned: chosenDownload(), rows: DOWNLOADS })),
-    example('Documents · “Selected” with Close (Os01)', sidePanel({ area: 'Documents', pinned: chosenDocument(), rows: DOCUMENTS })),
+    example('Downloads · “Now” (Ds01)', sidePanel({ section: 'Downloads', pinned: currentDownload(), rows: DOWNLOADS })),
+    example('Downloads · “Selected” with Close (Ds03)', sidePanel({ section: 'Downloads', pinned: chosenDownload(), rows: DOWNLOADS })),
+    example('Documents · “Selected” with Close (Os01)', sidePanel({ section: 'Documents', pinned: chosenDocument(), rows: DOCUMENTS })),
     example('Configurations · the editor with Close (Cs02)', sidePanel({
-      area: 'Configurations', pinned: configurationEditor(), rows: ['Default', 'Papers', 'Books']
+      section: 'Configurations', pinned: configurationEditor(), rows: ['Default', 'Papers', 'Books']
     })),
-    example('New download · “On this page” (Sx02)', sidePanel({ area: 'New download', pinned: newDownloadPreview(), rows: [] }))
+    example('New download · “On this page” (Sx02)', sidePanel({ section: 'New download', pinned: newDownloadPreview(), rows: [] }))
   )))
 }

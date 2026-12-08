@@ -37,7 +37,7 @@ const TOOLTIP_DIRECTION_BY_PLACEMENT = { rail: 'e', topBar: 's' }
  */
 const FILLING_BUTTON = { [BUTTON_SIZES.medium]: false, 'tw:group tw:size-full tw:[&>span]:flex': true }
 
-/** The tablet's size in each placement: as large as the rail's area icons, or the top bar's. */
+/** The tablet's size in each placement: as large as the rail's section icons, or the top bar's. */
 const ICON_SIZE_BY_PLACEMENT = { rail: 'large', topBar: 'medium' }
 
 /**

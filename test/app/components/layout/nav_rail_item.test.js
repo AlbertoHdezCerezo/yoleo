@@ -31,11 +31,11 @@ const nameOf = element => element.getAttribute('aria-labelledby').split(' ')
   .map(id => document.getElementById(id).textContent.trim())
   .join(' ')
 
-// A view that switches areas with a press, as a view without links would.
+// A view that switches sections with a press, as a view without links would.
 const presses = []
-class Areas extends BaseComponent {
+class Sections extends BaseComponent {
   static {
-    this.identifier = 'yo-test--areas'
+    this.identifier = 'yo-test--sections'
   }
 
   static template () {
@@ -59,8 +59,8 @@ const mountAreas = async () => {
   const application = new Application(container)
   views.push({ application, container })
   register(application, Components)
-  application.register(Areas.identifier, Areas)
-  render(Areas.render(), container)
+  application.register(Sections.identifier, Sections)
+  render(Sections.render(), container)
   await application.start()
   return container.querySelector('[data-controller="yo-layout--nav-rail-item"]')
 }
@@ -79,7 +79,7 @@ describe('NavRailItem', () => {
   beforeAll(() => register(new Application(), Components))
 
   describe('.render', () => {
-    test('renders a link to the area with its icon, named by a label tooltip to the right', async () => {
+    test('renders a link to the section with its icon, named by a label tooltip to the right', async () => {
       const { element } = await mount(NavRailItemComponent, DOWNLOADS)
 
       expect(element.localName).toBe('a')

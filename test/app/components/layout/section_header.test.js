@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { AreaHeaderComponent } from '../../../../src/app/components/layout/area_header_component.js'
+import { SectionHeaderComponent } from '../../../../src/app/components/layout/section_header_component.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../../support/components.js'
 
@@ -23,10 +23,10 @@ const componentsIn = (element, name) => [...element.querySelectorAll(`[data-cont
 const iconNameOf = button => button.querySelector('[data-controller="yo-ui--icon"]').getAttribute('data-yo-ui--icon-name-value')
 const tooltipOf = button => button.querySelector('[role="tooltip"]')
 
-describe('AreaHeader', () => {
+describe('SectionHeader', () => {
   describe('.render', () => {
     test('renders a div with the title as an h1, small by default', async () => {
-      const { element } = await mount(AreaHeaderComponent, { slots: { title: 'Downloads' } })
+      const { element } = await mount(SectionHeaderComponent, { slots: { title: 'Downloads' } })
       const headings = element.querySelectorAll('h1')
 
       expect(element.localName).toBe('div')
@@ -39,7 +39,7 @@ describe('AreaHeader', () => {
     })
 
     test('the large size renders the title as a large Heading h1', async () => {
-      const { element } = await mount(AreaHeaderComponent, { size: 'large', slots: { title: 'Downloads' } })
+      const { element } = await mount(SectionHeaderComponent, { size: 'large', slots: { title: 'Downloads' } })
       const [heading] = element.querySelectorAll('h1')
 
       expect(element.dataset.size).toBe('large')
@@ -52,7 +52,7 @@ describe('AreaHeader', () => {
     })
 
     test.each(['small', 'large'])('the %s title has the id <id>-title and tabindex -1, so a view can move focus to it', async (size) => {
-      const { element } = await mount(AreaHeader, { id: 'notices-header', size, slots: { title: 'Notices' } })
+      const { element } = await mount(SectionHeaderComponent, { id: 'notices-header', size, slots: { title: 'Notices' } })
       const heading = element.querySelector('h1')
 
       expect(heading.id).toBe('notices-header-title')
@@ -60,7 +60,7 @@ describe('AreaHeader', () => {
     })
 
     test('back renders an invisible small IconButton with a chevron before the title', async () => {
-      const { element } = await mount(AreaHeaderComponent, {
+      const { element } = await mount(SectionHeaderComponent, {
         slots: { title: 'Details and log', back: { values: { label: 'Back to downloads' } } }
       })
       const [back] = componentsIn(element, 'icon-button')
@@ -75,7 +75,7 @@ describe('AreaHeader', () => {
     })
 
     test('buttons render small Buttons in order after the title, in the caller\'s variant', async () => {
-      const { element } = await mount(AreaHeaderComponent, {
+      const { element } = await mount(SectionHeaderComponent, {
         slots: {
           title: 'Configurations',
           buttons: [
@@ -94,7 +94,7 @@ describe('AreaHeader', () => {
     })
 
     test('menu renders a Menu at the end with an invisible small ⋯ trigger named by menuLabel', async () => {
-      const { element } = await mount(AreaHeaderComponent, {
+      const { element } = await mount(SectionHeaderComponent, {
         values: { menuLabel: 'More' },
         slots: { title: 'Notices', buttons: [{ variant: 'invisible', slots: { default: 'Select' } }], menu: MENU }
       })
@@ -114,14 +114,14 @@ describe('AreaHeader', () => {
 
   describe('constructor', () => {
     test('without a title, raises an ArgumentError', () => {
-      expect(errorFrom(() => AreaHeaderComponent.render({ slots: { buttons: [{ slots: { default: 'Select' } }] } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => SectionHeaderComponent.render({ slots: { buttons: [{ slots: { default: 'Select' } }] } }))).toBeInstanceOf(ArgumentError)
     })
 
     test('with a menu but no menuLabel, raises an ArgumentError naming the header', () => {
-      const error = errorFrom(() => AreaHeaderComponent.render({ slots: { title: 'Notices', menu: MENU } }))
+      const error = errorFrom(() => SectionHeaderComponent.render({ slots: { title: 'Notices', menu: MENU } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
-      expect(error.component).toBe('yo-layout--area-header')
+      expect(error.component).toBe('yo-layout--section-header')
     })
   })
 })

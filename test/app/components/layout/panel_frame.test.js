@@ -62,7 +62,7 @@ describe('PanelFrame', () => {
 
       expect([...main.classList]).toEqual(expect.arrayContaining(MAIN))
       expect(main.children).toHaveLength(2)
-      expect(header.dataset.component).toBe('layout--area-header')
+      expect(header.dataset.component).toBe('layout--section-header')
       expect(header.dataset.size).toBe('small')
       expect(header.querySelector('h1').textContent).toBe('Downloads')
       expect([...content.classList]).toEqual(expect.arrayContaining(CONTENT_SCROLLER))
@@ -72,7 +72,7 @@ describe('PanelFrame', () => {
     test('makes the header small, whatever size the caller passes', async () => {
       const { element } = await mount(PanelFrameComponent, { slots: { ...SLOTS, header: { ...HEADER, size: 'large' } } })
 
-      expect(componentOf(element, 'layout--area-header').dataset.size).toBe('small')
+      expect(componentOf(element, 'layout--section-header').dataset.size).toBe('small')
     })
 
     test('only the content scrolls', async () => {
@@ -105,7 +105,7 @@ describe('PanelFrame', () => {
       const { element } = await mount(PanelFrameComponent, { surface: 'sidePanel', slots: { ...SLOTS, pinned: PINNED } })
       const [header, pinned, content] = mainOf(element).children
 
-      expect(header.dataset.component).toBe('layout--area-header')
+      expect(header.dataset.component).toBe('layout--section-header')
       expect(pinned.dataset.component).toBe('layout--side-panel-pinned-area')
       expect(pinned.textContent).toContain('Annual report 2025')
       expect(content).toBe(contentOf(element))
@@ -121,7 +121,7 @@ describe('PanelFrame', () => {
       expect(componentOf(element, 'layout--side-panel-pinned-area')).toBeNull()
     })
 
-    test('renders the banner flush, at the top of the content, before the area\'s own', async () => {
+    test('renders the banner flush, at the top of the content, before the section\'s own', async () => {
       const { element } = await mount(PanelFrameComponent, { slots: { ...SLOTS, banner: BANNER } })
       const content = contentOf(element)
       const [banner, list] = content.children
@@ -144,7 +144,7 @@ describe('PanelFrame', () => {
     test.each([
       ['left out', {}],
       ['empty', { banner: null }]
-    ])('with the banner %s, the content holds only the area\'s own', async (_, banner) => {
+    ])('with the banner %s, the content holds only the section\'s own', async (_, banner) => {
       const { element } = await mount(PanelFrameComponent, { slots: { ...SLOTS, ...banner } })
 
       expect(componentOf(element, 'ui--banner')).toBeNull()
@@ -181,11 +181,11 @@ describe('PanelFrame', () => {
       expect(error.component).toBe('yo-layout--panel-frame')
     })
 
-    test('refuses a header its AreaHeader refuses', () => {
+    test('refuses a header its SectionHeader refuses', () => {
       const error = errorFrom(() => PanelFrameComponent.render({ slots: { ...SLOTS, header: { slots: {} } } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
-      expect(error.component).toBe('yo-layout--area-header')
+      expect(error.component).toBe('yo-layout--section-header')
     })
   })
 })

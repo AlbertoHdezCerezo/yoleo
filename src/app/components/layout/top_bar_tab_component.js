@@ -4,12 +4,12 @@ import { CounterComponent } from '../../../lib/ui_framework/components/counter_c
 import { IconComponent } from '../../../lib/ui_framework/components/icon_component.js'
 
 /**
- * One area in the TopBar: its icon and name, and a small Counter after the
+ * One section in the TopBar: its icon and name, and a small Counter after the
  * name when something is waiting there (running downloads, unread notices).
- * A link to the area, or a button when the view switches areas with a press.
+ * A link to the section, or a button when the view switches sections with a press.
  * Only ever used through TopBar's `tabs` slot.
  *
- * The current area is in ink, underlined by a 4px ink line the bar's full
+ * The current section is in ink, underlined by a 4px ink line the bar's full
  * height, and marked `aria-current="page"`; the others are muted. These are
  * navigation links, not an ARIA tablist: each opens a page.
  *
@@ -56,7 +56,7 @@ export class TopBarTabComponent extends BaseComponent {
   }
 
   /**
-   * Every area has its icon, so the bar reads the same as the rail.
+   * Every section has its icon, so the bar reads the same as the rail.
    *
    * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {boolean}

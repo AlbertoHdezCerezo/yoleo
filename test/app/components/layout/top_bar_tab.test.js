@@ -25,11 +25,11 @@ const errorFrom = (attempt) => {
 const iconNameOf = element => element.querySelector('[data-controller="yo-ui--icon"]').getAttribute('data-yo-ui--icon-name-value')
 const counterOf = element => element.querySelector('[data-controller="yo-ui--counter"]')
 
-// A view that switches areas with a press rather than a link.
+// A view that switches sections with a press rather than a link.
 const switched = []
-class Areas extends BaseComponent {
+class Sections extends BaseComponent {
   static {
-    this.identifier = 'yo-test--areas'
+    this.identifier = 'yo-test--sections'
   }
 
   static template () {
@@ -49,8 +49,8 @@ const mountAreas = async () => {
   const application = new Application(container)
   views.push({ application, container })
   register(application, Components)
-  application.register(Areas.identifier, Areas)
-  render(Areas.render(), container)
+  application.register(Sections.identifier, Sections)
+  render(Sections.render(), container)
   await application.start()
   return container.querySelector('button')
 }

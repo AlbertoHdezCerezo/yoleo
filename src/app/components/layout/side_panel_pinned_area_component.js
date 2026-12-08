@@ -3,7 +3,7 @@ import { EyebrowComponent } from '../../../lib/ui_framework/components/eyebrow_c
 import { IconButtonComponent } from '../../../lib/ui_framework/components/icon_button_component.js'
 
 /**
- * The raised block under the side panel's area header: whatever the view
+ * The raised block under the side panel's section header: whatever the view
  * pins there (the current download, the chosen item's details, the
  * configuration editor, the New download preview), under an eyebrow and,
  * when the view allows it, a Close button. The list below it scrolls; the
@@ -15,8 +15,8 @@ import { IconButtonComponent } from '../../../lib/ui_framework/components/icon_b
  * Close comes and goes; the content sits 16px under it.
  *
  * The caller gives Close its label, saying what it closes, and its press;
- * the area makes it an invisible small x button. When nothing is pinned,
- * the view leaves the area out, and after Close it moves focus back to the
+ * the section makes it an invisible small x button. When nothing is pinned,
+ * the view leaves the section out, and after Close it moves focus back to the
  * row that opened the block.
  *
  * @example
@@ -38,7 +38,7 @@ export class SidePanelPinnedAreaComponent extends BaseComponent {
     this.defaultTag('section', { allowed: ['section'] })
     this.classes('tw:shrink-0 tw:flex tw:flex-col tw:gap-4 tw:bg-surface tw:border-b-2 tw:border-edge tw:px-8 tw:py-6 tw:text-ink')
     this.rendersOne('eyebrow', { component: EyebrowComponent, required: true })
-    // The caller passes the label and the press; the area adds the look and the icon, which IconButton requires.
+    // The caller passes the label and the press; the section adds the look and the icon, which IconButton requires.
     this.rendersOne('close', { component: IconButtonComponent })
     this.rendersOne('default', { required: true })
     // The eyebrow's id is built from the element's id: the caller's or the generated one.

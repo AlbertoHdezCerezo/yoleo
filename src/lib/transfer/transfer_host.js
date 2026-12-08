@@ -1,6 +1,6 @@
 import { BaseApi } from '../remarkable_cloud/base_api/base_api.js'
 import { ANOTHER_ACCOUNT } from '../remarkable_cloud/web_api/errors.js'
-import { TransferError } from './errors.js'
+import { DownloadInterruptedError, TransferError } from './errors.js'
 import { HeldFile } from './held_file.js'
 import { LOG_CONTEXT } from './log_context.js'
 
@@ -9,6 +9,7 @@ import { LOG_CONTEXT } from './log_context.js'
 /** @typedef {import('../files/parsed_file.js').ParsedFile} ParsedFile */
 /** @typedef {import('./downloader.js').Downloader} Downloader */
 /** @typedef {import('./downloader.js').DownloadProgress} DownloadProgress */
+/** @typedef {import('./partial_download.js').PartialDownload} PartialDownload */
 /** @typedef {import('./uploader.js').Uploader} Uploader */
 /** @typedef {import('./uploader.js').UploadProgress} UploadProgress */
 /** @typedef {import('../remarkable_cloud/base_api/account.js').Account} Account */
@@ -24,7 +25,9 @@ const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/e
  * Where file bytes live while a download runs: it fetches a job's file with
  * the Downloader, keeps the `Blob` under the job's id, tells what it is with
  * the FileParser, sends it to the reMarkable with the Uploader, and drops it
- * when the job releases it. Only a HeldFile and a ParsedFile, what the stages
+ * when the job releases it. When a download is stopped by its signal, it
+ * keeps the bytes fetched so far for the job, so the download can continue
+ * from them (`resume`). Only a HeldFile and a ParsedFile, what the stages
  * need to know, leave it. For now it runs in
  * the background itself, in Chrome and Firefox alike; see
  * docs/design/transfer.md, "The transfer host".
@@ -39,6 +42,7 @@ const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/e
  * @example
  * const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: WebApi.connect, logger })
  * const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
+ * // or, after its signal stopped it: transfers.download('attempt-1', link, { resume: true, maxBytes, signal, onProgress })
  * const parsed = await transfers.parse('attempt-1')
  * const documentId = await transfers.upload('attempt-1', { accountId, format: parsed.format, folderPath: '/YoLeo', name: 'Dune', onProgress })
  * await transfers.release('attempt-1')
@@ -56,6 +60,8 @@ export class TransferHost {
   #logger
   /** @type {Map<string, Blob>} each job's file, by job id */
   #files = new Map()
+  /** @type {Map<string, PartialDownload>} what each interrupted download had fetched, by job id */
+  #partials = new Map()
   /** @type {Set<string>} the jobs whose download is running */
   #downloading = new Set()
   /** @type {Promise<Account> | null} the account, once asked for, while it works */
@@ -80,10 +86,16 @@ export class TransferHost {
 
   /**
    * Fetches the file at `link` and holds it for the job, until `release`.
+   * When `signal` stops it, the bytes fetched so far are kept for the job,
+   * until `release` or its next download; with `resume`, that download
+   * continues from them (the Downloader fetches the file from the start
+   * when the site does not allow continuing), or fetches the file from the
+   * start when nothing is kept.
    *
    * @param {string} jobId
    * @param {string} link the file's address; never logged
    * @param {object} [options]
+   * @param {boolean} [options.resume] whether to continue from what the job's interrupted download kept
    * @param {number} [options.maxBytes] the largest file accepted, in bytes (no limit unless given)
    * @param {AbortSignal} [options.signal] stops the download when aborted
    * @param {(progress: DownloadProgress) => void} [options.onProgress] called after each chunk read
@@ -92,18 +104,40 @@ export class TransferHost {
    *   Downloader's (NetworkError, SiteRefusedError, FileTooLargeError) otherwise
    * @throws {unknown} `signal.reason`, unchanged, when `signal` is aborted
    */
-  async download (jobId, link, { maxBytes, signal, onProgress } = {}) {
+  async download (jobId, link, { resume = false, maxBytes, signal, onProgress } = {}) {
     this.#validateJobHasNoFile(jobId)
 
+    const from = this.#partialToContinue(jobId, resume)
     this.#downloading.add(jobId)
     try {
-      const file = await this.#downloader.download(link, { signal, maxBytes, onProgress })
+      const file = await this.#downloader.download(link, { from, signal, maxBytes, onProgress })
       this.#files.set(jobId, file)
       this.#logger.info(`job ${jobId}: holding ${file.size} bytes (${this.#files.size} files held)`, LOG_CONTEXT)
       return new HeldFile({ jobId, size: file.size, type: file.type })
+    } catch (error) {
+      if (!(error instanceof DownloadInterruptedError)) throw error
+
+      this.#partials.set(jobId, error.partial)
+      this.#logger.info(`job ${jobId}: stopped, keeping ${error.partial.size} bytes`, LOG_CONTEXT)
+      throw error.reason
     } finally {
       this.#downloading.delete(jobId)
     }
+  }
+
+  /**
+   * Takes what the job's interrupted download kept: to continue from when
+   * resuming; dropped otherwise, as the download starts again.
+   *
+   * @param {string} jobId
+   * @param {boolean} resume
+   * @returns {PartialDownload | null}
+   */
+  #partialToContinue (jobId, resume) {
+    const partial = this.#partials.get(jobId) ?? null
+    this.#partials.delete(jobId)
+    if (resume && partial === null) this.#logger.info(`job ${jobId}: nothing kept to continue from, fetching from the start`, LOG_CONTEXT)
+    return resume ? partial : null
   }
 
   /**
@@ -163,14 +197,15 @@ export class TransferHost {
   }
 
   /**
-   * Drops the job's file.
+   * Drops the job's file, or what its interrupted download kept.
    *
    * @param {string} jobId
-   * @throws {TransferError} when the job holds no file
+   * @throws {TransferError} when the job holds neither
    */
   release (jobId) {
-    this.#validateJobHoldsAFile(jobId)
+    this.#validateJobHoldsBytes(jobId)
     this.#files.delete(jobId)
+    this.#partials.delete(jobId)
     this.#logger.info(`job ${jobId}: released (${this.#files.size} files held)`, LOG_CONTEXT)
   }
 
@@ -184,6 +219,13 @@ export class TransferHost {
   // Parsing, uploading or releasing a file the job never fetched, or already released: a bug in the caller.
   #validateJobHoldsAFile (jobId) {
     if (this.#files.has(jobId)) return
+
+    throw new TransferError(`job ${jobId} holds no file`)
+  }
+
+  // Releasing a job that holds nothing, not even part of a file: a bug in the caller.
+  #validateJobHoldsBytes (jobId) {
+    if (this.#files.has(jobId) || this.#partials.has(jobId)) return
 
     throw new TransferError(`job ${jobId} holds no file`)
   }

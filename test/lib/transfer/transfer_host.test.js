@@ -11,6 +11,7 @@ const FOLDER_PATH = '/YoLeo/Papers'
 const NAME = 'Attention is all you need'
 const PDF = { 'content-type': 'application/pdf', 'content-length': '16' }
 const CHUNKS = ['%PDF-1.7', ' fixture']
+const RESUMABLE = { ...PDF, etag: '"v1"' }
 
 // A host fetching from `site` and sending to `cloud`, with the store of its logs.
 function aHost ({ site = new FakeSite({ headers: PDF, chunks: CHUNKS }), fetch = site.fetch, cloud = new FakeCloud() } = {}) {
@@ -76,11 +77,11 @@ describe('TransferHost', () => {
       await expect(first).rejects.toThrow()
     })
 
-    test('stops when the signal aborts, rejecting with its reason, and holds nothing', async () => {
+    test('stops when the signal aborts, rejecting with its reason, and holds no file', async () => {
       const site = new FakeSite({ headers: PDF, chunks: CHUNKS, stallAfter: 1 })
       const { host } = aHost({ site })
       const controller = new AbortController()
-      const reason = new Error('the user cancelled')
+      const reason = new Error('the user paused')
       const download = host.download('job-1', FILE_LINK, { signal: controller.signal })
       await aMoment()
 
@@ -88,6 +89,81 @@ describe('TransferHost', () => {
 
       await expect(download).rejects.toBe(reason)
       expect(site.stopped).toBe(true)
+      await expect(host.parse('job-1')).rejects.toBeInstanceOf(TransferError)
+    })
+
+    describe('after its signal stopped it', () => {
+      // A host whose download of job-1 was stopped after its first chunk, from a site that continues.
+      async function aStoppedHost ({ toRange = 'rest' } = {}) {
+        const site = new FakeSite({ headers: RESUMABLE, chunks: CHUNKS, toRange })
+        const hosted = aHost({ site })
+        const controller = new AbortController()
+        await hosted.host.download('job-1', FILE_LINK, { signal: controller.signal, onProgress: () => controller.abort() }).catch(() => {})
+        return hosted
+      }
+
+      test('continues from the bytes kept with resume', async () => {
+        const { host, site } = await aStoppedHost()
+        const onProgress = jest.fn()
+
+        const file = await host.download('job-1', FILE_LINK, { resume: true, onProgress })
+
+        expect(file).toEqual(new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' }))
+        expect(new Headers(site.requests[1].headers).get('range')).toBe('bytes=8-')
+        expect(onProgress.mock.calls).toEqual([[{ done: 16, total: 16 }]])
+      })
+
+      test('holds the whole file once continued', async () => {
+        const { host, cloud } = await aStoppedHost()
+
+        await host.download('job-1', FILE_LINK, { resume: true })
+
+        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+        expect(await cloud.documents[0].file.text()).toBe('%PDF-1.7 fixture')
+      })
+
+      test('fetches the file from the start with resume, when the site does not allow continuing', async () => {
+        const { host, cloud } = await aStoppedHost({ toRange: 'whole' })
+
+        await host.download('job-1', FILE_LINK, { resume: true })
+
+        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
+        expect(await cloud.documents[0].file.text()).toBe('%PDF-1.7 fixture')
+      })
+
+      test('drops the bytes kept and fetches the file from the start without resume', async () => {
+        const { host, site } = await aStoppedHost()
+
+        await host.download('job-1', FILE_LINK)
+
+        expect(new Headers(site.requests[1].headers).has('range')).toBe(false)
+      })
+
+      test('keeps them again when stopped again', async () => {
+        const { host, site } = await aStoppedHost()
+        const controller = new AbortController()
+        await host.download('job-1', FILE_LINK, { resume: true, signal: controller.signal, onProgress: () => controller.abort() }).catch(() => {})
+
+        await host.download('job-1', FILE_LINK, { resume: true })
+
+        expect(new Headers(site.requests[2].headers).get('range')).toBe('bytes=16-')
+      })
+    })
+
+    test('fetches the file from the start with resume when nothing is kept', async () => {
+      const { host, site } = aHost()
+
+      const file = await host.download('job-1', FILE_LINK, { resume: true })
+
+      expect(file.size).toBe(16)
+      expect(new Headers(site.requests[0].headers).has('range')).toBe(false)
+    })
+
+    test('keeps nothing when the download fails', async () => {
+      const { host } = aHost({ site: new FakeSite({ headers: RESUMABLE, chunks: CHUNKS, failAfter: 1 }) })
+
+      await expect(host.download('job-1', FILE_LINK)).rejects.toThrow()
+
       expect(() => host.release('job-1')).toThrow(TransferError)
     })
 
@@ -344,7 +420,18 @@ describe('TransferHost', () => {
       expect(cloud.documents).toHaveLength(1)
     })
 
-    test('throws a TransferError for a job holding no file', () => {
+    test('drops what the job\'s stopped download kept, so resuming fetches the file from the start', async () => {
+      const { host, site } = aHost({ site: new FakeSite({ headers: RESUMABLE, chunks: CHUNKS, toRange: 'rest' }) })
+      const controller = new AbortController()
+      await host.download('job-1', FILE_LINK, { signal: controller.signal, onProgress: () => controller.abort() }).catch(() => {})
+
+      host.release('job-1')
+
+      await host.download('job-1', FILE_LINK, { resume: true })
+      expect(new Headers(site.requests[1].headers).has('range')).toBe(false)
+    })
+
+    test('throws a TransferError for a job holding no file, nor part of one', () => {
       const { host } = aHost()
 
       expect(() => host.release('job-1')).toThrow(TransferError)

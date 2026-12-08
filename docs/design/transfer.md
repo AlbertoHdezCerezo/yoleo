@@ -8,6 +8,7 @@ src/lib/transfer/
   uploader.js            Uploader            Blob → reMarkable, through the cloud library (#133)
   transfer_host.js       TransferHost        holds each job's Blob; runs the two halves for the background (#149)
   held_file.js           HeldFile            jobId, size, type: a file the host holds (#149)
+  partial_download.js    PartialDownload     the bytes of a stopped download and their validators (#160)
   errors.js              TransferError and its kinds
   log_context.js         { area: 'transfer' }, the context of every log of the library
 ```
@@ -33,10 +34,10 @@ What it does:
 - Sends a `GET` with `credentials: 'include'`, so a document behind the site's own login is fetched when the browser attaches the site's cookies. What the transfer host's requests carry is in [Checks in the real browser](#checks-in-the-real-browser).
 - Reads the body as a stream, chunk by chunk, and calls `onProgress({ done, total })` after each chunk (DL-12). `total` is the `Content-Length`, or `null`. A site that compresses its answer sends the compressed size, so `done` can end up over `total`.
 - Stops early when the file is over `maxBytes` (DL-14, DL-18, PE-11): before reading the body when the `Content-Length` is already over it, otherwise as soon as the bytes read pass it. It never holds more than `maxBytes` plus one chunk.
-- Stops when `signal` is aborted, and rejects with `signal.reason` unchanged, so the caller can tell its own reasons apart (cancel, pause).
+- Stops when `signal` is aborted, and rejects with a `DownloadInterruptedError`: its `reason` is `signal.reason` unchanged, so the caller can tell its own reasons apart (cancel, pause), and its `partial` is a `PartialDownload`, the bytes read so far. Given that `PartialDownload` back (`from`), it continues the file where it stopped ([Continuing after a pause](#continuing-after-a-pause)).
 - Joins the chunks into one `Blob` when done and lets them go.
 
-What it does not do: decide what a failure means to the user (the fetch stage turns 401 and 403 into "the site needs you to sign in"), retry, continue a paused fetch, or keep to the memory budget across fetches.
+What it does not do: decide what a failure means to the user (the fetch stage turns 401 and 403 into "the site needs you to sign in"), retry, keep what a stopped download fetched (the transfer host does), or keep to the memory budget across fetches.
 
 ### An idle timeout, not a total one
 
@@ -44,11 +45,39 @@ If no byte arrives for `idleTimeoutMs` (30 seconds unless given), the download s
 
 ### How it stops
 
-The caller's `signal` and the idle timeout's are combined with `AbortSignal.any` and passed to `fetch`, which stops the request and errors the body when either aborts; the body is read with `for await`, and leaving that loop by throwing (a file too large) cancels it. One function then decides what the download rejects with: the caller's reason, the idle timeout's `NetworkError`, the `TransferError` thrown, or a `NetworkError` for any other failure of the connection. `AbortSignal.any` and iterating a stream need Chrome 124 and Firefox 124 or later.
+The caller's `signal` and the idle timeout's are combined with `AbortSignal.any` and passed to `fetch`, which stops the request and errors the body when either aborts; the body is read with `for await`, and leaving that loop by throwing (a file too large) cancels it. One function then decides what the download rejects with: a `DownloadInterruptedError` with the caller's reason, the idle timeout's `NetworkError`, the `TransferError` thrown, or a `NetworkError` for any other failure of the connection. `AbortSignal.any` and iterating a stream need Chrome 124 and Firefox 124 or later.
+
+### Continuing after a pause
+
+[DL-16](../requirements/functional-requirements.md#dl-16), [UC10](../requirements/use-cases.md#uc10); ticket [#160](https://github.com/AlbertoHdezCerezo/yoleo/issues/160). A download stopped by its signal hands back what it had read: `error.partial`, a `PartialDownload` with the bytes (a `Blob`, typed with the site's `Content-Type`) and the first answer's `ETag` and `Last-Modified`. `download(link, { from: partial })` continues it:
+
+```js
+try {
+  await downloader.download(link, { signal, maxBytes, onProgress })
+} catch (error) {
+  error instanceof DownloadInterruptedError   // the signal aborted
+  error.reason                                 // the signal's reason (a Pause or a Cancel)
+  error.partial                                // PartialDownload: bytes, etag, lastModified, size, validator
+}
+await downloader.download(link, { from: partial, signal, maxBytes, onProgress })   // continues, or starts over
+```
+
+- It sends `Range: bytes=<partial.size>-` and `If-Range: <partial.validator>`: the `ETag` when it is a strong one, otherwise `Last-Modified`. With `If-Range`, the site sends only the rest when the file has not changed, and the whole file when it has.
+- **206** with a `Content-Range` that starts at `partial.size`: the rest is joined to the bytes kept. Progress counts from `partial.size`, and `total` is the bytes kept plus the rest's `Content-Length`.
+- **200**: the site does not allow continuing, or the file changed. The bytes kept are dropped and this answer is the file from the start, as UC10's branch says; no second request.
+- **416**, or a **206** that starts elsewhere: the bytes kept are dropped, and the file is asked for again with a plain request.
+- **Any other status** fails as a download without `from` does.
+- **No validator** (no `ETag` nor `Last-Modified`, or only a weak `ETag`, which a site never matches in `If-Range`), or nothing kept: there is no safe way to check the file is the same, so a plain request fetches it from the start.
+- `maxBytes` counts the whole file, the bytes kept included.
+- Stopped again, it hands back the bytes kept and those read since, with the validators of the answer that started them.
+
+The transfer host keeps the `PartialDownload` between the pause and the resume (see [The transfer host](#the-transfer-host)). Nothing survives a browser restart, or the background being stopped: the bytes are in memory only, so the download starts again from the beginning ([DL-16](../requirements/functional-requirements.md#dl-16)'s fit criterion).
+
+Not yet checked in the real browser: that a site answers the background's `Range` and `If-Range` as the specs' fake site does. `If-Range` is not a header the browser lets a web page send across sites without asking first; the background fetches with the site's access granted, so it should not have to.
 
 ### Logging
 
-Through the injected `Logger`, with the context `{ area: 'transfer' }`: the status and the `Content-Length` when the answer comes, the bytes read and the time taken when it ends, and, at debug level, the progress at most once per tenth of the file (only when its size is known). A failure is a warning, a stop the caller asked for is info. The link is never logged: it is the user's (SE-5).
+Through the injected `Logger`, with the context `{ area: 'transfer' }`: the status and the `Content-Length` when the answer comes, the bytes read and the time taken when it ends, and, at debug level, the progress at most once per tenth of the file (only when its size is known). A failure is a warning, a stop the caller asked for is info, with the bytes read. Continuing, and starting over, are info. The link is never logged: it is the user's (SE-5).
 
 ## The Uploader
 
@@ -94,6 +123,7 @@ The Downloader throws these; the Uploader passes the cloud library's through ins
 | `NetworkError` | No connection, the connection dropped while reading, the idle timeout, HTTP 5xx, 408 or 429 | yes |
 | `SiteRefusedError` | Any other status that is not 2xx (401, 403, 404, …), with `status` | no |
 | `FileTooLargeError` | Over `maxBytes`, with `size` (as far as known) and `limit` | no |
+| `DownloadInterruptedError` | Not a failure: the caller's signal stopped it, with `reason` (the signal's) and `partial` (the bytes so far). The transfer host keeps the `partial` and rejects with the `reason` | no |
 
 All extend `TransferError`.
 
@@ -118,11 +148,28 @@ transfers.release('attempt-1')
 | `download` | fetches `link` with the Downloader, and keeps the `Blob` under `jobId` | a `HeldFile` (`jobId`, `size`, `type`) |
 | `parse` | reads the job's `Blob` with the `FileParser` | a `ParsedFile` (`format`, `supported`) |
 | `upload` | connects (`connect({ logger })`, kept while it works), validates that the browser is still on that account and that it is the one `accountId` names, and sends the job's `Blob` with the Uploader, typed by `format` | the new document's id |
-| `release` | drops the job's `Blob` | nothing |
+| `release` | drops the job's `Blob`, or what its stopped download kept | nothing |
 
 `upload` sends the file with the media type of the `format` the parse stage found (`'pdf'` → `application/pdf`, `'epub'` → `application/epub+zip`), not the site's `Content-Type`, which may carry parameters, be missing or be wrong ([#291](https://github.com/AlbertoHdezCerezo/yoleo/issues/291)). It wraps the same bytes in a new `Blob`, with no copy; the held `Blob`, and so `HeldFile#type`, keep the site's type for the parse stage's failure details.
 
 `onProgress` gets the Downloader's or the Uploader's progress (`done`, `total`) unchanged: the caller knows which job it asked for. `download`'s `signal` goes to the Downloader, so an aborted download rejects with `signal.reason` unchanged.
+
+### What a stopped download keeps
+
+When `download`'s signal stops it, the host keeps the Downloader's `PartialDownload` under the job and rejects with `signal.reason`, whatever it is: the bytes never leave the host, and it takes no decision. The caller decides:
+
+```js
+await transfers.download('attempt-1', link, { signal, maxBytes, onProgress })   // rejects with the Pause: the bytes so far are kept
+await transfers.download('attempt-1', link, { resume: true, signal, maxBytes, onProgress })   // continues from them
+transfers.release('attempt-1')   // or drops them: a cancel
+```
+
+- `download(jobId, link, { resume: true })` continues from the kept `PartialDownload` ([Continuing after a pause](#continuing-after-a-pause)), or fetches from the start when none is kept: after a restart, or a `release`.
+- `download` without `resume` drops what was kept and fetches from the start.
+- `release` drops what was kept, as it drops a whole file. The fetch stage releases on a `Cancel` and keeps on a `Pause` ([downloads.md](downloads.md#fetch)).
+- A failure (not a stop) keeps nothing.
+
+While it runs in the background, a paused download's bytes go when Chrome stops the background ([Where it runs](#where-it-runs)), as a waiting job's file does; resuming then fetches the file from the start. In the offscreen document (#263), a job holding a `PartialDownload` will count as a job held, so the document is not closed while one is kept.
 
 The host takes no decisions: it never picks a folder or a name, never retries and never reads storage. A `download` for a job that already has a file or is downloading one, or a `parse`, `upload` or `release` for a job holding none, is a `TransferError`: a bug in the caller. The Downloader's and the cloud library's errors pass through unchanged. When an upload fails with an `AccessLostError`, the host forgets the account, so the next upload connects again (the browser may have signed in to another account).
 
@@ -162,7 +209,7 @@ Two problems the checks found on the way, for the stages and the Uploader to sol
 
 ## Still to come
 
-- **Continuing after a pause** with a `Range` request, starting where the paused fetch stopped: with pause and resume (#160).
+- **Dropping what a job holds when it ends** failed, or cancelled while paused (the fetch stage does not run then): the background's wiring (#205).
 - **The memory budget** of 400 MB across fetches ([PE-11](../requirements/non-functional-requirements.md#pe-11)): parked; the background worker controls how many fetches run at once, not the memory they hold ([workers.md](workers.md#later)).
 - **Wiring the host**: the background entry point ([background.md](background.md)) builds the `TransferHost`, with the worker ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)).
 - **Interrupted jobs** (#206): a job whose file was lost when the background stopped starts again from its first lane.

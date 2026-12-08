@@ -16,12 +16,28 @@ DocumentLink.fromObject(object) // the same link, on the other side
 
 ## Where it runs
 
-The scanner runs **inside the reader's page**. The Pages manager injects it into the current tab when the reader clicks YoLeo (`activeTab`), and sends the links it returns to the popup. So:
+The scanner reads a `Document` and nothing else: no extension API, no network, no storage. So it runs wherever there is a page to read:
 
-- it only reads the DOM: no extension API, no network, no storage;
-- the background never parses other people's HTML; it receives plain `{ url, format, text }` objects and, like every receiver, validates them before acting.
+- **New download** runs it on a copy of the reader's page, parsed inside YoLeo's page when the reader opens YoLeo there (`activeTab`, below);
+- **link marks** will run it inside the reader's page itself, in a content script.
+
+The background never parses other people's HTML.
 
 `DocumentDomScanner` is built from the page's `Document`, not from `window.document`, so it can be tested with any HTML and reused later by link marks ([UC67](../requirements/use-cases.md#uc67)). Each `scan()` reads the page as it is then, because a page can change after it loads.
+
+### How New download reads the reader's page
+
+`Pages.Scan` ([managers.md](managers.md#the-pages-manager)) runs in YoLeo's page (the popup, the side panel or the Manager) and reads the reader's tab in three steps:
+
+1. It finds the tab (`Tab`, `src/app/pages/tab.js`).
+2. `Tab#page()` runs a small function in the tab's top frame with `scripting.executeScript({ func })`. The function gives back the page's markup (`document.documentElement.outerHTML`), its address, its base URL and its media type. A `func` is sent as its source text, so it can name nothing outside itself; that is why it only copies, and the scanner does not run there.
+3. `Page.fromSnapshot` (`src/app/pages/page.js`) parses the markup with `DOMParser` inside YoLeo's page. The copy is inert: no script in it runs and nothing in it loads. A `<base>` with the page's base URL makes relative links resolve against the reader's page, not YoLeo's. `Page#links()` then runs `DocumentDomScanner` on the copy.
+
+A copy has the address of the page that parsed it, and is always HTML. So the scanner takes the page's own `url` and `contentType` (`new DocumentDomScanner(copy, { url, contentType })`) to list a tab that is itself a PDF or an EPUB. Without them it reads the document's own, as a script inside the page does.
+
+The whole page is copied into YoLeo's page, held only while it is open, and never kept or logged ([SE-5](../requirements/non-functional-requirements.md#se-5)). When the browser refuses to run in the tab (the store, a viewer), or the function gives nothing back, the page is unreadable.
+
+The access comes from the reader's click: the manifest asks for `activeTab` and `scripting`, and for no site at install ([SE-9](../requirements/non-functional-requirements.md#se-9)). `activeTab` lets YoLeo read the tab the reader opened the popup in, until that tab moves to another site.
 
 ## What counts as a document link
 

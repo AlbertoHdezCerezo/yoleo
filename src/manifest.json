@@ -12,6 +12,10 @@
       }
     }
   },
+  "chromium:permissions": [
+    "activeTab",
+    "scripting"
+  ],
   "chromium:host_permissions": [
     "https://app.remarkable.com/*",
     "https://auth.remarkable.com/*",
@@ -19,6 +23,8 @@
     "https://storage.googleapis.com/rm-client-file-imports-*/*"
   ],
   "firefox:permissions": [
+    "activeTab",
+    "scripting",
     "https://app.remarkable.com/*",
     "https://auth.remarkable.com/*",
     "https://web.eu.tectonic.remarkable.com/*",

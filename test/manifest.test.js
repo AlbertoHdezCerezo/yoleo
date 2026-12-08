@@ -32,6 +32,13 @@ describe('src/manifest.json', () => {
     expect(manifest[key]).toEqual(EVERY_SITE)
   })
 
+  test.each([
+    ['Chromium', 'chromium:permissions'],
+    ['Firefox', 'firefox:permissions']
+  ])('asks %s to read a page only when the reader clicks YoLeo there (activeTab, scripting)', (_, key) => {
+    expect(manifest[key]).toEqual(expect.arrayContaining(['activeTab', 'scripting']))
+  })
+
   test('grants no website at install, only the reMarkable hosts', () => {
     const granted = INSTALL_KEYS.flatMap((key) => manifest[key] ?? []).filter(isSiteAccess)
 

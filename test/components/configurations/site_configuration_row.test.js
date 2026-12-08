@@ -17,7 +17,7 @@ import * as Components from '../../../src/components/index.js'
 const WORDS = {
   defaultName: 'Default',
   formats: { every: 'PDF and EPUB', pdf: 'PDF only', epub: 'EPUB only' },
-  noLimit: 'No limit',
+  noLimit: 'No download size limit',
   megabytes: count => `${count} MB`
 }
 
@@ -147,7 +147,7 @@ describe('SiteConfigurationRow', () => {
       expect(folder.textContent).toContain('/YoLeo/Conferences/NeurIPS')
       expect(folder.dataset.path).toBe('true')
       expect(shapesOf(facts.querySelector('svg'))).toBe(icons.file)
-      expect(lineTextOf(facts)).toBe('PDF only · No limit')
+      expect(lineTextOf(facts)).toBe('PDF only · No download size limit')
     })
 
     test.each([
@@ -159,7 +159,7 @@ describe('SiteConfigurationRow', () => {
     ])('words the accepted formats %j as %s', async (acceptedFormats, words) => {
       const row = await mountRow(siteConfiguration({ acceptedFormats }))
 
-      expect(lineTextOf(descriptionsOf(row)[1])).toBe(`${words} · No limit`)
+      expect(lineTextOf(descriptionsOf(row)[1])).toBe(`${words} · No download size limit`)
     })
 
     test('words a size limit in megabytes, 1 MB being 1,000,000 bytes', async () => {
@@ -173,6 +173,7 @@ describe('SiteConfigurationRow', () => {
       const button = titleButtonOf(row)
 
       expect(shapesOf(visualsOf(row).at(-1))).toBe(icons['chevron-right'])
+      expect(row.dataset.visualAlignment).toBe('center')
       expect(button.hasAttribute('aria-expanded')).toBe(false)
       expect(row.dataset.current).toBe('false')
       button.click()

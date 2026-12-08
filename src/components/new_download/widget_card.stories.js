@@ -234,7 +234,7 @@ export const MenuOpen = {
   render: () => showcase(section({
     title: 'The More menu',
     description: 'Hide the marks on this site or everywhere, or open YoLeo. The list opens under More, lined up with ' +
-      'its end, over the card. Escape closes the menu only; Escape again closes the card.'
+      'its end, over the card. Escape closes the menu only, then More\'s label tooltip; the next Escape closes the card.'
   }, examples(example('More open (Wx22)', html`<div class="tw:pb-40">${card({ form: form() }, { id: 'menu-card' })}</div>`)))),
   play: async ({ canvasElement }) => {
     await userEvent.click(canvasElement.querySelector('#menu-card-menu-trigger'))
@@ -270,22 +270,22 @@ const UNDER_THE_MARK = 'tw:absolute tw:top-full tw:mt-3 tw:-start-[19px] tw:z-20
 /**
  * Wx05's mock article: three links, the first one's mark expanded and its card under it, floating over the page.
  *
- * @param {'light' | 'dark'} appearance
- * @param {object} [link] the first link's title and site, and the card's body
+ * @param {string} prefix what the article's ids start with: its appearance, or the example's name
+ * @param {object} [link] the first link's title, and the card's body
  * @returns {import('lit-html').TemplateResult}
  */
-const article = (appearance, { title = TITLE, body = { form: form() } } = {}) => html`
+const article = (prefix, { title = TITLE, body = { form: form() } } = {}) => html`
   <article class="web-page tw:relative tw:max-w-[60ch] tw:min-h-[760px] tw:p-5">
     <h3 class="tw:m-0 tw:mb-2 tw:text-xl">Reading list</h3>
     <p class="tw:m-0">This week we read three papers on language models.</p>
     <ul class="tw:m-0 tw:mt-2 tw:pl-5">
-      <li><a href="#${appearance}-first">${title}</a>${LinkMark.render({
-        id: `${appearance}-first-mark`,
+      <li><a href="#${prefix}-first">${title}</a>${LinkMark.render({
+        id: `${prefix}-first-mark`,
         expanded: true,
         values: { label: 'Send to reMarkable with YoLeo' }
       })}<span class="tw:relative"><span class="${UNDER_THE_MARK}">${WidgetCard.render(options(body))}</span></span> (PDF, 2.1 MB)</li>
-      <li><a href="#${appearance}-bert">BERT: Pre-training of Deep Bidirectional Transformers</a> (PDF, 760 KB)</li>
-      <li><a href="#${appearance}-scaling">Scaling Laws for Neural Language Models</a> (PDF, 1.4 MB)</li>
+      <li><a href="#${prefix}-bert">BERT: Pre-training of Deep Bidirectional Transformers</a> (PDF, 760 KB)</li>
+      <li><a href="#${prefix}-scaling">Scaling Laws for Neural Language Models</a> (PDF, 1.4 MB)</li>
     </ul>
     <p class="tw:m-0 tw:mt-2"><button type="button">Subscribe</button> to get the next list.</p>
   </article>`

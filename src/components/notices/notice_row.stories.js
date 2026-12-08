@@ -1,6 +1,7 @@
 import { html } from 'lit-html'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
 import List from '../common/list_controller.js'
+import ListCountBar from '../common/list_count_bar_controller.js'
 import NoticeRow from './notice_row.js'
 
 // No Playground: NoticeRow is not a component, only the options it gives a ListItem.
@@ -104,19 +105,26 @@ const rowOf = (id, notice, { unread = false, current = false } = {}) => NoticeRo
 })
 
 /**
- * Rows in a List, as they always sit, at a surface's width and never wider than the canvas. Width classes are
+ * Rows in a List, as the view will place them, at a surface's width and never wider than the canvas: under the
+ * list's count bar, which shows the count alone, since notices are never selected for a batch. Width classes are
  * passed written out in full, so Tailwind generates them.
  *
  * @param {string} label the List's name
  * @param {object[]} items ListItem options
  * @param {object} [options]
  * @param {string} [options.width] a `tw:w-[…]` class
+ * @param {number} [options.total] how many notices there are before a search; the rows shown by default
  * @returns {import('lit-html').TemplateResult}
  */
-const list = (label, items, { width = 'tw:w-[440px]' } = {}) => html`
-  <div class="${width} tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">
-    ${List.render({ aria: { label }, slots: { items } })}
-  </div>`
+const list = (label, items, { width = 'tw:w-[440px]', total = items.length } = {}) => {
+  const notices = total === 1 ? 'notice' : 'notices'
+  const countLabel = items.length === total ? `${total} ${notices}` : `${items.length} of ${total} ${notices}`
+  return html`
+    <div class="${width} tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">
+      ${ListCountBar.render({ values: { countLabel } })}
+      ${List.render({ aria: { label }, slots: { items } })}
+    </div>`
+}
 
 const [failed, sent, waiting, connection, nearing, withdrawn] = NOTICES
 
@@ -125,13 +133,25 @@ export const Overview = {
     title: 'NoticeRow',
     description: 'One notice as a row of the Notices list, as on Np01: unread notices first, bold on white with a ' +
       'small ink square; the kind and time in the kind\'s tone; the sentence; one follow-up button; Mark as read ' +
-      'while unread, then More. Not a component: it gives a ListItem its options.'
+      'while unread, then More, under the list\'s count bar, which shows the count alone: notices are never ' +
+      'selected for a batch. Not a component: it gives a ListItem its options.'
   }, appearances(appearance => list(`Notices, ${appearance}`, [
     rowOf(`overview-${appearance}-failed`, failed, { unread: true }),
     rowOf(`overview-${appearance}-sent`, sent, { unread: true }),
     rowOf(`overview-${appearance}-waiting`, waiting),
     rowOf(`overview-${appearance}-connection`, connection)
   ]))))
+}
+
+export const WithASearch = {
+  name: 'With a search',
+  render: () => showcase(section({
+    title: 'With a search',
+    description: 'While a search or a filter is on, the count bar says how many notices it leaves out of all of ' +
+      'them, worded by the view. There is no Select: the header keeps Mark all as read and More.'
+  }, appearances(appearance => list(`Notices, ${appearance}`, [
+    rowOf(`search-${appearance}-failed`, failed, { unread: true })
+  ], { total: 12 }))))
 }
 
 export const Kinds = {

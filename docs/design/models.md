@@ -273,7 +273,7 @@ Cancelling running downloads on disconnecting and telling the user are the manag
 
 ## DownloadConfiguration
 
-Named for downloads, so it is not mistaken for the user's own settings (the profile, [PR-1](../requirements/functional-requirements.md#pr-1)). Where a download goes and what it accepts ([UC36](../requirements/use-cases.md#uc36)–[UC39](../requirements/use-cases.md#uc39)): a folder on the reMarkable, an optional size limit and the formats it accepts. Every download uses the configuration in use for its link ([UC8](../requirements/use-cases.md#uc8)): the fetch and check stages are to read its `sizeLimit` ([DL-14](../requirements/functional-requirements.md#dl-14)) and its `acceptedFormats` ([CO-4](../requirements/functional-requirements.md#co-4)).
+Named for downloads, so it is not mistaken for the user's own settings (the profile, [PR-1](../requirements/functional-requirements.md#pr-1)). Where a download goes and what it accepts ([UC36](../requirements/use-cases.md#uc36)–[UC39](../requirements/use-cases.md#uc39)): a folder on the reMarkable, an optional size limit and the formats it accepts. Every download uses the configuration in use for its link ([UC8](../requirements/use-cases.md#uc8)): the fetch and parse stages are to read its `sizeLimit` ([DL-14](../requirements/functional-requirements.md#dl-14)) and its `acceptedFormats` ([CO-4](../requirements/functional-requirements.md#co-4)).
 
 | Attribute | |
 |---|---|

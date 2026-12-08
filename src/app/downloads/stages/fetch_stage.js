@@ -28,7 +28,7 @@ const NOT_FOUND_STATUSES = [404, 410]
  * run itself. The link is the user's: used, never logged (SE-5).
  *
  * @example
- * const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), CheckStage.using({ transfers })] })
+ * const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), ParseStage.using({ transfers })] })
  * // context { link, sizeLimit } → { file }, a HeldFile
  */
 export class FetchStage extends BaseStage {
@@ -107,7 +107,7 @@ export class FetchStage extends BaseStage {
    * @param {object} tools
    * @param {string} tools.jobId the job the file is held for
    * @param {(progress: StageProgress) => void} tools.onProgress
-   * @returns {Promise<{ file: HeldFile }>} merged into the context for the check stage
+   * @returns {Promise<{ file: HeldFile }>} merged into the context for the parse stage
    * @throws {import('../../../lib/pipeline/index.js').StageFailure} for one of the reasons declared above
    * @throws {unknown} anything else the host throws, unchanged: the pipeline makes it `INTERNAL`
    */

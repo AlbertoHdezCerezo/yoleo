@@ -1,4 +1,4 @@
-import { CheckStage } from '../../../../src/app/downloads/stages/check_stage.js'
+import { ParseStage } from '../../../../src/app/downloads/stages/parse_stage.js'
 import { ParsedFile } from '../../../../src/lib/files/index.js'
 import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
 import { Pipeline, StageFailure } from '../../../../src/lib/pipeline/index.js'
@@ -11,9 +11,9 @@ const unsupported = (format) => new ParsedFile({ format, supported: false })
 
 const file = new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' })
 
-// Runs a CheckStage on the job `job-1`'s file, which the host parses as `parsed`.
+// Runs a ParseStage on the job `job-1`'s file, which the host parses as `parsed`.
 function runStage ({ parsed = PDF, transfers = new FakeTransferHost({ parsed }), acceptedFormats = null, type = file.type } = {}) {
-  const stage = new CheckStage({ transfers })
+  const stage = new ParseStage({ transfers })
   const input = { file: new HeldFile({ jobId: 'job-1', size: 16, type }), acceptedFormats }
   return stage.run(input, { jobId: 'job-1', onProgress: () => {}, signal: new AbortController().signal, resuming: false })
 }
@@ -25,12 +25,12 @@ async function failureFor (parsed, options = {}) {
   return failure
 }
 
-describe('CheckStage', () => {
+describe('ParseStage', () => {
   describe('.definition', () => {
-    const { definition } = CheckStage
+    const { definition } = ParseStage
 
-    test('is named check, with no label: the UI keeps the fetch\'s', () => {
-      expect(definition.name).toBe('check')
+    test('is named parse, with no label: the UI keeps the fetch\'s', () => {
+      expect(definition.name).toBe('parse')
       expect(definition.label).toBeNull()
     })
 
@@ -52,19 +52,19 @@ describe('CheckStage', () => {
     test('builds a stage class the pipeline runs, parsing through the given host', async () => {
       const transfers = new FakeTransferHost({ parsed: EPUB })
 
-      const outcome = await run(CheckStage.using({ transfers }))
+      const outcome = await run(ParseStage.using({ transfers }))
 
       expect(outcome.status).toBe('succeeded')
       expect(outcome.output.format).toBe('epub')
       expect(transfers.parses).toEqual(['job-1'])
     })
 
-    test('leaves an error that is not a check\'s to the pipeline, which fails the job as INTERNAL', async () => {
+    test('leaves an error that is not one of the stage\'s reasons to the pipeline, which fails the job as INTERNAL', async () => {
       const transfers = new FakeTransferHost({ parseError: new TransferError('job job-1 holds no file') })
 
-      const outcome = await run(CheckStage.using({ transfers }))
+      const outcome = await run(ParseStage.using({ transfers }))
 
-      expect(outcome.failure).toMatchObject({ stage: 'check', reason: 'INTERNAL', retryable: false })
+      expect(outcome.failure).toMatchObject({ stage: 'parse', reason: 'INTERNAL', retryable: false })
     })
   })
 
@@ -105,9 +105,9 @@ describe('CheckStage', () => {
         const failure = await failureFor(parsed, { type, acceptedFormats })
 
         expect(failure).toMatchObject({
-          stage: 'check',
+          stage: 'parse',
           reason,
-          retryable: CheckStage.definition.retryable(reason),
+          retryable: ParseStage.definition.retryable(reason),
           transient: false,
           details: { format: parsed.format, type }
         })

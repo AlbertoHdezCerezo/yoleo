@@ -1,6 +1,6 @@
 # Files
 
-`src/lib/files/` tells what a downloaded file is, from its bytes. Only PDF and EPUB open on the reMarkable, so anything else is refused before it reaches the tablet, and the user is told which format it was ([DL-3](../requirements/functional-requirements.md#dl-3)). The check stage ([#152](https://github.com/AlbertoHdezCerezo/yoleo/issues/152)) runs it in the transfer host on each download. It is the "Document files" part of the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) (C4 model, consolidated for level 4 › Level 3 · Transfer host).
+`src/lib/files/` tells what a downloaded file is, from its bytes. Only PDF and EPUB open on the reMarkable, so anything else is refused before it reaches the tablet, and the user is told which format it was ([DL-3](../requirements/functional-requirements.md#dl-3)). The parse stage ([#152](https://github.com/AlbertoHdezCerezo/yoleo/issues/152)) runs it in the transfer host on each download. It is the "Document files" part of the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) (C4 model, consolidated for level 4 › Level 3 · Transfer host).
 
 It is a plain library: no browser extension API, no network, no storage.
 

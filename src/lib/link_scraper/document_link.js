@@ -13,7 +13,7 @@
 /**
  * A link to a document found on a web page: where it points, its format as the
  * page tells it, and the text the reader sees for it. The format is a guess
- * from the page; the check stage confirms it from the file's bytes.
+ * from the page; the parse stage confirms it from the file's bytes.
  *
  * @example
  * const link = new DocumentLink({

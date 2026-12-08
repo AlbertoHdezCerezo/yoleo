@@ -257,7 +257,7 @@ Every list picks rows for a batch the same way, in every area and surface. A row
 
 - **The count bar.** Every list opens with a `ListCountBar` under its search: how many rows it shows ("5 downloads", "2 of 5 downloads" while a search or a filter is on). On a list that selects it ends with **Select**, which reads **Cancel** while selecting. The bar is not rendered while the list is loading or empty.
 - **Starting.** Select starts select mode: the view sets List's `selecting`, which List passes to every row, and the focus moves to the first row's checkbox. Select becomes Cancel in place.
-- **While selecting.** Every row shows its checkbox, whose label covers the row, so a click anywhere on it ticks; the checkbox is the row's only Tab stop. Nothing acts on one row alone: rows drop their trailing actions, their ⋯ menu, their title's open action and their open panel, and the area header drops its buttons and More menu (`AreaHeader` gets neither). Open details close: the Manager's detail pane says how many are selected, and the side panel's pinned document goes.
+- **While selecting.** Every row shows its checkbox, whose label covers the row, so a click anywhere on it ticks; the checkbox is the row's only Tab stop. Nothing acts on one row alone: rows drop their trailing actions, their ⋯ menu, their title's open action and their open panel, and the area header drops its buttons and More menu (`SectionHeader` gets neither). Open details close: the Manager's detail pane says how many are selected, and the side panel's pinned document goes.
 - **The panel.** `SelectionPanel` floats under the list from the start, at 0 selected: select all, the count, Cancel and Actions. Actions is unavailable at 0, and its tooltip says why. Unticking select all clears the selection without leaving select mode.
 - **Search and filter** still work. A ticked row they hide is unticked, so the count is always what Actions acts on.
 - **Leaving.** Cancel, in the count bar or the panel, Escape (once no menu or dialog is open), a batch action once it starts (after its confirmation, when it asks one), a change of area, or the last row leaving the list ends select mode. Nothing is kept: the checkboxes and the panel go, the rows' buttons come back, the status region says "Selection cancelled." and, when the panel held the focus, it goes to the count bar's button. After a batch, `BatchStatus` floats in the panel's place.
@@ -335,7 +335,7 @@ Each folder under `src/components/` is a namespace, so it is part of every ident
 | Folder | What goes in it |
 |---|---|
 | `common/` | Building blocks with no area's words in them: Button, List, Log, UnderlineNav, DocumentThumbnail, SearchFilterBar. |
-| `layout/` | The application's frame, the same in every area: PanelFrame, NavRail, TopBar, AreaHeader, ListDetailLayout, AppFooter. |
+| `layout/` | The application's frame, the same in every area: PanelFrame, NavRail, TopBar, SectionHeader, ListDetailLayout, AppFooter. |
 | One per area | What only that area shows, named after it as the navigation rail names it, in snake_case: `new_download/`, `downloads/`, `documents/`, `notices/`, `configurations/`. |
 | One per flow outside the rail | The same for the screens the rail doesn't lead to: `profile/` (behind the avatar), `pairing/` (connecting YoLeo to a reMarkable account). |
 

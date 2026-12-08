@@ -11,13 +11,13 @@ const RAIL_BUTTON = { [BUTTON_SIZES.medium]: false, 'tw:shrink-0 tw:w-full tw:h-
  * The 56px navigation on the left of the popup and the side panel, a
  * column of 56px squares with nothing between them. From top to bottom:
  * the user's avatar, in a button that opens the profile, a short rule, the
- * areas as NavRailItems, and the cloud status at the very bottom. The
+ * sections as NavRailItems, and the cloud status at the very bottom. The
  * avatar is the only way to the profile: the rail has no profile item.
  *
  * A `<nav>` named by `label`. The avatar's button is named by
  * `profileLabel`, which its Tooltip shows, followed by the initials the
  * avatar shows, if any (WCAG 2.5.3); pressing it runs the caller's
- * `openProfile`. Which area is current, and the counts, come from the view.
+ * `openProfile`. Which section is current, and the counts, come from the section.
  *
  * @example
  * NavRail.render({
@@ -71,7 +71,7 @@ export default class NavRail extends BaseComponent {
 
   /**
    * The profile button, the rule, the items, and the cloud status pushed to
-   * the bottom. The areas never change order and keep no state, so lit
+   * the bottom. The sections never change order and keep no state, so lit
    * reusing the items by position needs no repeat().
    *
    * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}

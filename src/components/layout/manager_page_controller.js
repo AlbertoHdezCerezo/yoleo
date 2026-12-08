@@ -1,7 +1,7 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
 import Banner from '../common/banner_controller.js'
 import AppFooter from './app_footer_controller.js'
-import AreaHeader from './area_header_controller.js'
+import SectionHeader from './section_header_controller.js'
 import TopBar from './top_bar_controller.js'
 
 /**
@@ -53,7 +53,7 @@ export default class ManagerPage extends BaseComponent {
     this.variants('mode', { area: '', setup: '' }, { default: 'area' })
 
     this.rendersOne('topBar', { component: TopBar, required: true })
-    this.rendersOne('header', { component: AreaHeader })
+    this.rendersOne('header', { component: SectionHeader })
     this.rendersOne('banner', { component: Banner })
     this.rendersOne('default', { required: true })
     this.rendersOne('footer', { component: AppFooter, required: true })

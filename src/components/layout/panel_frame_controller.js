@@ -1,7 +1,7 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
 import Banner from '../common/banner_controller.js'
 import AppFooter from './app_footer_controller.js'
-import AreaHeader from './area_header_controller.js'
+import SectionHeader from './section_header_controller.js'
 import NavRail from './nav_rail_controller.js'
 import SidePanelPinnedArea from './side_panel_pinned_area_controller.js'
 
@@ -42,7 +42,7 @@ export default class PanelFrame extends BaseComponent {
     this.variants('surface', { popup: '', sidePanel: '' }, { default: 'popup' })
 
     this.rendersOne('rail', { component: NavRail, required: true })
-    this.rendersOne('header', { component: AreaHeader, required: true })
+    this.rendersOne('header', { component: SectionHeader, required: true })
     this.rendersOne('pinned', { component: SidePanelPinnedArea })
     this.rendersOne('banner', { component: Banner })
     this.rendersOne('default', { required: true })

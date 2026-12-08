@@ -62,7 +62,7 @@ describe('PanelFrame', () => {
 
       expect([...main.classList]).toEqual(expect.arrayContaining(MAIN))
       expect(main.children).toHaveLength(2)
-      expect(header.dataset.component).toBe('layout--area-header')
+      expect(header.dataset.component).toBe('layout--section-header')
       expect(header.dataset.size).toBe('small')
       expect(header.querySelector('h1').textContent).toBe('Downloads')
       expect([...content.classList]).toEqual(expect.arrayContaining(CONTENT_SCROLLER))
@@ -72,7 +72,7 @@ describe('PanelFrame', () => {
     test('makes the header small, whatever size the caller passes', async () => {
       const { element } = await mount(PanelFrame, { slots: { ...SLOTS, header: { ...HEADER, size: 'large' } } })
 
-      expect(componentOf(element, 'layout--area-header').dataset.size).toBe('small')
+      expect(componentOf(element, 'layout--section-header').dataset.size).toBe('small')
     })
 
     test('only the content scrolls', async () => {
@@ -105,7 +105,7 @@ describe('PanelFrame', () => {
       const { element } = await mount(PanelFrame, { surface: 'sidePanel', slots: { ...SLOTS, pinned: PINNED } })
       const [header, pinned, content] = mainOf(element).children
 
-      expect(header.dataset.component).toBe('layout--area-header')
+      expect(header.dataset.component).toBe('layout--section-header')
       expect(pinned.dataset.component).toBe('layout--side-panel-pinned-area')
       expect(pinned.textContent).toContain('Annual report 2025')
       expect(content).toBe(contentOf(element))
@@ -181,11 +181,11 @@ describe('PanelFrame', () => {
       expect(error.component).toBe('yo-layout--panel-frame')
     })
 
-    test('refuses a header its AreaHeader refuses', () => {
+    test('refuses a header its SectionHeader refuses', () => {
       const error = errorFrom(() => PanelFrame.render({ slots: { ...SLOTS, header: { slots: {} } } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
-      expect(error.component).toBe('yo-layout--area-header')
+      expect(error.component).toBe('yo-layout--section-header')
     })
   })
 })

@@ -81,7 +81,7 @@ describe('ManagerPage', () => {
         const [header, contentHolder] = main.children
 
         expect(main.children).toHaveLength(2)
-        expect(header.dataset.component).toBe('layout--area-header')
+        expect(header.dataset.component).toBe('layout--section-header')
         expect(header.dataset.size).toBe('large')
         expect(header.querySelector('h1').textContent).toBe('Downloads')
         expect([...contentHolder.classList]).toEqual(expect.arrayContaining(CONTENT_HOLDER))
@@ -91,7 +91,7 @@ describe('ManagerPage', () => {
       test('the header is large whatever size the caller passes', async () => {
         const { element } = await mount(ManagerPage, withSlots(AREA, { header: { ...HEADER, size: 'small' } }))
 
-        expect(componentIn(element, 'layout--area-header').dataset.size).toBe('large')
+        expect(componentIn(element, 'layout--section-header').dataset.size).toBe('large')
       })
 
       test('the header\'s title is the page\'s only h1', async () => {
@@ -110,7 +110,7 @@ describe('ManagerPage', () => {
         const { element } = await mount(ManagerPage, withSlots(AREA, { banner: BANNER }))
         const [header, banner, contentHolder] = element.querySelector('main').children
 
-        expect(header.dataset.component).toBe('layout--area-header')
+        expect(header.dataset.component).toBe('layout--section-header')
         expect(banner.dataset.component).toBe('common--banner')
         expect(banner.dataset.flush).toBe('true')
         expect(banner.dataset.variant).toBe('attention')
@@ -148,7 +148,7 @@ describe('ManagerPage', () => {
       test('has no area header: the card\'s heading is the page\'s only h1', async () => {
         const { element } = await mount(ManagerPage, SETUP)
 
-        expect(componentIn(element, 'layout--area-header')).toBeNull()
+        expect(componentIn(element, 'layout--section-header')).toBeNull()
         expect([...element.querySelectorAll('h1')].map(heading => heading.textContent)).toEqual(['Connect YoLeo to your reMarkable'])
       })
     })
@@ -194,11 +194,11 @@ describe('ManagerPage', () => {
       expect(error.component).toBe('yo-layout--manager-page')
     })
 
-    test('refuses a header without a title, through AreaHeader', () => {
+    test('refuses a header without a title, through SectionHeader', () => {
       const error = errorFrom(() => ManagerPage.render(withSlots(AREA, { header: { slots: {} } })))
 
       expect(error).toBeInstanceOf(ArgumentError)
-      expect(error.component).toBe('yo-layout--area-header')
+      expect(error.component).toBe('yo-layout--section-header')
     })
   })
 })

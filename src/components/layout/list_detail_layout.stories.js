@@ -114,7 +114,7 @@ const downloadDetails = (logLines = 3) => html`
 
 /**
  * A Manager screen at 1280×800, scrolling sideways on a narrower canvas. The
- * top bar and the area header stand in for TopBar (#211) and AreaHeader
+ * top bar and the section header stand in for TopBar (#211) and SectionHeader
  * (#200); ManagerPage places them with the split.
  *
  * @param {object} options

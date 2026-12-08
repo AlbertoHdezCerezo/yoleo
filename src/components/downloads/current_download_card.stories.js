@@ -4,7 +4,7 @@ import { appearances, column, example, section, showcase } from '../../../.story
 import DocumentThumbnail from '../common/document_thumbnail_controller.js'
 import List from '../common/list_controller.js'
 import StateLabel from '../common/state_label.js'
-import AreaHeader from '../layout/area_header_controller.js'
+import SectionHeader from '../layout/section_header_controller.js'
 import SidePanelPinnedArea from '../layout/side_panel_pinned_area_controller.js'
 import CurrentDownloadCard from './current_download_card_controller.js'
 
@@ -191,11 +191,11 @@ export const LongTexts = {
 export const InTheSidePanel = {
   render: () => showcase(section({
     title: 'In the side panel',
-    description: 'Under the area header, pinned above the list at the side panel’s 400px. The list below has the same ' +
+    description: 'Under the section header, pinned above the list at the side panel’s 400px. The list below has the same ' +
       'download’s row, whose buttons the card leaves out.'
   }, example('Downloads · “Now” (Ds01)', html`
     <div class="${WIDTH} tw:flex tw:flex-col tw:border tw:border-line tw:bg-page">
-      ${AreaHeader.render({ slots: { title: 'Downloads', buttons: [{ variant: 'invisible', slots: { default: 'Select' } }] } })}
+      ${SectionHeader.render({ slots: { title: 'Downloads', buttons: [{ variant: 'invisible', slots: { default: 'Select' } }] } })}
       ${pinned(DOWNLOADS.sending)}
       ${List.render({
         aria: { label: 'Downloads' },

@@ -175,19 +175,16 @@ describe('ListItem', () => {
       expect(element.querySelector('[title]')).toBeNull()
     })
 
-    test('places the leading and trailing visuals on the title\'s first line, or in the middle of the row with ' +
-      'visualAlignment center', async () => {
-      const visuals = { ...ROW.slots, leadingVisual: { values: { name: 'globe' } }, trailingVisual: { values: { name: 'chevron-right' } } }
-      const onTheTitle = (await mount(ListItem, { ...ROW, slots: visuals })).element
-      const centred = (await mount(ListItem, { ...ROW, id: 'download-8', visualAlignment: 'center', slots: visuals })).element
-      const holdersOf = element => [...element.querySelectorAll('svg')].map(svg => svg.closest('span[class*="visual-alignment"]'))
+    test('centres the leading and trailing visuals on the title\'s first line', async () => {
+      const { element } = await mount(ListItem, {
+        ...ROW,
+        slots: { ...ROW.slots, leadingVisual: { values: { name: 'globe' } }, trailingVisual: { values: { name: 'chevron-right' } } }
+      })
+      const holders = [...element.querySelectorAll('svg')].map(svg => svg.parentElement)
 
-      expect(onTheTitle.dataset.visualAlignment).toBe('title')
-      expect(centred.dataset.visualAlignment).toBe('center')
-      holdersOf(centred).forEach(holder => expect([...holder.classList]).toEqual(expect.arrayContaining([
-        'tw:group-data-[visual-alignment=title]/item:mt-1', 'tw:group-data-[visual-alignment=center]/item:self-center'
-      ])))
-      expect(holdersOf(centred)).toHaveLength(2)
+      expect(holders).toHaveLength(2)
+      holders.forEach(holder => expect([...holder.classList]).toEqual(expect.arrayContaining(['tw:h-[26px]', 'tw:items-center'])))
+      expect(titleOf(element).dataset.size).toBe('large')
     })
 
     test('prominent, sits on white', async () => {

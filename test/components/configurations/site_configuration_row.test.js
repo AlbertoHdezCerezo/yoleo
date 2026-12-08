@@ -173,7 +173,6 @@ describe('SiteConfigurationRow', () => {
       const button = titleButtonOf(row)
 
       expect(shapesOf(visualsOf(row).at(-1))).toBe(icons['chevron-right'])
-      expect(row.dataset.visualAlignment).toBe('center')
       expect(button.hasAttribute('aria-expanded')).toBe(false)
       expect(row.dataset.current).toBe('false')
       button.click()

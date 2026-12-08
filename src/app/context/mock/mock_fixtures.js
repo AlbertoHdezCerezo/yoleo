@@ -1,0 +1,331 @@
+import { Account } from '../../models/account.js'
+import { Attempt } from '../../models/attempt.js'
+import { AttemptState } from '../../models/attempt_states.js'
+import { Download } from '../../models/download.js'
+import { DownloadConfiguration } from '../../models/download_configuration.js'
+import { ContextError } from '../errors.js'
+
+const { QUEUED, READING, SENDING, PAUSED, CANCELLED, INTERRUPTED, FAILED, ON_YOUR_REMARKABLE } = AttemptState
+
+/** The default configuration's folder, as CO-1 asks. */
+const DEFAULT_FOLDER_PATH = '/YoLeo'
+
+const MEGABYTE = 1_000_000
+
+/** When the sample account connected, and the day the sample downloads were asked for. */
+const CONNECTED_AT = '2026-11-02T09:30:00.000Z'
+const DAY = '2026-12-01'
+
+/**
+ * @param {string} time `HH:MM` on the sample day
+ * @returns {string} ISO 8601
+ */
+const at = time => `${DAY}T${time}:00.000Z`
+
+/**
+ * @param {object} options
+ * @param {string} options.stage
+ * @param {string} options.state the attempt's word while in it
+ * @param {string} options.from `HH:MM`
+ * @param {string | null} [options.to] `HH:MM`; null while the attempt is in it
+ * @param {number | null} [options.percent]
+ * @param {string | null} [options.detail] the failure's reason when it failed in it
+ * @returns {import('../../models/attempt.js').AttemptStep}
+ */
+const step = ({ stage, state, from, to = null, percent = null, detail = null }) =>
+  ({ stage, state, startedAt: at(from), endedAt: to === null ? null : at(to), detail, percent })
+
+/**
+ * A download the reader asked for, and its attempts, as the vault keeps
+ * them: built in memory, linked to each other and saved by `save`.
+ */
+export class DownloadFixture {
+  /** @type {Download} */
+  #download
+  /** @type {Attempt[]} */
+  #attempts
+
+  /**
+   * @param {object} options
+   * @param {Download} options.download not saved yet
+   * @param {Attempt[]} options.attempts its attempts, by number, not saved yet
+   */
+  constructor ({ download, attempts }) {
+    this.#download = download
+    this.#attempts = attempts
+  }
+
+  /** @returns {Download} */
+  get download () {
+    return this.#download
+  }
+
+  /** @returns {Attempt[]} by number */
+  get attempts () {
+    return this.#attempts
+  }
+
+  /**
+   * Saves the download, then its attempts, pointing at it, at the account
+   * and with the configuration they were tried with.
+   *
+   * @param {object} options
+   * @param {Account | null} options.account saved; null when none is connected
+   * @param {DownloadConfiguration} options.configuration saved
+   * @returns {Promise<void>}
+   * @throws {ContextError} when one does not validate: a bug in the fixture
+   */
+  async save ({ account, configuration }) {
+    await saved(this.#download)
+    await Promise.all(this.#attempts.map(attempt => {
+      attempt.downloadId = this.#download.id
+      attempt.accountId = account?.id ?? null
+      attempt.configuration = configuration.toObject()
+      return saved(attempt)
+    }))
+  }
+}
+
+/**
+ * @param {object} options
+ * @param {string} options.link
+ * @param {string} options.name
+ * @param {string | null} [options.folderPath] the reader's folder; null for the configuration's
+ * @param {string} options.requestedAt `HH:MM`
+ * @param {Record<string, unknown>} options.attempt its one attempt's values, `state` included
+ * @returns {DownloadFixture}
+ */
+const downloadFixture = ({ link, name, folderPath = null, requestedAt, attempt }) => new DownloadFixture({
+  download: new Download({ link, name, folderPath, requestedAt: at(requestedAt), state: attempt.state }),
+  attempts: [new Attempt({
+    number: 1,
+    folderPath: folderPath ?? DEFAULT_FOLDER_PATH,
+    documentName: name,
+    startedAt: at(requestedAt),
+    ...attempt
+  })]
+})
+
+/** @returns {DownloadFixture[]} one download in each state an attempt can be in, newest first */
+const sampleDownloads = () => [
+  downloadFixture({
+    link: 'https://letters.example/2026/q3.pdf',
+    name: 'Quarterly letter, Q3',
+    requestedAt: '11:50',
+    attempt: {
+      state: READING,
+      progress: { done: 1_920_000, total: 4_800_000 },
+      steps: [step({ stage: 'fetch', state: READING, from: '11:50', percent: 40 })]
+    }
+  }),
+  downloadFixture({
+    link: 'https://botany.example/guides/mosses.epub',
+    name: 'A field guide to mosses',
+    folderPath: '/Books',
+    requestedAt: '11:40',
+    attempt: {
+      state: SENDING,
+      format: 'epub',
+      sizeBytes: 2_300_000,
+      steps: [
+        step({ stage: 'fetch', state: READING, from: '11:40', to: '11:41', percent: 100 }),
+        step({ stage: 'parse', state: READING, from: '11:41', to: '11:41', percent: 100 }),
+        step({ stage: 'send', state: SENDING, from: '11:41', percent: 60 })
+      ]
+    }
+  }),
+  downloadFixture({
+    link: 'https://lectures.example/ds/notes.pdf',
+    name: 'Notes on distributed systems',
+    folderPath: '/Courses',
+    requestedAt: '11:30',
+    attempt: { state: QUEUED }
+  }),
+  downloadFixture({
+    link: 'https://company.example/investors/annual-report-2025.pdf',
+    name: 'Annual report 2025',
+    requestedAt: '11:00',
+    attempt: {
+      state: PAUSED,
+      progress: { done: 7_400_000, total: 18_500_000 },
+      steps: [step({ stage: 'fetch', state: PAUSED, from: '11:00', to: '11:03', percent: 40 })]
+    }
+  }),
+  downloadFixture({
+    link: 'https://conference.example/programme.pdf',
+    name: 'Conference programme',
+    requestedAt: '10:30',
+    attempt: {
+      state: CANCELLED,
+      steps: [step({ stage: 'fetch', state: CANCELLED, from: '10:30', to: '10:31', percent: 10 })],
+      finishedAt: at('10:31')
+    }
+  }),
+  downloadFixture({
+    link: 'https://magazine.example/long-essay.epub',
+    name: 'The long essay',
+    folderPath: '/Reading',
+    requestedAt: '10:00',
+    attempt: {
+      state: INTERRUPTED,
+      steps: [step({ stage: 'fetch', state: READING, from: '10:00', percent: 70 })],
+      finishedAt: at('10:05')
+    }
+  }),
+  downloadFixture({
+    link: 'https://council.example/minutes/october.pdf',
+    name: 'Board minutes, October',
+    requestedAt: '09:30',
+    attempt: {
+      state: FAILED,
+      format: 'pdf',
+      sizeBytes: 64 * MEGABYTE,
+      failure: { stage: 'parse', reason: 'TOO_LARGE', retryable: true, transient: false, retries: 0, details: { size: 64 * MEGABYTE, limit: 50 * MEGABYTE } },
+      steps: [
+        step({ stage: 'fetch', state: READING, from: '09:30', to: '09:32', percent: 100 }),
+        step({ stage: 'parse', state: FAILED, from: '09:32', to: '09:32', detail: 'TOO_LARGE' })
+      ],
+      finishedAt: at('09:32')
+    }
+  }),
+  downloadFixture({
+    link: 'https://kitchen.example/winter-recipes.pdf',
+    name: 'Recipes for the winter',
+    folderPath: '/Cooking',
+    requestedAt: '09:00',
+    attempt: {
+      state: ON_YOUR_REMARKABLE,
+      format: 'pdf',
+      sizeBytes: 3_100_000,
+      documentId: 'remarkable-document-fixture',
+      steps: [
+        step({ stage: 'fetch', state: READING, from: '09:00', to: '09:01', percent: 100 }),
+        step({ stage: 'parse', state: READING, from: '09:01', to: '09:01', percent: 100 }),
+        step({ stage: 'send', state: SENDING, from: '09:01', to: '09:02', percent: 100 })
+      ],
+      finishedAt: at('09:02')
+    }
+  })
+]
+
+/** @returns {DownloadConfiguration[]} the default, then two websites', by name, as `Configurations.List` lists them */
+const sampleConfigurations = () => [
+  new DownloadConfiguration({ kind: 'default', folderPath: DEFAULT_FOLDER_PATH }),
+  new DownloadConfiguration({ kind: 'site', site: 'books.example', folderPath: '/Books', sizeLimit: 20 * MEGABYTE }),
+  new DownloadConfiguration({ kind: 'site', site: 'papers.example', folderPath: '/Papers', acceptedFormats: ['pdf'] })
+]
+
+/**
+ * @param {import('../../../lib/model/index.js').BaseModel} model
+ * @returns {Promise<void>}
+ * @throws {ContextError} when it does not validate: a bug in the fixture
+ */
+async function saved (model) {
+  if (await model.save()) return
+
+  const rules = model.errors.map(({ field, rule }) => `${field}: ${rule}`).join(', ')
+  throw new ContextError(`A ${model.constructor.name} fixture does not validate (${rules})`)
+}
+
+/**
+ * The sample data a story's vault is seeded with, as the models the page
+ * managers return: the reader's downloads with their attempts, the account
+ * and the download configurations. Each is built in memory and saved by
+ * `save`, through the models, so a story reads them as the extension does.
+ * No fixture holds a token, a cookie or a pairing code (SE-5).
+ *
+ * @example
+ * const fixtures = MockFixtures.sample()
+ * fixtures.account = MockFixtures.accessLostAccount() // the access lost case (PA-5)
+ * fixtures.downloads = []                              // no downloads yet
+ */
+export class MockFixtures {
+  /** @type {Account | null} */
+  #account
+  /** @type {DownloadConfiguration[]} */
+  #configurations
+  /** @type {DownloadFixture[]} */
+  #downloads
+
+  /** @returns {MockFixtures} one download in each state, a connected account, the default and two websites' configurations */
+  static sample () {
+    return new MockFixtures({
+      account: MockFixtures.connectedAccount(),
+      configurations: sampleConfigurations(),
+      downloads: sampleDownloads()
+    })
+  }
+
+  /** @returns {Account} the account YoLeo is connected to */
+  static connectedAccount () {
+    return new Account({ cloudAccountId: 'cloud-account-fixture', email: 'reader@example.com', status: 'connected', connectedAt: CONNECTED_AT })
+  }
+
+  /** @returns {Account} the account whose access reMarkable withdrew (PA-5), waiting to be cleared */
+  static accessLostAccount () {
+    const account = MockFixtures.connectedAccount()
+    account.status = 'accessLost'
+    account.accessLostAt = at('08:00')
+    account.accessLostReason = 'signed-out'
+    return account
+  }
+
+  /**
+   * @param {object} options
+   * @param {Account | null} options.account
+   * @param {DownloadConfiguration[]} options.configurations the default first
+   * @param {DownloadFixture[]} options.downloads
+   */
+  constructor ({ account, configurations, downloads }) {
+    this.#account = account
+    this.#configurations = configurations
+    this.#downloads = downloads
+  }
+
+  /** @returns {Account | null} the account in use; null for none */
+  get account () {
+    return this.#account
+  }
+
+  /** @param {Account | null} account */
+  set account (account) {
+    this.#account = account
+  }
+
+  /** @returns {DownloadConfiguration[]} the default first */
+  get configurations () {
+    return this.#configurations
+  }
+
+  /** @param {DownloadConfiguration[]} configurations the default first, if any */
+  set configurations (configurations) {
+    this.#configurations = configurations
+  }
+
+  /** @returns {DownloadFixture[]} newest first */
+  get downloads () {
+    return this.#downloads
+  }
+
+  /** @param {DownloadFixture[]} downloads */
+  set downloads (downloads) {
+    this.#downloads = downloads
+  }
+
+  /**
+   * Saves every fixture in the vault `BaseModel.useDatabase` set: the
+   * account, the configurations, then each download with its attempts,
+   * tried with the default configuration.
+   *
+   * @returns {Promise<void>}
+   * @throws {ContextError} when a fixture does not validate
+   */
+  async save () {
+    if (this.#account !== null) await saved(this.#account)
+    // One after another: a configuration's rules (one default, one per website) read the ones saved before it.
+    await this.#configurations.reduce((previous, configuration) => previous.then(() => saved(configuration)), Promise.resolve())
+
+    const configuration = this.#configurations.find(({ kind }) => kind === 'default') ?? await DownloadConfiguration.default()
+    await Promise.all(this.#downloads.map(download => download.save({ account: this.#account, configuration })))
+  }
+}

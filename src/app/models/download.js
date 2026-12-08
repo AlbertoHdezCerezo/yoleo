@@ -91,6 +91,21 @@ export class Download extends BaseModel {
     return downloads.filter(download => FINISHED_ATTEMPT_STATES.includes(download.state))
   }
 
+  /**
+   * The last time `link` reached the reMarkable (DL-6): of the downloads of
+   * the same link whose latest attempt is on the reMarkable, the attempt
+   * that finished last.
+   *
+   * @param {string} link a web address
+   * @returns {Promise<Attempt | null>} that attempt, with when it finished (`finishedAt`) and its `folderPath`;
+   *   `null` when the link never reached it
+   */
+  static async sentBefore (link) {
+    const sent = await Download.search({ link, state: AttemptState.ON_YOUR_REMARKABLE })
+    const attempts = await Promise.all(sent.map(download => download.latestAttempt()))
+    return attempts.toSorted((one, other) => other.finishedAt.localeCompare(one.finishedAt)).at(0) ?? null
+  }
+
   /** @returns {Promise<Attempt[]>} its attempts, by number */
   async attempts () {
     const attempts = await Attempt.search({ downloadId: this.id })

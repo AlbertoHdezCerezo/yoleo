@@ -6,8 +6,9 @@ import ListItemDescription from './list_item_description_controller.js'
 import ListItemTitle from './list_item_title_controller.js'
 import Menu from './menu_controller.js'
 
-/** A leading or trailing visual: muted, lined up with the title's first line. */
-const VISUAL_HOLDER = 'tw:flex tw:shrink-0 tw:mt-1 tw:text-ink-muted'
+/** A leading or trailing visual: muted, lined up with the title's first line, or in the middle of the row. */
+const VISUAL_HOLDER = 'tw:flex tw:shrink-0 tw:text-ink-muted ' +
+  'tw:group-data-[visual-alignment=title]/item:mt-1 tw:group-data-[visual-alignment=center]/item:self-center'
 
 /**
  * Above an interactive row's stretched title button: the trailing buttons and the extra stay clickable on their own,
@@ -37,7 +38,9 @@ const STRETCHED_OVER_THE_ROW = 'tw:after:absolute tw:after:inset-0 tw:after:z-20
  * `selected` (sunk fill), `current` (the open row: sunk fill and an ink bar),
  * unread (`marker`: a bold title, a small ink square and a word for
  * screen readers) and `dimmed` (the title's line at 70%: a document gone
- * from the reMarkable, whose state word says so). An `interactive` row
+ * from the reMarkable, whose state word says so). The leading and
+ * trailing visuals sit on the title's first line, or in the middle of the
+ * row with `visualAlignment: 'center'`. An `interactive` row
  * opens something as a whole: its title is a button stretched over the
  * row, under the checkbox, the trailing buttons and `extra`. An
  * `expandable` row that opens in place shows its `panel` under the whole
@@ -89,6 +92,9 @@ export default class ListItem extends BaseComponent {
     // the title's line dims itself behind data-dimmed; the descriptions, already muted, stay as they are to keep
     // their contrast, and so do the cover, the visuals and the checkbox
     this.variants('dimmed', { false: '', true: '' }, { default: false })
+    // where the leading and trailing visuals sit, written on their holders behind data-visual-alignment: on the
+    // title's first line, or in the middle of the row (Configurations, whose rows' icons stand for the whole row)
+    this.variants('visualAlignment', { title: '', center: '' }, { default: 'title' })
 
     this.value('marker', StimulusValueTypes.String, { default: '' })
     this.value('selectLabel', StimulusValueTypes.String, { default: '' })

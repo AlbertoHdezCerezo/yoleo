@@ -2,6 +2,7 @@ import { provideContext } from '../src/app/context/provided_context.js'
 import { MockApplicationContext } from '../src/app/context/mock/mock_application_context.js'
 import { MockFixtures } from '../src/app/context/mock/mock_fixtures.js'
 import { MockVault } from '../src/app/context/mock/mock_vault.js'
+import { BaseModel } from '../src/lib/models/index.js'
 
 /** The page a story's views run in, unless its parameters say otherwise. */
 const DEFAULT_SENDER = 'popup'
@@ -35,11 +36,13 @@ const DEFAULT_SENDER = 'popup'
  */
 export const loadApplicationContext = async ({ parameters }) => {
   const { sender = DEFAULT_SENDER, seed, setUp } = parameters.applicationContext ?? {}
+  const applicationContext = new MockApplicationContext({ sender })
+  // the models' events go to the story's context, as they go to a page's: seeding publishes NoticeCreated
+  BaseModel.usePublisher(applicationContext)
   const fixtures = MockFixtures.sample()
   await seed?.(fixtures)
   const vault = await MockVault.open({ fixtures })
 
-  const applicationContext = new MockApplicationContext({ sender })
   setUp?.(applicationContext)
   return { applicationContext, vault }
 }

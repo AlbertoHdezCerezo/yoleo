@@ -30,6 +30,8 @@ export class MockVault {
    * @param {IDBFactory} [options.indexedDB] the browser's by default
    * @returns {Promise<MockVault>}
    * @throws {import('../errors.js').ContextError} when a fixture does not validate
+   * @throws {import('../../../lib/models/index.js').PersistenceError} when no publisher is set: the sample notices
+   *   publish `NoticeCreated` as they are saved (`BaseModel.usePublisher`)
    */
   static async open ({ fixtures, indexedDB = globalThis.indexedDB }) {
     const name = `${NAME_PREFIX}${crypto.randomUUID()}`

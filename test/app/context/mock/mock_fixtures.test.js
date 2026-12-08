@@ -3,10 +3,12 @@ import { IDBFactory } from 'fake-indexeddb'
 import { DATABASE_STORES, DATABASE_VERSION } from '../../../../src/app/models/database_schema.js'
 import { MockFixtures } from '../../../../src/app/context/mock/mock_fixtures.js'
 import { ContextError } from '../../../../src/app/context/errors.js'
+import { MockApplicationContext } from '../../../../src/app/context/mock/mock_application_context.js'
 import { Account } from '../../../../src/app/models/account.js'
 import { Attempt } from '../../../../src/app/models/attempt.js'
 import { Download } from '../../../../src/app/models/download.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
+import { NOTICE_KINDS, Notice } from '../../../../src/app/models/notice.js'
 import StateLabel from '../../../../src/lib/ui_framework/components/state_label.js'
 import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
@@ -23,9 +25,14 @@ const keysOf = value => {
 describe('MockFixtures', () => {
   beforeEach(async () => {
     BaseModel.useDatabase(await Database.open({ version: DATABASE_VERSION, stores: DATABASE_STORES, indexedDB: new IDBFactory() }))
+    // the sample notices publish NoticeCreated as they are saved
+    BaseModel.usePublisher(new MockApplicationContext({ sender: 'popup' }))
   })
 
-  afterEach(() => BaseModel.useDatabase(null))
+  afterEach(() => {
+    BaseModel.useDatabase(null)
+    BaseModel.usePublisher(null)
+  })
 
   describe('.sample', () => {
     test('has one download in each state a download can be in, each with its attempt in that state', () => {
@@ -48,9 +55,17 @@ describe('MockFixtures', () => {
       expect(configurations.map(({ kind }) => kind)).toEqual(['default', 'site', 'site'])
     })
 
+    test('has a notice of each kind, newest first, the first four unread', () => {
+      const { notices } = MockFixtures.sample()
+
+      expect(notices.map(({ kind }) => kind).toSorted()).toEqual([...NOTICE_KINDS].toSorted())
+      expect(notices.map(({ at }) => at)).toEqual(notices.map(({ at }) => at).toSorted().toReversed())
+      expect(notices.map(({ read }) => read)).toEqual([false, false, false, false, true, true])
+    })
+
     test('holds no token, cookie, pairing code or key (SE-5)', () => {
-      const { account, configurations, downloads } = MockFixtures.sample()
-      const objects = [account, ...configurations, ...downloads.flatMap(({ download, attempts }) => [download, ...attempts])]
+      const { account, configurations, downloads, notices } = MockFixtures.sample()
+      const objects = [account, ...configurations, ...downloads.flatMap(({ download, attempts }) => [download, ...attempts]), ...notices]
 
       expect(objects.flatMap(model => keysOf(model.toObject())).filter(key => SECRET_KEY.test(key))).toEqual([])
     })
@@ -80,6 +95,14 @@ describe('MockFixtures', () => {
       expect(attempt).toBeInstanceOf(Attempt)
       expect(attempt.accountId).toBe(fixtures.account.id)
       expect(attempt.configuration).toMatchObject({ kind: 'default', folderPath: '/YoLeo' })
+    })
+
+    test('saves the notices', async () => {
+      const fixtures = MockFixtures.sample()
+
+      await fixtures.save()
+
+      expect((await Notice.newestFirst()).map(({ id }) => id)).toEqual(fixtures.notices.map(({ id }) => id))
     })
 
     test('saves what a story changed: no account, no downloads', async () => {

@@ -7,6 +7,9 @@ const SITE = 'site'
 /** The formats YoLeo can send to the reMarkable, in the order the configuration editor lists them. */
 export const SUPPORTED_FORMATS = Object.freeze(['pdf', 'epub'])
 
+/** 1 MB is 1,000,000 bytes (docs/design/models.md): size limits are held in bytes and shown in megabytes. */
+export const BYTES_IN_A_MEGABYTE = 1_000_000
+
 /** Where documents go right after connecting, as CO-1 asks. */
 const DEFAULT_FOLDER_PATH = '/YoLeo'
 

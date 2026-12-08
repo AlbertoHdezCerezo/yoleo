@@ -1,6 +1,6 @@
-import { SUPPORTED_FORMATS } from '../../app/models/download_configuration.js'
+import { BYTES_IN_A_MEGABYTE, SUPPORTED_FORMATS } from '../../app/models/download_configuration.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
-import ConfigurationEditor, { BYTES_IN_A_MEGABYTE } from './configuration_editor_controller.js'
+import ConfigurationEditor from './configuration_editor_controller.js'
 
 /** The key of `words.formats` for a configuration that accepts every supported format. */
 const EVERY_FORMAT = 'every'
@@ -97,8 +97,8 @@ export default class SiteConfigurationRow {
     const formats = SiteConfigurationRow.#formatsOf(configuration)
     SiteConfigurationRow.#validateExpandedOnlyInPlace({ opensInPlace, expanded })
     SiteConfigurationRow.#validateEditorIsGivenWhenExpanded({ expanded, editor })
-    SiteConfigurationRow.#validateDefaultIsNeverSelected(configuration, { selectLabel, selected })
-    SiteConfigurationRow.#validateWordsAreGiven(configuration, { words, formats })
+    SiteConfigurationRow.#validateDefaultIsNeverSelected(configuration, { selectLabel, selected, select })
+    SiteConfigurationRow.#validateWordsAreGiven(configuration, { words, formats, expanded })
 
     return {
       id,
@@ -154,19 +154,26 @@ export default class SiteConfigurationRow {
     if (expanded && editor === undefined) SiteConfigurationRow.#raise('editorIsGivenWhenExpanded', 'an expanded row needs its editor')
   }
 
-  /** Select mode hides the default (Cp16): it has no checkbox to name or tick. */
-  static #validateDefaultIsNeverSelected ({ kind }, { selectLabel, selected }) {
-    if (kind === 'default' && (selectLabel !== undefined || selected)) {
+  /** Select mode hides the default (Cp16): it has no checkbox to name, tick or report. */
+  static #validateDefaultIsNeverSelected ({ kind }, { selectLabel, selected, select }) {
+    if (kind === 'default' && (selectLabel !== undefined || selected || select !== undefined)) {
       SiteConfigurationRow.#raise('defaultIsNeverSelected', 'the default configuration is never selected')
     }
   }
 
-  /** Every word the configuration's row shows comes from the view (CU-1). */
-  static #validateWordsAreGiven ({ kind, sizeLimit }, { words, formats }) {
+  /**
+   * Every word the configuration's row shows comes from the view (CU-1). An expanded row draws no formats or size
+   * limit, so it needs none: what it holds may be a refused draft, such as one with no format.
+   */
+  static #validateWordsAreGiven ({ kind, sizeLimit }, { words, formats, expanded }) {
     const needed = [
       ...(kind === 'default' ? [['defaultName', words.defaultName]] : []),
-      [`formats.${formats}`, words.formats?.[formats]],
-      sizeLimit === null ? ['noLimit', words.noLimit] : ['megabytes', words.megabytes]
+      ...(expanded
+        ? []
+        : [
+            [`formats.${formats}`, words.formats?.[formats]],
+            sizeLimit === null ? ['noLimit', words.noLimit] : ['megabytes', words.megabytes]
+          ])
     ]
     const missing = needed.find(([, word]) => word === undefined)
     if (missing !== undefined) {

@@ -10,10 +10,10 @@ import { ParsedFile } from './parsed_file.js'
  *   (the DSL in FormatParserDefinitionDsl);
  * - says whether a file is in its format from the file's first bytes, with
  *   `static matches(head)` (`head` is a `Uint8Array`), never from its name;
- * - extracts what it knows about the file with `async parse(blob)`.
- *   For now that is the format only, which this class does; a format parser
- *   overrides it to add the title, author, page count or cover, reading only
- *   what it needs of the blob.
+ * - extracts what it knows about the file with `async parse(blob)`. This
+ *   class gives the format only; a format parser overrides it to add what
+ *   it can tell (whether an EPUB is copy-protected, later the title, author,
+ *   page count or cover), reading only what it needs of the blob.
  *
  * `FileParser` asks each format parser in turn whether it `matches`.
  *

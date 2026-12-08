@@ -22,6 +22,8 @@ export const FIXTURES = {
   pdf: 'document.pdf',
   pdfWithLeadingJunk: 'document_with_leading_junk.pdf',
   epub: 'document.epub',
+  epubWithObfuscatedFonts: 'document_with_obfuscated_fonts.epub',
+  copyProtectedEpub: 'document_copy_protected.epub',
   html: 'page.html',
   zip: 'archive.zip',
   png: 'image.png',

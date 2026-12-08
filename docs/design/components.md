@@ -254,14 +254,14 @@ Widgets with a role and keyboard behaviour of their own keep their own element: 
 
 ## Select mode
 
-Every list picks rows for a batch the same way, in every area and surface. A row never shows a checkbox at rest, on hover or on focus: rows are picked only in **select mode**.
+Every list picks rows for a batch the same way, in every section and surface. A row never shows a checkbox at rest, on hover or on focus: rows are picked only in **select mode**.
 
 - **The count bar.** Every list opens with a `ListCountBar` under its search: how many rows it shows ("5 downloads", "2 of 5 downloads" while a search or a filter is on). On a list that selects it ends with **Select**, which reads **Cancel** while selecting. The bar is not rendered while the list is loading or empty.
 - **Starting.** Select starts select mode: the view sets List's `selecting`, which List passes to every row, and the focus moves to the first row's checkbox. Select becomes Cancel in place.
 - **While selecting.** Every row shows its checkbox, whose label covers the row, so a click anywhere on it ticks; the checkbox is the row's only Tab stop. Nothing acts on one row alone: rows drop their trailing actions, their ⋯ menu, their title's open action and their open panel, and the section header drops its buttons and More menu (`SectionHeader` gets neither). Open details close: the Manager's detail pane says how many are selected, and the side panel's pinned document goes.
 - **The panel.** `SelectionPanel` floats under the list from the start, at 0 selected: select all, the count, Cancel and Actions. Actions is unavailable at 0, and its tooltip says why. Unticking select all clears the selection without leaving select mode.
 - **Search and filter** still work. A ticked row they hide is unticked, so the count is always what Actions acts on.
-- **Leaving.** Cancel, in the count bar or the panel, Escape (once no menu or dialog is open), a batch action once it starts (after its confirmation, when it asks one), a change of area, or the last row leaving the list ends select mode. Nothing is kept: the checkboxes and the panel go, the rows' buttons come back, the status region says "Selection cancelled." and, when the panel held the focus, it goes to the count bar's button. After a batch, `BatchStatus` floats in the panel's place.
+- **Leaving.** Cancel, in the count bar or the panel, Escape (once no menu or dialog is open), a batch action once it starts (after its confirmation, when it asks one), a change of section, or the last row leaving the list ends select mode. Nothing is kept: the checkboxes and the panel go, the rows' buttons come back, the status region says "Selection cancelled." and, when the panel held the focus, it goes to the count bar's button. After a batch, `BatchStatus` floats in the panel's place.
 
 | List | Selects |
 |---|---|
@@ -270,7 +270,7 @@ Every list picks rows for a batch the same way, in every area and surface. A row
 | Configurations | Yes, the Sites list: delete, change the folder. The default configuration is not one of its rows. |
 | Notices | No: its count bar shows the count alone. |
 
-**What the view owns.** The components draw select mode; the area's view keeps it: whether it is selecting, the selected rows, and what ends it. It handles the count bar's `select` and `cancel` and the panel's `select-all`, `clear` and `cancel`; listens for Escape; puts the focus on the first row's checkbox when select mode starts; unticks the rows a search or a filter hides; closes open details; and passes `selecting` to `ListCountBar`, `List` and `SelectionPanel`, with the bar's button id (`${id}-button`) as the panel's `returnFocusId`.
+**What the section owns.** The components draw select mode; the section's component keeps it: whether it is selecting, the selected rows, and what ends it. It handles the count bar's `select` and `cancel` and the panel's `select-all`, `clear` and `cancel`; listens for Escape; puts the focus on the first row's checkbox when select mode starts; unticks the rows a search or a filter hides; closes open details; and passes `selecting` to `ListCountBar`, `List` and `SelectionPanel`, with the bar's button id (`${id}-button`) as the panel's `returnFocusId`.
 
 ## Updates
 
@@ -338,7 +338,7 @@ Components live under two roots, both declared in the components registry (see "
 
 | Folder under `src/app/components/` | What goes in it |
 |---|---|
-| `layout/` | The application's frame, the same in every area: PanelFrame, NavRail, TopBar, SectionHeader, ListDetailLayout, AppFooter. |
+| `layout/` | The application's frame, the same in every area: PanelFrame, ManagerPage, Section, NavRail, TopBar, SectionHeader, ListDetailLayout, AppFooter. |
 | One per area | What only that area shows, named after it as the navigation rail names it, in snake_case: `new_download/`, `downloads/`, `documents/`, `notices/`, `configurations/`. Its parts serve every surface: one component serves the popup, the side panel and the Manager alike, and only its size or spacing changes between them. |
 | One per flow outside the rail | The same for the screens the rail doesn't lead to: `profile/` (behind the avatar), `pairing/` (connecting YoLeo to a reMarkable account). |
 | `surfaces/<surface>/` | Each surface's layout and its sections, which put the areas' parts together for that surface: `surfaces/manager/sections/downloads_section_component.js` is `yo-surfaces--manager--sections--downloads-section`. The folders come with the surface layouts (`popup/`, `side_panel/`, `manager/`). |

@@ -9,6 +9,7 @@ import { LinkComponent } from '../../../lib/ui_framework/components/link_compone
 import { TextComponent } from '../../../lib/ui_framework/components/text_component.js'
 import { ListDetailLayoutComponent } from './list_detail_layout_component.js'
 import { ManagerPageComponent } from './manager_page_component.js'
+import { SectionComponent } from './section_component.js'
 
 export default { title: 'Layout/ManagerPage', parameters: { layout: 'fullscreen' } }
 
@@ -41,7 +42,7 @@ const SECTIONS = [
 const COUNTS = { downloads: 4, notices: 4 }
 
 /**
- * The bar of an section, one section current, as on Dm01.
+ * The bar of a section, one section current, as on Dm01.
  *
  * @param {string} current the current section's key
  * @param {string} name what tells this page's bar apart from the others' on the canvas
@@ -90,7 +91,7 @@ const HEADERS = {
   configurations: { slots: { title: 'Configurations', buttons: [select, { slots: { default: 'Add a site', leadingVisual: icon('plus') } }] } }
 }
 
-// The rows of each section's list, made-up content only. The section views' tickets (not written yet) fill the list
+// The rows of each section's list, made-up content only. The sections' tickets (not written yet) fill the list
 // column with SearchFilterBar (#216) and List; plain markup stands in for them here.
 const ROWS = {
   newDownload: [['Annual report 2025', 'PDF · 4.8 MB · on this page'], ['Appendix A', 'PDF · 0.6 MB · on this page']],
@@ -116,20 +117,20 @@ const PLACEHOLDERS = {
 /**
  * The section's content: the split, its list in plain markup, nothing chosen.
  *
- * @param {string} section the section's key
+ * @param {string} key the section's key
  * @returns {import('lit-html').TemplateResult}
  */
-const content = section => ListDetailLayoutComponent.render({
+const content = key => ListDetailLayoutComponent.render({
   slots: {
     list: html`
       <ul class="tw:m-0 tw:list-none tw:p-0">
-        ${ROWS[section].map(([title, line]) => html`
+        ${ROWS[key].map(([title, line]) => html`
           <li class="tw:flex tw:flex-col tw:gap-0.5 tw:border-b tw:border-line tw:px-8 tw:py-4">
             ${TextComponent.render({ font: 'ui', weight: 'semibold', slots: { default: title } })}
             ${TextComponent.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: line } })}
           </li>`)}
       </ul>`,
-    placeholder: { slots: PLACEHOLDERS[section] }
+    placeholder: { slots: PLACEHOLDERS[key] }
   }
 })
 
@@ -146,19 +147,20 @@ const NOT_CONNECTED = {
 }
 
 /**
- * An section page's slots.
+ * A section page's slots: the bar, the footer, and the section in a Section.
  *
- * @param {string} section the section's key
+ * @param {string} key the section's key
  * @param {string} name what tells this page apart from the others on the canvas
  * @param {object} [options]
  * @param {boolean} [options.connected]
  * @returns {object} ManagerPage slots
  */
-const areaSlots = (section, name, { connected = true } = {}) => ({
-  topBar: sectionsBar(section, name, connected ? 'connected' : 'notConnected'),
-  header: HEADERS[section],
-  banner: connected ? null : NOT_CONNECTED,
-  default: content(section),
+const sectionSlots = (key, name, { connected = true } = {}) => ({
+  topBar: sectionsBar(key, name, connected ? 'connected' : 'notConnected'),
+  default: SectionComponent.render({
+    surface: 'manager',
+    slots: { header: HEADERS[key], banner: connected ? null : NOT_CONNECTED, default: content(key) }
+  }),
   footer: FOOTER
 })
 
@@ -219,21 +221,21 @@ export const Overview = {
   parameters: SEVERAL_PAGES,
   render: () => showcase(section({
     title: 'ManagerPage',
-    description: 'The shell of every Manager page: the TopBar, a centred 1120px column with the large section header and the section\'s content, and the footer. During set-up, the wizard\'s card centred on a sunk background instead.'
+    description: 'The frame of the Manager: the TopBar, a centred 1120px column with the large section header and the section\'s content, and the footer. During set-up, the wizard\'s card centred on a sunk background instead.'
   }, column(...APPEARANCES.flatMap(([appearance, label]) => [
-    example(`Downloads · Dm01 · ${label}`, screen(ManagerPageComponent.render({ slots: areaSlots('downloads', `Downloads, ${appearance}`) }), appearance)),
+    example(`Downloads · Dm01 · ${label}`, screen(ManagerPageComponent.render({ slots: sectionSlots('downloads', `Downloads, ${appearance}`) }), appearance)),
     example(`Set-up · PairP3 · ${label}`, screen(ManagerPageComponent.render({ mode: 'setup', slots: setupSlots(`set-up, ${appearance}`, `overview-${appearance}`) }), appearance))
   ]))))
 }
 
 const basePlayground = playground(ManagerPageComponent, {
-  args: { slots: areaSlots('downloads', 'playground') },
+  args: { slots: sectionSlots('downloads', 'playground') },
   frame: page => screen(page)
 })
 
 export const Playground = {
   ...basePlayground,
-  // The slots control holds an section's; set-up refuses a header and needs its own bar and card, so switching the mode
+  // The slots control holds a section page's; set-up needs its own bar and card, so switching the mode
   // to set-up shows the set-up page's slots instead.
   render: args => basePlayground.render(args.mode === 'setup' ? { ...args, slots: setupSlots('playground', 'playground') } : args)
 }
@@ -242,9 +244,9 @@ export const Sections = {
   parameters: SEVERAL_PAGES,
   render: () => showcase(section({
     title: 'Sections',
-    description: 'Every section in the same shell: only the header\'s title and buttons and the content change. Plain lists stand in for the section views\' content, which their tickets fill.'
+    description: 'Every section in the same frame: only the header\'s title and buttons and the content change. Plain lists stand in for the sections\' content, which their tickets fill.'
   }, column(...SECTIONS.map(({ key, label }) =>
-    example(label, screen(ManagerPageComponent.render({ slots: areaSlots(key, label) }))))
+    example(label, screen(ManagerPageComponent.render({ slots: sectionSlots(key, label) }))))
   )))
 }
 
@@ -256,9 +258,9 @@ export const NotConnected = {
     description: 'While YoLeo can\'t reach the reMarkable cloud, the banner sits flush under the header in every section, Configurations included, and the content takes the height left.'
   }, column(
     ...APPEARANCES.map(([appearance, label]) => example(`Downloads · ${label}`,
-      screen(ManagerPageComponent.render({ slots: areaSlots('downloads', `Downloads not connected, ${appearance}`, { connected: false }) }), appearance))),
+      screen(ManagerPageComponent.render({ slots: sectionSlots('downloads', `Downloads not connected, ${appearance}`, { connected: false }) }), appearance))),
     example('Configurations · Light',
-      screen(ManagerPageComponent.render({ slots: areaSlots('configurations', 'Configurations not connected', { connected: false }) }), 'light'))
+      screen(ManagerPageComponent.render({ slots: sectionSlots('configurations', 'Configurations not connected', { connected: false }) }), 'light'))
   )))
 }
 

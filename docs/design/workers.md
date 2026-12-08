@@ -82,7 +82,7 @@ The worker asks the lane's pipeline (`validateInterruption`) with the `RunningJo
 
 A job waiting to retry a stage ([pipeline.md](pipeline.md#retries)) records `retrying:<stage>` as its `step` and keeps its slot. It is treated as running that stage: a pause or a cancel the stage allows ends the wait at once, and the job is saved `paused`, to resume at the start of the stage, or `cancelled`; one the stage does not allow is refused, as while it runs.
 
-Which stages allow it is theirs to declare: today only fetching will be pausable and cancellable; sending declares neither, so once it starts it finishes ([DL-16](../requirements/functional-requirements.md#dl-16), [DL-17](../requirements/functional-requirements.md#dl-17)). A paused job is kept in the vault, but after a browser restart it starts again from the beginning: restoring it is the recovery ticket's ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)).
+Which stages allow it is theirs to declare: fetching is pausable and cancellable, and a paused fetch continues where it stopped ([downloads.md](downloads.md#pause-and-cancel)); sending declares neither, so once it starts it finishes ([DL-16](../requirements/functional-requirements.md#dl-16), [DL-17](../requirements/functional-requirements.md#dl-17)). A paused job is kept in the vault, but after a browser restart it starts again from the beginning: restoring it is the recovery ticket's ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)).
 
 ## Logging
 

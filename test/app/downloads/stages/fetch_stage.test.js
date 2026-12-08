@@ -1,13 +1,13 @@
 import { jest } from '@jest/globals'
 import { FETCH_CONCURRENCY, FetchStage } from '../../../../src/app/downloads/stages/fetch_stage.js'
 import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
-import { Pipeline, StageFailure } from '../../../../src/lib/pipeline/index.js'
+import { Cancel, Pause, Pipeline, StageFailure } from '../../../../src/lib/pipeline/index.js'
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { SiteAccess } from '../../../../src/lib/site_access/index.js'
-import { FileTooLargeError, HeldFile, NetworkError, SiteRefusedError, TransferError } from '../../../../src/lib/transfer/index.js'
+import { Downloader, FileTooLargeError, HeldFile, NetworkError, SiteRefusedError, TransferError, TransferHost } from '../../../../src/lib/transfer/index.js'
 import { FakePermissions } from '../../../support/browser/fake_permissions.js'
 import { FakeTransferHost } from '../../../support/transfer/fake_transfer_host.js'
-import { FILE_LINK } from '../../../support/transfer/fake_site.js'
+import { FakeSite, FILE_LINK } from '../../../support/transfer/fake_site.js'
 
 const CLOUD_LIMIT = WebApi.FILE_SIZE_LIMIT
 const SIZE_LIMIT = 10_485_760
@@ -20,9 +20,17 @@ const siteAccessWith = ({ granted = true } = {}) => {
 }
 
 // Runs a FetchStage fetching through `transfers`, for the job `job-1`.
-function runStage ({ transfers = new FakeTransferHost(), siteAccess = siteAccessWith(), online = true, input = context, onProgress = () => {} } = {}) {
+function runStage ({
+  transfers = new FakeTransferHost(),
+  siteAccess = siteAccessWith(),
+  online = true,
+  input = context,
+  onProgress = () => {},
+  signal = new AbortController().signal,
+  resuming = false
+} = {}) {
   const stage = new FetchStage({ transfers, siteAccess, isOnline: () => online })
-  return stage.run(input, { jobId: 'job-1', onProgress, signal: new AbortController().signal, resuming: false })
+  return stage.run(input, { jobId: 'job-1', onProgress, signal, resuming })
 }
 
 // What the stage fails with when the transfer host rejects with `error`.
@@ -59,6 +67,11 @@ describe('FetchStage', () => {
     ])('fails for %s, retryable: %s, transient: %s', (reason, retryable, transient) => {
       expect(definition.retryable(reason)).toBe(retryable)
       expect(definition.transient(reason)).toBe(transient)
+    })
+
+    test('lets a job be paused and cancelled while it runs', () => {
+      expect(definition.pausable).toBe(true)
+      expect(definition.cancellable).toBe(true)
     })
   })
 
@@ -113,6 +126,21 @@ describe('FetchStage', () => {
       expect(transfers.downloads).toEqual([])
     })
 
+    test('continues a fetch paused in the middle where it stopped, when the job runs again', async () => {
+      const site = new FakeSite({ headers: { 'content-type': 'application/pdf', 'content-length': '16', etag: '"v1"' }, chunks: ['%PDF-1.7', ' fixture'], toRange: 'rest' })
+      const logger = new Logger({ store: new MemoryLogStore() })
+      const transfers = new TransferHost({ downloader: new Downloader({ fetch: site.fetch, logger }), logger })
+      const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess: siteAccessWith() })], wait: async () => {} })
+      const controller = new AbortController()
+
+      const paused = await pipeline.run(job, { logger, onChange: () => {}, signal: controller.signal, onProgress: () => controller.abort(new Pause()) })
+      const resumed = await pipeline.run({ id: job.id, input: paused.output }, { logger, onChange: () => {}, from: paused.resumeFrom, resuming: paused.resumeMidStage })
+
+      expect(paused).toMatchObject({ status: 'paused', resumeFrom: 'fetch', resumeMidStage: true })
+      expect(resumed.output.file).toEqual(new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' }))
+      expect(new Headers(site.requests[1].headers).get('range')).toBe('bytes=8-')
+    })
+
     test('logs neither the link nor its site when the access is missing', async () => {
       const store = new MemoryLogStore()
 
@@ -143,7 +171,40 @@ describe('FetchStage', () => {
 
       await runStage({ transfers })
 
-      expect(transfers.downloads).toEqual([{ jobId: 'job-1', link: FILE_LINK, maxBytes: SIZE_LIMIT }])
+      expect(transfers.downloads).toEqual([expect.objectContaining({ jobId: 'job-1', link: FILE_LINK, maxBytes: SIZE_LIMIT })])
+    })
+
+    test('passes the signal to the host, and has it fetch from the start when not resuming', async () => {
+      const transfers = new FakeTransferHost()
+      const { signal } = new AbortController()
+
+      await runStage({ transfers, signal })
+
+      expect(transfers.downloads[0]).toMatchObject({ signal, resume: false })
+    })
+
+    test('has the host continue the download when resuming', async () => {
+      const transfers = new FakeTransferHost()
+
+      await runStage({ transfers, resuming: true })
+
+      expect(transfers.downloads[0].resume).toBe(true)
+    })
+
+    test('rejects with the Pause when paused, leaving the host what it fetched', async () => {
+      const pause = new Pause()
+      const transfers = new FakeTransferHost({ error: pause })
+
+      await expect(runStage({ transfers })).rejects.toBe(pause)
+      expect(transfers.releases).toEqual([])
+    })
+
+    test('rejects with the Cancel when cancelled, and has the host drop what it fetched', async () => {
+      const cancel = new Cancel()
+      const transfers = new FakeTransferHost({ error: cancel })
+
+      await expect(runStage({ transfers })).rejects.toBe(cancel)
+      expect(transfers.releases).toEqual(['job-1'])
     })
 
     test('resolves with the file the host holds', async () => {

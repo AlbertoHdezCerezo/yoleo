@@ -278,6 +278,7 @@ src/app/models/
   download.js                Download
   download_configuration.js  DownloadConfiguration
   job.js                     Job
+  notice.js                  Notice, NOTICE_KINDS
   errors.js                  DomainError and each model's errors
 ```
 
@@ -518,6 +519,28 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 **Steps.** `recordJob` reads the job's `step` while it runs: `running:<stage>` and `retrying:<stage>` are in that stage, anything else in none. When the stage changes, the open step closes (`endedAt`; `paused`, `cancelled` or `failed` as its state when the attempt stopped there, with the failure's reason as `detail`) and a step opens for the new stage. A retry of the same stage stays in its step; a stage entered again after a pause gets a new one. `recordProgress` also sets the open step's `percent`. The Downloads view ([#336](https://github.com/AlbertoHdezCerezo/yoleo/issues/336)) draws `steps` and `lines` as each attempt's story. A record on a finished attempt throws a `DownloadStateError`, except `appendLog`: what happened as it ended is logged after. `recordJob` also writes the state on the download.
 
 Links and names are the reader's: never logged nor put in an error message, which names the download or attempt by id and its state ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+## Notice
+
+Something YoLeo tells the reader about: what happened while they were away ([UC51](../requirements/use-cases.md#uc51) – [UC54](../requirements/use-cases.md#uc54)). The background records one as work ends (a download sent or failed, downloads left waiting, the cloud out of reach, a document nearing 50 days, the access reMarkable withdrew). Saving it publishes `Notice.Events.NoticeCreated` (`notices.created`, every attribute; [Events](#events)), so the open pages show it on top. The pages list, mark read and remove notices themselves, through the Notices page managers ([managers.md](managers.md#the-notices-managers)): no event goes to the background for them, and other open pages see the change when they open again (decided with Alberto, 8 Dec 2026). Marking read and removing publish nothing, but, as for any model that publishes events, they need a publisher set in the page too.
+
+| Attribute | |
+|---|---|
+| `kind` | Required, one of `NOTICE_KINDS`: `onYourRemarkable`, `failed`, `downloadsWaiting`, `connection`, `nearing50Days`, `accessWithdrawn`. |
+| `title` | Required: one line, in the background's words. |
+| `message` | Required: what happened, in full. |
+| `at` | Required: when it happened, ISO 8601. |
+| `read` | `false` until the reader opens it or marks it read. |
+
+What a notice is about (a download, a document on the reMarkable) is not kept yet. It comes later as one association that can point at any of them (Alberto, 9 Dec 2026).
+
+```js
+const notices = await Notice.newestFirst()   // every notice, newest first
+await notices[0].markRead()
+await notices[0].destroy()
+```
+
+A title or a message may hold a document's name: never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ## Not yet
 

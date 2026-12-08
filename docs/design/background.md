@@ -84,7 +84,7 @@ If the opening fails (a `StorageError`: the browser refused it, or a newer versi
 
 ## The stores
 
-`DATABASE_STORES` lists every store an app model declares with `storedIn` (`accounts`, `downloadConfigurations`, `jobs`), and `DATABASE_VERSION` is 1. A spec reads each model in `src/app/models/` and fails when its store is missing from the list, so a new model cannot forget it. Adding a store raises the version by one: `Database.open` creates the missing stores on upgrade ([storage.md](storage.md#where-the-data-lives)).
+`DATABASE_STORES` lists every store an app model declares with `storedIn` (`accounts`, `downloadConfigurations`, `jobs`, `downloads`, `attempts`, `notices`), and `DATABASE_VERSION` is 3. A spec reads each model in `src/app/models/` and fails when its store is missing from the list, so a new model cannot forget it. Adding a store raises the version by one: `Database.open` creates the missing stores on upgrade ([storage.md](storage.md#where-the-data-lives)).
 
 ## Still to come
 

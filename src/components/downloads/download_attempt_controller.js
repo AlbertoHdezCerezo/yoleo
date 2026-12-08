@@ -22,6 +22,13 @@ const STATES = StateLabel.downloadStates.filter(state => state !== QUEUED)
 /** The states of an attempt under way: reading the page and the file, or sending it. */
 const RUNNING = [READING, SENDING]
 
+/**
+ * A log line in a step narrower than 240px, as in the side panel at its
+ * narrowest: the time goes above the message, which keeps the step's width
+ * rather than wrapping a letter at a time beside the time's column.
+ */
+const NARROW_LINE = { 'tw:@max-[240px]:grid-cols-1': true }
+
 /** The states with a bar in the header: work still under way, or held where it stopped. */
 const GOING = [...RUNNING, PAUSED]
 
@@ -128,8 +135,8 @@ const FULL_PERCENT = 100
  * while it runs or is paused and a small DescriptionList of facts; then a
  * full-width fold row ("Show steps", "Hide steps") with a summary; then the steps, a List of
  * expandable rows, one per step (a stage entered again after a pause is a
- * step of its own), and one muted row for the stages not reached. It has no buttons of its own: actions live in the area's
- * header.
+ * step of its own), and one muted row for the stages not reached. It has no buttons of its own: the download's actions
+ * live in DownloadDetail, above its cards.
  *
  * It has Card's look, a 1px gray line with no ink edge and no shadow, but
  * draws its own box: Card pads its body, and the fold row and the steps run
@@ -323,16 +330,18 @@ export default class DownloadAttempt extends BaseComponent {
       : null
     const lines = attempt.lines
       .filter(line => DownloadAttempt.#stepIndexOf(attempt.steps, line) === index)
-      .map(line => ({ tone: LINE_TONES[line.level], values: { datetime: line.at }, slots: { time: words.lineTime(line.at), default: line.message } }))
+      .map(line => ({ tone: LINE_TONES[line.level], classes: NARROW_LINE, values: { datetime: line.at }, slots: { time: words.lineTime(line.at), default: line.message } }))
     const log = lines.length > 0 ? Log.render({ slots: { lines } }) : null
     const word = state === 'running' ? words.states[step.state] : words.stepStates[state]
     return {
       slots: {
         default: name,
         leadingVisual: { values: { name: STAGE_ICONS[step.stage] } },
-        descriptions: [StateLabel.forStep(state).descriptionWith({ word, facts: words.stepFacts({ step, state }) })],
+        // wraps rather than cutting the reason off in a narrow side panel
+        descriptions: [{ ...StateLabel.forStep(state).descriptionWith({ word, facts: words.stepFacts({ step, state }) }), wrap: true }],
         // nothing to open when it has neither
-        extra: bar || log ? html`<div class="tw:flex tw:flex-col tw:gap-2.5">${bar}${log}</div>` : undefined
+        // a container, so the log's lines know how much room the step leaves them
+        extra: bar || log ? html`<div class="tw:@container tw:flex tw:flex-col tw:gap-2.5">${bar}${log}</div>` : undefined
       }
     }
   }

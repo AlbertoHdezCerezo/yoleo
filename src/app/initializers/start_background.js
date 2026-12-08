@@ -11,9 +11,8 @@ import { BaseModel } from '../../lib/models/index.js'
 import { Pipeline } from '../../lib/pipeline/index.js'
 import { WebApi } from '../../lib/remarkable_cloud/web_api/web_api.js'
 import { SiteAccess } from '../../lib/site_access/index.js'
-import { Database } from '../../lib/storage/index.js'
 import { Downloader, TransferHost, Uploader } from '../../lib/transfer/index.js'
-import { DATABASE_STORES, DATABASE_VERSION } from '../models/database_schema.js'
+import { openDatabase } from '../models/database_schema.js'
 
 /** Added to every log the background writes: it names the background only (SE-5). */
 const LOG_CONTEXT = Object.freeze({ context: 'background' })
@@ -102,17 +101,4 @@ function transferHost ({ cloud, fetch, logger }) {
     connect: () => cloud.checkConnectivity(),
     logger
   })
-}
-
-/**
- * @param {object} options
- * @param {IDBFactory} options.indexedDB
- * @param {Logger} options.logger
- * @returns {Promise<Database>} the database opening; it rejects with the `StorageError` when it cannot open
- */
-function openDatabase ({ indexedDB, logger }) {
-  const opening = Database.open({ version: DATABASE_VERSION, stores: DATABASE_STORES, indexedDB })
-  // Logged here, so the failure is not an unhandled rejection; each model operation rejects with it
-  opening.catch(error => logger.error(`Could not open the database: ${error.name}`))
-  return opening
 }

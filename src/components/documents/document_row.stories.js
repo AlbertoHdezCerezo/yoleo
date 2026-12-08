@@ -1,6 +1,8 @@
 import { html } from 'lit-html'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
 import List from '../common/list_controller.js'
+import ListCountBar from '../common/list_count_bar_controller.js'
+import SelectionPanel from '../common/selection_panel_controller.js'
 import DocumentRow from './document_row.js'
 
 // No Playground: DocumentRow is not a component, only the options it gives a ListItem.
@@ -158,28 +160,65 @@ const rowOf = (prefix, { key, state, title, format, folder, facts, word, sent, e
   ...options
 })
 
+/** The Documents batch operations, as on the select-mode boards. */
+const BATCH_ACTIONS = [
+  { slots: { items: [item('Move…', 'folder-move'), item('Move to the trash', 'trash'), item('Remove from the list', 'x')] } },
+  { slots: { items: [item('Delete for good…', 'trash', { variant: 'danger' })] } }
+]
+
 /**
- * Rows in a List, as they always sit, at a width; never wider than the canvas. Width classes are passed written out in
- * full, so Tailwind generates them.
+ * Rows in a List, as the view will place them, at a width; never wider than the canvas: the count bar on top, then
+ * the rows. In select mode the bar reads Cancel, every row shows its checkbox instead of its buttons, and the
+ * selection panel floats under the rows, which keep room below them. Width classes are passed written out in full,
+ * so Tailwind generates them.
  *
  * @param {object[]} items ListItem options
  * @param {object} [options]
+ * @param {string} [options.prefix] keeps ids apart when a story shows a list twice
  * @param {string} [options.width] a `tw:w-[…]` class
- * @param {boolean} [options.selecting] whether every row shows its checkbox
+ * @param {boolean} [options.selecting] select mode
  * @returns {import('lit-html').TemplateResult}
  */
-const list = (items, { width = 'tw:w-[440px]', selecting = false } = {}) => html`
-  <div class="${width} tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">
-    ${List.render({ aria: { label: 'Documents' }, selecting, slots: { items } })}
-  </div>`
+const list = (items, { prefix = 'documents', width = 'tw:w-[440px]', selecting = false } = {}) => {
+  const count = items.filter(entry => entry.selected).length
+  return html`
+    <div class="${width} tw:relative tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line ${selecting ? 'tw:pb-18' : ''}">
+      ${ListCountBar.render({
+        id: `${prefix}-count`,
+        selecting,
+        values: { countLabel: items.length === 1 ? '1 document' : `${items.length} documents`, selectLabel: 'Select', cancelLabel: 'Cancel' }
+      })}
+      ${List.render({ aria: { label: 'Documents' }, selecting, slots: { items } })}
+      ${selecting
+        ? SelectionPanel.render({
+          id: `${prefix}-panel`,
+          values: {
+            selecting,
+            count,
+            total: items.length,
+            countLabel: `${count} selected`,
+            label: 'Selection',
+            selectAllLabel: 'Select all documents',
+            cancelLabel: 'Cancel',
+            actionsLabel: 'Actions',
+            actionsHint: 'Tick at least one document',
+            startLabel: 'Selecting documents.',
+            cancelledLabel: 'Selection cancelled.',
+            returnFocusId: `${prefix}-count-button`
+          },
+          slots: { menu: { slots: { groups: BATCH_ACTIONS } } }
+        })
+        : ''}
+    </div>`
+}
 
 export const Overview = {
   render: () => showcase(section({
     title: 'DocumentRow',
     description: 'One document YoLeo sent as a row of the Documents list (Op01): the cover, the title, the folder, ' +
       'the file\'s facts, the state with when it was sent, an explanation when the state needs one, the state\'s ' +
-      'inline actions and More. Not a component: it gives a ListItem its options.'
-  }, appearances(appearance => list(OP01.map(entry => rowOf(`overview-${appearance}`, entry))))))
+      'inline actions and More, under the list\'s count bar. Not a component: it gives a ListItem its options.'
+  }, appearances(appearance => list(OP01.map(entry => rowOf(`overview-${appearance}`, entry)), { prefix: `overview-${appearance}` }))))
 }
 
 export const States = {
@@ -190,17 +229,20 @@ export const States = {
       'why and offers to send it again. The EPUB has no preview, so it shows its format tile.'
   }, appearances(appearance => column(...OP01.map(entry =>
     example(entry.format ? `${entry.state} · ${entry.format} tile` : entry.state,
-      list([rowOf(`states-${appearance}`, entry)])))))))
+      list([rowOf(`states-${appearance}`, entry)], { prefix: `states-${appearance}-${entry.key}` })))))))
 }
 
 export const Selecting = {
+  name: 'Select mode',
   render: () => showcase(section({
-    title: 'Selecting',
-    description: 'Select mode (Op16): every row shows its checkbox, and two selected rows sit on the sunk fill. Out ' +
-      'of Select mode a row shows its checkbox on hover.'
+    title: 'Select mode',
+    description: 'After Select: every row shows its checkbox and drops its inline actions and More, so nothing acts ' +
+      'on one document alone; two are ticked, on the sunk fill. The count bar reads Cancel, and the selection panel ' +
+      'floats under the rows, its Actions menu holding the Documents batch operations. Out of select mode no row ' +
+      'shows a checkbox.'
   }, appearances(appearance => list(OP01.map(entry => rowOf(`selecting-${appearance}`, entry, {
     selected: [DOCUMENTS.mosses, DOCUMENTS.lecture].includes(entry)
-  })), { selecting: true }))))
+  })), { prefix: `selecting-${appearance}`, selecting: true }))))
 }
 
 export const Current = {
@@ -210,7 +252,7 @@ export const Current = {
       'fill with the ink bar.'
   }, appearances(appearance => list(OP01.map(entry => rowOf(`current-${appearance}`, entry, {
     current: entry === DOCUMENTS.attention
-  })), { width: 'tw:w-[480px]' }))))
+  })), { prefix: `current-${appearance}`, width: 'tw:w-[480px]' }))))
 }
 
 export const LongTexts = {
@@ -219,17 +261,22 @@ export const LongTexts = {
     title: 'Long texts',
     description: 'Op23: the title cuts after two lines and shows in full in its tooltip, the folder is shortened in ' +
       'the middle, the facts and state lines cut at the end, and the explanation wraps.'
-  }, list(LONG.map(entry => rowOf('long', entry)), { width: 'tw:w-[424px]' })))
+  }, list(LONG.map(entry => rowOf('long', entry)), { prefix: 'long', width: 'tw:w-[424px]' })))
 }
 
 export const Surfaces = {
   render: () => showcase(section({
     title: 'Surfaces',
     description: 'The same list in the popup and the Manager\'s list column, with the inline actions, and in the side ' +
-      'panel (Os01) without them: there More holds every action.'
+      'panel (Os01) without them: there More holds every action. In select mode the side panel\'s list shows no ' +
+      'pinned document, and the selection panel fits its 344px without wrapping.'
   }, column(
-    example('Popup · 424px', list(OP01.map(entry => rowOf('popup', entry)), { width: 'tw:w-[424px]' })),
-    example('Manager list column · 480px', list(OP01.map(entry => rowOf('manager', entry)), { width: 'tw:w-[480px]' })),
-    example('Side panel · 344px · inline: false', list(OP01.map(entry => rowOf('side-panel', entry, { inline: false })), { width: 'tw:w-[344px]' }))
+    example('Popup · 424px', list(OP01.map(entry => rowOf('popup', entry)), { prefix: 'popup', width: 'tw:w-[424px]' })),
+    example('Manager list column · 480px', list(OP01.map(entry => rowOf('manager', entry)), { prefix: 'manager', width: 'tw:w-[480px]' })),
+    example('Side panel · 344px · inline: false', list(OP01.map(entry => rowOf('side-panel', entry, { inline: false })), { prefix: 'side-panel', width: 'tw:w-[344px]' })),
+    example('Side panel · 344px · select mode', list(OP01.map(entry => rowOf('side-panel-selecting', entry, {
+      inline: false,
+      selected: [DOCUMENTS.mosses, DOCUMENTS.lecture].includes(entry)
+    })), { prefix: 'side-panel-selecting', width: 'tw:w-[344px]', selecting: true }))
   )))
 }

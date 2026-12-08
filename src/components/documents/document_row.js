@@ -38,6 +38,10 @@ const ACTION_ICONS = Object.freeze({
  * In the side panel the rows leave their inline actions out (`inline:
  * false`); the menu always repeats them, so nothing is lost.
  *
+ * The Documents list selects like every list (see "Select mode" in
+ * `docs/design/components.md`): its List passes `selecting` to the rows, so
+ * a row in select mode shows its checkbox instead of its actions and More.
+ *
  * @example
  * Common.List.render({
  *   aria: { label: 'Documents' },

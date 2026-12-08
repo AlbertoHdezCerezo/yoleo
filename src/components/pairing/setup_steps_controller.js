@@ -10,7 +10,7 @@ const STEP_NOT_REACHED = { 'tw:bg-ink': false, 'tw:forced-colors:bg-[CanvasText]
 
 /**
  * The top of the pairing wizard's card: where the user is. An eyebrow
- * ("Step 1 of 3 · Pairing code") and, under it, a thin bar with one
+ * ("Step 1 of 3 · Sign in") and, under it, a thin bar with one
  * segment per step, the steps reached in ink and the rest on the track.
  *
  * The eyebrow says the step in words; the bar says the same in colour, so
@@ -19,7 +19,7 @@ const STEP_NOT_REACHED = { 'tw:bg-ink': false, 'tw:forced-colors:bg-[CanvasText]
  *
  * @example
  * // PairP3: the first step
- * SetupSteps.render({ values: { current: 1, total: 3, title: 'Step 1 of 3 · Pairing code' } })
+ * SetupSteps.render({ values: { current: 1, total: 3, title: 'Step 1 of 3 · Sign in' } })
  */
 export default class SetupSteps extends BaseComponent {
   static {

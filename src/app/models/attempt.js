@@ -8,6 +8,25 @@ import { DownloadStateError, NoAccountError } from './errors.js'
 
 /** @typedef {import('./job.js').Job} Job */
 
+/**
+ * @typedef {object} AttemptStep one stage the attempt entered (DA-2)
+ * @property {string} stage the stage's name (`'fetch'`, `'parse'`, `'send'`)
+ * @property {string} state the attempt's word while in it (`'reading'`); `'paused'`, `'cancelled'` or `'failed'`
+ *   when it closed without getting through
+ * @property {string} startedAt ISO 8601
+ * @property {string | null} endedAt ISO 8601; null while the attempt is in it
+ * @property {string | null} detail the failure's reason when it failed in it
+ * @property {number | null} percent how much of it is done, 0 to 100; null until its first progress
+ */
+
+/**
+ * @typedef {object} AttemptLine one line of the attempt's log (DA-2)
+ * @property {string} at ISO 8601
+ * @property {string} level `'info'`, `'warn'`, …, as the logger writes it
+ * @property {string | null} stage the stage it was written in
+ * @property {string} message raw text, as the pipeline writes it
+ */
+
 const { QUEUED, READING, SENDING, PAUSED, CANCELLED, INTERRUPTED, FAILED, ON_YOUR_REMARKABLE } = AttemptState
 
 // A job that is not running maps to the attempt's state by its status alone.
@@ -21,6 +40,19 @@ const STATE_FOR_JOB_STATUS = Object.freeze({
 // A running job maps by its lane: the fetch lane reads the document (fetch and parse), the send lane sends it.
 const RUNNING = 'running'
 const STATE_FOR_RUNNING_LANE = Object.freeze({ fetch: READING, send: SENDING })
+
+// A running job's step names the stage it is in: `running:<stage>`, or `retrying:<stage>` while it waits to
+// run it again. Any other step (`succeeded`, `paused`, …) is in no stage.
+const STAGE_STEP = /^(?:running|retrying):(?<stage>.+)$/u
+// The states a step closes in when the job did not get through its stage; one that did keeps its word.
+const STOPPED_STATES = Object.freeze([PAUSED, CANCELLED, FAILED])
+const FULL_PERCENT = 100
+
+/**
+ * @param {Job} job
+ * @returns {string | null} the stage the job is running in; null when it is not running one
+ */
+const stageOf = job => job.status === RUNNING ? job.step?.match(STAGE_STEP)?.groups.stage ?? null : null
 
 // The reason the send stage gives when no account is connected (DL-15): an attempt started without one
 // fails with it at once, and may be retried once connected.
@@ -38,7 +70,7 @@ const systemClock = () => new Date()
  * its job by id, and keeps its download's `state` the same as its own while it
  * is the latest. See docs/design/models.md#attempt.
  *
- * Its name and log may hold what is the reader's: never logged nor put in an
+ * Its name and log lines may hold what is the reader's: never logged nor put in an
  * error message (SE-5).
  *
  * @example
@@ -46,7 +78,7 @@ const systemClock = () => new Date()
  * await attempt.recordJob(job)               // 'reading' while the job runs in the fetch lane
  * await attempt.recordProgress({ done: 5242880, total: 10485760 })
  * await attempt.recordDocument({ format: 'pdf', sizeBytes: 10485760 })
- * await attempt.appendLog('info   fetch: started')
+ * await attempt.appendLog({ at, level: 'info', stage: 'fetch', message: 'started' })
  */
 export class Attempt extends BaseModel {
   static {
@@ -75,8 +107,10 @@ export class Attempt extends BaseModel {
     this.attribute('sizeBytes', Number)
     // The reMarkable document, once sent (DL-13).
     this.attribute('documentId', String)
-    // Its log lines, raw text (DA-2).
-    this.attribute('log', Array)
+    // The stages it went through, in order, with their times (DA-2): `AttemptStep`s.
+    this.attribute('steps', Array)
+    // Its log (DA-2): `AttemptLine`s.
+    this.attribute('lines', Array)
     // ISO 8601.
     this.attribute('startedAt', String, { required: true })
     this.attribute('finishedAt', String)
@@ -141,7 +175,9 @@ export class Attempt extends BaseModel {
   /**
    * Records where the job running it stands: its state, from the job's
    * status and lane, the job's failure when it failed, and when it finished.
-   * Its download's `state` follows, so a search finds it.
+   * From the job's step, a step opens when the job enters a stage and the
+   * open one closes when it leaves it, with the failure's reason when it
+   * failed there. Its download's `state` follows, so a search finds it.
    *
    * @param {Job} job the job running it
    * @param {object} [options]
@@ -154,7 +190,9 @@ export class Attempt extends BaseModel {
     this.jobId = job.id
     this.state = job.status === RUNNING ? STATE_FOR_RUNNING_LANE[job.lane] : STATE_FOR_JOB_STATUS[job.status]
     if (this.state === FAILED) this.failure = job.failure
-    if (this.finished) this.finishedAt = now().toISOString()
+    const at = now().toISOString()
+    this.#recordStage(stageOf(job), at)
+    if (this.finished) this.finishedAt = at
     if (!(await this.save())) return false
 
     const download = await Download.find(this.downloadId)
@@ -163,7 +201,8 @@ export class Attempt extends BaseModel {
   }
 
   /**
-   * Records how much of the document has come or gone, in bytes.
+   * Records how much of the document has come or gone, in bytes, and how
+   * much of the open step is done.
    *
    * @param {object} progress
    * @param {number} progress.done
@@ -174,6 +213,8 @@ export class Attempt extends BaseModel {
   async recordProgress ({ done, total }) {
     this.#validateIsNotFinished('record its progress')
     this.progress = { done, total }
+    const step = this.#openStep
+    if (step !== null && total > 0) this.#replaceLastStep({ ...step, percent: Math.floor(done / total * FULL_PERCENT) })
     return this.save()
   }
 
@@ -200,12 +241,47 @@ export class Attempt extends BaseModel {
    * Adds a line to its log (DA-2), finished or not: what happened as it ended
    * is logged after.
    *
-   * @param {string} line raw text, as the logger writes it
+   * @param {AttemptLine} line
    * @returns {Promise<boolean>} whether it was valid and saved
    */
-  async appendLog (line) {
-    this.log = [...this.log, line]
+  async appendLog ({ at, level, stage, message }) {
+    this.lines = [...this.lines, { at, level, stage, message }]
     return this.save()
+  }
+
+  /** @returns {AttemptStep | null} the step it is in; null between stages */
+  get #openStep () {
+    const last = this.steps.at(-1)
+    return last !== undefined && last.endedAt === null ? last : null
+  }
+
+  /**
+   * Opens a step for `stage` unless it is in it already, closing the one it leaves.
+   *
+   * @param {string | null} stage the stage the job is in; null when it is in none
+   * @param {string} at ISO 8601
+   */
+  #recordStage (stage, at) {
+    const open = this.#openStep
+    if (open !== null && open.stage === stage) return
+
+    if (open !== null) {
+      const stopped = STOPPED_STATES.includes(this.state)
+      this.#replaceLastStep({
+        ...open,
+        state: stopped ? this.state : open.state,
+        endedAt: at,
+        detail: this.state === FAILED ? this.failure.reason : null
+      })
+    }
+    if (stage !== null) {
+      this.steps = [...this.steps, { stage, state: this.state, startedAt: at, endedAt: null, detail: null, percent: null }]
+    }
+  }
+
+  /** @param {AttemptStep} step what the last step becomes */
+  #replaceLastStep (step) {
+    this.steps = [...this.steps.slice(0, -1), step]
   }
 
   /**

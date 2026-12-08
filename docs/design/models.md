@@ -381,7 +381,7 @@ attempt.folderPath                         // '/YoLeo', from the configuration f
 await attempt.recordJob(job)               // 'reading' while the job runs in the fetch lane
 await attempt.recordProgress({ done: 5242880, total: 10485760 })
 await attempt.recordDocument({ documentId, format: 'pdf', sizeBytes })
-await attempt.appendLog('info   fetch: started')
+await attempt.appendLog({ at, level: 'info', stage: 'fetch', message: 'started' })
 
 await download.retry()                     // a new attempt, if the latest may be tried again (SH-2)
 await Download.unfinished()                // downloads whose latest attempt is queued, reading, sending or paused
@@ -426,7 +426,8 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 | `failure` | The job's failure as plain data (stage, reason, retryable, …); `null` unless it failed. |
 | `format`, `sizeBytes` | Once the document is read. |
 | `documentId` | The reMarkable document, once sent ([DL-13](../requirements/functional-requirements.md#dl-13)). |
-| `log` | Its log lines, raw text, one log per attempt ([pipeline.md](pipeline.md)). |
+| `steps` | The stages it went through, in order, with their times ([DA-2](../requirements/functional-requirements.md#da-2)): `{ stage, state, startedAt, endedAt, detail, percent }`, one per stage it entered (`fetch`, `parse`, `send`). `state` is the attempt's word while in it, or `paused`, `cancelled` or `failed` when it closed without getting through; `detail` the failure's reason, or `null`; `percent` how much of it is done. |
+| `lines` | Its log, one log per attempt ([pipeline.md](pipeline.md)): `{ at, level, stage, message }`, the message raw text as the pipeline writes it. |
 | `startedAt`, `finishedAt` | ISO 8601. |
 
 **States.** `ATTEMPT_STATES` (`attempt_states.js`, apart from `Attempt` so `Download` can declare its `state` with them) are the reader's words, the ones `StateLabel.forDownload` draws. `recordJob(job)` is the only place a job becomes a state:
@@ -442,7 +443,9 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 
 `interrupted` is never a job's: recovery sets it after the background stopped ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)). An attempt is **finished** once `cancelled`, `interrupted`, `failed` or `onYourRemarkable` (`FINISHED_ATTEMPT_STATES`), and `finishedAt` is set then. It is **retryable** when `cancelled`, `interrupted`, or `failed` with a retryable failure.
 
-**Recording.** `recordJob(job)`, `recordProgress({ done, total })`, `recordDocument({ documentId, format, sizeBytes })` (any of them; what is not given is kept) and `appendLog(line)` each save. A save writes only what changed ([Writing](#writing)), so a progress write and a state write from two instances of the same attempt never undo each other. Two instances appending to the log at once would, so one recorder holds an attempt while it runs. A record on a finished attempt throws a `DownloadStateError`, except `appendLog`: what happened as it ended is logged after. `recordJob` also writes the state on the download.
+**Recording.** `recordJob(job)`, `recordProgress({ done, total })`, `recordDocument({ documentId, format, sizeBytes })` (any of them; what is not given is kept) and `appendLog({ at, level, stage, message })` each save. A save writes only what changed ([Writing](#writing)), but `steps` and `lines` are written whole, so two instances recording steps, progress or lines at once would undo each other's: one recorder holds an attempt while it runs.
+
+**Steps.** `recordJob` reads the job's `step` while it runs: `running:<stage>` and `retrying:<stage>` are in that stage, anything else in none. When the stage changes, the open step closes (`endedAt`; `paused`, `cancelled` or `failed` as its state when the attempt stopped there, with the failure's reason as `detail`) and a step opens for the new stage. A retry of the same stage stays in its step; a stage entered again after a pause gets a new one. `recordProgress` also sets the open step's `percent`. The Downloads view ([#336](https://github.com/AlbertoHdezCerezo/yoleo/issues/336)) draws `steps` and `lines` as each attempt's story. A record on a finished attempt throws a `DownloadStateError`, except `appendLog`: what happened as it ended is logged after. `recordJob` also writes the state on the download.
 
 Links and names are the reader's: never logged nor put in an error message, which names the download or attempt by id and its state ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 

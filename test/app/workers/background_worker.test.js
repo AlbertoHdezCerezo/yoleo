@@ -124,6 +124,69 @@ describe('BackgroundWorker', () => {
     worker = new BackgroundWorker({ lanes: [fetching(), sending()], logger: new Logger({ store, context: { area: 'downloads' } }) })
   })
 
+  describe('constructor', () => {
+    // The job as stored when onJobChange hears of it: its lane, status and step.
+    const hearing = changes => async job => {
+      const { lane, status, step } = await Job.find(job.id)
+      changes.push([lane, status, step])
+    }
+
+    test('tells onJobChange of every change to a job, once it is saved, through both lanes', async () => {
+      const changes = []
+      const heard = new BackgroundWorker({ lanes: [fetching(), sending()], logger: new Logger({ store }), onJobChange: hearing(changes) })
+      await queue('a')
+
+      await heard.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      control.finish('fetch', 'a')
+      await eventually(() => control.running('send').includes('a'))
+      control.finish('send', 'a')
+      await eventually(() => changes.at(-1)?.[1] === 'succeeded')
+
+      expect(changes).toEqual([
+        ['fetch', 'running', null],
+        ['fetch', 'running', 'running:fetch'],
+        ['fetch', 'running', 'succeeded'],
+        ['send', 'pending', null],
+        ['send', 'running', null],
+        ['send', 'running', 'running:send'],
+        ['send', 'running', 'succeeded'],
+        ['send', 'succeeded', 'succeeded']
+      ])
+    })
+
+    test('tells onJobChange of a waiting job paused, resumed and cancelled', async () => {
+      const changes = []
+      const idle = new BackgroundWorker({ lanes: [], logger: new Logger({ store }), onJobChange: hearing(changes) })
+      await queue('a')
+      const id = await idOf('a')
+
+      await idle.pause(id)
+      await idle.resume(id)
+      await idle.cancel(id)
+
+      expect(changes.map(([, status]) => status)).toEqual(['paused', 'pending', 'cancelled'])
+    })
+
+    test('logs what onJobChange throws at error level, with the job id and lane, and the job goes on', async () => {
+      const deaf = new BackgroundWorker({
+        lanes: [fetching(), sending()],
+        logger: new Logger({ store }),
+        onJobChange: () => { throw new TypeError('the listener broke') }
+      })
+      await queue('a')
+      const id = await idOf('a')
+
+      await deaf.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      control.finish('fetch', 'a')
+      await eventually(() => control.running('send').includes('a'))
+
+      expect(store.list()).toContainEqual(expect.objectContaining({ level: 'error', context: { jobId: id, lane: 'fetch' } }))
+      store.list().forEach(log => expect(`${log.content} ${JSON.stringify(log.context)}`).not.toContain(LINK))
+    })
+  })
+
   describe('#pull', () => {
     test('starts as many pending jobs in a lane as its concurrency, and records them as running', async () => {
       await Promise.all(['a', 'b', 'c', 'd'].map(name => queue(name)))

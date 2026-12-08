@@ -5,7 +5,7 @@ The background is YoLeo's long-running side: a service worker in Chrome, a non-p
 ```
 src/background/
   scripts.js             the entry point: one call, with the real browser and managers
-  start_background.js    startBackground: logger, database, router, broadcaster, services, Initializer
+  start_background.js    startBackground: logger, database, router, broadcaster, services, Initializer, first pull
   database_schema.js     DATABASE_VERSION and DATABASE_STORES
 src/app/cloud/
   cloud_connection.js    CloudConnection: the one connection to the cloud account
@@ -28,19 +28,21 @@ startBackground({ browser: extensionApi(), managers: Managers })
 1. a `Logger`, on a `MemoryLogStore` for now, as nothing reads the background's logs yet (where they are kept is decided with the logs view). Its context names the background only, `{ context: 'background' }` ([SE-5](../requirements/non-functional-requirements.md#se-5));
 2. the database: `Database.open(…)` starts opening it, and the promise goes to `BaseModel.useDatabase`;
 3. the `EventRouter` and the `EventBroadcaster`, on the browser's `runtime`;
-4. the services ([below](#services)): the `CloudConnection` and the `TransferHost`. Building them sends nothing: the cloud is connected on first use;
-5. `new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers } }).start()`, which registers every manager, each given the services, and makes the router listen.
+4. the services ([below](#services)): the `CloudConnection`, the `TransferHost` and the `BackgroundWorker`. Building them sends nothing: the cloud is connected on first use;
+5. `new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()`, which registers every manager, each given the services, and makes the router listen;
+6. `worker.pull()`, not awaited, which starts the jobs left pending once the database is open; a failure is logged by its name.
 
 The browser stops the background after 30 seconds idle, and wakes it for a message only if its listener was added synchronously, at the top level (code-quality §6). So the router listens before anything is awaited, the opening of the database included, and every trigger gets a reply, an `EventFailed` at worst, never silence ([PE-1](../requirements/non-functional-requirements.md#pe-1)).
 
 ## Services
 
-What the background shares with every manager (`this.services`, [managers.md](managers.md#services)), built once by `startBackground`. Ticket: [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326).
+What the background shares with every manager (`this.services`, [managers.md](managers.md#services)), built once by `startBackground`. Tickets: [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326), [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205).
 
 ```js
 const cloud = new CloudConnection({ connect: WebApi.connect, logger })
 const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.account(), logger })
-new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers } }).start()
+const worker = new BackgroundWorker({ logger, lanes: [fetching, sending] })   // their stages use transfers
+new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()
 ```
 
 `startBackground` takes `connect` (`WebApi.connect`) and `fetch` (the browser's) as options, so the specs give a `FakeApi` and a fake site instead.
@@ -64,7 +66,11 @@ Logs name the outcome only (connected, could not connect and the error's name, a
 
 ### `transfers`: the transfer host
 
-The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `CloudConnection` (`connect: () => cloud.account()`). It is built once, here, as previewing a link and the download lanes both need it. Nothing calls it yet: Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) and the worker's stages ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)) will.
+The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `CloudConnection` (`connect: () => cloud.account()`). It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
+
+### `worker`: the BackgroundWorker
+
+The `BackgroundWorker` ([workers.md](workers.md#starting-in-the-background)), with the fetch lane (fetch and parse, `FETCH_CONCURRENCY` at once) and the send lane (`SEND_CONCURRENCY`, one at a time). Its fetch stage asks a `SiteAccess` on `browser.permissions` whether it may fetch from the link's site, so `startBackground` takes the browser's `permissions` as well as its `runtime`. A manager that queues a job saves it pending in its first lane, then calls `this.services.worker.pull()`.
 
 ## A database that is still opening
 
@@ -78,6 +84,5 @@ If the opening fails (a `StorageError`: the browser refused it, or a newer versi
 
 ## Still to come
 
-- **The worker and its lanes** ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)): `startBackground` builds the worker as `services.worker`, its stages using `services.transfers`.
 - **Recovery** ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)): at start, jobs the background was running when it stopped are taken up again.
 - **A persistent log store**, with the logs view.

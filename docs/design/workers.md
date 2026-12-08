@@ -1,6 +1,6 @@
 # The background worker
 
-`src/app/workers/` runs the jobs YoLeo keeps in the vault through their lanes, a few at a time. The [pipeline](pipeline.md) runs one job through a list of stages and knows nothing about the others; the worker decides which jobs run, how many at once, and where each one goes next. It covers [UC8](../requirements/use-cases.md#uc8), [UC9](../requirements/use-cases.md#uc9), [UC10](../requirements/use-cases.md#uc10), [UC11](../requirements/use-cases.md#uc11), [PE-4](../requirements/non-functional-requirements.md#pe-4) (several files fetched at once, sent one at a time), [PE-5](../requirements/non-functional-requirements.md#pe-5) (any number of downloads, queued until their turn) [DL-11](../requirements/functional-requirements.md#dl-11) (downloads go on while the user does other things), and [DL-16](../requirements/functional-requirements.md#dl-16) and [DL-17](../requirements/functional-requirements.md#dl-17) (pause, resume and cancel). Tickets: [#146](https://github.com/AlbertoHdezCerezo/yoleo/issues/146), [#159](https://github.com/AlbertoHdezCerezo/yoleo/issues/159).
+`src/app/workers/` runs the jobs YoLeo keeps in the vault through their lanes, a few at a time. The [pipeline](pipeline.md) runs one job through a list of stages and knows nothing about the others; the worker decides which jobs run, how many at once, and where each one goes next. It covers [UC8](../requirements/use-cases.md#uc8), [UC9](../requirements/use-cases.md#uc9), [UC10](../requirements/use-cases.md#uc10), [UC11](../requirements/use-cases.md#uc11), [PE-4](../requirements/non-functional-requirements.md#pe-4) (several files fetched at once, sent one at a time), [PE-5](../requirements/non-functional-requirements.md#pe-5) (any number of downloads, queued until their turn) [DL-11](../requirements/functional-requirements.md#dl-11) (downloads go on while the user does other things), and [DL-16](../requirements/functional-requirements.md#dl-16) and [DL-17](../requirements/functional-requirements.md#dl-17) (pause, resume and cancel). Tickets: [#146](https://github.com/AlbertoHdezCerezo/yoleo/issues/146), [#159](https://github.com/AlbertoHdezCerezo/yoleo/issues/159), [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205).
 
 ```
 src/app/workers/
@@ -35,7 +35,7 @@ Because every move is saved, what waits is never lost when the background stops,
 const worker = new BackgroundWorker({
   logger,
   lanes: [
-    new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers }), ParseStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' }),
+    new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), ParseStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' }),
     new Lane({ name: 'send', pipeline: new Pipeline({ stages: [SendStage.using({ transfers })] }), concurrency: SEND_CONCURRENCY })
   ]
 })
@@ -43,7 +43,29 @@ const worker = new BackgroundWorker({
 
 A lane is one pipeline, at most `concurrency` jobs running in it at once, and the name of the lane a job goes on to (`next`, none for the last). Each lane's concurrency is one named constant, easy to change: fetch starts at 3, sending at 1, so documents are placed on the reMarkable one at a time while files are fetched in parallel ([PE-4](../requirements/non-functional-requirements.md#pe-4); [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Download pipeline as a state machine"). Splitting the work into lanes, rather than limiting stages inside one pipeline, keeps the pipeline unaware of the other jobs, and the statuses true: a job waiting to be sent is `pending` in the send lane, not shown as sending.
 
+The fetch lane fetches the file and checks it (the parse stage); the send lane places it on the reMarkable. `FETCH_CONCURRENCY` and `SEND_CONCURRENCY` are declared next to their stages ([downloads.md](downloads.md)).
+
 A lane keeps a `RunningJob` for each job running in it (`occupy`, `release`, `runningJob`, `hasFreeSlot`), and asks its `WaitQueue` for the next one (`nextJob`). A `RunningJob` holds the `AbortController` of the job's run and the last status its pipeline reported, so the worker knows the stage a job is in without reading the vault; `freed` resolves once its slot is. Other kinds of jobs get their own lanes; the worker does not change.
+
+## Starting in the background
+
+`startBackground` ([background.md](background.md#services)) builds the worker with the two lanes above, their stages sharing the background's transfer host (`services.transfers`), which holds a file from its fetch to its send, and a `SiteAccess` on the browser's `permissions`. It is a service too, `services.worker`, so a manager queues work the same way at any time:
+
+```js
+// Downloads.Start (#331)
+await new Job({ type: 'download', lane: 'fetch', input: { link, sizeLimit, … }, queuedAt }).save()
+await this.services.worker.pull()
+```
+
+Once the managers are registered and the router listens, `startBackground` pulls once, without awaiting, so the jobs left pending start. The pull waits for the database; when it cannot open, the failure is logged by its name. Jobs left `running` by a background that stopped are not taken up yet ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)).
+
+## Hearing about a job's changes
+
+```js
+new BackgroundWorker({ lanes, logger, onJobChange: async job => { … } })
+```
+
+After each change the worker saves to a job (started, a step recorded, moved to the next lane, succeeded, failed, paused, resumed or cancelled), it calls `onJobChange` with the job and awaits it, so whoever follows the job (the attempt it runs, [#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)) sees each status, lane and step in order. It is optional; the background gives none yet. What it throws is logged at error level, with the job's id and lane: the job is already saved, so it goes on. It runs within the worker's turn ([Pulling](#pulling)), holding up the next pull, pause or cancel: keep it short, and never await the worker's own methods from it, which would wait for that same turn.
 
 ## Whose turn it is
 
@@ -91,4 +113,4 @@ Each job logs to the worker's logger with `{ jobId, lane }` added to the context
 ## Later
 
 - **Memory limit:** holding at most 400 MB of files at once, and telling the user when a download waits for room ([PE-11](../requirements/non-functional-requirements.md#pe-11)). Parked: the worker controls concurrency only for now.
-- **Recovery:** at start-up, jobs left `running` by a background that stopped go back to `pending` in the lane they record.
+- **Recovery** ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)): at start-up, jobs left `running` by a background that stopped go back to `pending` in the lane they record.

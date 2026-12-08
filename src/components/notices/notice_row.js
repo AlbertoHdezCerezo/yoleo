@@ -7,7 +7,8 @@ import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
  * bold on white with a small ink square while unread; the kind and the time
  * in the kind's tone; the notice's sentence; one follow-up button under it;
  * "Mark as read" while unread, then More. Notices are not selected for a
- * batch, so the row has no checkbox.
+ * batch, so the row has no checkbox, and the Notices list's ListCountBar
+ * shows its count without Select.
  *
  * It is not a component: a List's `items` take only ListItem options, so it
  * gives a ListItem its options, as StateLabel gives a ListItemDescription

@@ -133,7 +133,9 @@ export class HtmlTag {
   /**
    * Renders the element with `content` inside it, and the tag's directive on
    * it, if it has one. Void elements (`img`, `input`, …) are rendered
-   * without content or closing tag.
+   * without content or closing tag. An element with a directive and no
+   * content (a component's, whose directive renders inside it) gets a
+   * template of its own.
    *
    * @param {unknown} [content] anything lit renders in a child position
    * @returns {import('lit-html').TemplateResult}
@@ -144,9 +146,11 @@ export class HtmlTag {
     const tag = unsafeStatic(this.#tag)
     const attributes = LitDirectives.setAttributes(this.domAttributes)
     const properties = LitDirectives.setProperties(this.#properties)
-    return VOID_ELEMENTS.has(this.#tag)
-      ? html`<${tag} ${attributes} ${properties} ${this.#directive}>`
-      : html`<${tag} ${attributes} ${properties} ${this.#directive}>${content}</${tag}>`
+    if (VOID_ELEMENTS.has(this.#tag)) return html`<${tag} ${attributes} ${properties} ${this.#directive}>`
+    // No child part: lit then never reuses a plain element of the same tag for a component, whose directive
+    // would render into an element the plain template's child part still clears.
+    if (this.#directive !== nothing && content === nothing) return html`<${tag} ${attributes} ${properties} ${this.#directive}></${tag}>`
+    return html`<${tag} ${attributes} ${properties} ${this.#directive}>${content}</${tag}>`
   }
 }
 

@@ -4,6 +4,7 @@
 import { Application } from '@hotwired/stimulus'
 import { html, nothing, render } from 'lit-html'
 import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
+import { HtmlTag } from '../../../../src/lib/ui_framework/html/html_tag.js'
 import { DeclarationError } from '../../../../src/lib/declarations/index.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
@@ -261,6 +262,29 @@ describe('BaseComponent', () => {
 
       test('refuses arguments a validation fails', () => {
         expect(() => Link.render()).toThrow(ArgumentError)
+      })
+    })
+
+    describe('in place of another element', () => {
+      class Summary extends BaseComponent {
+        static { this.identifier = 'yo-common--summary' }
+
+        static template () {
+          return html`<p>Summary</p>`
+        }
+      }
+
+      test('renders its template where a plain element of the same tag was, and the plain element again after it', () => {
+        const container = document.createElement('div')
+        const plain = new HtmlTag({ tag: 'div' }).render(html`<p>Placeholder</p>`)
+        const pane = shown => html`<section>${shown}</section>`
+
+        render(pane(plain), container)
+        render(pane(Summary.render()), container)
+        expect(container.querySelector('section').textContent.trim()).toBe('Summary')
+
+        render(pane(plain), container)
+        expect(container.querySelector('section').textContent.trim()).toBe('Placeholder')
       })
     })
 

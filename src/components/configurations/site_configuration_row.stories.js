@@ -28,7 +28,7 @@ const press = method => ({ identifier: 'yo-configurations--configurations-view',
 const WORDS = {
   defaultName: 'Default',
   formats: { every: 'PDF and EPUB', pdf: 'PDF only', epub: 'EPUB only' },
-  noLimit: 'No limit',
+  noLimit: 'No download size limit',
   megabytes: count => `${new Intl.NumberFormat('en').format(count)} MB`
 }
 
@@ -197,7 +197,7 @@ export const Kinds = {
   render: () => showcase(section({
     title: 'Kinds',
     description: 'The default shows the star and its name; a site shows the globe and its site. Every format reads ' +
-      '"PDF and EPUB", one reads its own words, and the size limit reads "No limit" or megabytes.'
+      '"PDF and EPUB", one reads its own words, and the size limit reads "No download size limit" or megabytes.'
   }, appearances(appearance => column(
     example('Default · every format, no limit', list('Default', [rowOf(`kinds-${appearance}`, CONFIGURATIONS.default)])),
     example('Site · one format, no limit', list('Sites', [rowOf(`kinds-${appearance}`, CONFIGURATIONS.arxiv)])),

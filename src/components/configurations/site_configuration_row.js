@@ -28,7 +28,8 @@ const KIND_ICONS = Object.freeze({ default: 'star', site: 'globe' })
  *
  * The row shows the kind's icon, the configuration's name (`words.defaultName`
  * for the default, the site for a site), its folder, then its formats and
- * size limit, with a chevron at the end. Its title is always a button, which
+ * size limit, with a chevron at the end; the icon and the chevron sit in the
+ * middle of the row. Its title is always a button, which
  * runs `open`. In the popup the row opens in place (`opensInPlace`): while
  * `expanded` it holds the ConfigurationEditor in its panel, named by the
  * row's title, and drops its two lines, which the editor shows. In the side
@@ -102,6 +103,7 @@ export default class SiteConfigurationRow {
 
     return {
       id,
+      visualAlignment: 'center',
       selected,
       current: current || expanded,
       values: {

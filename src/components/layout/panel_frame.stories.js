@@ -7,6 +7,7 @@ import ProgressBar from '../common/progress_bar_controller.js'
 import SearchFilterBar from '../common/search_filter_bar_controller.js'
 import Text from '../common/text_controller.js'
 import PanelFrame from './panel_frame_controller.js'
+import Section from './section_controller.js'
 
 export default { title: 'Layout/PanelFrame', parameters: { layout: 'fullscreen' } }
 
@@ -23,8 +24,8 @@ const SEVERAL_FRAMES = {
   a11y: { config: { rules: [{ id: 'landmark-no-duplicate-main', enabled: false }, { id: 'landmark-unique', enabled: false }] } }
 }
 
-// The five areas, in the rail's order: their names, icons and links.
-const AREAS = [
+// The five sections, in the rail's order: their names, icons and links.
+const SECTIONS = [
   ['newDownload', 'New download', 'plus'],
   ['downloads', 'Downloads', 'list'],
   ['documents', 'Documents', 'file'],
@@ -33,11 +34,11 @@ const AREAS = [
 ]
 
 /**
- * The rail's options, as a view passes them.
+ * The rail's options, as the app layout passes them.
  *
  * @param {object} options
  * @param {string} options.name names the `<nav>`, so the rails on one page stay apart
- * @param {string} options.current the current area's key
+ * @param {string} options.current the current section's key
  * @param {string} [options.cloudState]
  * @returns {object}
  */
@@ -45,7 +46,7 @@ const railOptions = ({ name, current, cloudState = 'connected' }) => ({
   values: { label: name, profileLabel: 'Profile and preferences' },
   slots: {
     avatar: { values: { name: 'Alberto Hernandez' } },
-    items: AREAS.map(([key, label, icon]) => ({
+    items: SECTIONS.map(([key, label, icon]) => ({
       current: key === current,
       values: { label, icon, count: ['downloads', 'notices'].includes(key) ? 4 : 0 },
       attributes: { href: `#${key}` }
@@ -62,7 +63,7 @@ const railOptions = ({ name, current, cloudState = 'connected' }) => ({
 const button = (label, options = {}) => ({ variant: 'invisible', ...options, slots: { default: label, ...options.slots } })
 const menu = (...labels) => ({ slots: { groups: [{ slots: { items: labels.map(label => ({ slots: { default: label } })) } }] } })
 
-/** Each area's header, as on its list board. */
+/** Each section's header, as on its list board. */
 const HEADERS = {
   newDownload: { slots: { title: 'New download' } },
   downloads: { values: { menuLabel: 'More' }, slots: { title: 'Downloads', buttons: [button('Select')], menu: menu('Remove finished downloads from the list') } },
@@ -83,8 +84,8 @@ const DOWNLOADS = ['Annual report 2025', 'Quarterly letter, Q3', 'Field notes on
   'Field notes on writing', 'Quarterly letter, Q1']
 
 /**
- * Each area's content. Plain markup and base components stand in for the views, whose tickets are not written yet:
- * the New download, Downloads, Documents, Notices and Configurations views fill these.
+ * Each section's content. Plain markup and base components stand in for the sections, whose tickets are not written yet:
+ * the New download, Downloads, Documents, Notices and Configurations sections fill these.
  */
 const CONTENTS = {
   newDownload: () => html`
@@ -106,7 +107,7 @@ const CONTENTS = {
 
 const FOOTER = { values: { version: '0.1.0' }, slots: { default: 'Not an official reMarkable product' } }
 
-// Ds01: the current download, pinned above the list. The Downloads view's ticket (not written yet) fills it.
+// Ds01: the current download, pinned above the list. The Downloads section fills it.
 const CURRENT_DOWNLOAD = {
   slots: {
     eyebrow: 'Now',
@@ -119,7 +120,7 @@ const CURRENT_DOWNLOAD = {
   }
 }
 
-// Dp17: there when the view opens, so not announced.
+// Dp17: there when the section opens, so not announced.
 const NOT_CONNECTED = {
   variant: 'attention',
   slots: {
@@ -130,24 +131,24 @@ const NOT_CONNECTED = {
 }
 
 /**
- * The frame's render arguments for one area.
+ * The frame's render arguments for one section, which the frame holds in a Section.
  *
  * @param {object} options
  * @param {string} options.name names the rail
- * @param {string} [options.area] one of AREAS' keys
+ * @param {string} [options.current] one of SECTIONS' keys
  * @param {'popup' | 'sidePanel'} [options.surface]
  * @param {object} [options.pinned] SidePanelPinnedArea options
  * @param {boolean} [options.connected]
  * @returns {object}
  */
-const frameOptions = ({ name, area = 'downloads', surface = 'popup', pinned, connected = true }) => ({
+const frameOptions = ({ name, current = 'downloads', surface = 'popup', pinned, connected = true }) => ({
   surface,
   slots: {
-    rail: railOptions({ name, current: area, cloudState: connected ? 'connected' : 'notConnected' }),
-    header: HEADERS[area],
-    pinned,
-    banner: connected ? null : NOT_CONNECTED,
-    default: CONTENTS[area](),
+    rail: railOptions({ name, current, cloudState: connected ? 'connected' : 'notConnected' }),
+    default: Section.render({
+      surface,
+      slots: { header: HEADERS[current], pinned, banner: connected ? null : NOT_CONNECTED, default: CONTENTS[current]() }
+    }),
     footer: FOOTER
   }
 })
@@ -167,9 +168,9 @@ export const Overview = {
   parameters: SEVERAL_FRAMES,
   render: () => showcase(section({
     title: 'PanelFrame',
-    description: 'The shell every area renders in, in the popup and in the side panel: the navigation rail on the left; ' +
-      'on the right, the area’s header, the pinned block in the side panel, then the content, which alone scrolls; the ' +
-      'footer across the bottom.'
+    description: 'The frame of the popup and the side panel: the navigation rail on the left, the current section on ' +
+      'the right (a Section: its header, the pinned block in the side panel, then the content, which alone scrolls), ' +
+      'and the footer across the bottom.'
   },
   // labels rather than group() headings: an h3 after the frame's h1 would skip a level
   appearances(appearance => column(
@@ -190,8 +191,8 @@ export const Popup = {
   parameters: SEVERAL_FRAMES,
   render: () => showcase(section({
     title: 'Popup',
-    description: 'Each area in the popup, at 480×600: the same rail, header and footer, the current area marked on the rail.'
-  }, examples(...AREAS.map(([area, label]) => example(label, frame({ name: `YoLeo · ${label}`, area }))))))
+    description: 'Each section in the popup, at 480×600: the same rail and footer, the current section marked on the rail.'
+  }, examples(...SECTIONS.map(([current, label]) => example(label, frame({ name: `YoLeo · ${label}`, current }))))))
 }
 
 export const SidePanel = {
@@ -199,8 +200,8 @@ export const SidePanel = {
   parameters: SEVERAL_FRAMES,
   render: () => showcase(section({
     title: 'Side panel',
-    description: 'The same shell at the side panel’s size, with the pinned block between the header and the list when ' +
-      'the view has one; the list scrolls under it.'
+    description: 'The same frame at the side panel’s size, with the section’s pinned block between its header and ' +
+      'the list when the section has one; the list scrolls under it.'
   }, examples(
     example('With the pinned block (Ds01)', frame({ name: 'YoLeo · with the pinned block', surface: 'sidePanel', pinned: CURRENT_DOWNLOAD })),
     example('Without it (Ds08)', frame({ name: 'YoLeo · without the pinned block', surface: 'sidePanel' })))))
@@ -212,7 +213,7 @@ export const NotConnected = {
   render: () => showcase(
     section({
       title: 'Not connected',
-      description: 'The banner, flush, at the top of the content, under the header: the first thing the area shows, ' +
+      description: 'The section’s banner, flush, at the top of the content, under the header: the first thing it shows, ' +
         'and it scrolls away with the list (Dp17).'
     }, appearances(appearance => frame({ name: `YoLeo · not connected, ${appearance}`, connected: false }, `${POPUP} ${HALF}`))),
     section({

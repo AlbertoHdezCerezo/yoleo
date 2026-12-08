@@ -9,6 +9,7 @@ import Link from '../common/link_controller.js'
 import Text from '../common/text_controller.js'
 import ListDetailLayout from './list_detail_layout_controller.js'
 import ManagerPage from './manager_page_controller.js'
+import Section from './section_controller.js'
 
 export default { title: 'Layout/ManagerPage', parameters: { layout: 'fullscreen' } }
 
@@ -28,8 +29,8 @@ const SEVERAL_PAGES = {
 
 const icon = name => ({ values: { name } })
 
-/** The five areas, with the icons the boards draw. */
-const AREAS = [
+/** The five sections, with the icons the boards draw. */
+const SECTIONS = [
   { key: 'newDownload', label: 'New download', icon: 'plus' },
   { key: 'downloads', label: 'Downloads', icon: 'list' },
   { key: 'documents', label: 'Documents', icon: 'file' },
@@ -37,21 +38,21 @@ const AREAS = [
   { key: 'configurations', label: 'Configurations', icon: 'sliders' }
 ]
 
-/** What is waiting in each area, as on Dm01: four running downloads, four unread notices. */
+/** What is waiting in each section, as on Dm01: four running downloads, four unread notices. */
 const COUNTS = { downloads: 4, notices: 4 }
 
 /**
- * The bar of an area, one area current, as on Dm01.
+ * The bar of a section, one section current, as on Dm01.
  *
- * @param {string} current the current area's key
+ * @param {string} current the current section's key
  * @param {string} name what tells this page's bar apart from the others' on the canvas
  * @param {'connected' | 'notConnected'} [cloudState]
  * @returns {object} TopBar options
  */
-const areasBar = (current, name, cloudState = 'connected') => ({
+const sectionsBar = (current, name, cloudState = 'connected') => ({
   values: { label: `YoLeo, ${name}`, profileLabel: 'Profile and preferences' },
   slots: {
-    tabs: AREAS.map(({ key, label, icon }) => ({
+    tabs: SECTIONS.map(({ key, label, icon }) => ({
       values: { label, icon, count: COUNTS[key] ?? 0 },
       current: key === current,
       attributes: { href: `#${key}` }
@@ -78,7 +79,7 @@ const setupBar = name => ({
 const select = { variant: 'invisible', slots: { default: 'Select' } }
 const moreMenu = (...items) => ({ slots: { groups: [{ slots: { items: items.map(item => ({ slots: { default: item } })) } }] } })
 
-/** Each area's header, with the buttons the boards draw. */
+/** Each section's header, with the buttons the boards draw. */
 const HEADERS = {
   newDownload: { slots: { title: 'New download' } },
   downloads: { values: { menuLabel: 'More' }, slots: { title: 'Downloads', buttons: [select], menu: moreMenu('Clear finished downloads') } },
@@ -90,7 +91,7 @@ const HEADERS = {
   configurations: { slots: { title: 'Configurations', buttons: [select, { slots: { default: 'Add a site', leadingVisual: icon('plus') } }] } }
 }
 
-// The rows of each area's list, made-up content only. The area views' tickets (not written yet) fill the list
+// The rows of each section's list, made-up content only. The sections' tickets (not written yet) fill the list
 // column with SearchFilterBar (#216) and List; plain markup stands in for them here.
 const ROWS = {
   newDownload: [['Annual report 2025', 'PDF · 4.8 MB · on this page'], ['Appendix A', 'PDF · 0.6 MB · on this page']],
@@ -104,7 +105,7 @@ const ROWS = {
   configurations: [['Default', '/YoLeo · PDF and EPUB'], ['arxiv.org', '/YoLeo/Papers to read · PDF only']]
 }
 
-/** What each area's pane says while nothing is chosen. */
+/** What each section's pane says while nothing is chosen. */
 const PLACEHOLDERS = {
   newDownload: { visual: icon('download'), heading: 'Pick a document or paste a link', description: 'Its preview, name and folder appear here, ready to send to your reMarkable.' },
   downloads: { visual: icon('list'), heading: 'Select a download', description: 'Its details and log appear here.' },
@@ -114,28 +115,28 @@ const PLACEHOLDERS = {
 }
 
 /**
- * The area's content: the split, its list in plain markup, nothing chosen.
+ * The section's content: the split, its list in plain markup, nothing chosen.
  *
- * @param {string} area the area's key
+ * @param {string} key the section's key
  * @returns {import('lit-html').TemplateResult}
  */
-const content = area => ListDetailLayout.render({
+const content = key => ListDetailLayout.render({
   slots: {
     list: html`
       <ul class="tw:m-0 tw:list-none tw:p-0">
-        ${ROWS[area].map(([title, line]) => html`
+        ${ROWS[key].map(([title, line]) => html`
           <li class="tw:flex tw:flex-col tw:gap-0.5 tw:border-b tw:border-line tw:px-8 tw:py-4">
             ${Text.render({ font: 'ui', weight: 'semibold', slots: { default: title } })}
             ${Text.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: line } })}
           </li>`)}
       </ul>`,
-    placeholder: { slots: PLACEHOLDERS[area] }
+    placeholder: { slots: PLACEHOLDERS[key] }
   }
 })
 
 const FOOTER = { values: { version: '0.1.0' }, slots: { default: 'Not an official reMarkable product' } }
 
-/** The "Not connected" banner of every area (Q7), as the board's strip under the header says it. */
+/** The "Not connected" banner of every section (Q7), as the board's strip under the header says it. */
 const NOT_CONNECTED = {
   variant: 'attention',
   slots: {
@@ -146,19 +147,20 @@ const NOT_CONNECTED = {
 }
 
 /**
- * An area page's slots.
+ * A section page's slots: the bar, the footer, and the section in a Section.
  *
- * @param {string} area the area's key
+ * @param {string} key the section's key
  * @param {string} name what tells this page apart from the others on the canvas
  * @param {object} [options]
  * @param {boolean} [options.connected]
  * @returns {object} ManagerPage slots
  */
-const areaSlots = (area, name, { connected = true } = {}) => ({
-  topBar: areasBar(area, name, connected ? 'connected' : 'notConnected'),
-  header: HEADERS[area],
-  banner: connected ? null : NOT_CONNECTED,
-  default: content(area),
+const sectionSlots = (key, name, { connected = true } = {}) => ({
+  topBar: sectionsBar(key, name, connected ? 'connected' : 'notConnected'),
+  default: Section.render({
+    surface: 'manager',
+    slots: { header: HEADERS[key], banner: connected ? null : NOT_CONNECTED, default: content(key) }
+  }),
   footer: FOOTER
 })
 
@@ -219,32 +221,32 @@ export const Overview = {
   parameters: SEVERAL_PAGES,
   render: () => showcase(section({
     title: 'ManagerPage',
-    description: 'The shell of every Manager page: the TopBar, a centred 1120px column with the large area header and the area\'s content, and the footer. During set-up, the wizard\'s card centred on a sunk background instead.'
+    description: 'The frame of the Manager: the TopBar, a centred 1120px column with the large section header and the section\'s content, and the footer. During set-up, the wizard\'s card centred on a sunk background instead.'
   }, column(...APPEARANCES.flatMap(([appearance, label]) => [
-    example(`Downloads · Dm01 · ${label}`, screen(ManagerPage.render({ slots: areaSlots('downloads', `Downloads, ${appearance}`) }), appearance)),
+    example(`Downloads · Dm01 · ${label}`, screen(ManagerPage.render({ slots: sectionSlots('downloads', `Downloads, ${appearance}`) }), appearance)),
     example(`Set-up · PairP3 · ${label}`, screen(ManagerPage.render({ mode: 'setup', slots: setupSlots(`set-up, ${appearance}`, `overview-${appearance}`) }), appearance))
   ]))))
 }
 
 const basePlayground = playground(ManagerPage, {
-  args: { slots: areaSlots('downloads', 'playground') },
+  args: { slots: sectionSlots('downloads', 'playground') },
   frame: page => screen(page)
 })
 
 export const Playground = {
   ...basePlayground,
-  // The slots control holds an area's; set-up refuses a header and needs its own bar and card, so switching the mode
+  // The slots control holds a section page's; set-up needs its own bar and card, so switching the mode
   // to set-up shows the set-up page's slots instead.
   render: args => basePlayground.render(args.mode === 'setup' ? { ...args, slots: setupSlots('playground', 'playground') } : args)
 }
 
-export const Areas = {
+export const Sections = {
   parameters: SEVERAL_PAGES,
   render: () => showcase(section({
-    title: 'Areas',
-    description: 'Every area in the same shell: only the header\'s title and buttons and the content change. Plain lists stand in for the area views\' content, which their tickets fill.'
-  }, column(...AREAS.map(({ key, label }) =>
-    example(label, screen(ManagerPage.render({ slots: areaSlots(key, label) }))))
+    title: 'Sections',
+    description: 'Every section in the same frame: only the header\'s title and buttons and the content change. Plain lists stand in for the sections\' content, which their tickets fill.'
+  }, column(...SECTIONS.map(({ key, label }) =>
+    example(label, screen(ManagerPage.render({ slots: sectionSlots(key, label) }))))
   )))
 }
 
@@ -253,12 +255,12 @@ export const NotConnected = {
   parameters: SEVERAL_PAGES,
   render: () => showcase(section({
     title: 'Not connected',
-    description: 'While YoLeo can\'t reach the reMarkable cloud, the banner sits flush under the header in every area, Configurations included, and the content takes the height left.'
+    description: 'While YoLeo can\'t reach the reMarkable cloud, the banner sits flush under the header in every section, Configurations included, and the content takes the height left.'
   }, column(
     ...APPEARANCES.map(([appearance, label]) => example(`Downloads · ${label}`,
-      screen(ManagerPage.render({ slots: areaSlots('downloads', `Downloads not connected, ${appearance}`, { connected: false }) }), appearance))),
+      screen(ManagerPage.render({ slots: sectionSlots('downloads', `Downloads not connected, ${appearance}`, { connected: false }) }), appearance))),
     example('Configurations · Light',
-      screen(ManagerPage.render({ slots: areaSlots('configurations', 'Configurations not connected', { connected: false }) }), 'light'))
+      screen(ManagerPage.render({ slots: sectionSlots('configurations', 'Configurations not connected', { connected: false }) }), 'light'))
   )))
 }
 
@@ -267,7 +269,7 @@ export const SetUp = {
   parameters: SEVERAL_PAGES,
   render: () => showcase(section({
     title: 'Set-up',
-    description: 'Before YoLeo is paired there is no area to show: the TopBar in its set-up mode, the wizard\'s card centred on the sunk background, and the footer, as on PairP3.'
+    description: 'Before YoLeo is paired there is no section to show: the TopBar in its set-up mode, the wizard\'s card centred on the sunk background, and the footer, as on PairP3.'
   }, column(...APPEARANCES.map(([appearance, label]) =>
     example(`PairP3 · ${label}`, screen(ManagerPage.render({ mode: 'setup', slots: setupSlots(`set-up, ${appearance}`, `setup-${appearance}`) }), appearance))))))
 }

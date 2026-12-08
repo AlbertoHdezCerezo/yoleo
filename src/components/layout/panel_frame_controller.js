@@ -1,24 +1,18 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import Banner from '../common/banner_controller.js'
 import AppFooter from './app_footer_controller.js'
-import SectionHeader from './section_header_controller.js'
 import NavRail from './nav_rail_controller.js'
-import SidePanelPinnedArea from './side_panel_pinned_area_controller.js'
 
 /**
- * The shell every area renders in, in the popup and in the side panel: the
- * NavRail on the left; on the right, the area's small header, the pinned
- * block (side panel only), then the area's content, with the flush banner
- * at its top when there is one; the AppFooter across the bottom. Only the
- * content scrolls, so the rail, the header and the footer stay in view.
+ * The frame of the popup and the side panel: the NavRail on the left, the
+ * current section on the right (a `Section`, with its header, pinned block,
+ * banner and content), and the AppFooter across the bottom. The app layout
+ * draws it once and only changes the section inside it.
  *
  * The frame fills its parent's height: the popup's or the side panel's
  * body sets the size, never the frame. It gives the page its landmarks
  * once: the rail is the `navigation`, the right column is `main`, holding
- * the header's `<h1>`, and the footer is `contentinfo`.
- *
- * The frame decides how its children look: the header small, the banner
- * flush, and the footer on the frame's `surface`.
+ * the section's `<h1>`, and the footer is `contentinfo`. It puts the footer
+ * on the frame's `surface`.
  *
  * @example
  * // Downloads, side panel (Ds01)
@@ -26,10 +20,7 @@ import SidePanelPinnedArea from './side_panel_pinned_area_controller.js'
  *   surface: 'sidePanel',
  *   slots: {
  *     rail: railOptions,
- *     header: { values: { menuLabel: 'More' }, slots: { title: 'Downloads', buttons: [select], menu: more } },
- *     pinned: this.current ? { slots: { eyebrow: 'Now', default: currentDownload } } : null,
- *     banner: this.connected ? null : { variant: 'attention', slots: { heading: 'Not connected to the reMarkable cloud' } },
- *     default: html`${searchFilterBar}${downloadsList}`,
+ *     default: Layout.Section.render({ surface: 'sidePanel', slots: { header, pinned, banner, default: downloadsList } }),
  *     footer: { values: { version }, slots: { default: 'Not an official reMarkable product' } }
  *   }
  * })
@@ -38,50 +29,28 @@ export default class PanelFrame extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:h-full tw:flex tw:flex-col tw:bg-page tw:text-ink tw:font-ui')
-    // The two surfaces draw the same shell; the browser sets their size, and AppFooter its padding.
+    // The two surfaces draw the same frame; the browser sets their size, and AppFooter its padding.
     this.variants('surface', { popup: '', sidePanel: '' }, { default: 'popup' })
 
     this.rendersOne('rail', { component: NavRail, required: true })
-    this.rendersOne('header', { component: SectionHeader, required: true })
-    this.rendersOne('pinned', { component: SidePanelPinnedArea })
-    this.rendersOne('banner', { component: Banner })
+    // the current section
     this.rendersOne('default', { required: true })
     this.rendersOne('footer', { component: AppFooter, required: true })
-
-    this.validates('pinnedOnlyInTheSidePanel')
   }
 
   /**
-   * The popup has no pinned block: only the side panel is tall enough to
-   * keep one above the list.
-   *
-   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
-   * @returns {boolean}
-   */
-  static pinnedOnlyInTheSidePanel ({ surface, slots }) {
-    return !slots.pinned || surface === 'sidePanel'
-  }
-
-  /**
-   * The rail and the `main` column side by side, then the footer. In the
-   * column, the header and the pinned block stay; the content under them
-   * scrolls, with the banner at its top.
+   * The rail and the `main` column, holding the section, side by side; then
+   * the footer.
    *
    * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const { rail, header, pinned, banner, footer } = this.slots
+    const { rail, footer } = this.slots
     const row = this.htmlTag('div', { classes: 'tw:flex-1 tw:flex tw:min-h-0' })
     const main = this.htmlTag('main', { classes: 'tw:flex-1 tw:flex tw:flex-col tw:min-w-0' })
-    const content = this.htmlTag('div', { classes: 'tw:relative tw:flex-1 tw:overflow-y-auto' })
     return html`
-      ${row.render(html`
-        ${rail}
-        ${main.render(html`
-          ${header.render({ size: 'small' })}
-          ${pinned}
-          ${content.render(html`${banner?.render({ flush: true })}${this.slots.default}`)}`)}`)}
+      ${row.render(html`${rail}${main.render(this.slots.default)}`)}
       ${footer.render({ surface: this.surface })}`
   }
 }

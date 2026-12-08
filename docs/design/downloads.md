@@ -58,6 +58,15 @@ Only the link's own site is checked. A file served from another site after a red
 
 The Downloader's progress, `{ done, total }` in bytes, goes to `onProgress` with `fraction` = `done / total`. While the site has not said the file's size (no `Content-Length`), `fraction` is 0 and only `done` is given.
 
+### Pause and cancel
+
+The fetch is `pausable()` and `cancellable()` ([DL-16](../requirements/functional-requirements.md#dl-16), [DL-17](../requirements/functional-requirements.md#dl-17); [#160](https://github.com/AlbertoHdezCerezo/yoleo/issues/160)). It passes the stage's `signal` to `transfers.download`; when the signal aborts, the host stops, keeps the bytes fetched so far, and rejects with the signal's reason, which the stage rejects with in turn ([pipeline.md](pipeline.md#pause-resume-and-cancel)):
+
+- **Pause**: the bytes stay in the host. When the job resumes, the stage runs with `resuming: true` and asks the host to continue (`resume: true`): the rest is fetched with a `Range` request, or the whole file again when the site does not allow it or the file changed ([transfer.md](transfer.md#continuing-after-a-pause)). Progress picks up from the bytes kept.
+- **Cancel**: the stage has the host drop what it fetched (`transfers.release(jobId)`), and nothing more is fetched.
+
+A job paused before the fetch started, or while waiting to retry it, runs the fetch from the start (`resuming: false`). After a browser restart the bytes are gone, and resuming fetches the file from the start.
+
 There is no memory reservation: the 400 MB cap ([PE-11](../requirements/non-functional-requirements.md#pe-11)) is parked, and the fetch lane limits how many fetches run at once ([workers.md](workers.md)).
 
 ### Failure reasons
@@ -81,7 +90,6 @@ What it does not catch: a page returned instead of the file (a sign-in page with
 
 - **Asking for a site's access**: the preview and Download buttons call `siteAccess.request(link)` at the reader's click (UI), and link marks ([PR-8](../requirements/functional-requirements.md#pr-8)) grant every site at once.
 - **The site a redirect lands on** is not checked: a redirect to a site without access stays `SITE_UNREACHABLE`.
-- **Pause and cancel**: the fetch is neither pausable nor cancellable yet, so it finishes; continuing a paused fetch where it stopped is [#160](https://github.com/AlbertoHdezCerezo/yoleo/issues/160).
 - **The words the UI shows** for each reason, with the internationalisation library.
 
 ## Parse

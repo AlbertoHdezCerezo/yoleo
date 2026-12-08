@@ -167,4 +167,3 @@ Two problems the checks found on the way, for the stages and the Uploader to sol
 - **Wiring the host**: the background entry point ([background.md](background.md)) builds the `TransferHost`, with the worker ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)).
 - **Interrupted jobs** (#206): a job whose file was lost when the background stopped starts again from its first lane.
 - **The offscreen document** in Chrome ([#263](https://github.com/AlbertoHdezCerezo/yoleo/issues/263)), so a held file outlives the background.
-- **The send stage**: wraps the Uploader and turns the cloud's errors into its failure reasons.

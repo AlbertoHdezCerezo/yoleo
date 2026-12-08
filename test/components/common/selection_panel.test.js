@@ -14,9 +14,12 @@ import * as Components from '../../../src/components/index.js'
 const LABELS = {
   label: 'Selection',
   selectAllLabel: 'Select all downloads',
-  clearLabel: 'Clear',
+  cancelLabel: 'Cancel',
   actionsLabel: 'Actions',
-  returnFocusId: 'downloads-select'
+  actionsHint: 'Tick at least one download',
+  startLabel: 'Selecting downloads.',
+  cancelledLabel: 'Selection cancelled.',
+  returnFocusId: 'downloads-count-button'
 }
 const MENU = {
   slots: {
@@ -26,7 +29,12 @@ const MENU = {
     ]
   }
 }
-const panel = (values = {}, args = {}) => ({ id: 'panel', values: { ...LABELS, count: 2, total: 5, countLabel: '2 selected', ...values }, slots: { menu: MENU }, ...args })
+const panel = (values = {}, args = {}) => ({
+  id: 'panel',
+  values: { ...LABELS, selecting: true, count: 2, total: 5, countLabel: '2 selected', ...values },
+  slots: { menu: MENU },
+  ...args
+})
 
 // Stimulus reports value changes from a MutationObserver; the browser fires toggle events in a task of their own.
 const nextTick = () => new Promise(resolve => setTimeout(resolve))
@@ -43,25 +51,32 @@ beforeEach(stubPopoverMethods)
 afterEach(restorePopoverMethods)
 
 const toolbarOf = element => element.querySelector('[role="toolbar"]')
-const statusOf = element => element.querySelector('[role="status"]')
+const statusOf = element => element.querySelectorAll('[role="status"]')[0]
+const cancelledOf = element => element.querySelectorAll('[role="status"]')[1]
 const selectAllOf = () => document.querySelector('#panel-select-all input')
-const clearOf = () => document.getElementById('panel-clear')
+const cancelOf = () => document.getElementById('panel-cancel')
 const actionsOf = () => document.getElementById('panel-actions-trigger')
 const press = (target, key) => target.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
 
-// A list's view, as the downloads list will have: it keeps the selection, and a Select button in its header.
+// A list's view, as the downloads list will have: it keeps select mode and the selection, and the count bar's
+// button, where the focus returns.
 const calls = []
 class Downloads extends BaseComponent {
   static {
     this.identifier = 'yo-test--downloads'
+    this.value('selecting', StimulusValueTypes.Boolean, { default: true })
     this.value('selected', StimulusValueTypes.Number, { default: 2 })
   }
 
   static template () {
     return html`
-      <button type="button" id="downloads-select">Select</button>
-      ${SelectionPanel.render(panel({ count: this.selected, countLabel: `${this.selected} selected` }, {
-        actions: { selectAll: this.boundMethodToChildComponent('selectAll'), clear: this.boundMethodToChildComponent('clearSelection') }
+      <button type="button" id="downloads-count-button">Select</button>
+      ${SelectionPanel.render(panel({ selecting: this.selecting, count: this.selected, countLabel: `${this.selected} selected` }, {
+        actions: {
+          selectAll: this.boundMethodToChildComponent('selectAll'),
+          clear: this.boundMethodToChildComponent('clearSelection'),
+          cancel: this.boundMethodToChildComponent('stopSelecting')
+        }
       }))}`
   }
 
@@ -73,6 +88,12 @@ class Downloads extends BaseComponent {
   clearSelection (event) {
     calls.push(event.type)
     this.selectedValue = 0
+  }
+
+  stopSelecting (event) {
+    calls.push(event.type)
+    this.selectedValue = 0
+    this.selectingValue = false
   }
 }
 
@@ -128,20 +149,20 @@ describe('SelectionPanel', () => {
       expect(error.component).toBe('yo-common--menu')
     })
 
-    test('with rows selected but no count label raises an ArgumentError', () => {
-      const error = errorFrom(() => SelectionPanel.render(panel({ countLabel: '' })))
+    test('selecting with no count label raises an ArgumentError, even with nothing selected', () => {
+      const error = errorFrom(() => SelectionPanel.render(panel({ count: 0, countLabel: '' })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--selection-panel')
     })
 
-    test('with nothing selected needs no count label', () => {
-      expect(() => SelectionPanel.render(panel({ count: 0, countLabel: '' }))).not.toThrow()
+    test('out of select mode needs no count label', () => {
+      expect(() => SelectionPanel.render(panel({ selecting: false, count: 0, countLabel: '' }))).not.toThrow()
     })
   })
 
   describe('.render', () => {
-    test('is a layer at the bottom of the list area holding a toolbar named by label, with select all, the count, Clear and Actions', async () => {
+    test('is a layer at the bottom of the list area holding a toolbar named by label, with select all, the count, Cancel and Actions', async () => {
       const { element } = await mount(SelectionPanel, panel())
       const toolbar = toolbarOf(element)
 
@@ -150,9 +171,9 @@ describe('SelectionPanel', () => {
       expect(toolbar.classList).toContain('tw:pointer-events-auto')
       expect(document.getElementById(selectAllOf().getAttribute('aria-labelledby')).textContent).toBe('Select all downloads')
       expect(toolbar.querySelector('[aria-hidden="true"]').textContent).toBe('2 selected')
-      expect(clearOf().textContent.trim()).toBe('Clear')
-      expect(clearOf().dataset.variant).toBe('invisible')
-      expect(clearOf().dataset.size).toBe('small')
+      expect(cancelOf().textContent.trim()).toBe('Cancel')
+      expect(cancelOf().dataset.variant).toBe('invisible')
+      expect(cancelOf().dataset.size).toBe('small')
     })
 
     test('the Actions button is a small primary menu button, with the chevron, opening the menu at its right edge', async () => {
@@ -163,6 +184,8 @@ describe('SelectionPanel', () => {
       expect(actions.dataset.variant).toBe('primary')
       expect(actions.dataset.size).toBe('small')
       expect(actions.dataset.trailingAction).toBe('true')
+      expect(actions.dataset.inactive).toBe('false')
+      expect(actions.hasAttribute('aria-describedby')).toBe(false)
       expect(actions.getAttribute('aria-haspopup')).toBe('menu')
       expect(document.getElementById('panel-actions').getAttribute('data-yo-common--menu-align-value')).toBe('end')
 
@@ -170,6 +193,20 @@ describe('SelectionPanel', () => {
       await nextTick()
 
       expect(isPopoverOpen(element.querySelector('[role="menu"]'))).toBe(true)
+    })
+
+    test('with nothing selected, Actions is inactive, described by the hint, and its menu doesn\'t open', async () => {
+      const { element } = await mount(SelectionPanel, panel({ count: 0, countLabel: '0 selected' }))
+      const actions = actionsOf()
+
+      expect(actions.dataset.inactive).toBe('true')
+      expect(actions.getAttribute('aria-disabled')).toBe('true')
+      expect(document.getElementById(actions.getAttribute('aria-describedby')).textContent.trim()).toBe('Tick at least one download')
+
+      actions.click()
+      await nextTick()
+
+      expect(isPopoverOpen(element.querySelector('[role="menu"]'))).toBe(false)
     })
 
     test('replaces the caller\'s own trigger, align and id on the menu with its own', async () => {
@@ -182,12 +219,20 @@ describe('SelectionPanel', () => {
       expect(document.getElementById('mine')).toBeNull()
     })
 
-    test('with nothing selected hides the toolbar and keeps an empty status region', async () => {
-      const { element } = await mount(SelectionPanel, panel({ count: 0, countLabel: '' }))
+    test('out of select mode hides the toolbar and keeps empty status regions', async () => {
+      const { element } = await mount(SelectionPanel, panel({ selecting: false, count: 0, countLabel: '' }))
 
       expect(toolbarOf(element).dataset.shown).toBe('false')
       expect(toolbarOf(element).classList).toContain('tw:data-[shown=false]:hidden')
       expect(statusOf(element).textContent).toBe('')
+      expect(cancelledOf(element).textContent).toBe('')
+    })
+
+    test('in select mode with nothing selected, shows the toolbar and says select mode started, with the count', async () => {
+      const { element } = await mount(SelectionPanel, panel({ count: 0, countLabel: '0 selected' }))
+
+      expect(toolbarOf(element).dataset.shown).toBe('true')
+      expect(statusOf(element).textContent).toBe('Selecting downloads. 0 selected')
     })
 
     test('with rows selected shows the toolbar and says the count in the status region, outside the toolbar', async () => {
@@ -197,6 +242,7 @@ describe('SelectionPanel', () => {
       expect(toolbarOf(element).classList).toContain('tw:data-[shown=true]:inline-flex')
       expect(statusOf(element).textContent).toBe('2 selected')
       expect(toolbarOf(element).contains(statusOf(element))).toBe(false)
+      expect(toolbarOf(element).contains(cancelledOf(element))).toBe(false)
     })
 
     test.each([
@@ -204,7 +250,7 @@ describe('SelectionPanel', () => {
       ['some rows', 2, false, true],
       ['every row', 5, true, false]
     ])('with %s selected, select all is checked %s and indeterminate %s', async (_, count, checked, indeterminate) => {
-      await mount(SelectionPanel, panel({ count, countLabel: count ? `${count} selected` : '' }))
+      await mount(SelectionPanel, panel({ count, countLabel: `${count} selected` }))
 
       expect(selectAllOf().checked).toBe(checked)
       expect(selectAllOf().indeterminate).toBe(indeterminate)
@@ -223,7 +269,7 @@ describe('SelectionPanel', () => {
       expect(selectAllOf().checked).toBe(true)
     })
 
-    test('unticking select all dispatches clear, which reaches the view, which hides the panel', async () => {
+    test('unticking select all dispatches clear, which reaches the view, and the panel stays at 0 selected', async () => {
       const { view, element } = await mountDownloads()
       view.selectedValue = 5
       await nextTick()
@@ -232,18 +278,19 @@ describe('SelectionPanel', () => {
       await nextTick()
 
       expect(calls).toEqual(['yo-common--selection-panel:clear'])
-      expect(toolbarOf(element).dataset.shown).toBe('false')
+      expect(toolbarOf(element).dataset.shown).toBe('true')
+      expect(actionsOf().dataset.inactive).toBe('true')
     })
   })
 
-  describe('#requestClear', () => {
-    test('Clear dispatches clear, which reaches the view', async () => {
+  describe('#requestCancel', () => {
+    test('Cancel dispatches cancel, which reaches the view, which ends select mode and hides the panel', async () => {
       const { element } = await mountDownloads()
 
-      clearOf().click()
+      cancelOf().click()
       await nextTick()
 
-      expect(calls).toEqual(['yo-common--selection-panel:clear'])
+      expect(calls).toEqual(['yo-common--selection-panel:cancel'])
       expect(toolbarOf(element).dataset.shown).toBe('false')
     })
   })
@@ -252,21 +299,21 @@ describe('SelectionPanel', () => {
     test('makes select all the only Tab stop', async () => {
       await mount(SelectionPanel, panel())
 
-      expect([selectAllOf(), clearOf(), actionsOf()].map(control => control.tabIndex)).toEqual([0, -1, -1])
+      expect([selectAllOf(), cancelOf(), actionsOf()].map(control => control.tabIndex)).toEqual([0, -1, -1])
     })
   })
 
   describe('#moveFocus', () => {
     test.each([
-      ['Right from select all', 'selectAll', 'ArrowRight', 'clear'],
+      ['Right from select all', 'selectAll', 'ArrowRight', 'cancel'],
       ['Right from Actions, wrapping', 'actions', 'ArrowRight', 'selectAll'],
       ['Left from select all, wrapping', 'selectAll', 'ArrowLeft', 'actions'],
-      ['Left from Clear', 'clear', 'ArrowLeft', 'selectAll'],
+      ['Left from Cancel', 'cancel', 'ArrowLeft', 'selectAll'],
       ['End', 'selectAll', 'End', 'actions'],
       ['Home', 'actions', 'Home', 'selectAll']
     ])('%s moves the focus and the Tab stop', async (_, from, key, to) => {
       await mount(SelectionPanel, panel())
-      const controls = { selectAll: selectAllOf(), clear: clearOf(), actions: actionsOf() }
+      const controls = { selectAll: selectAllOf(), cancel: cancelOf(), actions: actionsOf() }
       controls[from].focus()
 
       press(controls[from], key)
@@ -302,47 +349,56 @@ describe('SelectionPanel', () => {
     test('makes the control that takes the focus the Tab stop', async () => {
       await mount(SelectionPanel, panel())
 
-      clearOf().focus()
+      cancelOf().focus()
 
-      expect([selectAllOf(), clearOf(), actionsOf()].map(control => control.tabIndex)).toEqual([-1, 0, -1])
+      expect([selectAllOf(), cancelOf(), actionsOf()].map(control => control.tabIndex)).toEqual([-1, 0, -1])
     })
   })
 
-  describe('#countValueChanged', () => {
-    test('hidden with the focus on Clear, hands the focus to returnFocusId', async () => {
-      await mountDownloads()
-      clearOf().focus()
+  describe('#selectingValueChanged', () => {
+    test('select mode ended with the focus on Cancel: says it was cancelled, and hands the focus to returnFocusId', async () => {
+      const { element } = await mountDownloads()
+      cancelOf().focus()
 
-      clearOf().click()
+      cancelOf().click()
       await nextTick()
 
-      expect(document.activeElement).toBe(document.getElementById('downloads-select'))
+      expect(cancelledOf(element).textContent).toBe('Selection cancelled.')
+      expect(document.activeElement).toBe(document.getElementById('downloads-count-button'))
     })
 
-    test('hidden with the focus elsewhere, leaves it there', async () => {
-      const { view } = await mountDownloads()
+    test('select mode ended with the focus elsewhere: says it was cancelled, and leaves the focus there', async () => {
+      const { view, element } = await mountDownloads()
       const elsewhere = document.createElement('button')
       document.body.append(elsewhere)
       elsewhere.focus()
 
-      view.selectedValue = 0
+      view.selectingValue = false
       await nextTick()
 
+      expect(cancelledOf(element).textContent).toBe('Selection cancelled.')
       expect(document.activeElement).toBe(elsewhere)
       elsewhere.remove()
     })
 
-    test('never takes the focus when it appears', async () => {
-      const { view } = await mountDownloads()
-      view.selectedValue = 0
+    test('select mode started again: clears what was said, and never takes the focus', async () => {
+      const { view, element } = await mountDownloads()
+      view.selectingValue = false
       await nextTick()
-      const select = document.getElementById('downloads-select')
+      const select = document.getElementById('downloads-count-button')
       select.focus()
 
-      view.selectedValue = 1
+      view.selectingValue = true
       await nextTick()
 
+      expect(cancelledOf(element).textContent).toBe('')
       expect(document.activeElement).toBe(select)
+    })
+
+    test('says nothing when the panel first connects', async () => {
+      const { element } = await mount(SelectionPanel, panel({ selecting: false, count: 0, countLabel: '' }))
+
+      expect(cancelledOf(element).textContent).toBe('')
     })
   })
 })

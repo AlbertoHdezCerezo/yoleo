@@ -1,10 +1,14 @@
-import { TransferError, NetworkError, SiteRefusedError, FileTooLargeError } from '../../../src/lib/transfer/errors.js'
+import { TransferError, NetworkError, SiteRefusedError, FileTooLargeError, DownloadInterruptedError } from '../../../src/lib/transfer/errors.js'
+import { PartialDownload } from '../../../src/lib/transfer/partial_download.js'
+
+const partial = new PartialDownload({ bytes: new Blob(['%PDF']), etag: '"v1"', lastModified: null })
 
 describe.each([
   ['TransferError', () => new TransferError('went wrong'), 'TransferError', false],
   ['NetworkError', () => new NetworkError('went wrong'), 'Transfer.NetworkError', true],
   ['SiteRefusedError', () => new SiteRefusedError('went wrong', { status: 403 }), 'Transfer.SiteRefusedError', false],
-  ['FileTooLargeError', () => new FileTooLargeError('went wrong', { size: 12, limit: 10 }), 'Transfer.FileTooLargeError', false]
+  ['FileTooLargeError', () => new FileTooLargeError('went wrong', { size: 12, limit: 10 }), 'Transfer.FileTooLargeError', false],
+  ['DownloadInterruptedError', () => new DownloadInterruptedError('went wrong', { reason: 'paused', partial }), 'Transfer.DownloadInterruptedError', false]
 ])('%s', (_, build, name, retryable) => {
   describe('constructor', () => {
     test('builds a TransferError with its message', () => {
@@ -60,6 +64,22 @@ describe('FileTooLargeError', () => {
   describe('#limit', () => {
     test('is the size it went over', () => {
       expect(new FileTooLargeError('too large', { size: 12, limit: 10 }).limit).toBe(10)
+    })
+  })
+})
+
+describe('DownloadInterruptedError', () => {
+  describe('#reason', () => {
+    test('is the signal\'s reason, unchanged', () => {
+      const reason = new Error('paused by the user')
+
+      expect(new DownloadInterruptedError('stopped', { reason, partial }).reason).toBe(reason)
+    })
+  })
+
+  describe('#partial', () => {
+    test('is what the download had fetched', () => {
+      expect(new DownloadInterruptedError('stopped', { reason: 'paused', partial }).partial).toBe(partial)
     })
   })
 })

@@ -82,3 +82,24 @@ export class FileTooLargeError extends TransferError {
   }
 }
 FileTooLargeError.prototype.name = 'Transfer.FileTooLargeError'
+
+/**
+ * The download stopped because its caller asked it to: its signal aborted.
+ * Not a failure: it carries the signal's reason, unchanged, and what was
+ * fetched so far, so the download can continue from it later.
+ */
+export class DownloadInterruptedError extends TransferError {
+  /**
+   * @param {string} message what stopped, with sizes and durations only
+   * @param {{ reason: unknown, partial: import('./partial_download.js').PartialDownload }} options
+   *   `reason` is the signal's reason; `partial` the bytes fetched so far and their validators
+   */
+  constructor (message, { reason, partial }) {
+    super(message)
+    /** @type {unknown} the signal's reason, unchanged */
+    this.reason = reason
+    /** @type {import('./partial_download.js').PartialDownload} the bytes fetched so far and their validators */
+    this.partial = partial
+  }
+}
+DownloadInterruptedError.prototype.name = 'Transfer.DownloadInterruptedError'

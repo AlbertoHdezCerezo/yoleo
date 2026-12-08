@@ -175,6 +175,21 @@ describe('ListItem', () => {
       expect(element.querySelector('[title]')).toBeNull()
     })
 
+    test('places the leading and trailing visuals on the title\'s first line, or in the middle of the row with ' +
+      'visualAlignment center', async () => {
+      const visuals = { ...ROW.slots, leadingVisual: { values: { name: 'globe' } }, trailingVisual: { values: { name: 'chevron-right' } } }
+      const onTheTitle = (await mount(ListItem, { ...ROW, slots: visuals })).element
+      const centred = (await mount(ListItem, { ...ROW, id: 'download-8', visualAlignment: 'center', slots: visuals })).element
+      const holdersOf = element => [...element.querySelectorAll('svg')].map(svg => svg.closest('span[class*="visual-alignment"]'))
+
+      expect(onTheTitle.dataset.visualAlignment).toBe('title')
+      expect(centred.dataset.visualAlignment).toBe('center')
+      holdersOf(centred).forEach(holder => expect([...holder.classList]).toEqual(expect.arrayContaining([
+        'tw:group-data-[visual-alignment=title]/item:mt-1', 'tw:group-data-[visual-alignment=center]/item:self-center'
+      ])))
+      expect(holdersOf(centred)).toHaveLength(2)
+    })
+
     test('prominent, sits on white', async () => {
       const { element } = await mount(ListItem, { ...ROW, prominent: true })
 

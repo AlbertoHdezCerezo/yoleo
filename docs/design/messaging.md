@@ -60,7 +60,7 @@ The `EventFailed`s and `EventRejected`s the client builds itself reply to the ev
 ```js
 // background
 const broadcaster = new EventBroadcaster({ runtime: browser.runtime, logger })
-await broadcaster.publish(new DownloadChanged({ id, status }, { sender: 'background' }))
+await broadcaster.publish(new DownloadChanged({ download, attempt }, { sender: 'background' }))
 
 // page
 const unsubscribe = client.subscribe(DownloadChanged, (event) => { … })   // event: a DownloadChanged
@@ -114,6 +114,8 @@ src/app/context/
     mock_script.js                   MockScript and MockStep: timed broadcasts
     mock_fixtures.js                 MockFixtures and DownloadFixture: the sample models
     mock_vault.js                    MockVault: a story's own seeded vault
+    downloads_answers.js             DownloadsAnswers: the mock's answers to the Downloads triggers
+    download_progress.js             DownloadProgress: one download moving, as a MockScript
 ```
 
 ### The contract
@@ -187,6 +189,34 @@ Page managers read the models straight from IndexedDB, so each story gets a **va
 | `downloads` | A `DownloadFixture` (a `Download` and its `Attempt`s) in each state of `StateLabel.downloadStates`, newest first: `reading` at 40 %, `failed` with `TOO_LARGE`, `onYourRemarkable` with its reMarkable document. Each attempt points at its download, the account and the default configuration. |
 | `account` | A connected `Account` (`reader@example.com`). `MockFixtures.accessLostAccount()` is the one whose access was lost ([PA-5](../requirements/functional-requirements.md#pa-5)); `null` gives the "no account" case. |
 | `configurations` | The default `DownloadConfiguration`, then two websites', by name. |
+
+### What it answers
+
+The background managers each area's views trigger, what they reply and broadcast, and the mock's answers. `ids` is a list of at least one id (rule `listsAtLeastOneId`). A batch's reply never stops at a failure ([SH-5](../requirements/functional-requirements.md#sh-5)): `succeeded` lists the ids done, `failed` one `{ id, reason }` for each other one, its reason a code the view puts into words ([SH-1](../requirements/functional-requirements.md#sh-1)). None of these managers has a `run` yet: until the business-logic tickets write it, the real background replies `EventFailed` (`'INTERNAL'`).
+
+| Manager ← trigger | Replies | Broadcasts | Mock answers |
+|---|---|---|---|
+| `Downloads.Pause` ← `PauseDownloads { ids }` | `DownloadsUpdated { succeeded, failed }` | `DownloadChanged { download, attempt }`, for each one it pauses | `DownloadsAnswers` |
+| `Downloads.Resume` ← `ResumeDownloads { ids }` | `DownloadsUpdated` | `DownloadChanged`, for each one it resumes | `DownloadsAnswers` |
+| `Downloads.Cancel` ← `CancelDownloads { ids }` | `DownloadsUpdated` | `DownloadChanged`, for each one it cancels | `DownloadsAnswers` |
+| `Downloads.Restart` ← `RestartDownloads { ids }` | `DownloadsUpdated` | `DownloadChanged`, for each new attempt | `DownloadsAnswers` |
+| `Downloads.Remove` ← `RemoveDownloads { ids }` | `DownloadsUpdated` | `DownloadsRemoved { ids }`, the ones removed | `DownloadsAnswers` |
+| `Downloads.Clear` ← `ClearHistory` | `DownloadsUpdated` | `DownloadsRemoved { ids }` | `DownloadsAnswers` |
+| (none: the worker moves a download on) | — | `DownloadChanged` | a story plays a `DownloadProgress` |
+
+`Downloads.List.call()` is a page manager: it reads every `Download` from the vault, newest first, and the view loads each one's attempts (`download.attempts()`).
+
+**Downloads** ([#336](https://github.com/AlbertoHdezCerezo/yoleo/issues/336)) are carried as models: `DownloadChanged` carries the `Download` and its latest `Attempt` as `toObject()`s, which a page turns back with `fromObject`. A removed download has no state left to carry, so `DownloadsRemoved` names it, and every page drops its row. Restart covers "Try again" (failed) and "Send again" (cancelled, interrupted, on your reMarkable): a new attempt ([UC18](../requirements/use-cases.md#uc18), [UC19](../requirements/use-cases.md#uc19)). The reasons are codes: `NOT_FOUND` (`NOT_FOUND_REASON`, every trigger), `WRONG_STATE` (`WRONG_STATE_REASON`, Pause, Resume and Cancel on a download whose state they don't apply to), `NOT_RETRYABLE` and `NO_ACCOUNT` (Restart's), `UNFINISHED` (Remove's).
+
+**`DownloadsAnswers`** (`src/app/context/mock/downloads_answers.js`) answers the six triggers from the story's vault, through the models: Pause, Resume and Cancel change the latest attempt's state and its download's; Restart begins a new attempt (`download.retry()`, or a new attempt after one on the reMarkable); Remove and Clear destroy the downloads with their attempts. It publishes once the reply is delivered. Nothing moves an attempt on by itself, since there is no worker: **`DownloadProgress`** (`download_progress.js`) is a `MockScript` of `DownloadChanged`s that plays one download moving, each stage to 100 %, then to the reMarkable, its newest attempt in step with the download.
+
+```js
+setUp: (context) => {
+  new DownloadsAnswers({ context }).register()
+  // a download reading, and its latest attempt, as the story's seed saved them
+  context.play(new DownloadProgress({ download: download.toObject(), attempt: attempt.toObject() }).script)
+}
+```
 
 ### In Storybook
 

@@ -198,6 +198,10 @@ The first page managers, behind the Configurations view ([UC36](../requirements/
 
 Website names and folder paths are the user's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
+### The Downloads list
+
+`Downloads.List.call()` ([#336](https://github.com/AlbertoHdezCerezo/yoleo/issues/336), with the API of [#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)) returns every `Download`, newest first (`requestedAt`), read from the vault in the page; the Downloads view loads each one's attempts with `download.attempts()`. What acts on downloads (pause, resume, cancel, restart, remove, clear) stays in the background, since the worker owns the jobs: see [messaging.md › What it answers](messaging.md#what-it-answers).
+
 ## The Account managers
 
 Connecting YoLeo to a reMarkable account, showing it and disconnecting it ([UC1](../requirements/use-cases.md#uc1), [UC2](../requirements/use-cases.md#uc2), [UC4](../requirements/use-cases.md#uc4)); ticket [#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329). YoLeo connects through the browser's sign-in at my.remarkable.com ([remarkable-cloud.md](remarkable-cloud.md#connecting)): there is no pairing code, which stays for the internal API later. The model holds the rules ([models.md](models.md#account)).

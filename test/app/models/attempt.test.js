@@ -60,7 +60,7 @@ describe('Attempt', () => {
     test('starts queued, with no job, progress, failure, document or log', async () => {
       const attempt = new Attempt(validValues)
 
-      expect(attempt).toMatchObject({ state: 'queued', jobId: null, progress: null, failure: null, documentId: null, format: null, sizeBytes: null, log: [], finishedAt: null })
+      expect(attempt).toMatchObject({ state: 'queued', jobId: null, progress: null, failure: null, documentId: null, format: null, sizeBytes: null, steps: [], lines: [], finishedAt: null })
       expect(await attempt.validate()).toBe(true)
     })
 
@@ -136,6 +136,61 @@ describe('Attempt', () => {
       expect((await Attempt.find(attempt.id)).finishedAt).toBe('2026-12-08T10:02:00.000Z')
     })
 
+    test('opens a step when the job enters a stage and closes it when it leaves, through a retry', async () => {
+      const { attempt } = await startedDownload()
+      const job = await savedJob()
+      const record = async (status, step, time) => {
+        job.status = status
+        job.step = step
+        await job.save()
+        await attempt.recordJob(job, { now: at(`2026-12-08T10:00:0${time}.000Z`) })
+      }
+
+      await record('running', 'running:fetch', 1)
+      await record('running', 'retrying:fetch', 2)
+      await record('running', 'running:fetch', 3)
+      await record('running', 'running:parse', 4)
+      await job.moveTo('send', { input: {} })
+      await record('pending', null, 5)
+      await record('running', 'running:send', 6)
+
+      expect((await Attempt.find(attempt.id)).steps).toEqual([
+        { stage: 'fetch', state: 'reading', startedAt: '2026-12-08T10:00:01.000Z', endedAt: '2026-12-08T10:00:04.000Z', detail: null, percent: null },
+        { stage: 'parse', state: 'reading', startedAt: '2026-12-08T10:00:04.000Z', endedAt: '2026-12-08T10:00:05.000Z', detail: null, percent: null },
+        { stage: 'send', state: 'sending', startedAt: '2026-12-08T10:00:06.000Z', endedAt: null, detail: null, percent: null }
+      ])
+    })
+
+    test('closes the step it failed in as failed, with the failure’s reason', async () => {
+      const { attempt } = await startedDownload()
+      const job = await savedJob({ status: 'running', step: 'running:fetch' })
+      await attempt.recordJob(job)
+
+      await job.fail(new JobFailure({ stage: 'fetch', reason: 'NOT_FOUND', retryable: false, transient: false, retries: 0, details: {} }))
+      await job.recordStep('failed')
+      await attempt.recordJob(job, { now: at('2026-12-08T10:01:00.000Z') })
+
+      expect((await Attempt.find(attempt.id)).steps).toEqual([
+        expect.objectContaining({ stage: 'fetch', state: 'failed', endedAt: '2026-12-08T10:01:00.000Z', detail: 'NOT_FOUND' })
+      ])
+    })
+
+    test('closes the step it paused in as paused, and opens a new one when it comes back', async () => {
+      const { attempt } = await startedDownload()
+      const job = await savedJob({ status: 'running', step: 'running:fetch' })
+      await attempt.recordJob(job)
+      await job.pause()
+      await attempt.recordJob(job)
+
+      await job.start()
+      await attempt.recordJob(job)
+
+      expect((await Attempt.find(attempt.id)).steps.map(({ stage, state, endedAt }) => ({ stage, state, ended: endedAt !== null }))).toEqual([
+        { stage: 'fetch', state: 'paused', ended: true },
+        { stage: 'fetch', state: 'reading', ended: false }
+      ])
+    })
+
     test('refuses a running job in a lane it has no state for, and records nothing', async () => {
       const { download, attempt } = await startedDownload()
 
@@ -162,6 +217,15 @@ describe('Attempt', () => {
       await attempt.recordProgress({ done: 5_242_880, total: 10_485_760 })
 
       expect((await Attempt.find(attempt.id)).progress).toEqual({ done: 5_242_880, total: 10_485_760 })
+    })
+
+    test('sets how much of the open step is done', async () => {
+      const { attempt } = await startedDownload()
+      await attempt.recordJob(await savedJob({ status: 'running', step: 'running:fetch' }))
+
+      await attempt.recordProgress({ done: 1, total: 3 })
+
+      expect((await Attempt.find(attempt.id)).steps[0].percent).toBe(33)
     })
 
     test('keeps the state another instance recorded meanwhile', async () => {
@@ -205,12 +269,14 @@ describe('Attempt', () => {
   describe('#appendLog', () => {
     test('saves each line after the ones before, finished or not', async () => {
       const { attempt } = await startedDownload()
+      const started = { at: '2026-12-08T10:00:00.000Z', level: 'info', stage: 'fetch', message: 'started' }
+      const cancelled = { at: '2026-12-08T10:00:05.000Z', level: 'info', stage: 'fetch', message: 'cancelled' }
 
-      await attempt.appendLog('info   fetch: started')
+      await attempt.appendLog(started)
       await attempt.recordJob(await savedJob({ status: 'cancelled' }))
-      await attempt.appendLog('info   fetch: cancelled')
+      await attempt.appendLog(cancelled)
 
-      expect((await Attempt.find(attempt.id)).log).toEqual(['info   fetch: started', 'info   fetch: cancelled'])
+      expect((await Attempt.find(attempt.id)).lines).toEqual([started, cancelled])
     })
   })
 

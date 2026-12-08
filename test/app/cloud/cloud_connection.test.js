@@ -42,6 +42,15 @@ describe('CloudConnection', () => {
 
   afterEach(() => BaseModel.useDatabase(null))
 
+  describe('.forPage', () => {
+    test('gives a connection of its own each time, connecting nothing yet', () => {
+      const connection = CloudConnection.forPage()
+
+      expect(connection).toBeInstanceOf(CloudConnection)
+      expect(CloudConnection.forPage()).not.toBe(connection)
+    })
+  })
+
   describe('#account', () => {
     test('connects once for two calls at once, and resolves both with the signed-in account', async () => {
       const { cloud, connects, connection } = aConnection()
@@ -125,6 +134,46 @@ describe('CloudConnection', () => {
       await Account.connect({ cloudAccountId: cloud.accountId })
 
       expect((await connection.connectedAccount()).id).toBe(cloud.accountId)
+      expect((await Account.current()).status).toBe('connected')
+    })
+  })
+
+  describe('#checkConnectivity', () => {
+    test('resolves when the account YoLeo is connected to answers', async () => {
+      const { cloud, connection } = aConnection()
+      await Account.connect({ cloudAccountId: cloud.accountId })
+
+      await expect(connection.checkConnectivity()).resolves.toBeUndefined()
+      expect((await Account.connected()).status).toBe('connected')
+    })
+
+    test('raises a NoAccountError when YoLeo has no connected account, without calling the cloud', async () => {
+      const { connects, connection } = aConnection()
+
+      expect(await rejectionOf(connection.checkConnectivity())).toBeInstanceOf(NoAccountError)
+      expect(connects).toHaveLength(0)
+    })
+
+    test('records the access as lost when the check finds it lost, and connects again next time', async () => {
+      const { cloud, connects, connection } = aConnection()
+      await Account.connect({ cloudAccountId: cloud.accountId })
+      await connection.account()
+      cloud.failNext('Account#checkConnectivity', new FakeApi.AccessLostError('signed out', { reason: 'signed-out' }))
+
+      const error = await rejectionOf(connection.checkConnectivity())
+
+      expect(error).toBeInstanceOf(BaseApi.AccessLostError)
+      expect(await Account.current()).toMatchObject({ status: 'accessLost', accessLostReason: 'signed-out' })
+      await connection.account()
+      expect(connects).toHaveLength(2)
+    })
+
+    test('raises the NetworkError when the cloud does not answer, and keeps the account connected', async () => {
+      const { cloud, connection } = aConnection()
+      await Account.connect({ cloudAccountId: cloud.accountId })
+      cloud.goOffline()
+
+      expect(await rejectionOf(connection.checkConnectivity())).toBeInstanceOf(BaseApi.NetworkError)
       expect((await Account.current()).status).toBe('connected')
     })
   })

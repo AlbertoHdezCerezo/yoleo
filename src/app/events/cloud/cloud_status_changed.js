@@ -3,8 +3,8 @@ import { BaseEvent } from '../../../lib/events/index.js'
 /** YoLeo can reach its account in the reMarkable cloud. */
 export const CONNECTED = 'connected'
 
-/** reMarkable does not answer: published by the cloud's status check, later. */
-const NOT_CONNECTED = 'notConnected'
+/** reMarkable does not answer, as the cloud's status check finds it. */
+export const NOT_CONNECTED = 'notConnected'
 
 /** YoLeo has no account, or its access to it was lost. */
 export const NO_ACCESS = 'noAccess'

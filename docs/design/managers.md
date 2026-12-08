@@ -113,7 +113,7 @@ What the background shares with every manager, read in `run` as `this.services`:
 
 | Service | What it is |
 |---|---|
-| `cloud` | A `CloudConnection` (`src/app/cloud/`): the one connection to the reMarkable cloud account. `connectedAccount()` gives the `WebApi.Account` of the account YoLeo is connected to. |
+| `cloud` | A `CloudConnection` (`src/app/cloud/`): the one connection to the reMarkable cloud account. `connectedAccount()` gives the `WebApi.Account` of the account YoLeo is connected to ([background.md](background.md#cloud-the-cloudconnection)). |
 | `transfers` | The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), connecting through that same `CloudConnection`. |
 
 ```js
@@ -159,7 +159,7 @@ A manager is the one place for each thing YoLeo can be asked to do, but not ever
 
 | Runs in the page, called directly | Runs in the background, triggered by an event |
 |---|---|
-| Reading records, and writing one whose model holds every rule: list, save and delete configurations. Connecting and unpairing the account, which the page waits for. | Work the worker owns (start, pause, cancel a download), work that shares the background's cloud connection (the cloud's status, its folders), work that must outlive the page. |
+| Reading records, and writing one whose model holds every rule: list, save and delete configurations. Connecting and unpairing the account, which the page waits for. Asking the reMarkable cloud for something: the cloud's status, its folders. | Work the worker owns (start, pause, cancel a download), work that must outlive the page. |
 | A plain class with a static `call(…)`, returning models or a small named result (`BatchOutcome`), and throwing the model's errors. | A `BaseManager`: `triggeredBy`, `repliesWith`, `rescues`, `run(event)` (above). |
 
 The extension's pages and its background share an origin, so they share the same IndexedDB vault: a page reads and writes the models as the background does, with no round trip. A page manager does only short work (one read, one save, or one question to the cloud the page waits for), since the popup may close at any moment. When it has to tell other pages that something changed, it takes the page's application context and publishes through it (`context.publish(event)`, [messaging.md](messaging.md#the-contract)); Alberto decided it for the Account managers on 8 Dec 2026 ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)).
@@ -246,6 +246,31 @@ The managers write no log; the cloud library's never holds an id or an e-mail ad
 Then `Tab#page()` copies the page into YoLeo's page and runs the scanner on the copy ([link-scraper.md](link-scraper.md#how-new-download-reads-the-readers-page)).
 
 Links, page addresses and pages are the reader's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+## The Cloud and Folders managers
+
+[#328](https://github.com/AlbertoHdezCerezo/yoleo/issues/328). Both only ask the reMarkable cloud, so they run in the page and are called directly, with no event (Alberto, 8 Dec 2026). Each reads the cloud through a `CloudConnection` of the page's own, `CloudConnection.forPage()` (`WebApi.connect`, its logs in memory), which a spec replaces with one on `FakeApi`. The extension's pages send the cloud's requests as the background does: same origin, same host access, same web session.
+
+| Manager | Called with | Returns |
+|---|---|---|
+| `Cloud.ConnectivityCheck.call()` | nothing | The cloud's state, one of `CloudStatusChanged`'s `CONNECTED`, `NOT_CONNECTED` or `NO_ACCESS` (`checking` is the shell's own, while it waits). |
+| `Folders.List.call({ parentId })` | a folder's id, or nothing (`null`) for the top level | The `TreeFolder`s in it, by name. |
+
+**Cloud.ConnectivityCheck**, behind the cloud's status the app shell shows when a page opens and checks again when it is pressed ([UC45](../requirements/use-cases.md#uc45), [PE-1](../requirements/non-functional-requirements.md#pe-1)). It calls the connection's `checkConnectivity()`, which connects, validates the account and checks it ([background.md](background.md#cloud-the-cloudconnection)):
+
+| What happens | The state |
+|---|---|
+| The check passes | `connected` |
+| `NoAccountError`, or `AccessLostError` (recorded on the account by the `CloudConnection`, [PA-5](../requirements/functional-requirements.md#pa-5); the pages and the background share the vault) | `noAccess` |
+| `NetworkError` | `notConnected` |
+
+Any other error (a `ProtocolError`, [SH-8](../requirements/functional-requirements.md#sh-8), or a bug) is thrown; the shell shows it as not connected. It publishes nothing: the other open pages learn of a change from the Account managers' `CloudStatusChanged` ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)), and each page checks for itself when it opens.
+
+**Folders.List**, behind the folder picker ([DL-5](../requirements/functional-requirements.md#dl-5), [UC7](../requirements/use-cases.md#uc7)). The cloud lists every folder at once (`listFolders()`, which leaves out the trash) and knows only each one's parent, so the picker asks for one level at a time, as it opens it. A `FolderTree` (`src/app/cloud/folder_tree.js`) gives the folders in `parentId`, sorted by name, each a `TreeFolder` with `PickerFolder`'s fields but its children ([#207](https://github.com/AlbertoHdezCerezo/yoleo/issues/207)): `id`, `name`, `path` from its ancestors (`/Books/Novels`) and `hasChildren`, whether any folder is in it. An id no folder has gives none. It throws `NoAccountError` with no account ([DL-15](../requirements/functional-requirements.md#dl-15)), and the cloud's `AccessLostError` or `NetworkError` when it cannot be read: the picker says "Folders can't be listed right now."
+
+**A folder just created.** The page's connection is not the background's, so it does not know the folders the send stage has just created until the cloud lists them, which can take minutes ([remarkable-cloud.md](remarkable-cloud.md#file-system), [#292](https://github.com/AlbertoHdezCerezo/yoleo/issues/292)): for that while, the picker does not show such a folder. The memory cannot move to the vault, as folder names are never stored ([SE-8](../requirements/non-functional-requirements.md#se-8)).
+
+Folder names and paths are the user's: never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)) nor stored (SE-8). The picker lists them each time; nothing is cached.
 
 ## Not yet
 

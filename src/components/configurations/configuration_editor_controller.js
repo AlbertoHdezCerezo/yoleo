@@ -37,7 +37,7 @@ const BUTTONS = 'tw:flex tw:flex-wrap tw:items-center tw:gap-2'
 const AT_THE_END = 'tw:ml-auto'
 
 /** 1 MB is 1,000,000 bytes: the field shows megabytes, and the DownloadConfiguration holds bytes. */
-const BYTES_IN_A_MEGABYTE = 1_000_000
+export const BYTES_IN_A_MEGABYTE = 1_000_000
 
 /** The DownloadConfiguration's attributes each kind's editor has a field for, so the ones whose errors it shows. */
 const EDITED_ATTRIBUTES = Object.freeze({

@@ -7,6 +7,7 @@ import { FakeTransferHost } from '../../../support/transfer/fake_transfer_host.j
 
 const PDF = new ParsedFile({ format: 'pdf', supported: true })
 const EPUB = new ParsedFile({ format: 'epub', supported: true })
+const COPY_PROTECTED_EPUB = new ParsedFile({ format: 'epub', supported: true, copyProtected: true })
 const unsupported = (format) => new ParsedFile({ format, supported: false })
 
 const file = new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' })
@@ -37,6 +38,7 @@ describe('ParseStage', () => {
     test.each([
       ['NOT_A_DOCUMENT', true],
       ['UNSUPPORTED_FORMAT', false],
+      ['COPY_PROTECTED', false],
       ['FORMAT_NOT_ACCEPTED', true]
     ])('fails for %s, retryable: %s, not transient', (reason, retryable) => {
       expect(definition.retryable(reason)).toBe(retryable)
@@ -99,6 +101,7 @@ describe('ParseStage', () => {
         ['UNSUPPORTED_FORMAT', 'a ZIP archive', unsupported('zip'), 'application/zip', null],
         ['UNSUPPORTED_FORMAT', 'an image', unsupported('png'), 'image/png', null],
         ['UNSUPPORTED_FORMAT', 'a file of no known format', unsupported('unknown'), '', null],
+        ['COPY_PROTECTED', 'a copy-protected EPUB', COPY_PROTECTED_EPUB, 'application/epub+zip', null],
         ['FORMAT_NOT_ACCEPTED', 'an EPUB the configuration does not accept', EPUB, 'application/epub+zip', ['pdf']],
         ['FORMAT_NOT_ACCEPTED', 'a PDF the configuration does not accept', PDF, 'application/pdf', ['epub']]
       ])('fails for %s on %s, with the format and the site\'s type', async (reason, _, parsed, type, acceptedFormats) => {
@@ -123,6 +126,12 @@ describe('ParseStage', () => {
         const failure = await failureFor(unsupported('mobi'), { acceptedFormats: ['pdf'] })
 
         expect(failure).toMatchObject({ reason: 'UNSUPPORTED_FORMAT' })
+      })
+
+      test('fails for COPY_PROTECTED on a copy-protected EPUB even when the configuration does not accept EPUB', async () => {
+        const failure = await failureFor(COPY_PROTECTED_EPUB, { acceptedFormats: ['pdf'] })
+
+        expect(failure).toMatchObject({ reason: 'COPY_PROTECTED' })
       })
 
       test('rethrows any other error unchanged', async () => {

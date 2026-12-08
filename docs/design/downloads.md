@@ -98,15 +98,16 @@ What it does not catch: a page returned instead of the file (a sign-in page with
 
 ### Failure reasons
 
-Validated in this order, so a web page is `NOT_A_DOCUMENT` whatever the configuration accepts.
+Validated in this order, so a web page is `NOT_A_DOCUMENT`, and a copy-protected book `COPY_PROTECTED`, whatever the configuration accepts.
 
 | Reason | When | Retryable |
 |---|---|---|
 | `NOT_A_DOCUMENT` | the format is `'html'` or `'empty'`: the site sent a page, often a sign-in page, or nothing ([UC5](../requirements/use-cases.md#uc5)) | yes: after signing in on the site, Try again may work |
-| `UNSUPPORTED_FORMAT` | any other format that is not `supported`: a ZIP, an image, a MOBI, `'unknown'`, … ([DL-3](../requirements/functional-requirements.md#dl-3)) | no; it is the one failure that offers support ([SH-3](../requirements/functional-requirements.md#sh-3)) |
+| `UNSUPPORTED_FORMAT` | any other format that is not `supported`: a ZIP, an image, a MOBI, `'unknown'`, … ([DL-3](../requirements/functional-requirements.md#dl-3)) | no; it offers support ([SH-3](../requirements/functional-requirements.md#sh-3)) |
+| `COPY_PROTECTED` | the file is `copyProtected`: an EPUB locked to a reader app (DRM), which the reMarkable cannot open ([DL-3](../requirements/functional-requirements.md#dl-3), [#181](https://github.com/AlbertoHdezCerezo/yoleo/issues/181), [files.md](files.md#copy-protection)) | no; it offers support, like `UNSUPPORTED_FORMAT` ([SH-3](../requirements/functional-requirements.md#sh-3)) |
 | `FORMAT_NOT_ACCEPTED` | a supported format that is not in `acceptedFormats` ([CO-4](../requirements/functional-requirements.md#co-4)) | yes: after changing the configuration |
 
-None is transient. The details carry the format the bytes show and the site's media type, `{ format, type }` (`file.type`, `''` when the site sent none), so the user is told which format it was; never the link ([SE-5](../requirements/non-functional-requirements.md#se-5)). Anything else the host throws, such as its `TransferError` for a job holding no file (a bug), is left to the pipeline: `INTERNAL`. The sizes were validated while fetching.
+None is transient. The details carry the format the bytes show and the site's media type, `{ format, type }` (`file.type`, `''` when the site sent none), so the user is told which format it was; never the link ([SE-5](../requirements/non-functional-requirements.md#se-5)). Anything else the host throws, such as its `TransferError` for a job holding no file (a bug), or the parser's `DocumentError` for an EPUB whose ZIP cannot be read, is left to the pipeline: `INTERNAL`. The sizes were validated while fetching.
 
 What it does not catch: a PDF that starts well but is broken. The cloud refuses it in the send stage.
 

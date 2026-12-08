@@ -13,7 +13,7 @@ import Text from '../common/text_controller.js'
  *
  * It shows; it does not act. The notice's own buttons ("Open the
  * download", "Try again") do, and the card is not clickable. It has no
- * heading: NoticeDetails puts the eyebrow "The download" above it.
+ * heading: NoticeDetail puts the eyebrow "The download" above it.
  *
  * Every word comes from the caller, formatted and translated, until the
  * Download model is used (#246). The slots are named as DownloadDetail's,

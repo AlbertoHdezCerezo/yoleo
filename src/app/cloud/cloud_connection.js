@@ -1,20 +1,25 @@
+import { Logger, MemoryLogStore } from '../../lib/logging/index.js'
 import { BaseApi } from '../../lib/remarkable_cloud/base_api/base_api.js'
 import { ANOTHER_ACCOUNT } from '../../lib/remarkable_cloud/web_api/errors.js'
+import { WebApi } from '../../lib/remarkable_cloud/web_api/web_api.js'
 import { Account } from '../models/account.js'
 
-/** @typedef {import('../../lib/logging/logger.js').Logger} Logger */
 /** @typedef {import('../../lib/remarkable_cloud/base_api/account.js').Account} CloudAccount */
 
 /** The context of every log the connection writes. */
 const LOG_CONTEXT = Object.freeze({ area: 'cloud' })
 
+/** Added to the logs of a page's own connection: it names the page's side only (SE-5). */
+const PAGE_LOG_CONTEXT = Object.freeze({ context: 'page' })
+
 /**
- * The one connection to the reMarkable cloud account the background keeps,
- * shared by every manager and by the transfer host, so connecting costs its
- * requests once and a folder the send stage creates is one the folder list
- * knows. It connects on first use and keeps the account; a failure is not
- * kept. `connectedAccount` validates that the account is the one YoLeo is
- * connected to, so no manager reads another library (DL-15, PA-5). See
+ * A connection to the reMarkable cloud account. The background keeps one,
+ * shared by its managers and by the transfer host, so connecting costs its
+ * requests once and a folder the send stage creates is one it knows; a
+ * page's managers make their own with `forPage()`. It connects on first
+ * use and keeps the account; a failure is not kept. `connectedAccount`
+ * validates that the account is the one YoLeo is connected to, so no
+ * manager reads another library (DL-15, PA-5). See
  * docs/design/background.md, "Services".
  *
  * Ids, e-mail addresses and folder names are never logged: logs name the
@@ -26,6 +31,19 @@ const LOG_CONTEXT = Object.freeze({ area: 'cloud' })
  * const folders = await account.fileSystem.listFolders()
  */
 export class CloudConnection {
+  /**
+   * A connection of the page's own, for the managers that run in the page
+   * and read the cloud (Cloud.ConnectivityCheck, Folders.List). It is not
+   * the background's: it does not know the folders the background just
+   * created, until the cloud lists them (docs/design/managers.md, "The Cloud
+   * and Folders managers").
+   *
+   * @returns {CloudConnection} connecting with `WebApi.connect`, its logs kept in memory
+   */
+  static forPage () {
+    return new CloudConnection({ connect: WebApi.connect, logger: new Logger({ store: new MemoryLogStore(), context: PAGE_LOG_CONTEXT }) })
+  }
+
   /** @type {(dependencies: { logger: Logger }) => Promise<CloudAccount>} */
   #connect
   /** @type {Logger} */
@@ -82,21 +100,53 @@ export class CloudConnection {
    * @throws {import('../../lib/remarkable_cloud/base_api/errors.js').CloudError} any other error from connecting
    */
   async connectedAccount () {
-    const connected = await Account.connected()
-    try {
-      const account = await this.#signedInAs(connected)
-      this.#validateIsTheConnectedAccount(account, connected)
-      return account
-    } catch (error) {
-      if (error instanceof BaseApi.AccessLostError) await this.#loseAccess(connected, error)
-      throw error
-    }
+    return this.#withConnectedAccount(account => account)
+  }
+
+  /**
+   * Checks that YoLeo still reaches the account it is connected to, and that
+   * the cloud still answers the way YoLeo reads it (UC45, SH-8): the
+   * account's `checkConnectivity()`. A lost access is recorded as
+   * `connectedAccount` records it (PA-5), whether connecting or the check
+   * found it.
+   *
+   * @returns {Promise<void>}
+   * @throws {import('../models/errors.js').NoAccountError} when YoLeo has no connected account (DL-15); the
+   *   cloud is not called
+   * @throws {import('../../lib/remarkable_cloud/base_api/errors.js').AccessLostError} when nobody is signed in,
+   *   or someone else is
+   * @throws {import('../../lib/remarkable_cloud/base_api/errors.js').CloudError} any other error from connecting
+   *   or checking: `NetworkError`, `ProtocolError`
+   */
+  async checkConnectivity () {
+    await this.#withConnectedAccount(account => account.checkConnectivity())
   }
 
   /** Drops the kept connection: the next call connects again. */
   forget () {
     this.#account = null
     this.#logger.info('connection forgotten', LOG_CONTEXT)
+  }
+
+  /**
+   * Does `work` with the account YoLeo is connected to; an `AccessLostError`
+   * from connecting or from `work` drops the kept connection and is recorded
+   * on YoLeo's account (PA-5).
+   *
+   * @template T
+   * @param {(account: CloudAccount) => Promise<T> | T} work
+   * @returns {Promise<T>} what `work` gives
+   */
+  async #withConnectedAccount (work) {
+    const connected = await Account.connected()
+    try {
+      const account = await this.#signedInAs(connected)
+      this.#validateIsTheConnectedAccount(account, connected)
+      return await work(account)
+    } catch (error) {
+      if (error instanceof BaseApi.AccessLostError) await this.#loseAccess(connected, error)
+      throw error
+    }
   }
 
   /**

@@ -1,11 +1,11 @@
 # The download stages
 
-`src/app/downloads/stages/` holds the stages a download goes through: fetch, then check, then send ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Download pipeline as a state machine", "Level 4 · pipeline decisions"). Each is a [pipeline](pipeline.md) stage; the [background worker](workers.md) runs fetch and check in its fetch lane, three downloads at a time, and send in its send lane, one at a time. The bytes never pass through a stage: the [transfer host](transfer.md#the-transfer-host) holds them, and a stage only sees the `HeldFile` it answers with. They cover [UC8](../requirements/use-cases.md#uc8) and its failures, [SH-1](../requirements/functional-requirements.md#sh-1) (every failure has a reason the user understands) and [SH-2](../requirements/functional-requirements.md#sh-2) (and says whether Try again can help).
+`src/app/downloads/stages/` holds the stages a download goes through: fetch, then parse, then send ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Download pipeline as a state machine", "Level 4 · pipeline decisions"). Each is a [pipeline](pipeline.md) stage; the [background worker](workers.md) runs fetch and parse in its fetch lane, three downloads at a time, and send in its send lane, one at a time. The bytes never pass through a stage: the [transfer host](transfer.md#the-transfer-host) holds them, and a stage only sees the `HeldFile` it answers with. They cover [UC8](../requirements/use-cases.md#uc8) and its failures, [SH-1](../requirements/functional-requirements.md#sh-1) (every failure has a reason the user understands) and [SH-2](../requirements/functional-requirements.md#sh-2) (and says whether Try again can help).
 
 ```
 src/app/downloads/stages/
   fetch_stage.js     FetchStage and FETCH_CONCURRENCY (#150), site access (#297)
-  check_stage.js     CheckStage (#152)
+  parse_stage.js     ParseStage (#152)
 ```
 
 Each stage turns the errors of the library it wraps into its own failure reasons, so the UI never sees a library's error. Anything a stage does not expect is left to the pipeline, which fails the job as `INTERNAL` ([pipeline.md](pipeline.md#failures)). A failure's details carry status codes and sizes for the log, never the link, the folder or the name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
@@ -15,7 +15,7 @@ Each stage turns the errors of the library it wraps into its own failure reasons
 The pipeline builds a new instance of each stage for every run, with no arguments. A stage that needs a dependency, such as the transfer host, takes it in its constructor, and offers `using(dependencies)`: a subclass, with the same declarations, whose instances are built with them. That subclass is what goes in the pipeline, where the background worker is wired ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)):
 
 ```js
-new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), CheckStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
+new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), ParseStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' })
 ```
 
 The transfer host keeps a job's file under the job's id, which the pipeline gives every stage (`run(context, { jobId, … })`).
@@ -74,7 +74,7 @@ There is no memory reservation: the 400 MB cap ([PE-11](../requirements/non-func
 
 A transient reason is retried by the pipeline on its own, three times, before the job fails ([PE-6](../requirements/non-functional-requirements.md#pe-6); [pipeline.md](pipeline.md#retries)). The details carry the status (`{ status }`) or the sizes (`{ size, limit }`); a network failure has none. Anything else the host throws, such as its `TransferError` for a job that already holds a file (a bug), is left to the pipeline: `INTERNAL`.
 
-What it does not catch: a page returned instead of the file (a sign-in page with status 200). The check stage reads the bytes and tells.
+What it does not catch: a page returned instead of the file (a sign-in page with status 200). The parse stage reads the bytes and tells.
 
 ### Still to come
 
@@ -83,13 +83,13 @@ What it does not catch: a page returned instead of the file (a sign-in page with
 - **Pause and cancel**: the fetch is neither pausable nor cancellable yet, so it finishes; continuing a paused fetch where it stopped is [#160](https://github.com/AlbertoHdezCerezo/yoleo/issues/160).
 - **The words the UI shows** for each reason, with the internationalisation library.
 
-## Check
+## Parse
 
-`CheckStage` has the transfer host tell what the held file is from its bytes, with the [`FileParser`](files.md), where the bytes are (`transfers.parse(jobId)`), and refuses anything the reMarkable cannot open ([DL-3](../requirements/functional-requirements.md#dl-3)) or the configuration does not accept ([CO-4](../requirements/functional-requirements.md#co-4)), before anything reaches the cloud. Ticket: [#152](https://github.com/AlbertoHdezCerezo/yoleo/issues/152).
+`ParseStage` has the transfer host tell what the held file is from its bytes, with the [`FileParser`](files.md), where the bytes are (`transfers.parse(jobId)`), and refuses anything the reMarkable cannot open ([DL-3](../requirements/functional-requirements.md#dl-3)) or the configuration does not accept ([CO-4](../requirements/functional-requirements.md#co-4)), before anything reaches the cloud. Ticket: [#152](https://github.com/AlbertoHdezCerezo/yoleo/issues/152).
 
 | | |
 |---|---|
-| Name | `check` |
+| Name | `parse` |
 | Label | none: it is quick, and the UI keeps the fetch's "Getting the document" |
 | Input | `file`, the fetch's `HeldFile`; `acceptedFormats`: the configuration's list (`['pdf']`), or `null` for every format ([CO-1](../requirements/functional-requirements.md#co-1)'s default) |
 | Output | `{ format }`: `'pdf'` or `'epub'`, from the bytes, whatever the site's `Content-Type` claimed; the send stage hands it to `transfers.upload`, which sends the file typed by it ([transfer.md](transfer.md#the-transfer-host), [#291](https://github.com/AlbertoHdezCerezo/yoleo/issues/291)) |

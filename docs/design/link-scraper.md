@@ -42,4 +42,4 @@ YoLeo only offers formats the reMarkable opens, PDF and EPUB ([DL-3](../requirem
 
 ## A guess, confirmed later
 
-The format the scanner gives is a good guess from the page, not the final word: a `.pdf` link can serve a login page, and a link with no extension can serve a PDF. The download's check stage confirms the format from the file's bytes before anything reaches the reMarkable.
+The format the scanner gives is a good guess from the page, not the final word: a `.pdf` link can serve a login page, and a link with no extension can serve a PDF. The download's parse stage confirms the format from the file's bytes before anything reaches the reMarkable.

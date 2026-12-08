@@ -14,7 +14,7 @@ import { LOG_CONTEXT } from './log_context.js'
 /** @typedef {import('../link_scraper/document_link.js').DocumentFormat} DocumentFormat */
 
 /**
- * The media type the cloud gets for each format the check stage finds: the
+ * The media type the cloud gets for each format the parse stage finds: the
  * site's own may carry parameters, be missing or be wrong.
  */
 const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/epub+zip' })
@@ -124,7 +124,7 @@ export class TransferHost {
    *
    * @param {string} jobId
    * @param {object} options
-   * @param {DocumentFormat} options.format what the check stage found the file to be, from its
+   * @param {DocumentFormat} options.format what the parse stage found the file to be, from its
    *   bytes (`ParsedFile#format`), not the link's guess
    * @param {string} options.folderPath where the document goes (`'/YoLeo'`); never logged
    * @param {string} options.name the document's name; never logged

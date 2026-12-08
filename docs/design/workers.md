@@ -35,7 +35,7 @@ Because every move is saved, what waits is never lost when the background stops,
 const worker = new BackgroundWorker({
   logger,
   lanes: [
-    new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), CheckStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' }),
+    new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers }), ParseStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' }),
     new Lane({ name: 'send', pipeline: new Pipeline({ stages: [SendStage] }), concurrency: SEND_CONCURRENCY })
   ]
 })

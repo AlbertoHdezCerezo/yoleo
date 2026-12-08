@@ -15,15 +15,15 @@ const NOT_DOCUMENT_FORMATS = ['html', 'empty']
  *
  * It has no label: it is quick, and the UI keeps the fetch's "Getting the
  * document". The transfer host is given when the pipeline is built, with
- * `CheckStage.using`, as for the fetch stage.
+ * `ParseStage.using`, as for the fetch stage.
  *
  * @example
- * const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers }), CheckStage.using({ transfers })] })
+ * const pipeline = new Pipeline({ stages: [FetchStage.using({ transfers }), ParseStage.using({ transfers })] })
  * // context { file, acceptedFormats } → { format }, 'pdf' or 'epub'
  */
-export class CheckStage extends BaseStage {
+export class ParseStage extends BaseStage {
   static {
-    this.named('check')
+    this.named('parse')
     this.fails('NOT_A_DOCUMENT', { retryable: true })
     this.fails('UNSUPPORTED_FORMAT', { retryable: false })
     this.fails('FORMAT_NOT_ACCEPTED', { retryable: true })
@@ -33,12 +33,12 @@ export class CheckStage extends BaseStage {
   #transfers
 
   /**
-   * The stage class to give the pipeline: a CheckStage whose every instance
+   * The stage class to give the pipeline: a ParseStage whose every instance
    * parses through `transfers`.
    *
    * @param {object} dependencies
    * @param {TransferHost} dependencies.transfers holds the files and parses them
-   * @returns {typeof CheckStage}
+   * @returns {typeof ParseStage}
    */
   static using ({ transfers }) {
     return class extends this {

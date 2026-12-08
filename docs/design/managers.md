@@ -198,6 +198,20 @@ The first page managers, behind the Configurations view ([UC36](../requirements/
 
 Website names and folder paths are the user's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
+### The Notices managers
+
+Behind the Notices view ([UC51](../requirements/use-cases.md#uc51) – [UC54](../requirements/use-cases.md#uc54), [UC65](../requirements/use-cases.md#uc65), [UC66](../requirements/use-cases.md#uc66)). Each reads or writes `Notice`s ([models.md](models.md#notice)) in the page. **Notices have no events but one** (Alberto, 8 Dec 2026): events are for what happens in the background, and listing, marking and removing a notice is not. The background records a notice as work ends, and saving it publishes the model's own event, `Notice.Events.NoticeCreated` ([models.md](models.md#events)), so the open pages show it on top. A change made in one page reaches another page when it lists the notices again.
+
+| Manager | Called with | Returns |
+|---|---|---|
+| `Notices.List.call()` | nothing | Every `Notice`, newest first (`Notice.newestFirst()`). |
+| `Notices.MarkRead.call(ids)` | the ids | A `BatchOutcome`; a failure's reason is `NOT_FOUND_REASON`, a notice another page removed. |
+| `Notices.MarkAllRead.call()` | nothing | A `BatchOutcome` with the ids of the notices that were unread. |
+| `Notices.Delete.call(ids)` | the ids | A `BatchOutcome`, as MarkRead. |
+| `Notices.Clear.call()` | nothing | A `BatchOutcome` with the ids of every notice there was. The view asks first ([SH-4](../requirements/functional-requirements.md#sh-4)). |
+
+The batches go through `eachNotice(ids, work)` (`src/app/managers/notices/each_notice.js`): in turn, so the writes never race, and a notice that is gone never stops the others ([SH-5](../requirements/functional-requirements.md#sh-5)). A notice's title and message may hold a document's name: never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
 ## The Account managers
 
 Connecting YoLeo to a reMarkable account, showing it and disconnecting it ([UC1](../requirements/use-cases.md#uc1), [UC2](../requirements/use-cases.md#uc2), [UC4](../requirements/use-cases.md#uc4)); ticket [#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329). YoLeo connects through the browser's sign-in at my.remarkable.com ([remarkable-cloud.md](remarkable-cloud.md#connecting)): there is no pairing code, which stays for the internal API later. The model holds the rules ([models.md](models.md#account)).

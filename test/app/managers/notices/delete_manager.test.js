@@ -1,0 +1,43 @@
+import { IDBFactory } from 'fake-indexeddb'
+
+import { Notice } from '../../../../src/app/models/notice.js'
+import { MockApplicationContext } from '../../../../src/app/context/mock/mock_application_context.js'
+import { BaseModel } from '../../../../src/lib/models/index.js'
+import { Database } from '../../../../src/lib/storage/index.js'
+
+import { DeleteManager } from '../../../../src/app/managers/notices/delete_manager.js'
+import { NOT_FOUND_REASON } from '../../../../src/app/managers/notices/each_notice.js'
+
+/** @returns {Promise<Notice>} a notice, saved */
+async function storedNotice (overrides = {}) {
+  const notice = new Notice({ kind: 'connection', title: 'The reMarkable cloud couldn’t be reached', message: 'Downloads waited.', at: '2026-12-08T09:00:00.000Z', ...overrides })
+  await notice.save()
+  return notice
+}
+
+const storedIds = async () => (await Notice.search()).map(({ id }) => id).sort()
+
+beforeEach(async () => {
+  BaseModel.useDatabase(await Database.open({ version: 1, stores: ['notices'], indexedDB: new IDBFactory() }))
+  BaseModel.usePublisher(new MockApplicationContext({ sender: 'popup' }))
+})
+afterEach(() => BaseModel.usePublisher(null))
+
+describe('DeleteManager', () => {
+  describe('.call', () => {
+    test('removes the notices, and only them', async () => {
+      const [one, other] = [await storedNotice(), await storedNotice()]
+
+      const outcome = await DeleteManager.call([one.id])
+
+      expect(outcome.succeeded).toEqual([one.id])
+      expect(await storedIds()).toEqual([other.id])
+    })
+
+    test('gives NOT_FOUND for a notice that is gone', async () => {
+      const outcome = await DeleteManager.call(['notice-gone'])
+
+      expect(outcome.failed.map(({ reason }) => reason)).toEqual([NOT_FOUND_REASON])
+    })
+  })
+})

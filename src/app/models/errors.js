@@ -31,3 +31,7 @@ AccountStateError.prototype.name = 'AccountStateError'
 /** The default download configuration is asked to be destroyed: there is always one (CO-1). */
 export class DefaultDownloadConfigurationError extends DomainError {}
 DefaultDownloadConfigurationError.prototype.name = 'DefaultDownloadConfigurationError'
+
+/** A download is asked for a move its latest attempt does not allow, such as retrying one that succeeded (SH-2). */
+export class DownloadStateError extends DomainError {}
+DownloadStateError.prototype.name = 'DownloadStateError'

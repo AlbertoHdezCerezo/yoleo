@@ -1,6 +1,6 @@
 # Models
 
-How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, and how it is kept in the vault. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model), [#168](https://github.com/AlbertoHdezCerezo/yoleo/issues/168) (the DownloadConfiguration model) and [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events).
+How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, and how it is kept in the vault. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model), [#168](https://github.com/AlbertoHdezCerezo/yoleo/issues/168) (the DownloadConfiguration model) [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events) and [#325](https://github.com/AlbertoHdezCerezo/yoleo/issues/325) (the Download and Attempt models).
 
 ## Models in YoLeo
 
@@ -205,6 +205,9 @@ The models themselves live in `src/app/models/`, one file each, built on `BaseMo
 ```
 src/app/models/
   account.js                 Account
+  attempt.js                 Attempt
+  attempt_states.js          ATTEMPT_STATES, FINISHED_ATTEMPT_STATES
+  download.js                Download
   download_configuration.js  DownloadConfiguration
   job.js                     Job
   errors.js                  DomainError and each model's errors
@@ -218,6 +221,7 @@ src/app/models/
 | `AccountAlreadyConnectedError` | `Account.connect()` | An account is already in use ([PA-3](../requirements/functional-requirements.md#pa-3), [PA-6](../requirements/functional-requirements.md#pa-6)). |
 | `AccountStateError` | `#loseAccess`, `#clear`, `#disconnect` | The account's status does not allow the move. |
 | `DefaultDownloadConfigurationError` | `DownloadConfiguration#destroy()` | The default is asked to be destroyed. |
+| `DownloadStateError` | `Download#retry`, `Download#destroy`, `Attempt#record…` | The latest attempt's state does not allow the move. |
 
 ## Account
 
@@ -354,6 +358,94 @@ await job.fail(failure)               // failed, with the JobFailure as plain da
 
 Each move saves the job and returns whether it was valid and written, like `save()`. The worker is the only one that moves a job; which job goes next is the `WaitQueue`'s ([workers.md](workers.md#whose-turn-it-is)).
 
+## Download and Attempt
+
+What the reader asked for and what became of it ([UC8](../requirements/use-cases.md#uc8), [UC12](../requirements/use-cases.md#uc12), [UC14](../requirements/use-cases.md#uc14), [UC15](../requirements/use-cases.md#uc15), [UC18](../requirements/use-cases.md#uc18)). Three records take part, each stored on its own, pointing at the others by id; no model holds another (decided with Alberto, 8 Dec 2026):
+
+- a **Download** is the reader's record: one link they asked to send, its name and the folder they chose;
+- an **Attempt** is one try at it, with everything the reader sees and keeps about that try ([DA-1](../requirements/functional-requirements.md#da-1), [DA-2](../requirements/functional-requirements.md#da-2)), with no limit ([HI-1](../requirements/functional-requirements.md#hi-1)); it points at its download (`downloadId`) and at the job running it (`jobId`);
+- a **Job** stays the worker's unit of work ([Job](#job)): it knows nothing of downloads, and the history outlives it.
+
+```
+Download 1 ──── n Attempt n ──── 0..1 Job
+(the reader's)    (each try)          (the worker's)
+```
+
+```js
+const download = await Download.start({ link: 'https://example.com/papers/attention.pdf' })
+download.name                              // 'attention' (DL-4)
+const attempt = await download.latestAttempt()
+attempt.state                              // 'queued', or 'failed' with NO_ACCOUNT when none is connected (DL-15)
+attempt.folderPath                         // '/YoLeo', from the configuration for the link
+
+await attempt.recordJob(job)               // 'reading' while the job runs in the fetch lane
+await attempt.recordProgress({ done: 5242880, total: 10485760 })
+await attempt.recordDocument({ documentId, format: 'pdf', sizeBytes })
+await attempt.appendLog('info   fetch: started')
+
+await download.retry()                     // a new attempt, if the latest may be tried again (SH-2)
+await Download.unfinished()                // downloads whose latest attempt is queued, reading, sending or paused
+await download.destroy()                   // the Downloads list's Remove, once the latest attempt finished
+```
+
+The models neither create nor run jobs: the Downloads managers create the job for an attempt and the worker runs it; the recorder tells the attempt what the job did.
+
+### Download
+
+| Attribute | |
+|---|---|
+| `link` | Required. A web address, `http` or `https` (`linkIsAWebAddress`). |
+| `name` | Required, not blank (`nameIsNotBlank`): the reader's, else `Download.nameFor(link)`. |
+| `folderPath` | The folder the reader chose, from the top level (`folderPathIsAbsolute`); `null` for the configuration's. |
+| `requestedAt` | Required. When it was asked for, ISO 8601. |
+| `state` | Required. Its latest attempt's state, kept the same by the attempt so `search` finds it. `queued` by default. |
+
+**The name** ([DL-4](../requirements/functional-requirements.md#dl-4)). `Download.nameFor(link)` is the last part of the link's path, decoded, without its extension: `…/papers/attention.pdf` → `attention`, `…/download?id=123` → `download`. When the path is empty, it is the host. `DocumentUrl#documentName` (`src/lib/link_scraper/`) works it out, next to the file name the page's document list shows.
+
+**Starting.** `Download.start({ link, name, folderPath })` saves the download and its attempt 1. Invalid, it saves nothing and returns the download with `errors` filled. Attempt 1 takes the configuration in use for the link (`DownloadConfiguration.forLink`) and the connected account, and is `queued`. With no account connected, the download is still kept: attempt 1 is `failed` at once with the send stage's `NO_ACCOUNT` reason, retryable, with no job, so a retry after connecting sends it ([DL-15](../requirements/functional-requirements.md#dl-15)).
+
+| Method | |
+|---|---|
+| `#attempts()`, `#latestAttempt()` | Its attempts, by number; the one with the highest. |
+| `#retry()` | Attempt n + 1 from the beginning, with the configuration and account in use now, `queued` ([SH-2](../requirements/functional-requirements.md#sh-2), [SH-9](../requirements/functional-requirements.md#sh-9)). The attempts before keep their log and failure. A `DownloadStateError` unless the latest attempt is retryable. |
+| `#destroy()` | Removes it and its attempts. A `DownloadStateError` while the latest attempt is unfinished. |
+| `Download.unfinished()`, `Download.finished()` | By the mirrored `state`. |
+
+### Attempt
+
+| Attribute | |
+|---|---|
+| `downloadId` | Required. |
+| `jobId` | The job running it; `null` when it never queued (no account). |
+| `number` | Required. 1, 2, … within its download. |
+| `state` | Required. One of `ATTEMPT_STATES`, `queued` by default. |
+| `folderPath`, `documentName` | Required. Where it goes and its name there: the reader's folder, else the configuration's, when it began. |
+| `configuration` | Required. The configuration it used, as plain data (`toObject()`), so a later change to it does not rewrite the history. |
+| `accountId` | The account it was sent for; `null` when none was connected. |
+| `progress` | `{ done, total }` bytes; `null` until the first. |
+| `failure` | The job's failure as plain data (stage, reason, retryable, …); `null` unless it failed. |
+| `format`, `sizeBytes` | Once the document is read. |
+| `documentId` | The reMarkable document, once sent ([DL-13](../requirements/functional-requirements.md#dl-13)). |
+| `log` | Its log lines, raw text, one log per attempt ([pipeline.md](pipeline.md)). |
+| `startedAt`, `finishedAt` | ISO 8601. |
+
+**States.** `ATTEMPT_STATES` (`attempt_states.js`, apart from `Attempt` so `Download` can declare its `state` with them) are the reader's words, the ones `StateLabel.forDownload` draws. `recordJob(job)` is the only place a job becomes a state:
+
+| Job | Attempt |
+|---|---|
+| `pending` | `queued` |
+| `running` in the fetch lane (the fetch and parse stages) | `reading` |
+| `running` in the send lane | `sending` |
+| `paused` / `cancelled` | `paused` / `cancelled` |
+| `failed` | `failed`, with the job's failure |
+| `succeeded` | `onYourRemarkable` |
+
+`interrupted` is never a job's: recovery sets it after the background stopped ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)). An attempt is **finished** once `cancelled`, `interrupted`, `failed` or `onYourRemarkable` (`FINISHED_ATTEMPT_STATES`), and `finishedAt` is set then. It is **retryable** when `cancelled`, `interrupted`, or `failed` with a retryable failure.
+
+**Recording.** `recordJob(job)`, `recordProgress({ done, total })`, `recordDocument({ documentId, format, sizeBytes })` (any of them; what is not given is kept) and `appendLog(line)` each save. A save writes only what changed ([Writing](#writing)), so a progress write and a state write from two instances of the same attempt never undo each other. Two instances appending to the log at once would, so one recorder holds an attempt while it runs. A record on a finished attempt throws a `DownloadStateError`, except `appendLog`: what happened as it ended is logged after. `recordJob` also writes the state on the download.
+
+Links and names are the reader's: never logged nor put in an error message, which names the download or attempt by id and its state ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
 ## Not yet
 
-Models inside models (a Download's attempts), `create`, ordering and paging (with the history list), callbacks, encryption, translations of the errors. Each comes with the ticket that needs it.
+`create`, ordering and paging (with the history list), callbacks, encryption, translations of the errors. Each comes with the ticket that needs it.

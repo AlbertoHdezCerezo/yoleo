@@ -1,0 +1,177 @@
+import { DocumentUrl } from '../../lib/link_scraper/document_url.js'
+import { BaseModel } from '../../lib/model/index.js'
+import { Attempt } from './attempt.js'
+import { ATTEMPT_STATES, AttemptState, FINISHED_ATTEMPT_STATES } from './attempt_states.js'
+import { DownloadStateError } from './errors.js'
+
+const WEB_PROTOCOLS = Object.freeze(['https:', 'http:'])
+const FIRST_ATTEMPT = 1
+const ROOT_FOLDER_PATH = '/'
+
+/** @returns {Date} */
+const systemClock = () => new Date()
+
+/**
+ * One link the reader asked to send to the reMarkable, and the reader's
+ * record of it: its name (DL-4), the folder the reader chose, when it was
+ * asked for, and its attempts, each one try at it (`Attempt`). Its `state`
+ * is its latest attempt's, kept the same by the attempt so a search finds
+ * it. It never talks to the cloud nor creates jobs: the Downloads managers
+ * do, with the worker. See docs/design/models.md#download.
+ *
+ * Links and names are the reader's: never logged nor put in an error
+ * message (SE-5).
+ *
+ * @example
+ * const download = await Download.start({ link: 'https://example.com/papers/attention.pdf' })
+ * download.name                         // 'attention'
+ * await download.latestAttempt()        // attempt 1: queued, or failed with NO_ACCOUNT (DL-15)
+ * await download.retry()                // attempt 2, when the latest may be tried again (SH-2)
+ */
+export class Download extends BaseModel {
+  static {
+    this.storedIn('downloads')
+    this.attribute('link', String, { required: true })
+    this.attribute('name', String, { required: true })
+    // The folder the reader chose; null for the configuration's.
+    this.attribute('folderPath', String)
+    // ISO 8601.
+    this.attribute('requestedAt', String, { required: true })
+    // Its latest attempt's state.
+    this.attribute('state', String, { required: true, in: ATTEMPT_STATES, default: AttemptState.QUEUED })
+    this.validates('linkIsAWebAddress', { field: 'link' })
+    this.validates('nameIsNotBlank', { field: 'name' })
+    this.validates('folderPathIsAbsolute', { field: 'folderPath' })
+  }
+
+  /**
+   * The name a document of `link` goes by unless the reader changes it
+   * (DL-4): the last part of its path without the extension, decoded
+   * (`…/papers/attention.pdf` → `attention`, `…/download?id=123` →
+   * `download`), or its host when the path is empty.
+   *
+   * @param {string} link a web address
+   * @returns {string}
+   */
+  static nameFor (link) {
+    return new DocumentUrl(link).documentName
+  }
+
+  /**
+   * Saves a download of `link` and its first attempt (UC8): queued, or
+   * failed with `NO_ACCOUNT` when no account is connected, to be retried
+   * after connecting (DL-15). It creates no job: the Downloads managers do.
+   *
+   * @param {object} options
+   * @param {string} options.link the document's web address
+   * @param {string | null} [options.name] the reader's name for it; `nameFor(link)` when not given
+   * @param {string | null} [options.folderPath] the reader's folder; the configuration's when not given
+   * @param {() => Date} [options.now] the clock, replaceable in tests
+   * @returns {Promise<Download>} the download, saved with its first attempt when valid; when not, nothing is
+   *   written and `errors` says why
+   */
+  static async start ({ link, name = null, folderPath = null, now = systemClock }) {
+    const download = new Download({ link, name, folderPath, requestedAt: now().toISOString() })
+    if (name === null && download.linkIsAWebAddress()) download.name = Download.nameFor(link)
+    if (!(await download.save())) return download
+
+    await download.#beginAttempt(FIRST_ATTEMPT, now)
+    return download
+  }
+
+  /** @returns {Promise<Download[]>} the downloads whose latest attempt is queued, reading, sending or paused */
+  static async unfinished () {
+    const downloads = await Download.search()
+    return downloads.filter(download => !FINISHED_ATTEMPT_STATES.includes(download.state))
+  }
+
+  /** @returns {Promise<Download[]>} the downloads whose latest attempt is cancelled, interrupted, failed or on the reMarkable */
+  static async finished () {
+    const downloads = await Download.search()
+    return downloads.filter(download => FINISHED_ATTEMPT_STATES.includes(download.state))
+  }
+
+  /** @returns {Promise<Attempt[]>} its attempts, by number */
+  async attempts () {
+    const attempts = await Attempt.search({ downloadId: this.id })
+    return attempts.toSorted((one, other) => one.number - other.number)
+  }
+
+  /** @returns {Promise<Attempt>} its latest attempt */
+  async latestAttempt () {
+    const attempts = await this.attempts()
+    return attempts.at(-1)
+  }
+
+  /**
+   * Tries it again, as a new attempt from the beginning, with the
+   * configuration and account in use now (SH-2). The attempts before keep
+   * their log and failure.
+   *
+   * @param {object} [options]
+   * @param {() => Date} [options.now] the clock, replaceable in tests
+   * @returns {Promise<Attempt>} the new attempt, saved
+   * @throws {DownloadStateError} unless its latest attempt was cancelled, interrupted, or failed for a reason that
+   *   may pass
+   */
+  async retry ({ now = systemClock } = {}) {
+    const latest = await this.latestAttempt()
+    if (!latest.retryable) throw this.#stateError('be retried')
+
+    return this.#beginAttempt(latest.number + 1, now)
+  }
+
+  /**
+   * Removes it and its attempts from the history.
+   *
+   * @returns {Promise<void>}
+   * @throws {DownloadStateError} while its latest attempt is unfinished
+   */
+  async destroy () {
+    const attempts = await this.attempts()
+    if (!attempts.at(-1).finished) throw this.#stateError('be removed')
+
+    // The download goes first: stopped halfway, what is left are attempts nothing points at, never a
+    // download without its attempts.
+    await super.destroy()
+    await Promise.all(attempts.map(attempt => attempt.destroy()))
+  }
+
+  /** @returns {boolean} the link is an http or https address */
+  linkIsAWebAddress () {
+    // Parsed without throwing: some browsers put the link in the URL error's message (SE-5).
+    return URL.canParse(this.link) && WEB_PROTOCOLS.includes(new URL(this.link).protocol)
+  }
+
+  /** @returns {boolean} the name has something besides spaces */
+  nameIsNotBlank () {
+    return this.name.trim() !== ''
+  }
+
+  /** @returns {boolean} the reader's folder, when they chose one, starts at the top level of the reMarkable (`/`) */
+  folderPathIsAbsolute () {
+    return this.folderPath === null || this.folderPath.startsWith(ROOT_FOLDER_PATH)
+  }
+
+  /**
+   * Begins attempt `number` and keeps its state as the download's.
+   *
+   * @param {number} number
+   * @param {() => Date} now
+   * @returns {Promise<Attempt>}
+   */
+  async #beginAttempt (number, now) {
+    const attempt = await Attempt.begin({ download: this, number, now })
+    this.state = attempt.state
+    await this.save()
+    return attempt
+  }
+
+  /**
+   * @param {string} move what the download is asked to do, for the message
+   * @returns {DownloadStateError} naming the download by id and its state, never its link or name (SE-5)
+   */
+  #stateError (move) {
+    return new DownloadStateError(`Download "${this.id}" is ${this.state}: it cannot ${move}`)
+  }
+}

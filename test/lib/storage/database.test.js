@@ -98,4 +98,26 @@ describe('Database', () => {
       expect(() => database.store('nope')).toThrow(StorageError)
     })
   })
+
+  describe('#delete', () => {
+    test('deletes the database with its records', async () => {
+      const database = await Database.open({ name: 'vault', version: 1, stores: ['downloads'], indexedDB })
+      await database.store('downloads').put({ id: 'd1', status: 'queued' })
+
+      await database.delete()
+
+      const reopened = await Database.open({ name: 'vault', version: 1, stores: ['downloads'], indexedDB })
+      expect(await reopened.store('downloads').all()).toEqual([])
+    })
+
+    test('throws StorageError while another tab holds it open', async () => {
+      const stoppable = new StoppableIndexedDB(indexedDB)
+      await Database.open({ name: 'vault', version: 1, stores: ['downloads'], indexedDB: stoppable })
+      const database = await Database.open({ name: 'vault', version: 1, stores: ['downloads'], indexedDB })
+
+      await expect(database.delete()).rejects.toThrow(StorageError)
+      // The browser deletes it once the other tab closes it: let it, so Jest has nothing left waiting
+      stoppable.stop()
+    })
+  })
 })

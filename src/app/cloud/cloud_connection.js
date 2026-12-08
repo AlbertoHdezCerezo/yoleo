@@ -1,0 +1,137 @@
+import { BaseApi } from '../../lib/remarkable_cloud/base_api/base_api.js'
+import { ANOTHER_ACCOUNT } from '../../lib/remarkable_cloud/web_api/errors.js'
+import { Account } from '../models/account.js'
+
+/** @typedef {import('../../lib/logging/logger.js').Logger} Logger */
+/** @typedef {import('../../lib/remarkable_cloud/base_api/account.js').Account} CloudAccount */
+
+/** The context of every log the connection writes. */
+const LOG_CONTEXT = Object.freeze({ area: 'cloud' })
+
+/**
+ * The one connection to the reMarkable cloud account the background keeps,
+ * shared by every manager and by the transfer host, so connecting costs its
+ * requests once and a folder the send stage creates is one the folder list
+ * knows. It connects on first use and keeps the account; a failure is not
+ * kept. `connectedAccount` validates that the account is the one YoLeo is
+ * connected to, so no manager reads another library (DL-15, PA-5). See
+ * docs/design/background.md, "Services".
+ *
+ * Ids, e-mail addresses and folder names are never logged: logs name the
+ * outcome only (SE-5).
+ *
+ * @example
+ * const cloud = new CloudConnection({ connect: WebApi.connect, logger })
+ * const account = await cloud.connectedAccount()   // the WebApi.Account of YoLeo's account
+ * const folders = await account.fileSystem.listFolders()
+ */
+export class CloudConnection {
+  /** @type {(dependencies: { logger: Logger }) => Promise<CloudAccount>} */
+  #connect
+  /** @type {Logger} */
+  #logger
+  /** @type {Promise<CloudAccount> | null} the signed-in account, once asked for, until it fails or is forgotten */
+  #account = null
+
+  /**
+   * @param {object} dependencies
+   * @param {(dependencies: { logger: Logger }) => Promise<CloudAccount>} dependencies.connect
+   *   connects to the signed-in account (`WebApi.connect`)
+   * @param {Logger} dependencies.logger
+   */
+  constructor ({ connect, logger }) {
+    this.#connect = connect
+    this.#logger = logger
+  }
+
+  /**
+   * The account signed in to the cloud, whoever it is: connected on first
+   * use, then kept. Two calls at once connect once. A failure is not kept:
+   * the next call connects again.
+   *
+   * @returns {Promise<CloudAccount>}
+   * @throws {import('../../lib/remarkable_cloud/base_api/errors.js').CloudError} the cloud library's error
+   *   from connecting: `AccessLostError` (`'signed-out'`) when nobody is signed in, `NetworkError`, `ProtocolError`
+   */
+  async account () {
+    this.#account ??= this.#connecting()
+    const connecting = this.#account
+    try {
+      return await connecting
+    } catch (error) {
+      // Only this one: a connection made after a forget() stays.
+      if (this.#account === connecting) this.#account = null
+      throw error
+    }
+  }
+
+  /**
+   * The signed-in account, validated as the one YoLeo is connected to. When
+   * nobody is signed in, or someone else is, YoLeo's account records that
+   * its access was lost (PA-5), the kept connection is dropped, and the
+   * `AccessLostError` is thrown, so no library but the connected account's
+   * is read.
+   *
+   * @returns {Promise<CloudAccount>} the account YoLeo is connected to
+   * @throws {import('../models/errors.js').NoAccountError} when YoLeo has no connected account (DL-15); the
+   *   cloud is not called
+   * @throws {import('../../lib/remarkable_cloud/base_api/errors.js').AccessLostError} with reason `'signed-out'`
+   *   when nobody is signed in, or `'another-account'` when the signed-in account is not YoLeo's
+   * @throws {import('../../lib/remarkable_cloud/base_api/errors.js').CloudError} any other error from connecting
+   */
+  async connectedAccount () {
+    const connected = await Account.connected()
+    try {
+      const account = await this.account()
+      this.#validateIsTheConnectedAccount(account, connected)
+      return account
+    } catch (error) {
+      if (error instanceof BaseApi.AccessLostError) await this.#loseAccess(connected, error)
+      throw error
+    }
+  }
+
+  /** Drops the kept connection: the next call connects again (Account.Unpair). */
+  forget () {
+    this.#account = null
+    this.#logger.info('connection forgotten', LOG_CONTEXT)
+  }
+
+  /** @returns {Promise<CloudAccount>} the signed-in account, newly connected */
+  async #connecting () {
+    try {
+      const account = await this.#connect({ logger: this.#logger })
+      this.#logger.info('connected', LOG_CONTEXT)
+      return account
+    } catch (error) {
+      this.#logger.warn(`could not connect: ${error?.name}`, LOG_CONTEXT)
+      throw error
+    }
+  }
+
+  /**
+   * Someone else signed in to the browser: their library would be read.
+   * Neither id is logged (SE-5).
+   *
+   * @param {CloudAccount} account the signed-in account
+   * @param {Account} connected YoLeo's account
+   * @throws {import('../../lib/remarkable_cloud/base_api/errors.js').AccessLostError} with reason
+   *   `'another-account'` when they differ
+   */
+  #validateIsTheConnectedAccount (account, connected) {
+    if (account.id === connected.cloudAccountId) return
+
+    throw new BaseApi.AccessLostError('signed in to another account', { reason: ANOTHER_ACCOUNT })
+  }
+
+  /**
+   * @param {Account} connected YoLeo's account
+   * @param {import('../../lib/remarkable_cloud/base_api/errors.js').AccessLostError} error why the access was lost
+   * @returns {Promise<void>}
+   */
+  async #loseAccess (connected, error) {
+    this.#account = null
+    this.#logger.warn(`access lost: ${error.reason}`, LOG_CONTEXT)
+    await connected.loseAccess(error.reason)
+  }
+}

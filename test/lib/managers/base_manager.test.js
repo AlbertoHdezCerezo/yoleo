@@ -132,6 +132,23 @@ describe('BaseManager', () => {
     })
   })
 
+  describe('#services', () => {
+    test('are the services it is given', () => {
+      const { broadcaster, logger } = aBackground()
+      const services = Object.freeze({ cloud: {}, transfers: {} })
+
+      expect(new StartManager({ broadcaster, logger, services }).services).toBe(services)
+    })
+
+    test('are none, frozen, when it is given none', () => {
+      const { broadcaster, logger } = aBackground()
+      const { services } = new StartManager({ broadcaster, logger })
+
+      expect(services).toEqual({})
+      expect(Object.isFrozen(services)).toBe(true)
+    })
+  })
+
   describe('#handle', () => {
     test('runs with the trigger built and validated, its sender and eventId included', async () => {
       const run = jest.fn(started)

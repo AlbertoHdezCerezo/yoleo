@@ -59,7 +59,7 @@ const reply = await StartManager.trigger(context, { link })
 reply instanceof DownloadStarted     // or NoAccount, EventRejected, EventFailed
 
 // the background script, at its top level
-new Initializer({ managers: Managers, router, broadcaster, logger }).start()
+new Initializer({ managers: Managers, router, broadcaster, logger, services: { cloud, transfers } }).start()
 ```
 
 ## The declarations
@@ -96,7 +96,7 @@ A field the trigger does not declare is a bug in the page: it raises the events 
 
 ## Running, in the background
 
-The initialiser gives each trigger to `handle(message, { sender })` of a **fresh instance** of its manager, built with `{ broadcaster, logger }`. One instance handles one trigger, as a Rails controller handles one request: `reply` knows which trigger it replies to, and two triggers handled at once never mix their replies. State that must last lives in the models' storage, never in the manager (code-quality §6).
+The initialiser gives each trigger to `handle(message, { sender })` of a **fresh instance** of its manager, built with `{ broadcaster, logger, services }` (see [Services](#services)). One instance handles one trigger, as a Rails controller handles one request: `reply` knows which trigger it replies to, and two triggers handled at once never mix their replies. State that must last lives in the models' storage, never in the manager (code-quality §6).
 
 1. `handle` builds the trigger with `Trigger.fromMessage(message, sender)`. If it does not validate, it replies `EventRejected` with its errors, logged at info level, and does not run.
 2. It calls `run(event)`. `run` returns `this.reply(Event, fields)`, which builds the reply with `replyTo` set to the trigger's `eventId` and `'background'` as its sender. Replying with an event the manager does not declare raises a `ManagerError`: a bug, handled as in 3.
@@ -107,6 +107,25 @@ So every trigger gets a reply, and every failure the UI can explain has a reply 
 
 `publish(event)` sends an event to every open page through `EventBroadcaster#publish` ([messaging.md](messaging.md#broadcasts)), for a manager whose work changes what other pages show.
 
+### Services
+
+What the background shares with every manager, read in `run` as `this.services`: a frozen object the background builds once when it starts ([background.md](background.md#services)), the same for every manager and every trigger. Ticket: [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326).
+
+| Service | What it is |
+|---|---|
+| `cloud` | A `CloudConnection` (`src/app/cloud/`): the one connection to the reMarkable cloud account. `connectedAccount()` gives the `WebApi.Account` of the account YoLeo is connected to. |
+| `transfers` | The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), connecting through that same `CloudConnection`. |
+
+```js
+async run (event) {
+  const account = await this.services.cloud.connectedAccount()   // NoAccountError, AccessLostError
+  const folders = await account.fileSystem.listFolders()
+  …
+}
+```
+
+A manager given none (in a spec) has `{}`. A manager that talks to the cloud rescues `NoAccountError` as its `NoAccount` reply ([DL-15](../requirements/functional-requirements.md#dl-15)), and `AccessLostError` as its view asks.
+
 ### Never logged
 
 Logs name the manager and the events by their `toString()` (name, ids, sender), and an exception by its name and its stack without its message, which may quote a payload value. A payload value is never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
@@ -115,10 +134,10 @@ Logs name the manager and the events by their `toString()` (name, ids, sender), 
 
 Managers are found like the components: `scripts/registries.js` writes `src/app/managers/index.js`, one namespace per area folder, from the files ending in `_manager.js`. `downloads/start_manager.js`, which exports `StartManager`, is `Managers.Downloads.Start`. Adding a manager is adding its file.
 
-`new Initializer({ managers, router, broadcaster, logger }).start()`, called synchronously at the top level of the background script, by `startBackground` ([background.md](background.md)):
+`new Initializer({ managers, router, broadcaster, logger, services }).start()`, called synchronously at the top level of the background script, by `startBackground` ([background.md](background.md)):
 
 1. validates the definition of every `BaseManager` (the managers that run in the page are left out); two managers triggered by the same event raise a `DeclarationError` naming both;
-2. registers each one with the router, `router.handle(trigger's name, (message, context) => new Manager({ broadcaster, logger }).handle(message, context))`;
+2. registers each one with the router, `router.handle(trigger's name, (message, context) => new Manager({ broadcaster, logger, services }).handle(message, context))`, `services` frozen once (`{}` when none is given);
 3. calls `router.listen()`, so the message that woke the background is not lost (code-quality §6).
 
 Nothing is registered unless every manager is valid.
@@ -181,4 +200,4 @@ Website names and folder paths are the user's: never in a log line or an error m
 
 ## Not yet
 
-The managers and events of each area; background services (the worker, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); the page's application context; the restricted list of what page scripts may trigger, with the widget.
+The managers and events of each area; the other background services (the worker, `services.worker`, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); the page's application context; the restricted list of what page scripts may trigger, with the widget.

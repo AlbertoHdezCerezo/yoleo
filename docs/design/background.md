@@ -5,8 +5,10 @@ The background is YoLeo's long-running side: a service worker in Chrome, a non-p
 ```
 src/background/
   scripts.js             the entry point: one call, with the real browser and managers
-  start_background.js    startBackground: logger, database, router, broadcaster, Initializer
+  start_background.js    startBackground: logger, database, router, broadcaster, services, Initializer
   database_schema.js     DATABASE_VERSION and DATABASE_STORES
+src/app/cloud/
+  cloud_connection.js    CloudConnection: the one connection to the cloud account
 ```
 
 ## The entry point
@@ -26,9 +28,43 @@ startBackground({ browser: extensionApi(), managers: Managers })
 1. a `Logger`, on a `MemoryLogStore` for now, as nothing reads the background's logs yet (where they are kept is decided with the logs view). Its context names the background only, `{ context: 'background' }` ([SE-5](../requirements/non-functional-requirements.md#se-5));
 2. the database: `Database.open(…)` starts opening it, and the promise goes to `BaseModel.useDatabase`;
 3. the `EventRouter` and the `EventBroadcaster`, on the browser's `runtime`;
-4. `new Initializer({ managers, router, broadcaster, logger }).start()`, which registers every manager and makes the router listen.
+4. the services ([below](#services)): the `CloudConnection` and the `TransferHost`. Building them sends nothing: the cloud is connected on first use;
+5. `new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers } }).start()`, which registers every manager, each given the services, and makes the router listen.
 
 The browser stops the background after 30 seconds idle, and wakes it for a message only if its listener was added synchronously, at the top level (code-quality §6). So the router listens before anything is awaited, the opening of the database included, and every trigger gets a reply, an `EventFailed` at worst, never silence ([PE-1](../requirements/non-functional-requirements.md#pe-1)).
+
+## Services
+
+What the background shares with every manager (`this.services`, [managers.md](managers.md#services)), built once by `startBackground`. Ticket: [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326).
+
+```js
+const cloud = new CloudConnection({ connect: WebApi.connect, logger })
+const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.account(), logger })
+new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers } }).start()
+```
+
+`startBackground` takes `connect` (`WebApi.connect`) and `fetch` (the browser's) as options, so the specs give a `FakeApi` and a fake site instead.
+
+### `cloud`: the CloudConnection
+
+Connecting to the cloud account costs requests, so the background keeps one connection and every manager shares it, the transfer host included: a folder the send stage creates is one the folder list knows, as the web API's file system remembers the folders it created ([remarkable-cloud.md](remarkable-cloud.md#file-system)).
+
+| Method | What it does |
+|---|---|
+| `account()` | The signed-in `WebApi.Account`, whoever it is: connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. |
+| `connectedAccount()` | `account()`, validated against YoLeo's `Account.connected()` (below). What a manager uses. |
+| `forget()` | Drops the kept connection, so the next call connects again (Account.Unpair). |
+
+`connectedAccount()` refuses to read a library that is not the connected account's:
+
+- no YoLeo account connected → `NoAccountError`, and the cloud is not called ([DL-15](../requirements/functional-requirements.md#dl-15));
+- the cloud says nobody is signed in (`AccessLostError`, `'signed-out'`), or the signed-in account's id is not the YoLeo account's `cloudAccountId` → the YoLeo account records its access as lost (`loseAccess('signed-out' | 'another-account')`, [PA-5](../requirements/functional-requirements.md#pa-5)), the kept connection is dropped, and the `AccessLostError` is thrown (`BaseApi.AccessLostError`, `'another-account'`, for the second, as no API call failed).
+
+Logs name the outcome only (connected, could not connect and the error's name, access lost and its reason, forgotten): never an id, an e-mail address or a folder name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+### `transfers`: the transfer host
+
+The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `CloudConnection` (`connect: () => cloud.account()`). It is built once, here, as previewing a link and the download lanes both need it. Nothing calls it yet: Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) and the worker's stages ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)) will.
 
 ## A database that is still opening
 
@@ -42,6 +78,6 @@ If the opening fails (a `StorageError`: the browser refused it, or a newer versi
 
 ## Still to come
 
-- **The worker, its lanes and the transfer host** ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)): `startBackground` builds them, after the managers are registered.
+- **The worker and its lanes** ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)): `startBackground` builds the worker as `services.worker`, its stages using `services.transfers`.
 - **Recovery** ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)): at start, jobs the background was running when it stopped are taken up again.
 - **A persistent log store**, with the logs view.

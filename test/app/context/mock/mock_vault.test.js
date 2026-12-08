@@ -2,6 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 
 import { ContextError } from '../../../../src/app/context/errors.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
+import { MockApplicationContext } from '../../../../src/app/context/mock/mock_application_context.js'
 import { MockFixtures } from '../../../../src/app/context/mock/mock_fixtures.js'
 import { MockVault } from '../../../../src/app/context/mock/mock_vault.js'
 import { ListManager } from '../../../../src/app/managers/configurations/list_manager.js'
@@ -13,9 +14,14 @@ describe('MockVault', () => {
 
   beforeEach(() => {
     indexedDB = new IDBFactory()
+    // the sample notices publish NoticeCreated as they are saved
+    BaseModel.usePublisher(new MockApplicationContext({ sender: 'popup' }))
   })
 
-  afterEach(() => BaseModel.useDatabase(null))
+  afterEach(() => {
+    BaseModel.useDatabase(null)
+    BaseModel.usePublisher(null)
+  })
 
   describe('.open', () => {
     test('seeds a vault the page managers read: Configurations.List returns the seeded configurations', async () => {

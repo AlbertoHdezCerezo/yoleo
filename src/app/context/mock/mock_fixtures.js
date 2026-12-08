@@ -3,6 +3,7 @@ import { Attempt } from '../../models/attempt.js'
 import { AttemptState } from '../../models/attempt_states.js'
 import { Download } from '../../models/download.js'
 import { DownloadConfiguration } from '../../models/download_configuration.js'
+import { Notice } from '../../models/notice.js'
 import { ContextError } from '../errors.js'
 
 const { QUEUED, READING, SENDING, PAUSED, CANCELLED, INTERRUPTED, FAILED, ON_YOUR_REMARKABLE } = AttemptState
@@ -17,10 +18,17 @@ const CONNECTED_AT = '2026-11-02T09:30:00.000Z'
 const DAY = '2026-12-01'
 
 /**
+ * @param {string} day `YYYY-MM-DD`
+ * @param {string} time `HH:MM`
+ * @returns {string} ISO 8601
+ */
+const on = (day, time) => `${day}T${time}:00.000Z`
+
+/**
  * @param {string} time `HH:MM` on the sample day
  * @returns {string} ISO 8601
  */
-const at = time => `${DAY}T${time}:00.000Z`
+const at = time => on(DAY, time)
 
 /**
  * @param {object} options
@@ -215,6 +223,48 @@ const sampleConfigurations = () => [
   new DownloadConfiguration({ kind: 'site', site: 'papers.example', folderPath: '/Papers', acceptedFormats: ['pdf'] })
 ]
 
+/** @returns {Notice[]} one notice of each kind, newest first, the first four unread (Nm01) */
+const sampleNotices = () => [
+  new Notice({
+    kind: 'failed',
+    title: 'Couldn’t send “Board minutes, October”',
+    message: 'It is 64 MB, more than the 50 MB this website’s downloads may be.',
+    at: at('09:32')
+  }),
+  new Notice({
+    kind: 'onYourRemarkable',
+    title: '“Recipes for the winter” is on your reMarkable',
+    message: 'It is in /Cooking.',
+    at: at('09:02')
+  }),
+  new Notice({
+    kind: 'downloadsWaiting',
+    title: '2 downloads are waiting',
+    message: 'They stopped when the browser closed. Resume them to send them to your reMarkable.',
+    at: at('08:00')
+  }),
+  new Notice({
+    kind: 'connection',
+    title: 'The reMarkable cloud couldn’t be reached',
+    message: 'Downloads were read and waited until the connection was back, 12 minutes later.',
+    at: on('2026-11-30', '18:30')
+  }),
+  new Notice({
+    kind: 'nearing50Days',
+    title: '“Annual report 2024” is nearing 50 days',
+    message: 'It has not been opened for 46 days. The reMarkable cloud may remove it after 50.',
+    at: on('2026-11-30', '09:00'),
+    read: true
+  }),
+  new Notice({
+    kind: 'accessWithdrawn',
+    title: 'YoLeo can no longer reach your reMarkable',
+    message: 'This browser was removed from your reMarkable account. Pair again to send downloads.',
+    at: on('2026-11-28', '08:00'),
+    read: true
+  })
+]
+
 /**
  * @param {import('../../../lib/models/index.js').BaseModel} model
  * @returns {Promise<void>}
@@ -229,8 +279,8 @@ async function saved (model) {
 
 /**
  * The sample data a story's vault is seeded with, as the models the page
- * managers return: the reader's downloads with their attempts, the account
- * and the download configurations. Each is built in memory and saved by
+ * managers return: the reader's downloads with their attempts, the account,
+ * the download configurations and the notices. Each is built in memory and saved by
  * `save`, through the models, so a story reads them as the extension does.
  * No fixture holds a token, a cookie or a pairing code (SE-5).
  *
@@ -246,13 +296,19 @@ export class MockFixtures {
   #configurations
   /** @type {DownloadFixture[]} */
   #downloads
+  /** @type {Notice[]} */
+  #notices
 
-  /** @returns {MockFixtures} one download in each state, a connected account, the default and two websites' configurations */
+  /**
+   * @returns {MockFixtures} one download in each state, a connected account, the default and two websites'
+   *   configurations, and one notice of each kind
+   */
   static sample () {
     return new MockFixtures({
       account: MockFixtures.connectedAccount(),
       configurations: sampleConfigurations(),
-      downloads: sampleDownloads()
+      downloads: sampleDownloads(),
+      notices: sampleNotices()
     })
   }
 
@@ -275,11 +331,13 @@ export class MockFixtures {
    * @param {Account | null} options.account
    * @param {DownloadConfiguration[]} options.configurations the default first
    * @param {DownloadFixture[]} options.downloads
+   * @param {Notice[]} [options.notices] newest first; none unless given
    */
-  constructor ({ account, configurations, downloads }) {
+  constructor ({ account, configurations, downloads, notices = [] }) {
     this.#account = account
     this.#configurations = configurations
     this.#downloads = downloads
+    this.#notices = notices
   }
 
   /** @returns {Account | null} the account in use; null for none */
@@ -312,10 +370,20 @@ export class MockFixtures {
     this.#downloads = downloads
   }
 
+  /** @returns {Notice[]} newest first */
+  get notices () {
+    return this.#notices
+  }
+
+  /** @param {Notice[]} notices */
+  set notices (notices) {
+    this.#notices = notices
+  }
+
   /**
    * Saves every fixture in the vault `BaseModel.useDatabase` set: the
    * account, the configurations, then each download with its attempts,
-   * tried with the default configuration.
+   * tried with the default configuration, then the notices.
    *
    * @returns {Promise<void>}
    * @throws {ContextError} when a fixture does not validate
@@ -327,5 +395,6 @@ export class MockFixtures {
 
     const configuration = this.#configurations.find(({ kind }) => kind === 'default') ?? await DownloadConfiguration.default()
     await Promise.all(this.#downloads.map(download => download.save({ account: this.#account, configuration })))
+    await Promise.all(this.#notices.map(saved))
   }
 }

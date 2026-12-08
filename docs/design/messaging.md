@@ -188,6 +188,7 @@ Page managers read the models straight from IndexedDB, so each story gets a **va
 | `downloads` | A `DownloadFixture` (a `Download` and its `Attempt`s) in each state of `StateLabel.downloadStates`, newest first: `reading` at 40 %, `failed` with `TOO_LARGE`, `onYourRemarkable` with its reMarkable document. Each attempt points at its download, the account and the default configuration. |
 | `account` | A connected `Account` (`reader@example.com`). `MockFixtures.accessLostAccount()` is the one whose access was lost ([PA-5](../requirements/functional-requirements.md#pa-5)); `null` gives the "no account" case. |
 | `configurations` | The default `DownloadConfiguration`, then two websites', by name. |
+| `notices` | A `Notice` of each kind, newest first, the first four unread. |
 
 ### In Storybook
 

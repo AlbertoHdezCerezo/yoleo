@@ -7,7 +7,7 @@ import { NOT_DOCUMENT_FORMATS } from './stages/parse_stage.js'
 
 /** @typedef {import('../../lib/transfer/index.js').TransferHost} TransferHost */
 /** @typedef {import('../../lib/transfer/index.js').HeldFile} HeldFile */
-/** @typedef {import('../../lib/files/index.js').ParsedFile} ParsedFile */
+/** @typedef {import('../../lib/files/index.js').BaseFile} BaseFile */
 /** @typedef {import('../models/attempt.js').Attempt} Attempt */
 
 /** The kinds of check, as the view names them. */
@@ -38,11 +38,11 @@ const PREVIEW_JOB_PREFIX = 'preview-'
  * @property {string} url the link
  * @property {string} site the link's host
  * @property {string | null} format the format the file's bytes show (`'pdf'`, `'html'`, …); null when it was not read
- * @property {null} title what the file says; null until a parser reads it
+ * @property {null} title what the file says; null until the file's kind reads it
  * @property {null} fileName the file's name from the site's answer; null until the transfer host keeps it
- * @property {null} author what the file says; null until a parser reads it
+ * @property {null} author what the file says; null until the file's kind reads it
  * @property {number | null} size in bytes; null when the site did not give the file
- * @property {null} pages the page count; null until a parser reads it
+ * @property {null} pages the page count; null until the file's kind reads it
  * @property {string} name the name the download would have (DL-4)
  * @property {string} folderPath the folder the configuration in use proposes
  * @property {Array<Record<string, unknown>>} checks `PreviewCheck#toObject()`s, in the view's order
@@ -95,7 +95,7 @@ export class Preview {
   #sentBefore
   /** @type {HeldFile | null} the file, once fetched */
   #file = null
-  /** @type {ParsedFile | null} what the file is, once parsed */
+  /** @type {BaseFile | null} what the file is, once parsed */
   #parsed = null
   /** @type {Error | null} why the file could not be fetched */
   #fetchError = null

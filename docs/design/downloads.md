@@ -96,7 +96,7 @@ What it does not catch: a page returned instead of the file (a sign-in page with
 
 ## Parse
 
-`ParseStage` has the transfer host tell what the held file is from its bytes, with the [`FileParser`](files.md), where the bytes are (`transfers.parse(jobId)`), and refuses anything the reMarkable cannot open ([DL-3](../requirements/functional-requirements.md#dl-3)) or the configuration does not accept ([CO-4](../requirements/functional-requirements.md#co-4)), before anything reaches the cloud. Ticket: [#152](https://github.com/AlbertoHdezCerezo/yoleo/issues/152).
+`ParseStage` has the transfer host tell what the held file is from its bytes, with [`BaseFile.from`](files.md), where the bytes are (`transfers.parse(jobId)`), and refuses anything the reMarkable cannot open ([DL-3](../requirements/functional-requirements.md#dl-3)) or the configuration does not accept ([CO-4](../requirements/functional-requirements.md#co-4)), before anything reaches the cloud. Ticket: [#152](https://github.com/AlbertoHdezCerezo/yoleo/issues/152).
 
 | | |
 |---|---|
@@ -123,7 +123,7 @@ What it does not catch: a PDF that starts well but is broken. The cloud refuses 
 
 ### Still to come
 
-- **The document's details and cover**, read from the file by the parser.
+- **The document's details and cover**, read from the file by its kind ([files.md](files.md)).
 - **The words the UI shows** for each reason, with the internationalisation library.
 
 ## Send
@@ -208,7 +208,7 @@ The bytes are dropped once read: starting the download fetches the file again. A
 |---|---|
 | `url`, `site` | The link, and its host. |
 | `format` | What the bytes show (`'pdf'`, `'html'`, `'docx'`, …); `null` when the file could not be fetched. |
-| `title`, `fileName`, `author`, `pages` | `null` until a parser reads them ([#182](https://github.com/AlbertoHdezCerezo/yoleo/issues/182)); the transfer host does not keep the file name the site's answer gives yet. |
+| `title`, `fileName`, `author`, `pages` | `null` until the file's kind reads them ([#182](https://github.com/AlbertoHdezCerezo/yoleo/issues/182)); the transfer host does not keep the file name the site's answer gives yet. |
 | `size` | In bytes: the file's, or, over the cloud's limit, as far as the site said; `null` when it could not be fetched. |
 | `name` | `Download.nameFor(link)` ([DL-4](../requirements/functional-requirements.md#dl-4)). |
 | `folderPath` | The configuration's folder. |
@@ -223,7 +223,7 @@ The limits and the formats are the fetch and parse stages' own: the configuratio
 | `unreadable { status }` | The site answered with an error (`SiteRefusedError`, its status), or did not answer while the browser is online (`NetworkError`, `status: null`), which is also what a site without YoLeo's access gives | yes |
 | `offline { site }` | A `NetworkError` while the browser is offline (`navigator.onLine`) | yes |
 | `webPage` | The bytes are a page, `'html'`, or nothing, `'empty'` | yes |
-| `unsupportedFormat { format }` | Any other format the parser does not support ([DL-3](../requirements/functional-requirements.md#dl-3)) | yes |
+| `unsupportedFormat { format }` | Any other format YoLeo cannot send ([DL-3](../requirements/functional-requirements.md#dl-3)) | yes |
 | `overSizeLimit { size, limit, site }` | Over the configuration's limit ([DL-14](../requirements/functional-requirements.md#dl-14)); `site` is the configuration's, `null` for the default's | no |
 | `overCloudLimit { size, limit }` | A `FileTooLargeError` at the cloud's limit ([DL-18](../requirements/functional-requirements.md#dl-18)); the configuration's is not checked then | no |
 | `sentBefore { sentAt, folderPath }` | A download of the same link whose latest attempt reached the reMarkable ([DL-6](../requirements/functional-requirements.md#dl-6)): the one that finished last, its `finishedAt` and folder | no |
@@ -235,6 +235,6 @@ Links, names and sites are never logged ([SE-5](../requirements/non-functional-r
 
 ### Still to come
 
-- **The document's title, author, pages and cover**, from the parsers ([#182](https://github.com/AlbertoHdezCerezo/yoleo/issues/182) and later), and the file name from the site's answer.
+- **The document's title, author, pages and cover**, from the kinds of file ([#182](https://github.com/AlbertoHdezCerezo/yoleo/issues/182) and later), and the file name from the site's answer.
 - **Keeping the bytes for the start**, so starting the download does not fetch the file again.
 - **The words the view shows** for each check (the New download view, [#334](https://github.com/AlbertoHdezCerezo/yoleo/issues/334)).

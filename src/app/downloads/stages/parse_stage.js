@@ -2,7 +2,7 @@ import { BaseStage } from '../../../lib/pipeline/index.js'
 
 /** @typedef {import('../../../lib/transfer/index.js').TransferHost} TransferHost */
 /** @typedef {import('../../../lib/transfer/index.js').HeldFile} HeldFile */
-/** @typedef {import('../../../lib/files/index.js').ParsedFile} ParsedFile */
+/** @typedef {import('../../../lib/files/index.js').BaseFile} BaseFile */
 
 /** What the site sent when it answered with a page, often a sign-in page, or with nothing: not a document at all. */
 export const NOT_DOCUMENT_FORMATS = ['html', 'empty']
@@ -103,7 +103,7 @@ export class ParseStage extends BaseStage {
 
   /**
    * @param {string} reason
-   * @param {ParsedFile} parsed
+   * @param {BaseFile} parsed
    * @param {HeldFile} file
    * @returns {import('../../../lib/pipeline/index.js').StageFailure} with the format the bytes show and the
    *   one the site claimed, so the user is told which format it was (DL-3); never the link (SE-5)

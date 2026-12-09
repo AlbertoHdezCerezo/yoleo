@@ -1,13 +1,13 @@
 import { ParseStage } from '../../../../src/app/downloads/stages/parse_stage.js'
-import { ParsedFile } from '../../../../src/lib/files/index.js'
+import { DocFile, EmptyFile, EpubFile, HtmlFile, MobiFile, PdfFile, PngFile, UnknownFile } from '../../../../src/lib/files/index.js'
+import { aFileOf } from '../../../support/files.js'
 import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
 import { Pipeline, StageFailure } from '../../../../src/lib/pipeline/index.js'
 import { HeldFile, TransferError } from '../../../../src/lib/transfer/index.js'
 import { FakeTransferHost } from '../../../support/transfer/fake_transfer_host.js'
 
-const PDF = new ParsedFile({ format: 'pdf', supported: true })
-const EPUB = new ParsedFile({ format: 'epub', supported: true })
-const unsupported = (format) => new ParsedFile({ format, supported: false })
+const PDF = aFileOf(PdfFile)
+const EPUB = aFileOf(EpubFile)
 
 const file = new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' })
 
@@ -94,11 +94,11 @@ describe('ParseStage', () => {
 
     describe('when the file cannot be sent', () => {
       test.each([
-        ['NOT_A_DOCUMENT', 'a web page', unsupported('html'), 'text/html', null],
-        ['NOT_A_DOCUMENT', 'an empty file', unsupported('empty'), 'application/pdf', null],
-        ['UNSUPPORTED_FORMAT', 'a ZIP archive', unsupported('zip'), 'application/zip', null],
-        ['UNSUPPORTED_FORMAT', 'an image', unsupported('png'), 'image/png', null],
-        ['UNSUPPORTED_FORMAT', 'a file of no known format', unsupported('unknown'), '', null],
+        ['NOT_A_DOCUMENT', 'a web page', aFileOf(HtmlFile), 'text/html', null],
+        ['NOT_A_DOCUMENT', 'an empty file', aFileOf(EmptyFile), 'application/pdf', null],
+        ['UNSUPPORTED_FORMAT', 'an old Word document', aFileOf(DocFile), 'application/msword', null],
+        ['UNSUPPORTED_FORMAT', 'an image', aFileOf(PngFile), 'image/png', null],
+        ['UNSUPPORTED_FORMAT', 'a file of no known format', aFileOf(UnknownFile), '', null],
         ['FORMAT_NOT_ACCEPTED', 'an EPUB the configuration does not accept', EPUB, 'application/epub+zip', ['pdf']],
         ['FORMAT_NOT_ACCEPTED', 'a PDF the configuration does not accept', PDF, 'application/pdf', ['epub']]
       ])('fails for %s on %s, with the format and the site\'s type', async (reason, _, parsed, type, acceptedFormats) => {
@@ -114,13 +114,13 @@ describe('ParseStage', () => {
       })
 
       test('fails for NOT_A_DOCUMENT on a web page even when the configuration accepts only PDF', async () => {
-        const failure = await failureFor(unsupported('html'), { acceptedFormats: ['pdf'] })
+        const failure = await failureFor(aFileOf(HtmlFile), { acceptedFormats: ['pdf'] })
 
         expect(failure).toMatchObject({ reason: 'NOT_A_DOCUMENT' })
       })
 
       test('fails for UNSUPPORTED_FORMAT on a format the reMarkable cannot open, whatever the configuration accepts', async () => {
-        const failure = await failureFor(unsupported('mobi'), { acceptedFormats: ['pdf'] })
+        const failure = await failureFor(aFileOf(MobiFile), { acceptedFormats: ['pdf'] })
 
         expect(failure).toMatchObject({ reason: 'UNSUPPORTED_FORMAT' })
       })

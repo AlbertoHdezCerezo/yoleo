@@ -1,6 +1,6 @@
 // Files: what a file held in memory is, from its bytes. See docs/design/files.md.
-export { BaseFormatParser } from './base_format_parser.js'
-export { FileParser } from './file_parser.js'
-export { ParsedFile } from './parsed_file.js'
-export { EpubParser } from './parsers/epub_parser.js'
-export { PdfParser } from './parsers/pdf_parser.js'
+// The kinds come first: they and BaseFile import each other, and loading kinds/index.js first
+// lets base_file.js finish before any kind extends BaseFile. Import the library from here.
+export * from './kinds/index.js'
+export { BaseFile } from './base_file.js'
+export { FileHead } from './file_head.js'

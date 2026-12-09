@@ -1,0 +1,12 @@
+// The kinds of file BaseFile tells apart. Loaded before base_file.js (see ../index.js), as they extend it.
+export { PdfFile } from './pdf_file.js'
+export { EpubFile } from './epub_file.js'
+export { HtmlFile } from './html_file.js'
+export { PngFile } from './png_file.js'
+export { JpegFile } from './jpeg_file.js'
+export { GifFile } from './gif_file.js'
+export { MobiFile } from './mobi_file.js'
+export { DocFile } from './doc_file.js'
+export { RtfFile } from './rtf_file.js'
+export { EmptyFile } from './empty_file.js'
+export { UnknownFile } from './unknown_file.js'

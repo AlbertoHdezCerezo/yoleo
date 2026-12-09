@@ -3,19 +3,19 @@ import { IDBFactory } from 'fake-indexeddb'
 import { Preview } from '../../../src/app/downloads/preview.js'
 import { Download } from '../../../src/app/models/download.js'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
-import { ParsedFile } from '../../../src/lib/files/index.js'
+import { DocFile, EmptyFile, HtmlFile } from '../../../src/lib/files/index.js'
 import { BaseModel } from '../../../src/lib/models/index.js'
 import { WebApi } from '../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { Database } from '../../../src/lib/storage/index.js'
 import { FileTooLargeError, NetworkError, SiteRefusedError, TransferError } from '../../../src/lib/transfer/index.js'
 import { FakeTransferHost } from '../../support/transfer/fake_transfer_host.js'
+import { aFileOf } from '../../support/files.js'
 
 const SITE = 'site.example'
 const LINK = `https://${SITE}/private/report-fixture.pdf`
 const PLAIN_LINK = `http://${SITE}/private/report-fixture.pdf`
 const SIZE = 2_000_000
 
-const unsupported = format => new ParsedFile({ format, supported: false })
 const checksOf = preview => preview.toObject().checks
 const kindsOf = preview => checksOf(preview).map(({ kind }) => kind)
 
@@ -119,7 +119,7 @@ describe('Preview', () => {
       })
 
       test('when it is a format YoLeo cannot send', async () => {
-        const transfers = new FakeTransferHost({ parsed: unsupported('docx') })
+        const transfers = new FakeTransferHost({ parsed: aFileOf(DocFile) })
 
         await Preview.read(LINK, { transfers })
 
@@ -174,17 +174,20 @@ describe('Preview', () => {
         expect(checksOf(preview)).toEqual([{ kind: 'offline', site: SITE }])
       })
 
-      test.each(['html', 'empty'])('webPage when the site sends a page or nothing: %s', async (format) => {
-        const preview = await Preview.read(LINK, { transfers: new FakeTransferHost({ parsed: unsupported(format) }) })
+      test.each([
+        ['html', HtmlFile],
+        ['empty', EmptyFile]
+      ])('webPage when the site sends a page or nothing: %s', async (format, Kind) => {
+        const preview = await Preview.read(LINK, { transfers: new FakeTransferHost({ parsed: aFileOf(Kind) }) })
 
         expect(checksOf(preview)).toEqual([{ kind: 'webPage' }])
         expect(preview.toObject().format).toBe(format)
       })
 
       test('unsupportedFormat, with the format, for one the reMarkable cannot open (DL-3)', async () => {
-        const preview = await Preview.read(LINK, { transfers: new FakeTransferHost({ parsed: unsupported('docx') }) })
+        const preview = await Preview.read(LINK, { transfers: new FakeTransferHost({ parsed: aFileOf(DocFile) }) })
 
-        expect(checksOf(preview)).toEqual([{ kind: 'unsupportedFormat', format: 'docx' }])
+        expect(checksOf(preview)).toEqual([{ kind: 'unsupportedFormat', format: 'doc' }])
       })
 
       test("overSizeLimit, with the size, the limit and the configuration's site, over the configuration's limit (DL-14)", async () => {

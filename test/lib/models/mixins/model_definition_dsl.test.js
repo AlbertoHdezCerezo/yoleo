@@ -43,6 +43,32 @@ describe('ModelDefinitionDsl', () => {
     })
   })
 
+  describe.each([
+    'beforeSave', 'afterSave', 'beforeCreate', 'afterCreate', 'beforeUpdate', 'afterUpdate', 'beforeDestroy', 'afterDestroy'
+  ])('.%s', (moment) => {
+    test('declares a callback at that moment', () => {
+      class Stamped extends Download {
+        static { this[moment]('stamp') }
+        stamp () {}
+      }
+
+      expect(Stamped.definition.callbackDeclarationsFor(moment)).toHaveLength(1)
+      expect(Download.definition.callbackDeclarationsFor(moment)).toEqual([])
+    })
+  })
+
+  describe('.publishes', () => {
+    test('declares the event, published after the moment named', () => {
+      class Announced extends Download {
+        static { this.publishes('AnnouncedCreated', { after: 'create', fields: ['name'] }) }
+      }
+      const [event] = Announced.definition.eventDeclarations
+
+      expect(event.name).toBe('AnnouncedCreated')
+      expect(Announced.definition.callbackDeclarationsFor('afterCreate')).toEqual([event])
+    })
+  })
+
   describe('.validates', () => {
     test('declares the rules, pointing their errors at the attribute', async () => {
       const errors = await Download.definition.errorsFor(new Download({ name: 'a/b' }))

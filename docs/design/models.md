@@ -1,6 +1,6 @@
 # Models
 
-How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, and how it is kept in the vault. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model), [#168](https://github.com/AlbertoHdezCerezo/yoleo/issues/168) (the DownloadConfiguration model) [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events) and [#325](https://github.com/AlbertoHdezCerezo/yoleo/issues/325) (the Download and Attempt models).
+How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, how it is kept in the vault, and the callbacks and events around its writes. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model), [#168](https://github.com/AlbertoHdezCerezo/yoleo/issues/168) (the DownloadConfiguration model) [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events) and [#325](https://github.com/AlbertoHdezCerezo/yoleo/issues/325) (the Download and Attempt models).
 
 ## Models in YoLeo
 
@@ -9,17 +9,23 @@ The design follows Rails. A **model** holds business data and the rules about it
 ```
 src/lib/models/
   base_model.js   BaseModel: the constructor, the attribute accessors, validate, errors, toObject, fromObject,
-                  and persistence: useDatabase, find, search, save, destroy, draft
+                  persistence (useDatabase, find, search, save, destroy, draft, fromRecord),
+                  and events (usePublisher, Events)
   mixins/model_definition_dsl.js
-                  ModelDefinitionDsl: the DSL (storedIn, attribute, validates), which BaseModel extends itself with
+                  ModelDefinitionDsl: the DSL (storedIn, attribute, validates, the callbacks, publishes),
+                  which BaseModel extends itself with
   definition.js   ModelDefinition: what a model declares, and the rules a definition follows
+  callback_declaration.js
+                  CallbackDeclaration: a method run at a moment of a save or a destroy; CALLBACK_MOMENTS
+  event_declaration.js
+                  EventDeclaration: an event published after a create, update or destroy, and the class it builds
   model_store.js  ModelStore: what a model asks of the vault
   saved_values.js SavedValues: a model's values as last read or saved, and which attributes changed since
   errors.js       ModelError, ArgumentError, PersistenceError
   index.js        what a model imports
 ```
 
-The DSL, the per-class definition, the attributes, the validations and their errors come from the declarations library, shared with stages, components and events (`docs/design/declarations.md`): `ModelDefinitionDsl` is built with `definitionDsl(ModelDefinition, ValidationsDsl, { storedIn, attribute })`, and `ModelDefinition` extends `BaseDefinition`. A model's attributes are the library's `Field`s, kept in a `Fields`; its own rules are kept in a `ValidationRules`; a broken rule is a `ValidationError`; a wrong declaration raises a `DeclarationError`. Events declare their fields and rules with the same classes, so the rules and the error shape live in one place.
+The DSL, the per-class definition, the attributes, the validations and their errors come from the declarations library, shared with stages, components and events (`docs/design/declarations.md`): `ModelDefinitionDsl` is built with `definitionDsl(ModelDefinition, ValidationsDsl, CallbacksDsl, { storedIn, attribute, publishes })`, and `ModelDefinition` extends `BaseDefinition`. A model's attributes are the library's `Field`s, kept in a `Fields`; its own rules are kept in a `ValidationRules`; a broken rule is a `ValidationError`; a wrong declaration raises a `DeclarationError`. Events declare their fields and rules with the same classes, so the rules and the error shape live in one place.
 
 ## A model, start to finish
 
@@ -54,6 +60,8 @@ In the model's `static {}` block, the same declaration style as a component's (s
 | `this.storedIn(name)` | The vault store the model's records live in, and an `id` attribute (see [Persistence](#persistence)). A model that is never stored does not declare it. |
 | `this.attribute(name, type, { required, default, in, normalize })` | One attribute (a `Field`), read and written as `model.<name>`. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`; times are ISO 8601 strings. `default` is a value, or a function for one built fresh each time; without it the attribute starts as `null`, or as `[]` for `Array` and `{}` for `Object`. `in` lists the allowed values (an enum). `normalize` turns each value set into the one kept (see [Normalising](#normalising)). |
 | `this.validates(...names, { field })` | Rules of the model's own, each an instance method named after the rule that returns `false` when the model breaks it, or an async method that resolves to `false` (see [Rules that read the vault](#rules-that-read-the-vault)). `field` names the attribute an error points at; without it the error is about the whole model. From the declarations library's `ValidationsDsl`. |
+| `this.beforeSave(method)`, `afterSave`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDestroy`, `afterDestroy` | A callback: the name of a method of the model's own, which may be async, run at that moment of a save or a destroy (see [Callbacks](#callbacks)). |
+| `this.publishes(name, { after, fields })` | An event the model publishes after it is created, updated or destroyed (see [Events](#events)). |
 
 **Inheritance.** Each class's definition (`Model.definition`, a `ModelDefinition`) starts as a copy of its parent's, so a subclass adds attributes and rules without changing its parent.
 
@@ -62,7 +70,9 @@ In the model's `static {}` block, the same declaration style as a component's (s
 - an attribute declared twice;
 - a type outside the list;
 - a `default` outside `in` (a default function is called to check it);
-- a validation with no instance method of its name.
+- a validation with no instance method of its name;
+- a callback with no instance method of its name;
+- an event that breaks one of the rules in [Events](#events).
 
 ## Building a model
 
@@ -164,6 +174,7 @@ await download.destroy()
 ### Declaring and connecting
 
 - `this.storedIn(name)` names the vault store, one of those the database was opened with. It also gives the model an `id` attribute, a `String` that `save()` sets the first time with `crypto.randomUUID()`. It is not declared by hand: declaring `id` as well raises a `DeclarationError` (an attribute declared twice).
+- `BaseModel.usePublisher(publisher)` sets what every model's events are published through, the same way (see [Events](#events)).
 - `BaseModel.useDatabase(database)` sets the `Database` every stored model uses, once, where the background starts, like Rails' connection. It also takes a promise of the database, still opening: each operation waits for it, and rejects with its `StorageError` when it cannot open ([background.md](background.md#a-database-that-is-still-opening)). Tests set a fresh one per test with `fake-indexeddb`.
 
 Reading or writing a model before a database is set, or a model that declares no store, raises a `PersistenceError`.
@@ -175,6 +186,8 @@ Reading or writing a model before a database is set, or a model that declares no
 | `Model.find(id)` | The model. A missing id raises the vault's `RecordNotFoundError`. |
 | `Model.search(conditions = {})` | The models whose attributes equal every value in `conditions` (`{ status: 'running' }`); with none, every model in the store. A key the model does not declare raises an `ArgumentError`. |
 
+`Model.fromRecord(record)` builds a model as stored, not a draft, as `find` and `search` do: saving it writes only what changed since. A model's events read their model with it.
+
 `search` is equality only, on purpose: the design keeps it simple, not a query language. It reads every record and filters in memory; there are no indexes until a list needs them (PE-7). Models come back through `fromObject`, an instance of the class asked, without the keys the model no longer declares.
 
 ### Writing
@@ -182,12 +195,66 @@ Reading or writing a model before a database is set, or a model that declares no
 - **Drafts.** `draft` is `true` for a model built with `new` that was never saved, and `false` once saved or when read with `find` or `search`, like Active Record's `new_record?`.
 - **Validating before saving.** `await validate()` says whether a model is valid without saving it. `save()` runs the same validations first: when they fail it writes nothing and returns `false`, with `errors` listing every broken rule as `ValidationError`s (each with its `field` and `rule`), as in Active Record. Otherwise it writes and returns `true`, with `errors` empty.
 - **Saving a draft** gives it an id and puts the whole record in the store.
-- **Saving a stored model** writes only the attributes changed since it was read or last saved, with the vault's `update`, in one transaction. The pipeline saving a download's status and the user changing another attribute of the same download each read it, change one attribute and save; writing the whole model would put back the value the other one changed. Values are compared as JSON, so an array changed in place (`attempts.push(…)`) counts as changed. Keys of the record the model no longer declares stay in the vault.
+- **Saving a stored model** writes nothing, and runs no callbacks, when no attribute changed. Otherwise it writes only the attributes changed since it was read or last saved, with the vault's `update`, in one transaction. The pipeline saving a download's status and the user changing another attribute of the same download each read it, change one attribute and save; writing the whole model would put back the value the other one changed. Values are compared as JSON, so an array changed in place (`attempts.push(…)`) counts as changed. Keys of the record the model no longer declares stay in the vault.
 - **Destroying** deletes the record. A destroyed model cannot be saved again (`PersistenceError`): build a new one.
 
 Vault errors (`StorageError`, `StorageFullError`, `RecordNotFoundError`) pass through unchanged; the managers turn them into events.
 
 `ModelStore` (`model_store.js`) is what a model asks of the vault: it holds the database and the store's name, refuses to be built without either, and speaks in plain records. `SavedValues` (`saved_values.js`) holds a model's values as last read or saved and tells which attributes changed since.
+
+## Callbacks
+
+Rails-style callbacks run code of the model's own around its writes. Each is declared with the name of an instance method, which may be async; there are no conditions (`if:`), so a callback that runs only sometimes checks for itself.
+
+```js
+class Download extends BaseModel {
+  static {
+    this.storedIn('downloads')
+    this.attribute('updatedAt', String)
+    this.beforeSave('stampUpdatedAt')
+  }
+
+  stampUpdatedAt () { this.updatedAt = new Date().toISOString() }
+}
+```
+
+| Write | Callbacks, in order |
+|---|---|
+| `save()` of a draft (create) | `beforeSave`, `beforeCreate`, the write, `afterCreate`, `afterSave` |
+| `save()` of a stored model with changes (update) | `beforeSave`, `beforeUpdate`, the write, `afterUpdate`, `afterSave` |
+| `destroy()` | `beforeDestroy`, the delete, `afterDestroy` |
+
+- Callbacks of one moment run in declared order, each awaited before the next. Events are after-callbacks, in that same order.
+- `save()` validates first: an invalid model runs no callback. A stored model with no changes runs none either.
+- What a before-callback changes is written. Nothing halts a write by returning `false`: a before-callback that throws stops it, and nothing is written. An after-callback that throws makes `save()` or `destroy()` reject, with the record already written or deleted.
+
+## Events
+
+A model announces its own writes to the open pages: it declares the events, and its after-callbacks publish them.
+
+```js
+class Download extends BaseModel {
+  static {
+    this.storedIn('downloads')
+    this.attribute('name', String, { required: true })
+    this.attribute('status', String, { default: 'queued' })
+    this.publishes('DownloadCreated', { after: 'create' })                     // every attribute
+    this.publishes('DownloadUpdated', { after: 'update', fields: ['status'] }) // id and status
+  }
+}
+
+Download.Events.DownloadUpdated.definition.name // 'downloads.updated'
+Download.Events.DownloadUpdated.subscribe(context, (event) => this.show(event.download))
+```
+
+- **The event** is a `BaseEvent` subclass the model builds, reached as `Model.Events.<name>` and named `<store>.<created|updated|destroyed>`. Its fields are the model's own `Field` declarations: every attribute when `fields` is omitted, otherwise `id` and those listed. The payload is flat: one field per attribute.
+- **Its name** is `<Subject><Created|Updated|Destroyed>`, matching `after`. Subscribers read the model as `event.<subject>` (`event.download`), built with `Model.fromRecord(payload)`, so the getter's name comes from the event's name, not from the model's class name, which minification renames.
+- **A partial model.** For an event declared with `fields`, `event.<subject>` holds only the attributes the event carries; the others hold their defaults, not the stored values. Saving it writes only what changed, but it validates like any model, so a required attribute the event does not carry makes the save fail.
+- **Publishing.** The events go through the publisher `BaseModel.usePublisher(publisher)` set: anything with `publish(event)` and `sender`, the sender the events are from. The background sets its `EventBroadcaster` (sender `'background'`); a page will set its `MessageClient` once the pages start in one place; specs and stories set a `MockApplicationContext` or a publisher of their own.
+- **No publisher.** Saving or destroying a model that declares events when no publisher is set raises a `PersistenceError` before anything is written.
+- **Publishing fails.** The publish runs after the write, so `save()` or `destroy()` rejects with the publisher's error and the write stays.
+
+The rules an event declaration follows, checked with the model's other declarations: `after` is `create`, `update` or `destroy`; the name ends in its past tense (`Created`) after a subject; the model is stored; every name in `fields` is an attribute; no attribute is named like the subject; and only one event is published at each moment.
 
 ## Errors
 
@@ -196,7 +263,7 @@ Vault errors (`StorageError`, `StorageFullError`, `RecordNotFoundError`) pass th
 | Error | When |
 |---|---|
 | `ArgumentError` | A caller passes `new Model()` or `Model.search()` a key the model does not declare. |
-| `PersistenceError` | A model reads or writes the vault when no database is set or it declares no store, or a destroyed model is saved. |
+| `PersistenceError` | A model reads or writes the vault when no database is set or it declares no store, a destroyed model is saved, or a model that publishes events is saved or destroyed with no publisher set. |
 
 ## The app's models
 

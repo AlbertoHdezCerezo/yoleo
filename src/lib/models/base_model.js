@@ -5,10 +5,20 @@ import { ModelStore } from './model_store.js'
 import { SavedValues } from './saved_values.js'
 
 /**
+ * What a model's events are published through: the background's
+ * `EventBroadcaster`, a page's `MessageClient`, a `MockApplicationContext`.
+ *
+ * @typedef {object} Publisher
+ * @property {(event: import('../events/index.js').BaseEvent) => Promise<void> | void} publish
+ * @property {import('../events/base_event.js').EventSender} sender who the events are from
+ */
+
+/**
  * The base class of YoLeo's data models, Rails-style: a model holds its
  * values and validates them, like a form object, then saves them in the
- * vault. Its `static {}` block declares its store, its attributes and its own
- * rules, with the DSL in ModelDefinitionDsl. See docs/design/models.md.
+ * vault. Its `static {}` block declares its store, its attributes, its own
+ * rules, its callbacks and the events it publishes, with the DSL in
+ * ModelDefinitionDsl. See docs/design/models.md.
  *
  * @example
  * class Download extends BaseModel {
@@ -35,6 +45,8 @@ export class BaseModel {
 
   /** @type {import('../storage/index.js').Database | Promise<import('../storage/index.js').Database> | null} */
   static #database = null
+  /** @type {Publisher | null} */
+  static #publisher = null
 
   /**
    * Builds the model back from what `toObject()` returned. Keys it does not
@@ -46,6 +58,45 @@ export class BaseModel {
    */
   static fromObject (object) {
     return new this(Object.fromEntries(Object.entries(object).filter(([key]) => this.definition.fields.declares(key))))
+  }
+
+  /**
+   * Builds the model as it is stored: not a draft, so saving it writes only
+   * the attributes changed since. A model's events read their model with it.
+   *
+   * @param {Record<string, unknown>} record a stored model's values, as `toObject()` returned them
+   * @returns {BaseModel} an instance of the class it is called on
+   */
+  static fromRecord (record) {
+    const model = this.fromObject(record)
+    model.#rememberSaved()
+    return model
+  }
+
+  /**
+   * The events the model publishes, by the name it declared them with
+   * (`this.publishes`): `Download.Events.DownloadUpdated`.
+   *
+   * @example
+   * Notice.Events.NoticeCreated.subscribe(context, (event) => this.#add(event.notice))
+   *
+   * @returns {Readonly<Record<string, typeof import('../events/index.js').BaseEvent>>}
+   * @throws {import('../declarations/index.js').DeclarationError} when the model's declarations are wrong
+   */
+  static get Events () {
+    return this.definition.events
+  }
+
+  /**
+   * Sets what every model's events are published through, once, where the
+   * background or a page starts, like `useDatabase`: the background's
+   * `EventBroadcaster`, a page's `MessageClient`, a `MockApplicationContext`
+   * in specs and stories.
+   *
+   * @param {Publisher | null} publisher
+   */
+  static usePublisher (publisher) {
+    BaseModel.#publisher = publisher
   }
 
   /**
@@ -68,7 +119,7 @@ export class BaseModel {
    */
   static async find (id) {
     const record = await BaseModel.#storeOf(this).find(id)
-    return BaseModel.#read(this, record)
+    return this.fromRecord(record)
   }
 
   /**
@@ -88,7 +139,7 @@ export class BaseModel {
     const store = BaseModel.#storeOf(this)
     BaseModel.#keysMustBeAttributes(this, conditions)
 
-    const models = (await store.all()).map(record => BaseModel.#read(this, record))
+    const models = (await store.all()).map(record => this.fromRecord(record))
     return models.filter(model => Object.entries(conditions).every(([name, value]) => model[name] === value))
   }
 
@@ -103,13 +154,12 @@ export class BaseModel {
 
   /**
    * @param {typeof BaseModel} model
-   * @param {import('../storage/store.js').StorageRecord} record
-   * @returns {BaseModel} the model the record holds, not a draft
+   * @throws {PersistenceError} when the model publishes events and no publisher is set
    */
-  static #read (model, record) {
-    const read = model.fromObject(record)
-    read.#rememberSaved()
-    return read
+  static #validatePublisherIsSet (model) {
+    if (model.definition.eventDeclarations.length > 0 && BaseModel.#publisher === null) {
+      throw new PersistenceError(`${model.name}: it publishes events and no publisher is set; call BaseModel.usePublisher(publisher) first`)
+    }
   }
 
   /**
@@ -181,45 +231,103 @@ export class BaseModel {
   }
 
   /**
-   * Validates the model, then writes it. A draft is given an id and stored
-   * whole; a stored model writes only the attributes changed since it was
-   * read or last saved, so two saves of the same record that change
-   * different attributes keep both changes.
+   * Validates the model, then writes it, running its callbacks around the
+   * write, in declared order, awaiting each: `beforeSave`, then
+   * `beforeCreate` or `beforeUpdate`, the write, `afterCreate` or
+   * `afterUpdate`, then `afterSave`. Events are published as
+   * after-callbacks. A draft is given an id and stored whole (create); a
+   * stored model writes only the attributes changed since it was read or
+   * last saved (update), so two saves of the same record that change
+   * different attributes keep both changes. A stored model with no changes
+   * writes nothing and runs no callbacks.
    *
-   * @returns {Promise<boolean>} whether it was valid and written; when not, `errors` lists every rule broken
-   * @throws {PersistenceError} when the model was destroyed, no database is set, or the model declares no store
+   * @returns {Promise<boolean>} whether it was valid and written; when not, `errors` lists every rule broken,
+   *   and no callback ran
+   * @throws {PersistenceError} when the model was destroyed, no database is set, the model declares no store,
+   *   or it publishes events and no publisher is set
+   * @throws {Error} what a callback or the publisher throws; when an after-callback throws, the model is
+   *   already written
    */
   async save () {
     this.#validateIsNotDestroyed()
     const store = BaseModel.#storeOf(this.#model)
+    BaseModel.#validatePublisherIsSet(this.#model)
     if (!(await this.validate())) return false
 
     if (this.#draft) {
-      const id = crypto.randomUUID()
-      await store.insert({ ...this.toObject(), id })
-      this.id = id
-    } else {
-      const changes = this.#saved.changesIn(this.toObject())
-      if (Object.keys(changes).length > 0) await store.update(this.id, changes)
+      await this.#create(store)
+    } else if (this.#changes.length > 0) {
+      await this.#update(store)
     }
-    this.#rememberSaved()
     return true
   }
 
   /**
-   * Deletes the model's record. The model cannot be saved again: build a new one.
+   * Deletes the model's record, running `beforeDestroy` before and
+   * `afterDestroy` after, in declared order. The model cannot be saved
+   * again: build a new one.
    *
    * @returns {Promise<void>}
-   * @throws {PersistenceError} when no database is set, or the model declares no store
+   * @throws {PersistenceError} when no database is set, the model declares no store, or it publishes events and
+   *   no publisher is set
+   * @throws {Error} what a callback or the publisher throws; when `afterDestroy` throws, the record is
+   *   already deleted
    */
   async destroy () {
-    await BaseModel.#storeOf(this.#model).delete(this.id)
+    const store = BaseModel.#storeOf(this.#model)
+    BaseModel.#validatePublisherIsSet(this.#model)
+
+    await this.#runCallbacks('beforeDestroy')
+    await store.delete(this.id)
     this.#destroyed = true
+    await this.#runCallbacks('afterDestroy')
   }
 
   /** @returns {Record<string, unknown>} every attribute by name, as a plain object for the vault */
   toObject () {
     return Object.fromEntries(this.#values)
+  }
+
+  /** @param {ModelStore} store */
+  async #create (store) {
+    await this.#runCallbacks('beforeSave')
+    await this.#runCallbacks('beforeCreate')
+    const id = crypto.randomUUID()
+    await store.insert({ ...this.toObject(), id })
+    this.id = id
+    this.#rememberSaved()
+    await this.#runCallbacks('afterCreate')
+    await this.#runCallbacks('afterSave')
+  }
+
+  /** @param {ModelStore} store */
+  async #update (store) {
+    await this.#runCallbacks('beforeSave')
+    await this.#runCallbacks('beforeUpdate')
+    // Read after the before-callbacks, so what they change is written too
+    await store.update(this.id, this.#saved.changesIn(this.toObject()))
+    this.#rememberSaved()
+    await this.#runCallbacks('afterUpdate')
+    await this.#runCallbacks('afterSave')
+  }
+
+  /** @returns {string[]} the attributes changed since the model was read or last saved */
+  get #changes () {
+    return Object.keys(this.#saved.changesIn(this.toObject()))
+  }
+
+  /**
+   * Runs the callbacks of a moment, events included, in declared order,
+   * each once the one before it has finished.
+   *
+   * @param {string} moment
+   * @returns {Promise<void>}
+   */
+  async #runCallbacks (moment) {
+    await this.#model.definition.callbackDeclarationsFor(moment).reduce(async (previous, callback) => {
+      await previous
+      await callback.runOn(this, BaseModel.#publisher)
+    }, Promise.resolve())
   }
 
   /** @returns {typeof BaseModel} */

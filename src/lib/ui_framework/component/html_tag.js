@@ -62,11 +62,11 @@ export function componentHtmlTagFor ({ identifier, definition }, renderArguments
  * // Button declares this.actions({ press: 'click' }) and has a press() method;
  * // its caller passes actions: { press: [validate, start] }, two of its own methods
  * stimulusActionsFor({
- *   identifier: 'yo-common--button',
+ *   identifier: 'yo-ui--button',
  *   eventsByAction: { press: ['click'] },
  *   callerMethodsByAction: { press: [validate, start] }
  * })
- * // data-action="click->yo-common--button#press
+ * // data-action="click->yo-ui--button#press
  * //              click->yo-downloads--new-download#validate
  * //              click->yo-downloads--new-download#start"
  *

@@ -1,9 +1,9 @@
 import { html, render } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import { EyebrowComponent } from '../common/eyebrow_component.js'
-import { PickerFolder } from '../common/folder_picker_component.js'
-import { LinkComponent } from '../common/link_component.js'
+import { EyebrowComponent } from '../../lib/ui_framework/components/eyebrow_component.js'
+import { PickerFolder } from '../../lib/ui_framework/components/folder_picker_component.js'
+import { LinkComponent } from '../../lib/ui_framework/components/link_component.js'
 import { DownloadFormComponent } from './download_form_component.js'
 import { WidgetCardComponent } from './widget_card_component.js'
 

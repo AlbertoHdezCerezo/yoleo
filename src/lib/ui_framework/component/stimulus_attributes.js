@@ -11,9 +11,9 @@ import { ArgumentError, AttributeError } from '../errors.js'
  * this.htmlTag('ul', {
  *   stimulus: [this.stimulus.target('list'), this.stimulus.action('keydown', 'move'), this.stimulus.param('id', 'd-42')]
  * })
- * // data-yo-common--menu-target="list" data-action="keydown->yo-common--menu#move" data-yo-common--menu-id-param="d-42"
+ * // data-yo-ui--menu-target="list" data-action="keydown->yo-ui--menu#move" data-yo-ui--menu-id-param="d-42"
  * this.stimulus.action('scroll', 'followAnchor', { target: 'window', options: ['capture'] })
- * // data-action="scroll@window->yo-common--menu#followAnchor:capture"
+ * // data-action="scroll@window->yo-ui--menu#followAnchor:capture"
  */
 export class ComponentStimulusAttributes {
   /** @type {string} */

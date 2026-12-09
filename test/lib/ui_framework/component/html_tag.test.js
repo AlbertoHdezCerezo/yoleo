@@ -9,7 +9,7 @@ import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
 class Button extends BaseComponent {
   static {
-    this.identifier = 'yo-common--button'
+    this.identifier = 'yo-ui--button'
     this.defaultTag('button')
     this.variants('size', { small: 'tw:h-7', medium: 'tw:h-9' }, { default: 'medium' })
     this.value('count', StimulusValueTypes.Number)
@@ -39,9 +39,9 @@ describe('componentHtmlTagFor', () => {
       id: 'start',
       'aria-label': 'Start',
       'data-size': 'small',
-      'data-component': 'common--button',
-      'data-controller': 'yo-common--button',
-      'data-action': 'click->yo-common--button#press click->yo-downloads--new-download#start'
+      'data-component': 'ui--button',
+      'data-controller': 'yo-ui--button',
+      'data-action': 'click->yo-ui--button#press click->yo-downloads--new-download#start'
     })
   })
 

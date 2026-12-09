@@ -10,7 +10,7 @@ import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
 class Hint extends BaseComponent {
   static {
-    this.identifier = 'yo-common--hint'
+    this.identifier = 'yo-ui--hint'
     this.rendersOne('default')
   }
 }
@@ -28,7 +28,7 @@ const button = () => {
   definition.declareSlot(new SlotDeclaration('default', { required: true }))
   definition.declareSlot(new SlotDeclaration('items', { many: true, required: true }))
   definition.declareActions({ press: 'click' })
-  return { identifier: 'yo-common--button', definition }
+  return { identifier: 'yo-ui--button', definition }
 }
 
 const slots = { default: 'Download', items: ['One'] }
@@ -50,11 +50,11 @@ describe('ComponentRenderArguments', () => {
       ['a required slot left empty', { slots: { ...slots, default: null } }],
       ['a required repeated slot with no part', { slots: { ...slots, items: [] } }],
       ['an unknown action', { actions: { click: start } }],
-      ['data-component', { data: { component: 'common--link' } }],
-      ['data-controller', { data: { controller: 'yo-common--link' } }],
-      ['data-action', { data: { action: 'click->yo-common--link#go' } }],
+      ['data-component', { data: { component: 'ui--link' } }],
+      ['data-controller', { data: { controller: 'yo-ui--link' } }],
+      ['data-action', { data: { action: 'click->yo-ui--link#go' } }],
       ['the data attribute of a variant', { data: { size: 'huge' } }],
-      ['a Stimulus attribute of the component', { data: { 'yo-common--button-size-value': 'huge' } }]
+      ['a Stimulus attribute of the component', { data: { 'yo-ui--button-size-value': 'huge' } }]
     ])('refuses %s', (_, passed) => {
       expect(() => new ComponentRenderArguments(button(), { slots, ...passed })).toThrow(ArgumentError)
     })
@@ -134,7 +134,7 @@ describe('ComponentRenderArguments', () => {
       definition.declareSlot(new SlotDeclaration('heading'))
       definition.declareSlot(new SlotDeclaration('actions', { many: true }))
       definition.declareSlot(new SlotDeclaration('hint', { component: Hint }))
-      return { identifier: 'yo-common--card', definition }
+      return { identifier: 'yo-ui--card', definition }
     }
 
     test('has every declared slot, an unfilled one empty or an empty list', () => {
@@ -175,7 +175,7 @@ describe('ComponentRenderArguments', () => {
   describe('#withId', () => {
     class Field extends BaseComponent {
       static {
-        this.identifier = 'yo-common--field'
+        this.identifier = 'yo-ui--field'
         this.value('label', StimulusValueTypes.String)
         this.rendersOne('hint', { component: Hint })
         this.validates('idMustNotBeTheLabel')
@@ -211,7 +211,7 @@ describe('ComponentRenderArguments', () => {
       const component = button()
       const renderArguments = new ComponentRenderArguments(component, { slots })
 
-      expect(renderArguments.identifier).toBe('yo-common--button')
+      expect(renderArguments.identifier).toBe('yo-ui--button')
       expect(renderArguments.definition).toBe(component.definition)
     })
   })

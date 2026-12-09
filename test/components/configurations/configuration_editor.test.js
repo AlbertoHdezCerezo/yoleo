@@ -6,8 +6,8 @@ import { IDBFactory } from 'fake-indexeddb'
 import { render } from 'lit-html'
 import { deserialize, serialize } from 'node:v8'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
-import { LinkComponent } from '../../../src/components/common/link_component.js'
-import { PickerFolder } from '../../../src/components/common/folder_picker_component.js'
+import { LinkComponent } from '../../../src/lib/ui_framework/components/link_component.js'
+import { PickerFolder } from '../../../src/lib/ui_framework/components/folder_picker_component.js'
 import { ConfigurationEditorComponent } from '../../../src/components/configurations/configuration_editor_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -187,7 +187,7 @@ describe('ConfigurationEditor', () => {
       expect(element.localName).toBe('form')
       expect(element.dataset).toMatchObject({ kind: 'default', sizeLimited: 'false' })
       expect(fieldsOf(element).children).toHaveLength(3)
-      expect(folder.dataset.component).toBe('common--form-control')
+      expect(folder.dataset.component).toBe('ui--form-control')
       expect(componentOf(folder, 'folder-picker')).toBeDefined()
       expect(sizeLimit.textContent).toContain('Size limit')
       expect(componentOf(sizeLimit, 'toggle')).toBeDefined()
@@ -267,7 +267,7 @@ describe('ConfigurationEditor', () => {
       const input = componentOf(element, 'text-input').querySelector('input')
       const message = document.getElementById(input.getAttribute('aria-describedby'))
 
-      expect(message.dataset.component).toBe('common--inline-message')
+      expect(message.dataset.component).toBe('ui--inline-message')
       expect(message.textContent).toContain('Enter a size above 0 MB.')
       expect(message.classList).toContain('tw:col-start-2')
       expect(input.getAttribute('aria-invalid')).toBe('true')
@@ -499,7 +499,7 @@ describe('ConfigurationEditor', () => {
       submitOf(form).click()
       await nextTick()
 
-      expect(componentsOf(form, 'form-control').map(field => field.getAttribute('data-yo-common--form-control-touched-value')))
+      expect(componentsOf(form, 'form-control').map(field => field.getAttribute('data-yo-ui--form-control-touched-value')))
         .toEqual(['true', 'true'])
       expect(form.textContent).toContain(NOT_A_SITE)
     })

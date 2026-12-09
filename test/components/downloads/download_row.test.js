@@ -3,8 +3,8 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { icons } from '../../../src/components/common/icons.js'
-import StateLabel from '../../../src/components/common/state_label.js'
+import { icons } from '../../../src/lib/ui_framework/components/icons.js'
+import StateLabel from '../../../src/lib/ui_framework/components/state_label.js'
 import DownloadRow from '../../../src/components/downloads/download_row.js'
 import { BaseComponent, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -64,7 +64,7 @@ class Downloads extends BaseComponent {
   }
 
   static template () {
-    return Components.Common.List.render({ aria: { label: 'Downloads' }, selecting: this.selecting, slots: { items: rowsOf(this) } })
+    return Components.Ui.List.render({ aria: { label: 'Downloads' }, selecting: this.selecting, slots: { items: rowsOf(this) } })
   }
 
   pause () { reported.push('pause') }
@@ -98,7 +98,7 @@ const mountRows = async (rows, { selecting = false } = {}) => {
   application.register(Downloads.identifier, Downloads)
   render(Downloads.render({ values: { selecting } }), container)
   await application.start()
-  return container.querySelector('[data-controller="yo-common--list-item"]')
+  return container.querySelector('[data-controller="yo-ui--list-item"]')
 }
 
 /** Mounts one row of a download in that state, with what a view passes and the options on top. */
@@ -121,9 +121,9 @@ const boundTo = method => ({ identifier: Downloads.identifier, method })
 const itemErrorFor = (state, options) => errorFrom(() => DownloadRow.forDownload(state).itemWith(downloadIn(boundTo, state, options)))
 
 const shapesOf = icon => [...icon.children].map(child => child.outerHTML).join('')
-const descriptionsOf = row => [...row.querySelectorAll('[data-controller="yo-common--list-item-description"]')]
+const descriptionsOf = row => [...row.querySelectorAll('[data-controller="yo-ui--list-item-description"]')]
 const lineTextOf = line => line.textContent.replace(/\s+/g, ' ').trim()
-const trailingButtonsOf = row => [...row.querySelectorAll('[data-controller="yo-common--icon-button"]:not([aria-haspopup])')]
+const trailingButtonsOf = row => [...row.querySelectorAll('[data-controller="yo-ui--icon-button"]:not([aria-haspopup])')]
 const moreOf = row => row.querySelector('[aria-haspopup="menu"]')
 const nameOf = button => document.getElementById(button.getAttribute('aria-labelledby')).textContent.trim()
 const barOf = row => row.querySelector('[role="progressbar"]')
@@ -244,7 +244,7 @@ describe('DownloadRow', () => {
       expect(shapesOf(more.querySelector('svg'))).toBe(icons.more)
       expect(more.getAttribute('aria-describedby')).toContain('download-17-title')
       expect([...menu.querySelectorAll('[role="menuitem"]')].map(item => item.textContent.trim())).toEqual(['Open the link', 'Remove from the list'])
-      expect(more.closest('[data-controller="yo-common--menu"]').getAttribute('data-yo-common--menu-align-value')).toBe('end')
+      expect(more.closest('[data-controller="yo-ui--menu"]').getAttribute('data-yo-ui--menu-align-value')).toBe('end')
     })
 
     test('passes selected and current to the row, and names its checkbox by the select label', async () => {

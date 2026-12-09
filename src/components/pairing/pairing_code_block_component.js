@@ -1,6 +1,6 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import { FormControlComponent } from '../common/form_control_component.js'
-import { TextComponent } from '../common/text_component.js'
+import { FormControlComponent } from '../../lib/ui_framework/components/form_control_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 
 /** The numbered lines: the interface font at Text's medium size, so the numbers match the lines beside them. */
 const INSTRUCTIONS = 'tw:m-0 tw:pl-5 tw:list-decimal tw:flex tw:flex-col tw:gap-1.5 tw:font-ui tw:text-sm tw:leading-5'

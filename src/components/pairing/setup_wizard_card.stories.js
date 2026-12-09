@@ -3,8 +3,8 @@ import { appearances, column, example, section, showcase } from '../../../.story
 import { Account } from '../../app/models/account.js'
 import { DownloadConfiguration } from '../../app/models/download_configuration.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { LinkComponent } from '../common/link_component.js'
-import { TextComponent } from '../common/text_component.js'
+import { LinkComponent } from '../../lib/ui_framework/components/link_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 import { ManagerPageComponent } from '../layout/manager_page_component.js'
 import { SetupWizardCardComponent } from './setup_wizard_card_component.js'
 

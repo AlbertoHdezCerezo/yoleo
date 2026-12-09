@@ -111,7 +111,7 @@ describe('TopBar', () => {
     test('the profile button holds the 36px avatar and is named by profileLabel, through its tooltip, then the initials', async () => {
       const { element } = await mount(TopBarComponent, AREAS)
       const profile = profileButtonOf(element)
-      const [avatar] = componentsIn(profile, 'common--avatar')
+      const [avatar] = componentsIn(profile, 'ui--avatar')
 
       expect(profile.localName).toBe('button')
       expect(profile.getAttribute('type')).toBe('button')
@@ -138,7 +138,7 @@ describe('TopBar', () => {
       expect(element.firstElementChild.textContent).toBe('YoLeo')
       expect(title.textContent).toBe('Set up')
       expect(title.dataset.tone).toBe('muted')
-      expect(help.dataset.controller).toBe('yo-common--link')
+      expect(help.dataset.controller).toBe('yo-ui--link')
       expect(help.dataset.variant).toBe('muted')
       expect(help.getAttribute('href')).toBe('#help')
       expect(help.textContent).toBe('Help with set-up')
@@ -154,7 +154,7 @@ describe('TopBar', () => {
       const profile = profileButtonOf(element)
 
       profile.click()
-      componentsIn(profile, 'common--avatar')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+      componentsIn(profile, 'ui--avatar')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 
       expect(opened).toEqual(['profile', 'profile'])
     })

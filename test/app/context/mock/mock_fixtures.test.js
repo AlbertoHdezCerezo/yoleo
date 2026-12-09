@@ -7,7 +7,7 @@ import { Account } from '../../../../src/app/models/account.js'
 import { Attempt } from '../../../../src/app/models/attempt.js'
 import { Download } from '../../../../src/app/models/download.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
-import StateLabel from '../../../../src/components/common/state_label.js'
+import StateLabel from '../../../../src/lib/ui_framework/components/state_label.js'
 import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 

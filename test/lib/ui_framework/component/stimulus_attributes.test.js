@@ -11,7 +11,7 @@ const chosen = []
 
 class Menu extends BaseComponent {
   static {
-    this.identifier = 'yo-common--menu'
+    this.identifier = 'yo-ui--menu'
     this.target('list')
   }
 
@@ -30,7 +30,7 @@ describe('ComponentStimulusAttributes', () => {
     test('marks an element as one of the component\'s targets', () => {
       const target = menu().target('list')
 
-      expect(target.domAttributeName).toBe('data-yo-common--menu-target')
+      expect(target.domAttributeName).toBe('data-yo-ui--menu-target')
       expect(target.domAttributeValue).toBe('list')
     })
 
@@ -41,12 +41,12 @@ describe('ComponentStimulusAttributes', () => {
 
   describe('#action', () => {
     test('runs one of the component\'s methods on an event', () => {
-      expect(menu().action('keydown.enter', 'choose').domAttributeValue).toBe('keydown.enter->yo-common--menu#choose')
+      expect(menu().action('keydown.enter', 'choose').domAttributeValue).toBe('keydown.enter->yo-ui--menu#choose')
     })
 
     test('listens on a global target, with Stimulus options', () => {
       expect(menu().action('scroll', 'choose', { target: 'window', options: ['capture'] }).domAttributeValue)
-        .toBe('scroll@window->yo-common--menu#choose:capture')
+        .toBe('scroll@window->yo-ui--menu#choose:capture')
     })
 
     test.each([
@@ -69,7 +69,7 @@ describe('ComponentStimulusAttributes', () => {
     test('writes an action param with the component\'s identifier', () => {
       const param = menu().param('downloadId', 'd-42')
 
-      expect(param.domAttributeName).toBe('data-yo-common--menu-download-id-param')
+      expect(param.domAttributeName).toBe('data-yo-ui--menu-download-id-param')
       expect(param.domAttributeValue).toBe('d-42')
     })
 
@@ -110,7 +110,7 @@ describe('ComponentStimulusAttributes', () => {
 
 describe('boundMethodOf', () => {
   test('names one of the component\'s methods with its identifier', () => {
-    expect(boundMethodOf(Menu, 'choose')).toEqual({ identifier: 'yo-common--menu', method: 'choose' })
+    expect(boundMethodOf(Menu, 'choose')).toEqual({ identifier: 'yo-ui--menu', method: 'choose' })
   })
 
   test.each(['chose', 'connect', 'constructor', 'identifier'])('refuses %j, which is not a method of the component', (name) => {

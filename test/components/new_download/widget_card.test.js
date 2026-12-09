@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { PickerFolder } from '../../../src/components/common/folder_picker_component.js'
+import { PickerFolder } from '../../../src/lib/ui_framework/components/folder_picker_component.js'
 import { WidgetCardComponent } from '../../../src/components/new_download/widget_card_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -154,7 +154,7 @@ describe('WidgetCard', () => {
       const error = errorFrom(() => WidgetCardComponent.render({ values, slots: { menu: MENU, form: FORM } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
-      expect(error.component).toBe('yo-common--icon-button')
+      expect(error.component).toBe('yo-ui--icon-button')
     })
 
     test('without a menu raises an ArgumentError', () => {
@@ -183,7 +183,7 @@ describe('WidgetCard', () => {
     test('lines the menu\'s list up at the end of its trigger', async () => {
       const { element } = await mount(WidgetCardComponent, card({ form: FORM }))
 
-      expect(componentOf(element, 'menu').getAttribute('data-yo-common--menu-align-value')).toBe('end')
+      expect(componentOf(element, 'menu').getAttribute('data-yo-ui--menu-align-value')).toBe('end')
     })
 
     test('form renders a DownloadForm in the widget surface, whatever surface the caller passes', async () => {
@@ -199,7 +199,7 @@ describe('WidgetCard', () => {
     test('checks renders the DownloadChecks, and retry under it as a block default Button', async () => {
       const { element } = await mount(WidgetCardComponent, card({ checks: CHECKS, retry: RETRY }))
       const checks = componentOf(element, 'download-checks')
-      const retry = [...element.querySelectorAll('[data-component="common--button"]')].at(-1)
+      const retry = [...element.querySelectorAll('[data-component="ui--button"]')].at(-1)
 
       expect(checks).not.toBeNull()
       expect(checks.compareDocumentPosition(retry) & window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -212,7 +212,7 @@ describe('WidgetCard', () => {
       const { element } = await mount(WidgetCardComponent, card({ checks: CHECKS }))
 
       expect(componentOf(element, 'download-checks')).not.toBeNull()
-      expect(element.querySelector('[data-component="common--button"]')).toBeNull()
+      expect(element.querySelector('[data-component="ui--button"]')).toBeNull()
     })
 
     test('emptyState renders a narrow Blankslate, whatever size the caller passes', async () => {

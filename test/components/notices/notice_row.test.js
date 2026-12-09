@@ -31,7 +31,7 @@ class Notices extends BaseComponent {
   }
 
   static template () {
-    return Components.Common.List.render({ aria: { label: 'Notices' }, slots: { items: [noticeFor(this)] } })
+    return Components.Ui.List.render({ aria: { label: 'Notices' }, slots: { items: [noticeFor(this)] } })
   }
 
   follow () { reported.push('follow') }
@@ -81,20 +81,20 @@ const mountRow = async (kind, changes = () => ({})) => {
   application.register(Notices.identifier, Notices)
   render(Notices.render(), container)
   await application.start()
-  return container.querySelector('[data-controller="yo-common--list-item"]')
+  return container.querySelector('[data-controller="yo-ui--list-item"]')
 }
 
 const unread = view => ({ unread: 'Unread', actions: markAsReadOf(view) })
 
 const titleOf = row => row.querySelector('#notice-7-title')
-const linesOf = row => [...row.querySelectorAll('[data-controller="yo-common--list-item-description"]')]
-const iconNameOf = element => element.querySelector('svg')?.getAttribute('data-yo-common--icon-name-value') ?? null
-const followOf = row => row.querySelector('[data-controller="yo-common--button"]')
-const iconButtonsOf = row => [...row.querySelectorAll('[data-controller="yo-common--icon-button"]')]
-const moreOf = row => row.querySelector('[data-controller="yo-common--menu"] > [popovertarget]')
+const linesOf = row => [...row.querySelectorAll('[data-controller="yo-ui--list-item-description"]')]
+const iconNameOf = element => element.querySelector('svg')?.getAttribute('data-yo-ui--icon-name-value') ?? null
+const followOf = row => row.querySelector('[data-controller="yo-ui--button"]')
+const iconButtonsOf = row => [...row.querySelectorAll('[data-controller="yo-ui--icon-button"]')]
+const moreOf = row => row.querySelector('[data-controller="yo-ui--menu"] > [popovertarget]')
 // an IconButton is named by its label tooltip
 const nameOf = button => document.getElementById(button.getAttribute('aria-labelledby')).textContent.trim()
-const menuItemsOf = row => [...row.querySelectorAll('[data-controller="yo-common--menu-item"]')]
+const menuItemsOf = row => [...row.querySelectorAll('[data-controller="yo-ui--menu-item"]')]
 
 afterEach(() => {
   views.splice(0).forEach(({ application, container }) => {
@@ -212,7 +212,7 @@ describe('NoticeRow', () => {
       expect(iconNameOf(moreOf(row))).toBe('more')
       expect(moreOf(row).getAttribute('aria-describedby')).toBe('notice-7-title')
       expect(menuItemsOf(row).map(item => item.textContent.trim())).toEqual(['Open the download', 'Remove'])
-      expect(row.querySelector('[data-controller="yo-common--menu"]').getAttribute('data-yo-common--menu-align-value')).toBe('end')
+      expect(row.querySelector('[data-controller="yo-ui--menu"]').getAttribute('data-yo-ui--menu-align-value')).toBe('end')
     })
 
     test('passes current to the row', async () => {
@@ -231,7 +231,7 @@ describe('NoticeRow', () => {
     test('has no checkbox: notices are not selected for a batch', async () => {
       const row = await mountRow('failed', unread)
 
-      expect(row.querySelector('[data-controller="yo-common--checkbox"]')).toBeNull()
+      expect(row.querySelector('[data-controller="yo-ui--checkbox"]')).toBeNull()
     })
 
     test('the title runs the caller\'s open', async () => {

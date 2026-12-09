@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import { LinkComponent } from '../../../src/components/common/link_component.js'
+import { LinkComponent } from '../../../src/lib/ui_framework/components/link_component.js'
 import { PairingCodeBlockComponent } from '../../../src/components/pairing/pairing_code_block_component.js'
 import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -54,8 +54,8 @@ const errorFrom = (render) => {
 }
 
 const listOf = element => element.querySelector('ol')
-const fieldOf = element => element.querySelector('[data-component="common--form-control"]')
-const codeInputOf = element => element.querySelector('[data-component="common--code-input"]')
+const fieldOf = element => element.querySelector('[data-component="ui--form-control"]')
+const codeInputOf = element => element.querySelector('[data-component="ui--code-input"]')
 const inputOf = element => element.querySelector('input')
 
 describe('PairingCodeBlock', () => {
@@ -81,14 +81,14 @@ describe('PairingCodeBlock', () => {
 
       expect([...listOf(element).classList]).toEqual(expect.arrayContaining(['tw:list-decimal', 'tw:font-ui', 'tw:text-sm', 'tw:leading-5']))
       expect([...listOf(element).children].map(item => [item.firstElementChild.dataset.component, item.firstElementChild.dataset.font, item.firstElementChild.dataset.size]))
-        .toEqual(Array(3).fill(['common--text', 'ui', 'medium']))
+        .toEqual(Array(3).fill(['ui--text', 'ui', 'medium']))
     })
 
     test('keeps a LinkComponent placed in a line, external, with its hint', async () => {
       const { element } = await mount(PairingCodeBlockComponent, block())
       const link = listOf(element).querySelector('a')
 
-      expect(link.dataset.component).toBe('common--link')
+      expect(link.dataset.component).toBe('ui--link')
       expect(link.getAttribute('href')).toBe('https://my.remarkable.com')
       expect(link.getAttribute('target')).toBe('_blank')
     })
@@ -133,7 +133,7 @@ describe('PairingCodeBlock', () => {
       expect([...codeInputOf(element).querySelectorAll('[data-active]')].map(box => box.textContent).join('')).toBe(FAKE_CODE)
 
       const outside = element.cloneNode(true)
-      outside.querySelector('[data-component="common--code-input"]').replaceChildren()
+      outside.querySelector('[data-component="ui--code-input"]').replaceChildren()
 
       expect(outside.outerHTML.toLowerCase()).not.toContain(FAKE_CODE.toLowerCase())
     })

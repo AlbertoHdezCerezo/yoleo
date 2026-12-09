@@ -60,11 +60,11 @@ describe('BaseDefinition', () => {
 
     test('names the owner by the name a definition gives it', () => {
       class IdentifiedDefinition extends BaseDefinition {
-        get ownerName () { return 'yo-common--button' }
+        get ownerName () { return 'yo-ui--button' }
       }
 
       expect(() => new IdentifiedDefinition(CheckStage).raiseDslDeclarationErrorWith('has a bad tag'))
-        .toThrow(expect.objectContaining({ owner: 'yo-common--button' }))
+        .toThrow(expect.objectContaining({ owner: 'yo-ui--button' }))
     })
 
     test('keeps the error that revealed it as the cause', () => {

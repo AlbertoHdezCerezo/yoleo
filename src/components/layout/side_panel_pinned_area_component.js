@@ -1,6 +1,6 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import { EyebrowComponent } from '../common/eyebrow_component.js'
-import { IconButtonComponent } from '../common/icon_button_component.js'
+import { EyebrowComponent } from '../../lib/ui_framework/components/eyebrow_component.js'
+import { IconButtonComponent } from '../../lib/ui_framework/components/icon_button_component.js'
 
 /**
  * The raised block under the side panel's area header: whatever the view

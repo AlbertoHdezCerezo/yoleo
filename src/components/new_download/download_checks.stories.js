@@ -1,9 +1,9 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { ButtonComponent } from '../common/button_component.js'
-import { FormControlComponent } from '../common/form_control_component.js'
-import { LinkComponent } from '../common/link_component.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import { FormControlComponent } from '../../lib/ui_framework/components/form_control_component.js'
+import { LinkComponent } from '../../lib/ui_framework/components/link_component.js'
 import { DownloadCheckComponent } from './download_check_component.js'
 import { DownloadChecksComponent } from './download_checks_component.js'
 

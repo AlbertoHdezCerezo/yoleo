@@ -37,9 +37,9 @@ const errorFrom = (attempt) => {
   }
 }
 
-const thumbnailOf = element => element.querySelector('[data-component="common--document-thumbnail"]')
-const stateLineOf = element => element.querySelector('[data-component="common--list-item-description"]')
-const buttonsOf = element => [...element.querySelectorAll('[data-component="common--button"]')]
+const thumbnailOf = element => element.querySelector('[data-component="ui--document-thumbnail"]')
+const stateLineOf = element => element.querySelector('[data-component="ui--list-item-description"]')
+const buttonsOf = element => [...element.querySelectorAll('[data-component="ui--button"]')]
 
 // The Documents view with a chosen document, as its ticket will have it: it hears Rename.
 const heard = []
@@ -91,7 +91,7 @@ describe('DocumentDetail', () => {
       const { element } = await mount(DocumentDetailComponent, detail())
       const title = element.querySelector('h2')
 
-      expect(thumbnailOf(element).getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('PDF')
+      expect(thumbnailOf(element).getAttribute('data-yo-ui--document-thumbnail-format-value')).toBe('PDF')
       expect(thumbnailOf(element).getAttribute('aria-hidden')).toBe('true')
       expect(title.textContent.trim()).toBe('Attention Is All You Need')
       expect(title.classList).toContain('tw:line-clamp-2')
@@ -116,7 +116,7 @@ describe('DocumentDetail', () => {
 
       expect(stateLineOf(element).dataset.wrap).toBe('true')
       expect(stateLineOf(element).dataset.tone).toBe(tone)
-      expect(stateLineOf(element).querySelector('svg').getAttribute('data-yo-common--icon-name-value')).toBe(name)
+      expect(stateLineOf(element).querySelector('svg').getAttribute('data-yo-ui--icon-name-value')).toBe(name)
     })
 
     test.each([

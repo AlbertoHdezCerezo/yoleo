@@ -22,9 +22,9 @@ const errorFrom = (render) => {
   }
 }
 
-const iconOf = element => element.querySelector('[data-controller="yo-common--icon"]')
-const counterOf = element => element.querySelector('[data-controller="yo-common--counter"]')
-const tooltipOf = element => element.querySelector('[data-controller="yo-common--tooltip"]')
+const iconOf = element => element.querySelector('[data-controller="yo-ui--icon"]')
+const counterOf = element => element.querySelector('[data-controller="yo-ui--counter"]')
+const tooltipOf = element => element.querySelector('[data-controller="yo-ui--tooltip"]')
 const bubbleOf = element => element.querySelector('[role="tooltip"]')
 // what aria-labelledby names the element with: the words of each element it points at, in order
 const nameOf = element => element.getAttribute('aria-labelledby').split(' ')
@@ -85,11 +85,11 @@ describe('NavRailItem', () => {
       expect(element.localName).toBe('a')
       expect(element.getAttribute('href')).toBe('#downloads')
       expect(element.hasAttribute('type')).toBe(false)
-      expect(iconOf(element).getAttribute('data-yo-common--icon-name-value')).toBe('list')
+      expect(iconOf(element).getAttribute('data-yo-ui--icon-name-value')).toBe('list')
       expect(iconOf(element).dataset.size).toBe('large')
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:w-full', 'tw:h-14']))
-      expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-type-value')).toBe('label')
-      expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-direction-value')).toBe('e')
+      expect(tooltipOf(element).getAttribute('data-yo-ui--tooltip-type-value')).toBe('label')
+      expect(tooltipOf(element).getAttribute('data-yo-ui--tooltip-direction-value')).toBe('e')
       expect(bubbleOf(element).textContent.trim()).toBe('Downloads')
       expect(nameOf(element)).toBe('Downloads')
     })

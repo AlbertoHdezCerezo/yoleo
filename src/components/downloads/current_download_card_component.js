@@ -1,10 +1,10 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { DocumentThumbnailComponent } from '../common/document_thumbnail_component.js'
-import { HeadingComponent } from '../common/heading_component.js'
-import { ListItemDescriptionComponent } from '../common/list_item_description_component.js'
-import { ProgressBarComponent } from '../common/progress_bar_component.js'
-import StateLabel from '../common/state_label.js'
-import { TextComponent } from '../common/text_component.js'
+import { DocumentThumbnailComponent } from '../../lib/ui_framework/components/document_thumbnail_component.js'
+import { HeadingComponent } from '../../lib/ui_framework/components/heading_component.js'
+import { ListItemDescriptionComponent } from '../../lib/ui_framework/components/list_item_description_component.js'
+import { ProgressBarComponent } from '../../lib/ui_framework/components/progress_bar_component.js'
+import StateLabel from '../../lib/ui_framework/components/state_label.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 
 /** The states of a download under way, the only ones the side panel pins. */
 const UNDER_WAY = ['reading', 'sending', 'paused', 'interrupted']

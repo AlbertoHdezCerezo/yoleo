@@ -1,14 +1,14 @@
 import { AttemptState } from '../../app/models/attempt_states.js'
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { ButtonComponent, BUTTON_SIZES } from '../common/button_component.js'
-import { DescriptionListComponent } from '../common/description_list_component.js'
-import { HeadingComponent } from '../common/heading_component.js'
-import { LabelComponent } from '../common/label_component.js'
-import { ListComponent } from '../common/list_component.js'
-import { LogComponent } from '../common/log_component.js'
-import { ProgressBarComponent } from '../common/progress_bar_component.js'
-import StateLabel from '../common/state_label.js'
-import { TextComponent } from '../common/text_component.js'
+import { ButtonComponent, BUTTON_SIZES } from '../../lib/ui_framework/components/button_component.js'
+import { DescriptionListComponent } from '../../lib/ui_framework/components/description_list_component.js'
+import { HeadingComponent } from '../../lib/ui_framework/components/heading_component.js'
+import { LabelComponent } from '../../lib/ui_framework/components/label_component.js'
+import { ListComponent } from '../../lib/ui_framework/components/list_component.js'
+import { LogComponent } from '../../lib/ui_framework/components/log_component.js'
+import { ProgressBarComponent } from '../../lib/ui_framework/components/progress_bar_component.js'
+import StateLabel from '../../lib/ui_framework/components/state_label.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 
 /** @typedef {import('../../app/models/attempt.js').Attempt} Attempt */
 /** @typedef {import('../../app/models/attempt.js').AttemptStep} AttemptStep */
@@ -50,7 +50,7 @@ const FOLD_ROW = {
  * The muted look of the not-reached row's title, a ListItemTitle inside it:
  * a rule about a child, which no option of ListItem reaches.
  */
-const MUTED_TITLE = 'tw:**:data-[component=common--list-item-title]:text-ink-muted'
+const MUTED_TITLE = 'tw:**:data-[component=ui--list-item-title]:text-ink-muted'
 
 /** A download's stages, in the order the pipeline runs them, and each one's icon. */
 const STAGE_ICONS = Object.freeze({ fetch: 'download', parse: 'file', send: 'tablet' })

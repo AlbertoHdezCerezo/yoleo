@@ -30,7 +30,7 @@ const ALLOWLIST = [
     reason: 'the tag name, checked against a plain tag name pattern in the constructor'
   },
   {
-    file: 'src/components/common/icon_component.js',
+    file: 'src/lib/ui_framework/components/icon_component.js',
     call: 'unsafeSVG',
     reason: "the icon's shapes, from the fixed set in icons.js; the name rule refuses any other name"
   },

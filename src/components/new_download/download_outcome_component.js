@@ -1,8 +1,8 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import { ButtonComponent } from '../common/button_component.js'
-import { DescriptionListComponent } from '../common/description_list_component.js'
-import { IconComponent } from '../common/icon_component.js'
-import { TextComponent } from '../common/text_component.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import { DescriptionListComponent } from '../../lib/ui_framework/components/description_list_component.js'
+import { IconComponent } from '../../lib/ui_framework/components/icon_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 
 /**
  * The 4rem term column the boards draw, in place of DescriptionList's own: prefixed, so it wins over the

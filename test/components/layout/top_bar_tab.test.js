@@ -22,8 +22,8 @@ const errorFrom = (attempt) => {
   }
 }
 
-const iconNameOf = element => element.querySelector('[data-controller="yo-common--icon"]').getAttribute('data-yo-common--icon-name-value')
-const counterOf = element => element.querySelector('[data-controller="yo-common--counter"]')
+const iconNameOf = element => element.querySelector('[data-controller="yo-ui--icon"]').getAttribute('data-yo-ui--icon-name-value')
+const counterOf = element => element.querySelector('[data-controller="yo-ui--counter"]')
 
 // A view that switches areas with a press rather than a link.
 const switched = []

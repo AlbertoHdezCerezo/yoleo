@@ -1,11 +1,11 @@
 import { playground } from '../../../.storybook/playground.js'
 import { group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { ButtonComponent } from '../common/button_component.js'
-import { DescriptionListComponent } from '../common/description_list_component.js'
-import { HeadingComponent } from '../common/heading_component.js'
-import { ListComponent } from '../common/list_component.js'
-import { TextComponent } from '../common/text_component.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import { DescriptionListComponent } from '../../lib/ui_framework/components/description_list_component.js'
+import { HeadingComponent } from '../../lib/ui_framework/components/heading_component.js'
+import { ListComponent } from '../../lib/ui_framework/components/list_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 import { ListDetailLayoutComponent } from './list_detail_layout_component.js'
 
 export default { title: 'Layout/ListDetailLayout', parameters: { layout: 'fullscreen' } }

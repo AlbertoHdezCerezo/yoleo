@@ -46,13 +46,13 @@ class DangerButton extends Button {
 describe('ComponentDefinitionDsl', () => {
   describe('.identifier', () => {
     class Registered extends DeclaringController {
-      static { this.identifier = 'yo-common--registered' }
+      static { this.identifier = 'yo-ui--registered' }
     }
     class Subclass extends Registered {}
 
     test('is kept in the class\'s own definition', () => {
-      expect(Registered.identifier).toBe('yo-common--registered')
-      expect(Registered.definition.identifier).toBe('yo-common--registered')
+      expect(Registered.identifier).toBe('yo-ui--registered')
+      expect(Registered.definition.identifier).toBe('yo-ui--registered')
     })
 
     test('is not inherited by a subclass', () => {

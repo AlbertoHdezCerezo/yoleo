@@ -30,10 +30,10 @@ const errorFrom = (render) => {
 }
 
 const buttonOf = element => element.querySelector('button')
-const iconOf = element => element.querySelector('[data-controller="yo-common--icon"]')
+const iconOf = element => element.querySelector('[data-controller="yo-ui--icon"]')
 const dotOf = element => element.querySelector('svg:not([data-controller])')
-const spinnerOf = element => element.querySelector('[data-controller="yo-common--spinner"]')
-const tooltipOf = element => element.querySelector('[data-controller="yo-common--tooltip"]')
+const spinnerOf = element => element.querySelector('[data-controller="yo-ui--spinner"]')
+const tooltipOf = element => element.querySelector('[data-controller="yo-ui--tooltip"]')
 const bubbleOf = element => element.querySelector('[role="tooltip"]')
 
 // A view's rail, which checks the connection again when the indicator is pressed.
@@ -88,14 +88,14 @@ describe('CloudStatusIndicator', () => {
       const { element } = await mount(CloudStatusIndicatorComponent, CONNECTED)
       const button = buttonOf(element)
 
-      expect(button.dataset.controller).toBe('yo-common--button')
+      expect(button.dataset.controller).toBe('yo-ui--button')
       expect(button.getAttribute('type')).toBe('button')
       expect(button.dataset.variant).toBe('invisible')
       expect([...button.classList]).toEqual(expect.arrayContaining(['tw:size-full', 'tw:group']))
       expect(button.classList).not.toContain('tw:h-9.5')
       expect(element.dataset.placement).toBe('rail')
       expect(dotOf(element).classList).toContain(DOTS.connected[0])
-      expect(iconOf(element).getAttribute('data-yo-common--icon-name-value')).toBe('tablet')
+      expect(iconOf(element).getAttribute('data-yo-ui--icon-name-value')).toBe('tablet')
       expect(iconOf(element).classList).toContain('tw:not-forced-colors:text-ink-muted')
       expect(iconOf(element).getAttribute('aria-hidden')).toBe('true')
     })
@@ -119,7 +119,7 @@ describe('CloudStatusIndicator', () => {
       const { element } = await mount(CloudStatusIndicatorComponent, { values: { ...CONNECTED.values, state: 'checking' } })
 
       expect(element.getAttribute('data-yo-layout--cloud-status-indicator-state-value')).toBe('checking')
-      expect(iconOf(element).getAttribute('data-yo-common--icon-name-value')).toBe('tablet')
+      expect(iconOf(element).getAttribute('data-yo-ui--icon-name-value')).toBe('tablet')
       expect(spinnerOf(element).dataset.size).toBe('small')
       expect([...spinnerOf(element).classList]).toEqual(expect.arrayContaining(['tw:absolute', 'tw:-top-1', 'tw:-right-1.5']))
       expect(spinnerOf(element).getAttribute('aria-hidden')).toBe('true')
@@ -136,7 +136,7 @@ describe('CloudStatusIndicator', () => {
       const { element } = await mount(CloudStatusIndicatorComponent, { ...CONNECTED, id: 'cloud-status' })
       const button = buttonOf(element)
 
-      expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-type-value')).toBe('label')
+      expect(tooltipOf(element).getAttribute('data-yo-ui--tooltip-type-value')).toBe('label')
       expect(bubbleOf(element).textContent.trim()).toBe('reMarkable cloud: connected')
       expect(button.getAttribute('aria-labelledby')).toBe(bubbleOf(element).id)
       expect(button.hasAttribute('aria-describedby')).toBe(false)
@@ -151,7 +151,7 @@ describe('CloudStatusIndicator', () => {
       expect(element.dataset.placement).toBe(placement)
       expect([...element.classList]).toEqual(expect.arrayContaining(size))
       expect(iconOf(element).dataset.size).toBe(iconSize)
-      expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-direction-value')).toBe(direction)
+      expect(tooltipOf(element).getAttribute('data-yo-ui--tooltip-direction-value')).toBe(direction)
     })
 
     test('without a label, raises an ArgumentError', () => {

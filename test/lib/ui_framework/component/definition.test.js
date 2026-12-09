@@ -18,9 +18,9 @@ describe('ComponentDefinition', () => {
 
   describe('#identifier', () => {
     test('is the identifier the registry sets', () => {
-      definition.identifier = 'yo-common--button'
+      definition.identifier = 'yo-ui--button'
 
-      expect(definition.identifier).toBe('yo-common--button')
+      expect(definition.identifier).toBe('yo-ui--button')
     })
 
     test('refuses to be read before it is set', () => {
@@ -28,7 +28,7 @@ describe('ComponentDefinition', () => {
     })
 
     test('is not copied, so a subclass never has its parent\'s', () => {
-      definition.identifier = 'yo-common--button'
+      definition.identifier = 'yo-ui--button'
 
       expect(() => definition.copy(class DangerButton {}).identifier).toThrow(DeclarationError)
     })
@@ -36,9 +36,9 @@ describe('ComponentDefinition', () => {
 
   describe('#ownerName', () => {
     test('is the identifier once the component is registered', () => {
-      definition.identifier = 'yo-common--button'
+      definition.identifier = 'yo-ui--button'
 
-      expect(definition.ownerName).toBe('yo-common--button')
+      expect(definition.ownerName).toBe('yo-ui--button')
     })
 
     test('is the class name until then', () => {
@@ -268,7 +268,7 @@ describe('ComponentDefinition', () => {
 
   describe('#validate', () => {
     // A component whose static block runs `declare`.
-    const component = (declare, identifier = 'yo-common--example') => class extends BaseComponent {
+    const component = (declare, identifier = 'yo-ui--example') => class extends BaseComponent {
       static {
         this.identifier = identifier
         declare(this)
@@ -296,7 +296,7 @@ describe('ComponentDefinition', () => {
     test('accepts the actions a subclass inherits with their methods', () => {
       const Parent = component((c) => c.actions({ press: 'click' }))
       class Child extends Parent {
-        static { this.identifier = 'yo-common--child' }
+        static { this.identifier = 'yo-ui--child' }
       }
 
       expect(() => Child.definition.validate()).not.toThrow()
@@ -351,7 +351,7 @@ describe('ComponentDefinition', () => {
 
     test('names the component by its identifier in the error', () => {
       expect(() => component((c) => c.defaultTag('span', { allowed: ['button'] })).definition.validate())
-        .toThrow(expect.objectContaining({ owner: 'yo-common--example' }))
+        .toThrow(expect.objectContaining({ owner: 'yo-ui--example' }))
     })
 
     test('refuses an invalid identifier', () => {

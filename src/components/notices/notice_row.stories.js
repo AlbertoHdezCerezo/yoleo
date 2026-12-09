@@ -1,7 +1,7 @@
 import { html } from 'lit-html'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import { ListComponent } from '../common/list_component.js'
-import { ListCountBarComponent } from '../common/list_count_bar_component.js'
+import { ListComponent } from '../../lib/ui_framework/components/list_component.js'
+import { ListCountBarComponent } from '../../lib/ui_framework/components/list_count_bar_component.js'
 import NoticeRow from './notice_row.js'
 
 // No Playground: NoticeRow is not a component, only the options it gives a ListItem.

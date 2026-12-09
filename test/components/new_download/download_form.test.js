@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { PickerFolder } from '../../../src/components/common/folder_picker_component.js'
+import { PickerFolder } from '../../../src/lib/ui_framework/components/folder_picker_component.js'
 import { DownloadFormComponent } from '../../../src/components/new_download/download_form_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -152,9 +152,9 @@ describe('DownloadForm', () => {
       expect(preview.dataset.component).toBe('new-download--document-preview')
       expect(preview.dataset.reading).toBe('false')
       expect([...fields.children].map(child => child.dataset.component ?? child.firstElementChild.dataset.component))
-        .toEqual(['common--form-control', 'common--form-control', 'common--checkbox-group'])
+        .toEqual(['ui--form-control', 'ui--form-control', 'ui--checkbox-group'])
       expect(checks.dataset.component).toBe('new-download--download-checks')
-      expect(note.dataset.component).toBe('common--inline-message')
+      expect(note.dataset.component).toBe('ui--inline-message')
       expect(submit).toBe(submitOf(element))
       expect(submit.textContent).toContain('Download to reMarkable')
       expect(componentOf(element, 'download-outcome')).toBeUndefined()
@@ -222,7 +222,7 @@ describe('DownloadForm', () => {
 
       expect(button).toBe(submitOf(element))
       expect(button.dataset).toMatchObject({ variant: 'primary', block: 'true' })
-      expect(componentOf(button, 'icon').getAttribute('data-yo-common--icon-name-value')).toBe('download')
+      expect(componentOf(button, 'icon').getAttribute('data-yo-ui--icon-name-value')).toBe('download')
     })
 
     test('blocked turns the button to the default variant', async () => {

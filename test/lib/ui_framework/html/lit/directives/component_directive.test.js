@@ -9,7 +9,7 @@ import { StimulusValueTypes } from '../../../../../../src/lib/ui_framework/index
 
 class Options extends BaseComponent {
   static {
-    this.identifier = 'yo-common--options'
+    this.identifier = 'yo-ui--options'
     this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
     this.value('count', StimulusValueTypes.Number)
     this.prop('download')
@@ -24,7 +24,7 @@ class Options extends BaseComponent {
 
 class Panel extends BaseComponent {
   static {
-    this.identifier = 'yo-common--panel'
+    this.identifier = 'yo-ui--panel'
     this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
   }
 }
@@ -45,7 +45,7 @@ describe('componentDirective', () => {
     return container.firstElementChild
   }
 
-  const openValue = element => element.getAttribute('data-yo-common--options-open-value')
+  const openValue = element => element.getAttribute('data-yo-ui--options-open-value')
 
   describe('#update, when the parent renders', () => {
     test('writes the element, its variants\' values and the values passed, and renders the template inside', () => {
@@ -54,7 +54,7 @@ describe('componentDirective', () => {
       expect(element.className).toBe('tw:block')
       expect(element.getAttribute('aria-expanded')).toBe('false')
       expect(openValue(element)).toBe('false')
-      expect(element.hasAttribute('data-yo-common--options-count-value')).toBe(false)
+      expect(element.hasAttribute('data-yo-ui--options-count-value')).toBe(false)
       expect(element.querySelector('h3').textContent).toBe('A paper')
     })
 
@@ -66,7 +66,7 @@ describe('componentDirective', () => {
       expect(container.firstElementChild).toBe(element)
       expect(element.className).toBe('tw:block tw:ring')
       expect(openValue(element)).toBe('true')
-      expect(element.getAttribute('data-yo-common--options-count-value')).toBe('2')
+      expect(element.getAttribute('data-yo-ui--options-count-value')).toBe('2')
       expect(element.querySelector('p').textContent).toBe('2 files')
     })
 
@@ -75,7 +75,7 @@ describe('componentDirective', () => {
 
       parentRenders(Options.render())
 
-      expect(element.hasAttribute('data-yo-common--options-count-value')).toBe(false)
+      expect(element.hasAttribute('data-yo-ui--options-count-value')).toBe(false)
     })
 
     test('keeps a value the component set when the parent passes the same one as before', () => {
@@ -96,7 +96,7 @@ describe('componentDirective', () => {
 
       parentRenders(Options.render({ open: true, values: { count: 2 } }))
 
-      expect(element.getAttribute('data-yo-common--options-count-value')).toBe('2')
+      expect(element.getAttribute('data-yo-ui--options-count-value')).toBe('2')
       expect(element.querySelector('p').textContent).toBe('2 files')
     })
 
@@ -116,9 +116,9 @@ describe('componentDirective', () => {
 
       parentRenders(Panel.render())
 
-      expect(element.dataset.controller).toBe('yo-common--panel')
+      expect(element.dataset.controller).toBe('yo-ui--panel')
       expect(element.className).toBe('')
-      expect(element.getAttribute('data-yo-common--panel-open-value')).toBe('false')
+      expect(element.getAttribute('data-yo-ui--panel-open-value')).toBe('false')
       expect(element.hasAttribute('aria-expanded')).toBe(false)
     })
   })
@@ -128,7 +128,7 @@ describe('componentDirective', () => {
       let rendered = 0
       class Hint extends BaseComponent {
         static {
-          this.identifier = 'yo-common--hint'
+          this.identifier = 'yo-ui--hint'
           this.rendersOne('default')
         }
 
@@ -139,7 +139,7 @@ describe('componentDirective', () => {
       }
       class Labelled extends BaseComponent {
         static {
-          this.identifier = 'yo-common--labelled'
+          this.identifier = 'yo-ui--labelled'
           this.rendersOne('hint', { component: Hint })
         }
 
@@ -155,7 +155,7 @@ describe('componentDirective', () => {
 
     class Field extends BaseComponent {
       static {
-        this.identifier = 'yo-common--field'
+        this.identifier = 'yo-ui--field'
         this.aria({ describedby: ({ id }) => `${id}-hint` })
       }
 
@@ -164,7 +164,7 @@ describe('componentDirective', () => {
       }
     }
 
-    const generatedId = /^yo-common--field-\d+$/
+    const generatedId = /^yo-ui--field-\d+$/
 
     test('gives an element without one an id of its own, read by the declarations and the template from the first render', () => {
       const element = parentRenders(Field.render())
@@ -205,7 +205,7 @@ describe('componentDirective', () => {
   describe('#refresh', () => {
     class Gauge extends BaseComponent {
       static {
-        this.identifier = 'yo-common--gauge'
+        this.identifier = 'yo-ui--gauge'
         this.value('level', StimulusValueTypes.Number)
         this.classes('tw:block')
         this.data({ level: ({ level }) => level })
@@ -239,7 +239,7 @@ describe('componentDirective', () => {
     test('throws before writing anything when its new values give a child a typed slot its component refuses', () => {
       class Picker extends BaseComponent {
         static {
-          this.identifier = 'yo-common--picker'
+          this.identifier = 'yo-ui--picker'
           this.rendersOne('trigger', { required: true })
           this.rendersMany('items', { required: true })
         }
@@ -251,7 +251,7 @@ describe('componentDirective', () => {
 
       class Toolbar extends BaseComponent {
         static {
-          this.identifier = 'yo-common--toolbar'
+          this.identifier = 'yo-ui--toolbar'
           this.rendersOne('picker', { component: Picker })
         }
 
@@ -262,7 +262,7 @@ describe('componentDirective', () => {
 
       class Form extends BaseComponent {
         static {
-          this.identifier = 'yo-common--form'
+          this.identifier = 'yo-ui--form'
           this.value('items', StimulusValueTypes.Array)
           this.value('wide', StimulusValueTypes.Boolean)
           this.data({ wide: ({ wide }) => String(wide) })
@@ -283,7 +283,7 @@ describe('componentDirective', () => {
     test('validates the component\'s own rules again with the new values', () => {
       class Counter extends BaseComponent {
         static {
-          this.identifier = 'yo-common--counter'
+          this.identifier = 'yo-ui--counter'
           this.value('count', StimulusValueTypes.Number)
           this.validates('countCannotBeNegative')
         }
@@ -328,7 +328,7 @@ describe('componentDirective', () => {
   describe('#update, when the parent\'s render fails', () => {
     class Gauge extends BaseComponent {
       static {
-        this.identifier = 'yo-common--gauge'
+        this.identifier = 'yo-ui--gauge'
         this.value('level', StimulusValueTypes.Number)
         this.prop('label')
       }

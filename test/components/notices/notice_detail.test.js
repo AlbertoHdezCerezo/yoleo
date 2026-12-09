@@ -45,7 +45,7 @@ const errorFrom = (attempt) => {
 
 const kindLineOf = element => element.querySelector('h2').nextElementSibling
 const messageOf = element => element.querySelector('p')
-const buttonsOf = element => [...element.querySelectorAll('[data-component="common--button"]')]
+const buttonsOf = element => [...element.querySelectorAll('[data-component="ui--button"]')]
 const cardOf = element => element.querySelector('[data-controller="yo-notices--linked-download-card"]')
 const wordsOf = node => node.textContent.replace(/\s+/g, ' ').trim()
 
@@ -116,7 +116,7 @@ describe('NoticeDetail', () => {
 
       expect(kindLineOf(element).dataset.wrap).toBe('true')
       expect(kindLineOf(element).dataset.tone).toBe(tone)
-      expect(kindLineOf(element).querySelector('svg').getAttribute('data-yo-common--icon-name-value')).toBe(name)
+      expect(kindLineOf(element).querySelector('svg').getAttribute('data-yo-ui--icon-name-value')).toBe(name)
     })
 
     test('renders the message as a paragraph in the interface font', async () => {
@@ -171,7 +171,7 @@ describe('NoticeDetail', () => {
       const heading = element.querySelector('h3')
 
       expect(heading.textContent.trim()).toBe('The download')
-      expect(heading.firstElementChild.dataset.component).toBe('common--eyebrow')
+      expect(heading.firstElementChild.dataset.component).toBe('ui--eyebrow')
       expect(heading.nextElementSibling).toBe(cardOf(element))
       expect(cardOf(element).textContent).toContain('Quarterly letter, Q3')
     })

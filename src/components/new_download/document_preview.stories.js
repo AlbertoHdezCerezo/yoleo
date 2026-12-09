@@ -1,7 +1,7 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { EyebrowComponent } from '../common/eyebrow_component.js'
+import { EyebrowComponent } from '../../lib/ui_framework/components/eyebrow_component.js'
 import { DocumentPreviewComponent } from './document_preview_component.js'
 
 export default { title: 'NewDownload/DocumentPreview', parameters: { layout: 'fullscreen' } }

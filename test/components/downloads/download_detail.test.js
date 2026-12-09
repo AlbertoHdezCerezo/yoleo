@@ -56,7 +56,7 @@ const cardsOf = element => allCardsOf(element).filter(card => !card.hidden)
 const headingsOf = element => cardsOf(element).map(card => card.querySelector('h3').textContent.trim())
 const openOf = element => cardsOf(element).map(card => card.querySelector('header + button').getAttribute('aria-expanded'))
 const tabOf = element => element.querySelector('[role="tab"]')
-const stateLineOf = element => element.querySelector('h2 + [data-component="common--list-item-description"]')
+const stateLineOf = element => element.querySelector('h2 + [data-component="ui--list-item-description"]')
 const showOlderOf = element => [...element.querySelectorAll('[role="tabpanel"] button')].find(button => !button.closest('article'))
 
 beforeAll(() => {
@@ -67,10 +67,10 @@ describe('DownloadDetail', () => {
   describe('.render', () => {
     test('renders the document\'s heading: the thumbnail, the title as h2, the state line and the link', async () => {
       const { element } = await mount(DownloadDetailComponent, detail())
-      const thumbnail = element.querySelector('[data-component="common--document-thumbnail"]')
+      const thumbnail = element.querySelector('[data-component="ui--document-thumbnail"]')
 
       expect(thumbnail.dataset.size).toBe('medium')
-      expect(thumbnail.getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('PDF')
+      expect(thumbnail.getAttribute('data-yo-ui--document-thumbnail-format-value')).toBe('PDF')
       expect(element.querySelector('h2').textContent.trim()).toBe('Quarterly letter, Q3')
       expect(stateLineOf(element).textContent.trim()).toBe('Failed · 2 attempts')
       expect(stateLineOf(element).nextElementSibling.textContent.trim()).toBe('letters.example.org/2026/q3/quarterly-letter.pdf')
@@ -90,7 +90,7 @@ describe('DownloadDetail', () => {
 
       expect(stateLineOf(element).dataset.wrap).toBe('true')
       expect(stateLineOf(element).dataset.tone).toBe(tone)
-      expect(stateLineOf(element).querySelector('svg').getAttribute('data-yo-common--icon-name-value')).toBe(icon)
+      expect(stateLineOf(element).querySelector('svg').getAttribute('data-yo-ui--icon-name-value')).toBe(icon)
     })
 
     test('renders the details as a small DescriptionList', async () => {
@@ -146,7 +146,7 @@ describe('DownloadDetail', () => {
 
     test('with no attempts, counts 0 and shows the blank slate, bordered, with an h3', async () => {
       const { element } = await mount(DownloadDetailComponent, detail({ values: { state: 'queued' }, slots: { attempts: [], empty: EMPTY } }))
-      const blankslate = element.querySelector('[role="tabpanel"] [data-component="common--blankslate"]')
+      const blankslate = element.querySelector('[role="tabpanel"] [data-component="ui--blankslate"]')
 
       expect(tabOf(element).textContent).toContain('0')
       expect(cardsOf(element)).toHaveLength(0)
@@ -308,7 +308,7 @@ describe('DownloadDetail', () => {
         ['Configuration', 'configuration default'],
         ['Asked for', 'asked at t0']
       ])
-      expect(element.querySelector('[data-component="common--document-thumbnail"]').textContent.trim()).toBe('PDF')
+      expect(element.querySelector('[data-component="ui--document-thumbnail"]').textContent.trim()).toBe('PDF')
     })
 
     test('a retry that has not read the document yet keeps the format an attempt before it found', async () => {
@@ -321,7 +321,7 @@ describe('DownloadDetail', () => {
       const { element } = await mountOf(download(), [failed(1)])
 
       expect(detailsOf(element).map(([term]) => term)).not.toContain('Format')
-      expect(element.querySelector('[data-component="common--document-thumbnail"]').textContent.trim()).toBe('')
+      expect(element.querySelector('[data-component="ui--document-thumbnail"]').textContent.trim()).toBe('')
     })
 
     test('past four attempts, the older ones wait behind a button that counts them', async () => {

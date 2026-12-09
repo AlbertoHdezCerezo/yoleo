@@ -5,7 +5,7 @@ import { RemarkableCloudConnection } from '../../utils/remarkable_cloud_connecti
 
 /**
  * Checks whether YoLeo reaches the reMarkable cloud, for the cloud's status
- * the app shell shows when a page opens and checks again when it is pressed
+ * the surfaces' layouts show when a page opens and checks again when it is pressed
  * (UC45, PE-1). A lost access is recognised here too, and recorded on the
  * account by the `RemarkableCloudConnection` (PA-5). It runs in the page and is called
  * directly: it only asks the cloud, with a connection of the page's own. See

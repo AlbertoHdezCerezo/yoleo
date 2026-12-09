@@ -245,7 +245,7 @@ export class ComponentRenderArguments {
 
   #valuesAndVariantsMustBeOfTheirType () {
     this.#passedValueDeclarations()
-      .filter(({ name, type }) => !type.isOfType(this.#passedValue(name)))
+      .filter(({ name, type }) => !type.matches(this.#passedValue(name)))
       .forEach(({ name }) => this.#fail(`"${name}" does not accept ${describe(this.#passedValue(name))}`))
   }
 

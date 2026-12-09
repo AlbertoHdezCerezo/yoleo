@@ -17,7 +17,7 @@ export class StimulusValueAttribute extends DataAttribute {
    * @param {string} identifier the controller's identifier
    * @param {string} name the value's camelCase name
    * @param {unknown} value must match `type`
-   * @param {import('../definitions/stimulus/value_types.js').StimulusValueType} type
+   * @param {import('../definitions/stimulus/value_types/index.js').StimulusValueType} type
    *   one of `StimulusValueTypes`, which defines the values it accepts
    * @throws {import('../../errors.js').AttributeError} when the identifier, name or value is invalid
    */

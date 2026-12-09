@@ -3,25 +3,6 @@ import * as Attributes from '../attributes/index.js'
 import { AttributeError, describe } from '../errors.js'
 import { HtmlTag } from '../html/html_tag.js'
 
-const { ValueTypes } = Attributes.Stimulus
-
-// Stimulus reads a value's type from the native constructor, and starts an
-// undeclared default from that type's empty value.
-const NATIVE_TYPES = new Map([
-  [ValueTypes.String, String],
-  [ValueTypes.Number, Number],
-  [ValueTypes.Boolean, Boolean],
-  [ValueTypes.Array, Array],
-  [ValueTypes.Object, Object]
-])
-const EMPTY_VALUES = new Map([
-  [ValueTypes.String, () => ''],
-  [ValueTypes.Number, () => 0],
-  [ValueTypes.Boolean, () => false],
-  [ValueTypes.Array, () => []],
-  [ValueTypes.Object, () => ({})]
-])
-
 const DEFAULT_TAG = 'div'
 
 /** The prefix of every component's identifier, `yo-<namespace>--<name>`; `data-component` leaves it out. */
@@ -46,7 +27,7 @@ const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimul
  *
  * @typedef {object} ValueDeclaration
  * @property {string} name
- * @property {import('../attributes/definitions/stimulus/value_types.js').StimulusValueType} type
+ * @property {import('../attributes/definitions/stimulus/value_types/index.js').StimulusValueType} type
  * @property {unknown} default
  * @property {unknown[]} [allowed] the only values accepted, when given
  */
@@ -165,7 +146,7 @@ export class ComponentDefinition extends BaseDefinition {
    * @param {ValueDeclaration['type']} type
    * @param {{ default?: unknown, in?: unknown[] }} [options] without `default`, the type's empty value
    */
-  declareValue (name, type, { default: defaultValue = EMPTY_VALUES.get(type)(), in: allowed } = {}) {
+  declareValue (name, type, { default: defaultValue = type.emptyValue(), in: allowed } = {}) {
     this.#values.push({ name, type, default: defaultValue, allowed })
   }
 
@@ -274,7 +255,7 @@ export class ComponentDefinition extends BaseDefinition {
   /** @returns {Record<string, { type: Function, default: unknown }>} the values and variants, as Stimulus's `static values` */
   get stimulusValues () {
     return Object.fromEntries(this.valueDeclarations
-      .map(value => [value.name, { type: NATIVE_TYPES.get(value.type), default: value.default }]))
+      .map(value => [value.name, { type: value.type.nativeType, default: value.default }]))
   }
 
   /**

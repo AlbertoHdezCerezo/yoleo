@@ -6,7 +6,7 @@ import { actionDefinition } from '../../../../../src/lib/ui_framework/attributes
 import { controllerDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/controller_definition.js'
 import { actionParamDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/action_param_definition.js'
 import { targetDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/target_definition.js'
-import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_types.js'
+import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_types/index.js'
 
 describe('Definitions namespace', () => {
   test('exposes the definition classes under short names', () => {

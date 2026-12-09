@@ -116,6 +116,16 @@ if (!start.validate()) {
 
 `EventRejected`'s `validationErrors` are read as `ValidationError`s, the same class a model's or an event's `errors` holds. They may be given as `ValidationError`s (an event's `errors`) or as what their `toObject()` returned; `payload` and `toMessage()` hold them as plain data (`{ owner, field, rule }`), since an error's own fields do not survive a structured clone, and `fromMessage` builds them back with `ValidationError.fromObject()`. The field is not named `errors`: `rejected.errors` stays the reply's own `validate()` result.
 
+## Subscribing: take the event
+
+A subscriber is handed the event, never a destructured payload, and reads what it needs from it, as a model's events let it read the model (`event.download`):
+
+```js
+Download.Events.DownloadUpdated.subscribe(context, (event) => this.show(event.download))
+```
+
+The event keeps its context (`eventId`, `sender`, `sentAt`) and its getters together, and a handler's signature does not change when the payload does. How a model declares the events of its own writes is in [models.md](models.md#events).
+
 ## Crossing the browser
 
 `toMessage()` returns the plain data that crosses the browser (structured clone):

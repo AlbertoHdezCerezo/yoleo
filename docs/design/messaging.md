@@ -130,7 +130,7 @@ A context is anything with:
 `MessageClient` has all four, so a page's `MessageClient` is its application context as it is. Views use them through the event and manager classes, only ever with events:
 
 ```js
-// a page (src/popup/scripts.js), once the app shell provides it
+// a page (src/app/initializers/popup.js), once the app shell provides it
 const application = Application.start()
 provideContext(document.body, new MessageClient({ runtime: browserApi().runtime, sender: 'popup', logger }))
 register(application, Components)

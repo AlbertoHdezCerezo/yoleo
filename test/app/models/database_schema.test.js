@@ -1,9 +1,9 @@
 import { readdirSync } from 'node:fs'
 
-import { DATABASE_STORES } from '../../src/background/database_schema.js'
-import { BaseModel } from '../../src/lib/model/index.js'
+import { DATABASE_STORES } from '../../../src/app/models/database_schema.js'
+import { BaseModel } from '../../../src/lib/model/index.js'
 
-const MODELS = new URL('../../src/app/models/', import.meta.url)
+const MODELS = new URL('../../../src/app/models/', import.meta.url)
 
 /** @returns {Promise<Array<typeof BaseModel>>} every model `src/app/models/` exports */
 async function appModels () {

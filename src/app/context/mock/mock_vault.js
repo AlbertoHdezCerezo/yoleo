@@ -1,4 +1,4 @@
-import { DATABASE_STORES, DATABASE_VERSION } from '../../../background/database_schema.js'
+import { DATABASE_STORES, DATABASE_VERSION } from '../../models/database_schema.js'
 import { BaseModel } from '../../../lib/model/index.js'
 import { Database } from '../../../lib/storage/index.js'
 

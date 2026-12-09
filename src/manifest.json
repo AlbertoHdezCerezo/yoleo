@@ -41,15 +41,15 @@
   "name": "yoleo",
   "description": "Yoleo — a browser extension for reading.",
   "chromium:action": {
-    "default_popup": "popup/index.html"
+    "default_popup": "app/initializers/popup.html"
   },
   "firefox:browser_action": {
-    "default_popup": "popup/index.html"
+    "default_popup": "app/initializers/popup.html"
   },
   "background": {
-    "chromium:service_worker": "background/scripts.js",
+    "chromium:service_worker": "app/initializers/background.js",
     "firefox:scripts": [
-      "background/scripts.js"
+      "app/initializers/background.js"
     ],
     "firefox:persistent": false
   },

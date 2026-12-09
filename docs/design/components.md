@@ -341,7 +341,7 @@ Each folder under `src/components/` is a namespace, so it is part of every ident
 - A component that speaks an area's words (an attempt, a step, a configuration) goes in that area's folder. It moves to `common/` only when a second area needs it, in a PR of its own.
 - An area's folder is created with its first component, not before.
 - A child component a parent renders through a slot sits next to it and starts with its name (`log_line_controller.js` next to `log_controller.js`).
-- No folder per surface (`popup/`, `side_panel/`, `manager/`). The pages that put components together live with their entry point, as the popup does in `src/popup/`.
+- No folder per surface (`popup/`, `side_panel/`, `manager/`). The pages that put components together live with their entry point, as the popup does in `src/app/initializers/`.
 - Tests mirror the folders (`test/components/downloads/download_attempt.test.js`).
 
 ## Registration, stories and tests
@@ -358,7 +358,7 @@ export { default as ProgressBar } from './progress_bar_controller.js'
 
 Views place a component through its namespace: `import * as Common from '../common/index.js'`, then `Common.Icon.render(…)`. Components inside a namespace import each other's files directly (`import Icon from './icon_controller.js'`), never through its index, so there are no import cycles. Child components a parent renders through a slot (`Common.ProgressBarSegment`) are in the namespace too.
 
-The popup (`src/popup/scripts.js`), Storybook (`.storybook/preview.js`, one Stimulus application for every story) and Jest (`mount()` in `test/support/components.js`) all register the same index with one function, `register()` in `src/lib/ui_framework/registry.js`:
+The popup (`src/app/initializers/popup.js`), Storybook (`.storybook/preview.js`, one Stimulus application for every story) and Jest (`mount()` in `test/support/components.js`) all register the same index with one function, `register()` in `src/lib/ui_framework/registry.js`:
 
 ```js
 import * as Components from '../components/index.js'

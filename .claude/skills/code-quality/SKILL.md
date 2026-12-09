@@ -70,7 +70,7 @@ The component model is described in `docs/design/components.md`, written by #31;
 ## 5. Tailwind 4
 
 - Every utility class carries the `tw:` prefix. 🔴
-- Use the semantic tokens from `src/styles/theme.css` (`tw:bg-page`, `tw:text-ink`, `tw:shadow-hard`), not raw palette steps, hex values or arbitrary values (`tw:bg-[#fafaf8]`). 🟡
+- Use the semantic tokens from `src/app/styles/theme.css` (`tw:bg-page`, `tw:text-ink`, `tw:shadow-hard`), not raw palette steps, hex values or arbitrary values (`tw:bg-[#fafaf8]`). 🟡
 - Class names are complete literal strings. A class built by concatenation (`` `tw:bg-${tone}` ``) is invisible to Tailwind's scanner and silently missing from the build. 🔴
 - Two classes for the same property never apply together: write their conditions so they exclude each other. 🟡
 

@@ -1,10 +1,10 @@
 /**
  * YoLeo's extension pages, by the name an event's `sender` takes, and the
  * path each is served at inside the built extension. Extension.js names
- * each page's folder after its manifest key, whatever its source folder:
- * the popup (`src/popup/`) is the action's, the side panel
- * (`src/side_panel/`) the sidebar's, the Manager (`src/manager/`) the
- * options page's.
+ * each page's folder after its manifest key, whatever its source file
+ * (`src/app/initializers/`): the popup (`popup.html`) is the action's, the
+ * side panel (`side_panel.html`) the sidebar's, the Manager
+ * (`manager.html`) the options page's.
  */
 export const PAGES = Object.freeze({
   popup: 'action/index.html',

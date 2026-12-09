@@ -1,7 +1,6 @@
 import '../styles/fonts.js'
 import './styles.css'
-import { Application } from '@hotwired/stimulus'
-import { register } from '../../lib/ui_framework/registry.js'
-import * as Components from '../components/index.js'
+import { Surfaces } from '../components/index.js'
+import { startPage } from './start_page.js'
 
-register(Application.start(), Components)
+startPage({ Layout: Surfaces.Popup.Layout, sender: 'popup' })

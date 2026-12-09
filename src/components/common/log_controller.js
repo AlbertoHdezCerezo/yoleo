@@ -1,5 +1,5 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import LogLine from './log_line_controller.js'
+import { LogLineController } from './log_line_controller.js'
 
 /**
  * A download attempt's timed log: an `<ol>` of LogLines, oldest first, in a
@@ -24,12 +24,12 @@ import LogLine from './log_line_controller.js'
  *   }
  * })
  */
-export default class Log extends BaseComponent {
+export class LogController extends BaseComponent {
   static {
     this.defaultTag('ol', { allowed: ['ol'] })
     this.classes('tw:m-0 tw:px-3 tw:py-2.5 tw:list-none tw:flex tw:flex-col tw:gap-1.5 tw:bg-sunk ' +
       'tw:font-ui tw:text-xs tw:leading-4.5')
-    this.rendersMany('lines', { component: LogLine, required: true })
+    this.rendersMany('lines', { component: LogLineController, required: true })
   }
 
   // Placed by position, not keyed: a log only grows at its end, so each line keeps its element.

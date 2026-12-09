@@ -3,8 +3,8 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { html, render } from 'lit-html'
-import ConfirmationDialog from '../../../src/components/common/confirmation_dialog_controller.js'
-import Dialog from '../../../src/components/common/dialog_controller.js'
+import { ConfirmationDialogController } from '../../../src/components/common/confirmation_dialog_controller.js'
+import { DialogController } from '../../../src/components/common/dialog_controller.js'
 import { BaseComponent, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -54,7 +54,7 @@ class Removing extends BaseComponent {
   static template () {
     return html`
       <button type="button" class="trigger">Remove…</button>
-      ${ConfirmationDialog.render({
+      ${ConfirmationDialogController.render({
         values: { open: this.asking },
         slots: SLOTS,
         actions: {
@@ -118,8 +118,8 @@ describe('ConfirmationDialog', () => {
   beforeAll(() => register(new Application(), Components))
 
   describe('.render', () => {
-    test('takes no space of its own and renders a small, closed <dialog role="alertdialog"> with Dialog\'s classes', async () => {
-      const { element } = await mount(ConfirmationDialog, { slots: SLOTS })
+    test('takes no space of its own and renders a small, closed <dialog role="alertdialog"> with DialogController\'s classes', async () => {
+      const { element } = await mount(ConfirmationDialogController, { slots: SLOTS })
       const dialog = dialogOf(element)
 
       expect(element.classList.contains('tw:contents')).toBe(true)
@@ -133,7 +133,7 @@ describe('ConfirmationDialog', () => {
     })
 
     test('shows the question as its heading, which names it, the subtitle and the body text', async () => {
-      const { element } = await mount(ConfirmationDialog, { slots: SLOTS })
+      const { element } = await mount(ConfirmationDialogController, { slots: SLOTS })
       const dialog = dialogOf(element)
       const heading = dialog.querySelector('h2')
 
@@ -144,7 +144,7 @@ describe('ConfirmationDialog', () => {
     })
 
     test('has two buttons in this order: the safe one in the default variant, then the danger one', async () => {
-      const { element } = await mount(ConfirmationDialog, { slots: SLOTS })
+      const { element } = await mount(ConfirmationDialogController, { slots: SLOTS })
       const buttons = buttonsOf(element)
 
       expect(buttons.map(button => button.textContent.trim())).toEqual([SLOTS.cancelButton, SLOTS.confirmButton])
@@ -152,13 +152,13 @@ describe('ConfirmationDialog', () => {
     })
 
     test('has no close button', async () => {
-      const { element } = await mount(ConfirmationDialog, { slots: SLOTS })
+      const { element } = await mount(ConfirmationDialogController, { slots: SLOTS })
 
       expect(element.querySelector('[data-component="common--icon-button"]')).toBeNull()
     })
 
     test('is described by the subtitle and the body', async () => {
-      const { element } = await mount(ConfirmationDialog, { slots: SLOTS })
+      const { element } = await mount(ConfirmationDialogController, { slots: SLOTS })
       const dialog = dialogOf(element)
       const descriptions = dialog.getAttribute('aria-describedby').split(' ').map(id => document.getElementById(id).textContent)
 
@@ -169,20 +169,20 @@ describe('ConfirmationDialog', () => {
       ['only the subtitle', { ...REQUIRED, subtitle: SLOTS.subtitle }, [SLOTS.subtitle]],
       ['only the body', { ...REQUIRED, default: SLOTS.default }, [SLOTS.default]]
     ])('with %s, it is described by that one', async (_, slots, expected) => {
-      const { element } = await mount(ConfirmationDialog, { slots })
+      const { element } = await mount(ConfirmationDialogController, { slots })
       const ids = dialogOf(element).getAttribute('aria-describedby').split(' ')
 
       expect(ids.map(id => document.getElementById(id).textContent)).toEqual(expected)
     })
 
     test('with neither a subtitle nor a body, nothing describes it', async () => {
-      const { element } = await mount(ConfirmationDialog, { slots: REQUIRED })
+      const { element } = await mount(ConfirmationDialogController, { slots: REQUIRED })
 
       expect(dialogOf(element).hasAttribute('aria-describedby')).toBe(false)
     })
 
     test('open: true opens its dialog and focuses the safe button, never the danger one', async () => {
-      const { element } = await mount(ConfirmationDialog, { values: { open: true }, slots: SLOTS })
+      const { element } = await mount(ConfirmationDialogController, { values: { open: true }, slots: SLOTS })
 
       expect(dialogOf(element).open).toBe(true)
       expect(document.activeElement).toBe(buttonsOf(element)[0])
@@ -190,7 +190,7 @@ describe('ConfirmationDialog', () => {
 
     test.each(['heading', 'cancelButton', 'confirmButton'])('raises an ArgumentError naming the component without %s', (slot) => {
       const slots = Object.fromEntries(Object.entries(SLOTS).filter(([name]) => name !== slot))
-      const error = errorFrom(() => ConfirmationDialog.render({ slots }))
+      const error = errorFrom(() => ConfirmationDialogController.render({ slots }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--confirmation-dialog')
@@ -261,7 +261,7 @@ describe('ConfirmationDialog', () => {
       await nextTick()
 
       expect(removing.dialog.open).toBe(true)
-      expect(removing.view.application.getControllerForElementAndIdentifier(removing.dialog, Dialog.identifier).openValue).toBe(true)
+      expect(removing.view.application.getControllerForElementAndIdentifier(removing.dialog, DialogController.identifier).openValue).toBe(true)
       expect(calls).toEqual([])
     })
   })

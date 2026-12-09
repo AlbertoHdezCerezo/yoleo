@@ -1,8 +1,8 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Counter from './counter_controller.js'
-import Icon from './icon_controller.js'
-import Spinner from './spinner_controller.js'
-import Tooltip from './tooltip_controller.js'
+import { CounterController } from './counter_controller.js'
+import { IconController } from './icon_controller.js'
+import { SpinnerController } from './spinner_controller.js'
+import { TooltipController } from './tooltip_controller.js'
 
 /** The bubble sits inside the button, so it would inherit its pointer cursor, though a click on it does nothing. */
 export const TOOLTIP_CURSOR = 'tw:cursor-default'
@@ -74,7 +74,7 @@ export const BUTTON_INACTIVE = {
  * Button.render({ tag: 'a', attributes: { href: sourceUrl }, slots: { default: 'Open the source link' } })
  * Button.render({ values: { count: 3 }, trailingAction: true, aria: { haspopup: 'menu', expanded: false }, slots: { default: 'Filter' } })
  */
-export default class Button extends BaseComponent {
+export class ButtonController extends BaseComponent {
   static {
     this.defaultTag('button', { allowed: ['button', 'a'] })
     this.attribute({ type: ({ tag }) => (tag === 'button' ? 'button' : null) })
@@ -94,9 +94,9 @@ export default class Button extends BaseComponent {
     this.value('loadingAnnouncement', StimulusValueTypes.String, { default: '' })
 
     this.rendersOne('default', { required: true })
-    this.rendersOne('leadingVisual', { component: Icon })
-    this.rendersOne('trailingVisual', { component: Icon })
-    this.rendersOne('tooltip', { component: Tooltip })
+    this.rendersOne('leadingVisual', { component: IconController })
+    this.rendersOne('trailingVisual', { component: IconController })
+    this.rendersOne('tooltip', { component: TooltipController })
 
     this.aria({
       disabled: ({ inactive, loading }) => (inactive || loading) || null,
@@ -139,18 +139,18 @@ export default class Button extends BaseComponent {
   static template () {
     // a count on a primary button is inverse, so it shows on the ink fill
     const count = this.count > 0 &&
-      Counter.render({ variant: this.variant === 'primary' ? 'inverse' : 'default', values: { count: this.count } })
+      CounterController.render({ variant: this.variant === 'primary' ? 'inverse' : 'default', values: { count: this.count } })
     const action = this.trailingAction && this.htmlTag('span', {
       classes: ['tw:inline-flex tw:items-center tw:self-stretch tw:pl-2 tw:ml-0.5 tw:border-l tw:border-current',
         { 'tw:ml-auto': this.alignContent === 'start' }]
     })
     // The live region is always there, empty at rest, so screen readers announce the words when loading starts.
     return html`
-      ${this.loading ? Spinner.render() : this.slots.leadingVisual ?? nothing}
+      ${this.loading ? SpinnerController.render() : this.slots.leadingVisual ?? nothing}
       <span>${this.slots.default}</span>
       ${this.slots.trailingVisual ?? nothing}
       ${count || nothing}
-      ${action ? action.render(Icon.render({ values: { name: 'chevron-down' } })) : nothing}
+      ${action ? action.render(IconController.render({ values: { name: 'chevron-down' } })) : nothing}
       <span class="tw:sr-only" aria-live="polite">${this.loading ? this.loadingAnnouncement : nothing}</span>
       ${this.slots.tooltip?.render({ id: `${this.id}-tooltip`, classes: TOOLTIP_CURSOR }) ?? nothing}`
   }
@@ -171,7 +171,7 @@ export default class Button extends BaseComponent {
  * Stops a press on an inactive or loading button, or a click on its
  * tooltip, before the caller's methods run: shared with IconButton.
  *
- * @param {Button | import('./icon_button_controller.js').default} button the live component
+ * @param {ButtonController | import('./icon_button_controller.js').IconButtonController} button the live component
  * @param {MouseEvent} event
  */
 export function stopUnavailablePress (button, event) {

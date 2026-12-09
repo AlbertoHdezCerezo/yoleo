@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import AppFooter from '../../../src/components/layout/app_footer_controller.js'
+import { AppFooterController } from '../../../src/components/layout/app_footer_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -19,7 +19,7 @@ const errorFrom = (render) => {
 describe('AppFooter', () => {
   describe('.render', () => {
     test('renders a footer with the wordmark, the version and the disclaimer', async () => {
-      const { element } = await mount(AppFooter, { values: { version: VERSION }, slots: { default: DISCLAIMER } })
+      const { element } = await mount(AppFooterController, { values: { version: VERSION }, slots: { default: DISCLAIMER } })
       const [wordmark, version, disclaimer] = element.children
 
       expect(element.localName).toBe('footer')
@@ -30,7 +30,7 @@ describe('AppFooter', () => {
     })
 
     test('writes the wordmark in the strip’s colour, not the ink of plain text', async () => {
-      const { element } = await mount(AppFooter, { values: { version: VERSION }, slots: { default: DISCLAIMER } })
+      const { element } = await mount(AppFooterController, { values: { version: VERSION }, slots: { default: DISCLAIMER } })
       const wordmark = element.firstElementChild
 
       expect([...wordmark.classList]).toEqual(expect.arrayContaining(['tw:font-content', 'tw:text-xs', 'tw:font-semibold']))
@@ -38,7 +38,7 @@ describe('AppFooter', () => {
     })
 
     test('is on the popup by default', async () => {
-      const { element } = await mount(AppFooter, { slots: { default: DISCLAIMER } })
+      const { element } = await mount(AppFooterController, { slots: { default: DISCLAIMER } })
 
       expect(element.dataset.surface).toBe('popup')
       expect(element.classList).toContain('tw:px-3')
@@ -49,7 +49,7 @@ describe('AppFooter', () => {
       ['sidePanel', 'tw:px-3'],
       ['manager', 'tw:px-4']
     ])('on the %s, writes data-surface and pads its sides with %s', async (surface, padding) => {
-      const { element } = await mount(AppFooter, { surface, slots: { default: DISCLAIMER } })
+      const { element } = await mount(AppFooterController, { surface, slots: { default: DISCLAIMER } })
       const paddings = [...element.classList].filter(className => className.startsWith('tw:px-'))
 
       expect(element.dataset.surface).toBe(surface)
@@ -61,7 +61,7 @@ describe('AppFooter', () => {
       ['an unknown surface', { surface: 'widget', slots: { default: DISCLAIMER } }],
       ['tag div', { tag: 'div', slots: { default: DISCLAIMER } }]
     ])('refuses %s', (_, args) => {
-      const error = errorFrom(() => AppFooter.render(args))
+      const error = errorFrom(() => AppFooterController.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--app-footer')

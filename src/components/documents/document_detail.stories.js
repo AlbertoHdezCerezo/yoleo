@@ -1,10 +1,10 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import List from '../common/list_controller.js'
-import ListDetailLayout from '../layout/list_detail_layout_controller.js'
-import SidePanelPinnedArea from '../layout/side_panel_pinned_area_controller.js'
-import DocumentDetail from './document_detail_controller.js'
+import { ListController } from '../common/list_controller.js'
+import { ListDetailLayoutController } from '../layout/list_detail_layout_controller.js'
+import { SidePanelPinnedAreaController } from '../layout/side_panel_pinned_area_controller.js'
+import { DocumentDetailController } from './document_detail_controller.js'
 
 export default { title: 'Documents/DocumentDetail', parameters: { layout: 'fullscreen' } }
 
@@ -116,8 +116,8 @@ const SIDE_PANEL = 'tw:w-[336px] tw:max-w-[calc(100vw-6rem)]'
  */
 const pane = (width, content) => html`<div class="${width} tw:md:max-w-[calc(50vw-5rem)]">${content}</div>`
 
-const managerPane = board => pane(MANAGER, DocumentDetail.render(detailOptions(board, 'manager')))
-const sidePanelPane = board => pane(SIDE_PANEL, DocumentDetail.render(detailOptions(board, 'sidePanel')))
+const managerPane = board => pane(MANAGER, DocumentDetailController.render(detailOptions(board, 'manager')))
+const sidePanelPane = board => pane(SIDE_PANEL, DocumentDetailController.render(detailOptions(board, 'sidePanel')))
 
 export const Overview = {
   render: () => showcase(section({
@@ -133,7 +133,7 @@ export const Overview = {
 // The playground takes the values as arguments of their own.
 const { values: PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS } = detailOptions(BOARDS.onYourRemarkable, 'manager')
 
-export const Playground = playground(DocumentDetail, {
+export const Playground = playground(DocumentDetailController, {
   args: { ...PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS },
   frame: component => html`<div class=${MANAGER}>${component}</div>`
 })
@@ -160,9 +160,9 @@ export const States = {
 const managerSplit = detail => html`
   <div class="tw:max-w-full tw:overflow-x-auto">
     <div class="tw:flex tw:h-[480px] tw:w-[1120px] tw:flex-col tw:border tw:border-line tw:bg-page">
-      ${ListDetailLayout.render({
+      ${ListDetailLayoutController.render({
         slots: {
-          list: List.render({
+          list: ListController.render({
             aria: { label: 'Documents' },
             slots: {
               items: [
@@ -188,19 +188,19 @@ export const Surfaces = {
     // The popup's drill-in has no component yet: a plain box at its width stands in for it.
     example('Popup · drill-in', html`
       <div class="tw:w-[480px] tw:max-w-[calc(100vw-6rem)] tw:border tw:border-line tw:bg-surface tw:px-8 tw:py-6">
-        ${DocumentDetail.render(detailOptions(BOARDS.onYourRemarkable, 'popup'))}
+        ${DocumentDetailController.render(detailOptions(BOARDS.onYourRemarkable, 'popup'))}
       </div>`),
     example('Side panel · pinned "Selected" area (Os01)', html`
       <div class="tw:w-[400px] tw:max-w-[calc(100vw-6rem)] tw:border tw:border-line tw:bg-page">
-        ${SidePanelPinnedArea.render({
+        ${SidePanelPinnedAreaController.render({
           slots: {
             eyebrow: 'Selected',
             close: { values: { label: 'Close the document’s details' } },
-            default: DocumentDetail.render(detailOptions(BOARDS.onYourRemarkable, 'sidePanel'))
+            default: DocumentDetailController.render(detailOptions(BOARDS.onYourRemarkable, 'sidePanel'))
           }
         })}
       </div>`)),
-  example('Manager · detail pane (Om01)', managerSplit(DocumentDetail.render(detailOptions(BOARDS.onYourRemarkable, 'manager')))))
+  example('Manager · detail pane (Om01)', managerSplit(DocumentDetailController.render(detailOptions(BOARDS.onYourRemarkable, 'manager')))))
   )
 }
 
@@ -211,7 +211,7 @@ export const LongTexts = {
     description: 'A long title is cut after two lines; a long folder wraps, and the source is cut on one line. The ' +
       'buttons wrap onto a second row when the side panel runs out of room.'
   }, column(
-    example('Manager (Om23)', pane(MANAGER, DocumentDetail.render(detailOptions(BOARDS.long, 'manager')))),
-    example('Side panel (Os23)', pane(SIDE_PANEL, DocumentDetail.render(detailOptions(BOARDS.long, 'sidePanel')))))
+    example('Manager (Om23)', pane(MANAGER, DocumentDetailController.render(detailOptions(BOARDS.long, 'manager')))),
+    example('Side panel (Os23)', pane(SIDE_PANEL, DocumentDetailController.render(detailOptions(BOARDS.long, 'sidePanel')))))
   ))
 }

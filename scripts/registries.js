@@ -42,8 +42,8 @@ const membersOf = (folder, suffix) => readdirSync(folder)
   .filter((file) => file.endsWith(suffix) && !file.startsWith(BASE_CLASS_PREFIX))
   .sort()
 
-const exportLine = (file, suffix, defaultExport) => {
-  const exported = defaultExport ? 'default' : pascalCase(file.slice(0, -'.js'.length))
+const exportLine = (file, suffix) => {
+  const exported = pascalCase(file.slice(0, -'.js'.length))
   return `export { ${exported} as ${pascalCase(file.slice(0, -suffix.length))} } from './${file}'\n`
 }
 
@@ -89,7 +89,7 @@ export class Registry {
 
   /** Writes the folder's index.js, unless it already lists every file. */
   write () {
-    const lines = membersOf(this.#folder, this.#suffix).map((file) => exportLine(file, this.#suffix, false))
+    const lines = membersOf(this.#folder, this.#suffix).map((file) => exportLine(file, this.#suffix))
     writeIfChanged(join(this.#folder, INDEX), HEADER + lines.join(''))
   }
 
@@ -119,38 +119,34 @@ export class Registry {
  * re-exports them too: one index for everything.
  *
  * @example
- * new Namespaces({ folder: '/…/src/components', suffix: '_controller.js', defaultExport: true }).write()
+ * new Namespaces({ folder: '/…/src/components', suffix: '_controller.js' }).write()
  * // components/index.js:        export * as Common from './common/index.js'
- * // components/common/index.js: export { default as Icon } from './icon_controller.js'
+ * // components/common/index.js: export { IconController as Icon } from './icon_controller.js'
  *
- * new Namespaces({ folder: '/…/app/components', suffix: '_controller.js', defaultExport: true, roots: { Ui: '/…/ui_framework/components' } }).write()
+ * new Namespaces({ folder: '/…/app/components', suffix: '_controller.js', roots: { Ui: '/…/ui_framework/components' } }).write()
  * // app/components/index.js:        export * as Surfaces from './surfaces/index.js'
  * //                                 export * as Ui from '../../lib/ui_framework/components/index.js'
- * // ui_framework/components/index.js: export { default as Button } from './button_controller.js'
+ * // ui_framework/components/index.js: export { ButtonController as Button } from './button_controller.js'
  */
 export class Namespaces {
   /** @type {string} */
   #folder
   /** @type {string} */
   #suffix
-  /** @type {boolean} */
-  #defaultExport
   /** @type {Record<string, string>} */
   #roots
 
   /**
    * @param {object} options
    * @param {string} options.folder the folder's absolute path
-   * @param {string} options.suffix what the name of every listed file ends with (`_controller.js`)
-   * @param {boolean} [options.defaultExport] each file's class is its default export, rather than
-   *   exported under the file's name (`start_manager.js` exports `StartManager`)
+   * @param {string} options.suffix what the name of every listed file ends with (`_controller.js`); each
+   *   file exports its class under its own name (`start_manager.js` exports `StartManager`)
    * @param {Record<string, string>} [options.roots] the absolute path of every other root, by the
    *   name of the namespace it is re-exported as (`{ Ui: '/…/ui_framework/components' }`)
    */
-  constructor ({ folder, suffix, defaultExport = false, roots = {} }) {
+  constructor ({ folder, suffix, roots = {} }) {
     this.#folder = folder
     this.#suffix = suffix
-    this.#defaultExport = defaultExport
     this.#roots = roots
   }
 
@@ -189,7 +185,7 @@ export class Namespaces {
 
     namespaces.forEach((namespace) => this.#writeFolder(join(folder, namespace), { members: true, roots: [] }))
     writeIfChanged(join(folder, INDEX), HEADER + [
-      ...files.map((file) => exportLine(file, this.#suffix, this.#defaultExport)),
+      ...files.map((file) => exportLine(file, this.#suffix)),
       ...namespaces.map((namespace) => namespaceLine(pascalCase(namespace), `./${namespace}`)),
       ...roots.map(([name, root]) => namespaceLine(name, relativeImport(folder, root)))
     ].join(''))
@@ -213,7 +209,7 @@ const source = (path) => fileURLToPath(new URL(`../src/${path}`, import.meta.url
 /** Every registry of the code base. */
 const REGISTRIES = [
   new Registry({ folder: source('lib/remarkable_cloud/web_api/graphql/operations'), suffix: '_operation.js' }),
-  new Namespaces({ folder: source('components'), suffix: '_controller.js', defaultExport: true }),
+  new Namespaces({ folder: source('components'), suffix: '_controller.js' }),
   new Namespaces({ folder: source('app/managers'), suffix: '_manager.js' })
 ]
 

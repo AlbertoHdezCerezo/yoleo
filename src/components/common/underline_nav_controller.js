@@ -1,6 +1,6 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import UnderlineNavPanel from './underline_nav_panel_controller.js'
-import UnderlineNavTab from './underline_nav_tab_controller.js'
+import { UnderlineNavPanelController } from './underline_nav_panel_controller.js'
+import { UnderlineNavTabController } from './underline_nav_tab_controller.js'
 
 /**
  * Underline tabs over the panel of the selected one: a 40px row of
@@ -28,7 +28,7 @@ import UnderlineNavTab from './underline_nav_tab_controller.js'
  *   }
  * })
  */
-export default class UnderlineNav extends BaseComponent {
+export class UnderlineNavController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:flex-col tw:gap-6')
@@ -37,8 +37,8 @@ export default class UnderlineNav extends BaseComponent {
     // the selected tab's position, from 0
     this.value('selected', StimulusValueTypes.Number, { default: 0 })
     this.target('tablist')
-    this.rendersMany('tabs', { component: UnderlineNavTab, required: true })
-    this.rendersMany('panels', { component: UnderlineNavPanel, required: true })
+    this.rendersMany('tabs', { component: UnderlineNavTabController, required: true })
+    this.rendersMany('panels', { component: UnderlineNavPanelController, required: true })
 
     this.validates('mustBeNamed', 'mustHaveAPanelPerTab', 'selectedMustBeATab')
   }

@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import SegmentedControlOption from './segmented_control_option_controller.js'
+import { SegmentedControlOptionController } from './segmented_control_option_controller.js'
 
 /**
  * A row of two to five buttons joined in one ink box, of which exactly one is
@@ -29,12 +29,12 @@ import SegmentedControlOption from './segmented_control_option_controller.js'
  *     actions: { change: this.boundMethodToChildComponent('applyAppearance') }   // event.detail.value: 'light'
  *   })}`
  */
-export default class SegmentedControl extends BaseComponent {
+export class SegmentedControlController extends BaseComponent {
   static {
     this.defaultTag('ul', { allowed: ['ul'] })
     this.classes('tw:inline-flex tw:m-0 tw:p-0 tw:list-none tw:border tw:border-edge tw:bg-surface tw:shadow-hard')
     this.value('selected', StimulusValueTypes.String)
-    this.rendersMany('options', { component: SegmentedControlOption, required: true })
+    this.rendersMany('options', { component: SegmentedControlOptionController, required: true })
     this.actions({ change: 'yo-common--segmented-control:change' })
 
     this.validates('mustHaveTwoToFiveOptions', 'mustBeNamed')

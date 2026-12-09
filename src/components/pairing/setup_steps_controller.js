@@ -1,6 +1,6 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Eyebrow from '../common/eyebrow_controller.js'
-import ProgressBar from '../common/progress_bar_controller.js'
+import { EyebrowController } from '../common/eyebrow_controller.js'
+import { ProgressBarController } from '../common/progress_bar_controller.js'
 
 /** The board's 6px bar, in place of the small bar's 4px. */
 const STEP_BAR_HEIGHT = { 'tw:h-1': false, 'tw:h-1.5': true }
@@ -21,7 +21,7 @@ const STEP_NOT_REACHED = { 'tw:bg-ink': false, 'tw:forced-colors:bg-[CanvasText]
  * // PairP3: the first step
  * SetupSteps.render({ values: { current: 1, total: 3, title: 'Step 1 of 3 · Sign in' } })
  */
-export default class SetupSteps extends BaseComponent {
+export class SetupStepsController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:flex-col tw:gap-3')
@@ -55,8 +55,8 @@ export default class SetupSteps extends BaseComponent {
       classes: index < this.current ? {} : STEP_NOT_REACHED
     }))
     return html`
-      ${Eyebrow.render({ tag: 'p', slots: { default: this.title } })}
-      ${ProgressBar.render({
+      ${EyebrowController.render({ tag: 'p', slots: { default: this.title } })}
+      ${ProgressBarController.render({
         size: 'small',
         aria: { hidden: true },
         classes: STEP_BAR_HEIGHT,

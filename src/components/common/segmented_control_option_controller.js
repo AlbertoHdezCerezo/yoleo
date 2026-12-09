@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
+import { IconController } from './icon_controller.js'
 
 /**
  * One option of a SegmentedControl: an `<li>` holding a real
@@ -19,7 +19,7 @@ import Icon from './icon_controller.js'
  *   aria: { label: 'View' }
  * })
  */
-export default class SegmentedControlOption extends BaseComponent {
+export class SegmentedControlOptionController extends BaseComponent {
   static {
     this.defaultTag('li', { allowed: ['li'] })
     // The joining line on every option but the first.
@@ -28,7 +28,7 @@ export default class SegmentedControlOption extends BaseComponent {
     // the control's choice, set by SegmentedControl only
     this.value('selected', StimulusValueTypes.String)
     this.rendersOne('default', { required: true })
-    this.rendersOne('icon', { component: Icon })
+    this.rendersOne('icon', { component: IconController })
     this.actions({ choose: 'yo-common--segmented-control-option:choose' })
 
     this.validates('mustHaveAValue')

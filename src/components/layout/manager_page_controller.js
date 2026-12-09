@@ -1,8 +1,8 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import Banner from '../common/banner_controller.js'
-import AppFooter from './app_footer_controller.js'
-import AreaHeader from './area_header_controller.js'
-import TopBar from './top_bar_controller.js'
+import { BannerController } from '../common/banner_controller.js'
+import { AppFooterController } from './app_footer_controller.js'
+import { AreaHeaderController } from './area_header_controller.js'
+import { TopBarController } from './top_bar_controller.js'
 
 /**
  * The shell every Manager page renders in. In an area (`mode: 'area'`, the
@@ -45,18 +45,18 @@ import TopBar from './top_bar_controller.js'
  *   }
  * })
  */
-export default class ManagerPage extends BaseComponent {
+export class ManagerPageController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:h-full tw:flex tw:flex-col tw:bg-page tw:text-ink tw:font-ui')
     // which parts show and where the content sits; the frame around them looks the same in both
     this.variants('mode', { area: '', setup: '' }, { default: 'area' })
 
-    this.rendersOne('topBar', { component: TopBar, required: true })
-    this.rendersOne('header', { component: AreaHeader })
-    this.rendersOne('banner', { component: Banner })
+    this.rendersOne('topBar', { component: TopBarController, required: true })
+    this.rendersOne('header', { component: AreaHeaderController })
+    this.rendersOne('banner', { component: BannerController })
     this.rendersOne('default', { required: true })
-    this.rendersOne('footer', { component: AppFooter, required: true })
+    this.rendersOne('footer', { component: AppFooterController, required: true })
 
     this.validates('areaNeedsAHeader', 'setupHasNoHeaderOrBanner')
   }
@@ -90,7 +90,7 @@ export default class ManagerPage extends BaseComponent {
     const { topBar, footer } = this.slots
     return html`
       ${topBar}
-      ${this.mode === 'setup' ? ManagerPage.setupMain(this) : ManagerPage.areaMain(this)}
+      ${this.mode === 'setup' ? ManagerPageController.setupMain(this) : ManagerPageController.areaMain(this)}
       ${footer.render({ surface: 'manager' })}`
   }
 

@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import TreeItemRow from '../../../src/components/common/tree_item_row_controller.js'
+import { TreeItemRowController } from '../../../src/components/common/tree_item_row_controller.js'
 import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -57,7 +57,7 @@ class Item extends BaseComponent {
   }
 
   static template () {
-    return TreeItemRow.render({
+    return TreeItemRowController.render({
       ...NAME,
       values: { hasChildren: true, labelId: 'folder-papers-label' },
       actions: { choose: this.boundMethodToChildComponent('choose'), toggle: this.boundMethodToChildComponent('toggle') }
@@ -104,7 +104,7 @@ describe('TreeItemRow', () => {
 
   describe('.render', () => {
     test('renders a div, not chosen by default, with the unchosen look', async () => {
-      const { element } = await mount(TreeItemRow, NAME)
+      const { element } = await mount(TreeItemRowController, NAME)
 
       expect(element.localName).toBe('div')
       expect(element.dataset.selected).toBe('false')
@@ -113,7 +113,7 @@ describe('TreeItemRow', () => {
     })
 
     test('chosen, writes data-selected and the chosen look', async () => {
-      const { element } = await mount(TreeItemRow, { ...NAME, selected: true })
+      const { element } = await mount(TreeItemRowController, { ...NAME, selected: true })
 
       expect(element.dataset.selected).toBe('true')
       expect([...element.classList]).toEqual(expect.arrayContaining(SELECTED_LOOK))
@@ -122,14 +122,14 @@ describe('TreeItemRow', () => {
     })
 
     test('indents by its level, through the --yo-tree-level variable', async () => {
-      const { element } = await mount(TreeItemRow, { ...NAME, values: { level: 3 } })
+      const { element } = await mount(TreeItemRowController, { ...NAME, values: { level: 3 } })
 
       expect(element.style.getPropertyValue('--yo-tree-level')).toBe('3')
       expect(element.classList).toContain('tw:pl-[calc(var(--yo-tree-level,1)*1.5rem_-_1rem)]')
     })
 
     test('deeper than eight levels, keeps the eighth indent', async () => {
-      const { element } = await mount(TreeItemRow, { ...NAME, values: { level: 11 } })
+      const { element } = await mount(TreeItemRowController, { ...NAME, values: { level: 11 } })
 
       expect(element.style.getPropertyValue('--yo-tree-level')).toBe('8')
     })
@@ -138,20 +138,20 @@ describe('TreeItemRow', () => {
       ['closed', 'chevron-right', false],
       ['open', 'chevron-down', true]
     ])('with children, %s, draws the %s icon', async (_, chevron, expanded) => {
-      const { element } = await mount(TreeItemRow, { ...NAME, values: { hasChildren: true, expanded } })
+      const { element } = await mount(TreeItemRowController, { ...NAME, values: { hasChildren: true, expanded } })
 
       expect(chevronNameOf(element)).toBe(chevron)
     })
 
     test('without children, keeps an empty space where the chevron goes', async () => {
-      const { element } = await mount(TreeItemRow, NAME)
+      const { element } = await mount(TreeItemRowController, NAME)
 
       expect(chevronNameOf(element)).toBeUndefined()
       expect(disclosureOf(element).firstElementChild.classList).toContain('tw:size-4')
     })
 
     test('shows the name in a label with the id it is given', async () => {
-      const { element } = await mount(TreeItemRow, { ...NAME, values: { labelId: 'folder-papers-label' } })
+      const { element } = await mount(TreeItemRowController, { ...NAME, values: { labelId: 'folder-papers-label' } })
 
       expect(labelOf(element).id).toBe('folder-papers-label')
       expect(labelOf(element).textContent).toBe('Papers')
@@ -159,13 +159,13 @@ describe('TreeItemRow', () => {
     })
 
     test('places the icon it is given between the chevron and the name', async () => {
-      const { element } = await mount(TreeItemRow, { slots: { default: 'Papers', icon: 'the icon' } })
+      const { element } = await mount(TreeItemRowController, { slots: { default: 'Papers', icon: 'the icon' } })
 
       expect(element.textContent.replace(/\s+/g, '')).toBe('theiconPapers')
     })
 
     test('refuses a missing name', () => {
-      const error = errorFrom(() => TreeItemRow.render())
+      const error = errorFrom(() => TreeItemRowController.render())
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--tree-item-row')
@@ -223,7 +223,7 @@ describe('TreeItemRow', () => {
 
   describe('#disconnect', () => {
     test('stops watching its name\'s room', async () => {
-      const { element } = await mount(TreeItemRow, NAME)
+      const { element } = await mount(TreeItemRowController, NAME)
       const before = FakeResizeObserver.observers.size
 
       element.remove()

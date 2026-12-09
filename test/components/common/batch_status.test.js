@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import BatchStatus from '../../../src/components/common/batch_status_controller.js'
+import { BatchStatusController } from '../../../src/components/common/batch_status_controller.js'
 import StateLabel from '../../../src/components/common/state_label.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -51,7 +51,7 @@ class Downloads extends BaseComponent {
 
   static template () {
     const status = this.finished ? done() : running()
-    return html`${BatchStatus.render({ ...status, actions: { dismiss: this.boundMethodToChildComponent('closeBatchStatus') } })}`
+    return html`${BatchStatusController.render({ ...status, actions: { dismiss: this.boundMethodToChildComponent('closeBatchStatus') } })}`
   }
 
   closeBatchStatus (event) {
@@ -92,49 +92,49 @@ describe('BatchStatus', () => {
 
   describe('constructor', () => {
     test.each(['completed', 'total'])('running without %s raises an ArgumentError', (name) => {
-      const error = errorFrom(() => BatchStatus.render({ values: without(RUNNING, name) }))
+      const error = errorFrom(() => BatchStatusController.render({ values: without(RUNNING, name) }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--batch-status')
     })
 
     test.each(['succeeded', 'failed', 'total', 'closeLabel'])('done without %s raises an ArgumentError', (name) => {
-      const error = errorFrom(() => BatchStatus.render({ done: true, values: without(DONE, name) }))
+      const error = errorFrom(() => BatchStatusController.render({ done: true, values: without(DONE, name) }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--batch-status')
     })
 
     test('done without an outcome line raises an ArgumentError', () => {
-      const error = errorFrom(() => BatchStatus.render({ done: true, values: DONE }))
+      const error = errorFrom(() => BatchStatusController.render({ done: true, values: DONE }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--batch-status')
     })
 
     test('done with a blank closeLabel raises an ArgumentError', () => {
-      const error = errorFrom(() => BatchStatus.render(done({ closeLabel: ' ' })))
+      const error = errorFrom(() => BatchStatusController.render(done({ closeLabel: ' ' })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--batch-status')
     })
 
     test.each([['running', running], ['done', done]])('%s without a title raises an ArgumentError', (_, args) => {
-      const error = errorFrom(() => BatchStatus.render(args({ title: ' ' })))
+      const error = errorFrom(() => BatchStatusController.render(args({ title: ' ' })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--batch-status')
     })
 
     test('running needs none of the result\'s values, and done none of the progress\'s', () => {
-      expect(() => BatchStatus.render({ values: RUNNING })).not.toThrow()
-      expect(() => BatchStatus.render({ done: true, values: DONE, slots: { outcomes: OUTCOMES } })).not.toThrow()
+      expect(() => BatchStatusController.render({ values: RUNNING })).not.toThrow()
+      expect(() => BatchStatusController.render({ done: true, values: DONE, slots: { outcomes: OUTCOMES } })).not.toThrow()
     })
   })
 
   describe('.render', () => {
     test('is a layer at the bottom of the list area holding a box the view can focus, named by the title', async () => {
-      const { element } = await mount(BatchStatus, running())
+      const { element } = await mount(BatchStatusController, running())
 
       expect(element.localName).toBe('div')
       expect([...element.classList]).toEqual(expect.arrayContaining(LAYER))
@@ -147,7 +147,7 @@ describe('BatchStatus', () => {
 
     test.each([['running', running, 'Sending again 2 of 3…'], ['done', done, 'Sent again: 2 of 3']])(
       '%s says the title, and only the title, in a status region first in the box', async (_, args, title) => {
-        const { element } = await mount(BatchStatus, args())
+        const { element } = await mount(BatchStatusController, args())
 
         expect(boxOf(element).firstElementChild).toBe(statusOf(element))
         expect(element.querySelectorAll('[role="status"]')).toHaveLength(1)
@@ -155,7 +155,7 @@ describe('BatchStatus', () => {
       })
 
     test('running renders a Spinner, the title, the percentage hidden from screen readers and a progressbar at completed of total', async () => {
-      const { element } = await mount(BatchStatus, running())
+      const { element } = await mount(BatchStatusController, running())
       const percent = [...boxOf(element).querySelectorAll('[aria-hidden="true"]')].find(text => text.textContent === '66%')
 
       expect(element.dataset.done).toBe('false')
@@ -172,14 +172,14 @@ describe('BatchStatus', () => {
     })
 
     test('running without percentText shows no percentage, and the bar says its own value', async () => {
-      const { element } = await mount(BatchStatus, running({ percentText: undefined }))
+      const { element } = await mount(BatchStatusController, running({ percentText: undefined }))
 
       expect(boxOf(element).textContent).not.toContain('%')
       expect(barOf(element).getAttribute('aria-valuetext')).toBeNull()
     })
 
     test('done renders the title, a Close IconButton named by closeLabel, the two segments in proportion and one ListItemDescription per outcome', async () => {
-      const { element } = await mount(BatchStatus, done())
+      const { element } = await mount(BatchStatusController, done())
       const [succeeded, failed] = segmentsOf(element)
 
       expect(element.dataset.done).toBe('true')
@@ -201,7 +201,7 @@ describe('BatchStatus', () => {
     })
 
     test('done with every item succeeded draws the success segment alone, across the bar', async () => {
-      const { element } = await mount(BatchStatus, done({ succeeded: 3, failed: 0, title: 'Sent again: 3 of 3' }))
+      const { element } = await mount(BatchStatusController, done({ succeeded: 3, failed: 0, title: 'Sent again: 3 of 3' }))
 
       expect(segmentsOf(element).map(segment => segment.dataset.variant)).toEqual(['success'])
       expect(parseFloat(segmentsOf(element)[0].style.width)).toBeCloseTo(100)

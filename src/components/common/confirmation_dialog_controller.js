@@ -1,5 +1,5 @@
 import { BaseComponent, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Dialog from './dialog_controller.js'
+import { DialogController } from './dialog_controller.js'
 
 /**
  * The small dialog every irreversible action opens first (R4). Its heading
@@ -32,7 +32,7 @@ import Dialog from './dialog_controller.js'
  *   actions: { confirm: this.boundMethodToChildComponent('remove'), close: this.boundMethodToChildComponent('stopAsking') }
  * })
  */
-export default class ConfirmationDialog extends BaseComponent {
+export class ConfirmationDialogController extends BaseComponent {
   static {
     // No box of its own: the <dialog> is the window.
     this.classes('tw:contents')
@@ -57,7 +57,7 @@ export default class ConfirmationDialog extends BaseComponent {
     const dialogId = `${this.id}-dialog`
     const subtitleId = this.slots.subtitle && `${dialogId}-subtitle`
     const bodyId = this.slots.default && `${dialogId}-body`
-    return Dialog.render({
+    return DialogController.render({
       id: dialogId,
       size: 'small',
       values: { open: this.open },

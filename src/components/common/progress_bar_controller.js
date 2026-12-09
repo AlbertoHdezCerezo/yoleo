@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import ProgressBarSegment from './progress_bar_segment_controller.js'
+import { ProgressBarSegmentController } from './progress_bar_segment_controller.js'
 
 /**
  * A flat ink bar on a gray track that shows how far a download or a batch
@@ -20,7 +20,7 @@ import ProgressBarSegment from './progress_bar_segment_controller.js'
  *   slots: { segments: [{ variant: 'success', values: { value: 8 } }, { variant: 'danger', values: { value: 1 } }] }
  * })
  */
-export default class ProgressBar extends BaseComponent {
+export class ProgressBarController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div', 'span'] })
     this.attribute({ role: 'progressbar' })
@@ -41,7 +41,7 @@ export default class ProgressBar extends BaseComponent {
     this.value('value', StimulusValueTypes.Number, { default: 0 })
     this.value('max', StimulusValueTypes.Number, { default: 100 })
     this.value('valueText', StimulusValueTypes.String, { default: '' })
-    this.rendersMany('segments', { component: ProgressBarSegment })
+    this.rendersMany('segments', { component: ProgressBarSegmentController })
     this.aria({
       label: ({ label }) => label,
       valuemin: ({ indeterminate }) => (indeterminate ? null : 0),
@@ -92,7 +92,7 @@ export default class ProgressBar extends BaseComponent {
     if (this.indeterminate) {
       return html`<span class="tw:h-full tw:w-2/5 tw:bg-ink tw:animate-yo-indeterminate tw:motion-reduce:[animation-duration:4s] tw:forced-colors:forced-color-adjust-none tw:forced-colors:bg-[CanvasText]"></span>`
     }
-    if (this.slots.segments.length === 0) return ProgressBarSegment.render({ values: { value: this.value, max: this.max } })
+    if (this.slots.segments.length === 0) return ProgressBarSegmentController.render({ values: { value: this.value, max: this.max } })
     // Merged into every segment: its width is value / max. Segments keep no
     // state of their own, so lit reusing them by position needs no repeat().
     const max = { values: { max: this.max } }

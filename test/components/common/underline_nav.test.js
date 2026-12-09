@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import UnderlineNav from '../../../src/components/common/underline_nav_controller.js'
+import { UnderlineNavController } from '../../../src/components/common/underline_nav_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -46,7 +46,7 @@ describe('UnderlineNav', () => {
 
   describe('.render', () => {
     test('renders a tab list named by its label, then one panel per tab, in order', async () => {
-      const { element } = await mount(UnderlineNav, NAV)
+      const { element } = await mount(UnderlineNavController, NAV)
       const tablist = element.querySelector('[role="tablist"]')
 
       expect(element.localName).toBe('div')
@@ -59,7 +59,7 @@ describe('UnderlineNav', () => {
     })
 
     test('each tab controls its panel, and each panel is labelled by its tab', async () => {
-      const { element } = await mount(UnderlineNav, NAV)
+      const { element } = await mount(UnderlineNavController, NAV)
       const tabs = tabsOf(element)
       const panels = panelsOf(element)
 
@@ -71,21 +71,21 @@ describe('UnderlineNav', () => {
     })
 
     test('selects the first tab and shows its panel by default', async () => {
-      const { element } = await mount(UnderlineNav, NAV)
+      const { element } = await mount(UnderlineNavController, NAV)
 
       expect(selectedOf(element)).toEqual(['true', 'false', 'false'])
       expect(shownOf(element)).toEqual([true, false, false])
     })
 
     test('starts on the tab at the selected position', async () => {
-      const { element } = await mount(UnderlineNav, { ...NAV, values: { label: 'Download', selected: 2 } })
+      const { element } = await mount(UnderlineNavController, { ...NAV, values: { label: 'Download', selected: 2 } })
 
       expect(selectedOf(element)).toEqual(['false', 'false', 'true'])
       expect(shownOf(element)).toEqual([false, false, true])
     })
 
     test('renders only as a div', () => {
-      expect(() => UnderlineNav.render({ ...NAV, tag: 'nav' })).toThrow(ArgumentError)
+      expect(() => UnderlineNavController.render({ ...NAV, tag: 'nav' })).toThrow(ArgumentError)
     })
 
     test.each([
@@ -97,14 +97,14 @@ describe('UnderlineNav', () => {
       ['with a negative selected position', { values: { label: 'Download', selected: -1 } }],
       ['with a selected position that is not whole', { values: { label: 'Download', selected: 0.5 } }]
     ])('%s, it is refused', (_, change) => {
-      const error = errorFrom(() => UnderlineNav.render({ ...NAV, ...change }))
+      const error = errorFrom(() => UnderlineNavController.render({ ...NAV, ...change }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--underline-nav')
     })
 
     test.each([['tabs'], ['panels']])('without %s, it is refused', (name) => {
-      const error = errorFrom(() => UnderlineNav.render({ ...NAV, slots: { ...NAV.slots, [name]: [] } }))
+      const error = errorFrom(() => UnderlineNavController.render({ ...NAV, slots: { ...NAV.slots, [name]: [] } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
     })
@@ -112,7 +112,7 @@ describe('UnderlineNav', () => {
 
   describe('#choose', () => {
     test('a click on a tab selects it and shows its panel', async () => {
-      const { element, component } = await mount(UnderlineNav, NAV)
+      const { element, component } = await mount(UnderlineNavController, NAV)
 
       tabsOf(element)[1].click()
       await nextTick()
@@ -123,7 +123,7 @@ describe('UnderlineNav', () => {
     })
 
     test('a click on a tab\'s counter selects that tab', async () => {
-      const { element, component } = await mount(UnderlineNav, NAV)
+      const { element, component } = await mount(UnderlineNavController, NAV)
 
       tabsOf(element)[2].querySelector('[data-component="common--counter"]').click()
       await nextTick()
@@ -132,7 +132,7 @@ describe('UnderlineNav', () => {
     })
 
     test('a click on the tab list outside every tab changes nothing', async () => {
-      const { element, component } = await mount(UnderlineNav, { ...NAV, values: { label: 'Download', selected: 1 } })
+      const { element, component } = await mount(UnderlineNavController, { ...NAV, values: { label: 'Download', selected: 1 } })
 
       element.querySelector('[role="tablist"]').click()
       await nextTick()
@@ -150,7 +150,7 @@ describe('UnderlineNav', () => {
       ['Home', 2, 0],
       ['End', 0, 2]
     ])('%s from tab %i selects and focuses tab %i', async (key, from, to) => {
-      const { element, component } = await mount(UnderlineNav, { ...NAV, values: { label: 'Download', selected: from } })
+      const { element, component } = await mount(UnderlineNavController, { ...NAV, values: { label: 'Download', selected: from } })
       const tabs = tabsOf(element)
 
       const event = press(tabs[from], key)
@@ -168,7 +168,7 @@ describe('UnderlineNav', () => {
       ['an arrow with Control', 'ArrowRight', { ctrlKey: true }],
       ['an arrow with Meta', 'ArrowRight', { metaKey: true }]
     ])('%s changes nothing', async (_, key, options) => {
-      const { element, component } = await mount(UnderlineNav, NAV)
+      const { element, component } = await mount(UnderlineNavController, NAV)
 
       const event = press(tabsOf(element)[0], key, options)
       await nextTick()
@@ -178,7 +178,7 @@ describe('UnderlineNav', () => {
     })
 
     test('the selected tab is the only Tab stop, and it follows the keys', async () => {
-      const { element } = await mount(UnderlineNav, NAV)
+      const { element } = await mount(UnderlineNavController, NAV)
 
       expect(tabsOf(element).map(each => each.tabIndex)).toEqual([0, -1, -1])
       press(tabsOf(element)[0], 'End')

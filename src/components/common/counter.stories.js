@@ -1,8 +1,8 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import Counter from './counter_controller.js'
-import Icon from './icon_controller.js'
+import { CounterController } from './counter_controller.js'
+import { IconController } from './icon_controller.js'
 
 export default { title: 'Common/Counter', parameters: { layout: 'fullscreen' } }
 
@@ -21,7 +21,7 @@ const onInk = (counter) => html`
 const sectionHeading = (count = 4) => html`
   <h4 class="tw:m-0 tw:flex tw:w-64 tw:items-center tw:gap-2">
     <span class="tw:text-xs tw:font-semibold tw:uppercase tw:tracking-wide tw:text-ink-muted">Sites</span>
-    ${Counter.render({ classes: 'tw:ml-auto', values: { count } })}
+    ${CounterController.render({ classes: 'tw:ml-auto', values: { count } })}
   </h4>`
 
 // An icon-only rail item: the button's name replaces its content, so it
@@ -29,8 +29,8 @@ const sectionHeading = (count = 4) => html`
 const railIcon = (id) => html`
   <button type="button" aria-label="Downloads" aria-describedby=${id}
     class="tw:relative tw:inline-flex tw:size-10 tw:items-center tw:justify-center tw:border tw:border-line tw:bg-surface tw:text-ink tw:focus-visible:outline-2 tw:focus-visible:outline-focus">
-    ${Icon.render({ values: { name: 'download' } })}
-    ${Counter.render({
+    ${IconController.render({ values: { name: 'download' } })}
+    ${CounterController.render({
       id,
       variant: 'primary',
       size: 'small',
@@ -40,20 +40,20 @@ const railIcon = (id) => html`
   </button>`
 
 const variants = () => examples(
-  example('Default', Counter.render({ values: { count: 4 } })),
-  example('Primary · needs attention', Counter.render({ variant: 'primary', values: { count: 4 } })),
-  example('Danger · failures', Counter.render({ variant: 'danger', values: { count: 2 } })),
-  example('Inverse · on a primary button', onInk(Counter.render({ variant: 'inverse', values: { count: 3 } }))))
+  example('Default', CounterController.render({ values: { count: 4 } })),
+  example('Primary · needs attention', CounterController.render({ variant: 'primary', values: { count: 4 } })),
+  example('Danger · failures', CounterController.render({ variant: 'danger', values: { count: 2 } })),
+  example('Inverse · on a primary button', onInk(CounterController.render({ variant: 'inverse', values: { count: 3 } }))))
 
 const sizes = () => examples(
-  example('Small · 16px, badges on icons', Counter.render({ size: 'small', values: { count: 4 } })),
-  example('Medium · 20px, next to words', Counter.render({ values: { count: 4 } })))
+  example('Small · 16px, badges on icons', CounterController.render({ size: 'small', values: { count: 4 } })),
+  example('Medium · 20px, next to words', CounterController.render({ values: { count: 4 } })))
 
 const capped = () => examples(
-  example('0', Counter.render({ values: { count: 0 } })),
-  example('99', Counter.render({ values: { count: 99 } })),
-  example('100 shows 99+', Counter.render({ values: { count: 100 } })),
-  example('120, read as "120 unread"', Counter.render({ values: { count: 120, srText: '120 unread' } })))
+  example('0', CounterController.render({ values: { count: 0 } })),
+  example('99', CounterController.render({ values: { count: 99 } })),
+  example('100 shows 99+', CounterController.render({ values: { count: 100 } })),
+  example('120, read as "120 unread"', CounterController.render({ values: { count: 120, srText: '120 unread' } })))
 
 const inUse = (appearance) => examples(
   example('In a section heading', sectionHeading()),
@@ -73,7 +73,7 @@ export const Overview = {
       ${group('In use', inUse(appearance))}`)))
 }
 
-export const Playground = playground(Counter, {
+export const Playground = playground(CounterController, {
   args: { count: 4 },
   frame: (counter, { variant }) => variant === 'inverse' ? onInk(counter) : counter
 })

@@ -1,8 +1,8 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import Spinner from './spinner_controller.js'
-import Text from './text_controller.js'
-import TreeItemRow, { DEEPEST_LEVEL, ROW_ICON } from './tree_item_row_controller.js'
+import { IconController } from './icon_controller.js'
+import { SpinnerController } from './spinner_controller.js'
+import { TextController } from './text_controller.js'
+import { TreeItemRowController, DEEPEST_LEVEL, ROW_ICON } from './tree_item_row_controller.js'
 
 // The loading and error rows: indented one level below their item (the level it sets on its <li>), in the muted
 // colour, with the focus outline of a row when their <li> has focus. A row's height on one line; a long sentence
@@ -35,7 +35,7 @@ const STATUS_VISUAL = 'tw:w-6 tw:h-5 tw:-mx-1 tw:flex tw:items-center tw:justify
  *   ] } }] }
  * })
  */
-export default class TreeItem extends BaseComponent {
+export class TreeItemController extends BaseComponent {
   static {
     this.defaultTag('li', { allowed: ['li'] })
     // focusable, out of the Tab order: the Tree raises one item to tabindex 0
@@ -63,8 +63,8 @@ export default class TreeItem extends BaseComponent {
       labelledby: ({ id }) => `${id}-label`
     })
     this.rendersOne('default', { required: true })
-    this.rendersOne('icon', { component: Icon })
-    this.rendersMany('items', { component: TreeItem })
+    this.rendersOne('icon', { component: IconController })
+    this.rendersMany('items', { component: TreeItemController })
     this.rendersOne('error')
     this.target('group')
     this.target('loadingRow')
@@ -106,13 +106,13 @@ export default class TreeItem extends BaseComponent {
 
   static template () {
     return html`
-      ${TreeItemRow.render({
+      ${TreeItemRowController.render({
         selected: this.selected,
         values: { level: this.level, hasChildren: this.hasChildren, expanded: this.expanded, labelId: `${this.id}-label` },
         slots: { default: this.slots.default, icon: this.slots.icon?.render({ classes: ROW_ICON }) },
         actions: { choose: this.boundMethodToChildComponent('choose'), toggle: this.boundMethodToChildComponent('toggle') }
       })}
-      ${this.expanded ? TreeItem.group(this) : nothing}`
+      ${this.expanded ? TreeItemController.group(this) : nothing}`
   }
 
   /**
@@ -123,7 +123,7 @@ export default class TreeItem extends BaseComponent {
    * @returns {unknown}
    */
   static group (item) {
-    const content = TreeItem.groupContent(item)
+    const content = TreeItemController.groupContent(item)
     if (content === nothing) return nothing
     return item.htmlTag('ul', {
       attributes: { role: 'group' },
@@ -138,13 +138,13 @@ export default class TreeItem extends BaseComponent {
    * @returns {unknown}
    */
   static groupContent (item) {
-    if (item.loading) return TreeItem.statusRow(item, 'loadingRow', Spinner.render(), item.loadingText)
+    if (item.loading) return TreeItemController.statusRow(item, 'loadingRow', SpinnerController.render(), item.loadingText)
     if (item.slots.error) {
-      const icon = Icon.render({ classes: 'tw:text-danger', values: { name: 'no-access' } })
-      return TreeItem.statusRow(item, 'errorRow', icon, item.slots.error)
+      const icon = IconController.render({ classes: 'tw:text-danger', values: { name: 'no-access' } })
+      return TreeItemController.statusRow(item, 'errorRow', icon, item.slots.error)
     }
     if (item.slots.items.length === 0) return nothing
-    return TreeItem.children(item)
+    return TreeItemController.children(item)
   }
 
   /**
@@ -162,7 +162,7 @@ export default class TreeItem extends BaseComponent {
       aria: { level: item.level + 1, posinset: 1, setsize: 1 },
       classes: 'tw:outline-none',
       stimulus: [item.stimulus.target(target)]
-    }).render(html`<div class="${STATUS_ROW}"><span class="${STATUS_VISUAL}">${visual}</span>${Text.render({ font: 'ui', tone: 'muted', classes: 'tw:min-w-0 tw:wrap-break-word', slots: { default: text } })}</div>`)
+    }).render(html`<div class="${STATUS_ROW}"><span class="${STATUS_VISUAL}">${visual}</span>${TextController.render({ font: 'ui', tone: 'muted', classes: 'tw:min-w-0 tw:wrap-break-word', slots: { default: text } })}</div>`)
   }
 
   /**

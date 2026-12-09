@@ -3,7 +3,7 @@
  */
 import { jest } from '@jest/globals'
 import { render } from 'lit-html'
-import Icon from '../../../src/components/common/icon_controller.js'
+import { IconController } from '../../../src/components/common/icon_controller.js'
 import { icons } from '../../../src/components/common/icons.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -21,7 +21,7 @@ const valueChangesReported = () => Promise.resolve()
 describe('Icon', () => {
   describe('.render', () => {
     test('draws the named icon in an svg, hidden from screen readers', async () => {
-      const { element } = await mount(Icon, { values: { name: 'download' } })
+      const { element } = await mount(IconController, { values: { name: 'download' } })
 
       expect(element.localName).toBe('svg')
       expect(element.namespaceURI).toBe(SVG_NAMESPACE)
@@ -34,14 +34,14 @@ describe('Icon', () => {
     })
 
     test('draws in the text colour, at 16px with a 1.5px stroke by default', async () => {
-      const { element } = await mount(Icon, { values: { name: 'download' } })
+      const { element } = await mount(IconController, { values: { name: 'download' } })
 
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:stroke-current', 'tw:fill-none', 'tw:size-4', 'tw:[stroke-width:1.5]']))
       expect(element.dataset.size).toBe('medium')
     })
 
     test('with a label, is an image named by it', async () => {
-      const { element } = await mount(Icon, { values: { name: 'alert', label: 'Warning' } })
+      const { element } = await mount(IconController, { values: { name: 'alert', label: 'Warning' } })
 
       expect(element.getAttribute('role')).toBe('img')
       expect(element.getAttribute('aria-label')).toBe('Warning')
@@ -49,7 +49,7 @@ describe('Icon', () => {
     })
 
     test('small, draws at 12px with a 1.75px stroke', async () => {
-      const { element } = await mount(Icon, { size: 'small', values: { name: 'check' } })
+      const { element } = await mount(IconController, { size: 'small', values: { name: 'check' } })
 
       expect(element.classList).toContain('tw:size-3')
       expect(element.classList).toContain('tw:[stroke-width:1.75]')
@@ -59,7 +59,7 @@ describe('Icon', () => {
     })
 
     test('large, draws at 20px with a 1.2px stroke', async () => {
-      const { element } = await mount(Icon, { size: 'large', values: { name: 'list' } })
+      const { element } = await mount(IconController, { size: 'large', values: { name: 'list' } })
 
       expect(element.classList).toContain('tw:size-5')
       expect(element.classList).toContain('tw:[stroke-width:1.2]')
@@ -72,7 +72,7 @@ describe('Icon', () => {
       ['no name', {}],
       ['an unknown name', { values: { name: 'send-again' } }]
     ])('with %s, raises an ArgumentError naming the component', (_, args) => {
-      const rendering = () => render(Icon.render(args), document.createElement('div'))
+      const rendering = () => render(IconController.render(args), document.createElement('div'))
 
       expect(rendering).toThrow(expect.objectContaining({ constructor: ArgumentError, component: 'yo-common--icon' }))
     })
@@ -80,7 +80,7 @@ describe('Icon', () => {
 
   describe('#nameValue', () => {
     test('changed, draws the new icon', async () => {
-      const { element, component } = await mount(Icon, { values: { name: 'download' } })
+      const { element, component } = await mount(IconController, { values: { name: 'download' } })
       component.nameValue = 'check'
       await valueChangesReported()
 
@@ -88,7 +88,7 @@ describe('Icon', () => {
     })
 
     test('changed to an unknown name, reports the error and keeps the last icon', async () => {
-      const { element, component } = await mount(Icon, { values: { name: 'download' } })
+      const { element, component } = await mount(IconController, { values: { name: 'download' } })
       const handleError = jest.spyOn(component.application, 'handleError').mockImplementation(() => {})
       component.nameValue = 'send-again'
       await valueChangesReported()

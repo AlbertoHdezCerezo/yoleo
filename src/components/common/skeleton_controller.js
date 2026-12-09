@@ -19,7 +19,7 @@ const LENGTH = /^\d+(\.\d+)?(px|%|rem|em)$/
  *      ${Skeleton.render({ variant: 'text', values: { width: '70%' } })}`
  * Skeleton.render({ values: { width: '52px', height: '68px' } })   // a document's cover
  */
-export default class Skeleton extends BaseComponent {
+export class SkeletonController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     // The iteration count is prefixed so it wins over the theme animation's `infinite`.

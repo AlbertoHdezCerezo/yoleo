@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import TopBarTab from '../../../src/components/layout/top_bar_tab_controller.js'
+import { TopBarTabController } from '../../../src/components/layout/top_bar_tab_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -33,7 +33,7 @@ class Areas extends BaseComponent {
   }
 
   static template () {
-    return html`${TopBarTab.render({ tag: 'button', values: DOWNLOADS.values, actions: { press: this.boundMethodToChildComponent('showDownloads') } })}`
+    return html`${TopBarTabController.render({ tag: 'button', values: DOWNLOADS.values, actions: { press: this.boundMethodToChildComponent('showDownloads') } })}`
   }
 
   showDownloads () {
@@ -66,7 +66,7 @@ afterEach(() => {
 describe('TopBarTab', () => {
   describe('.render', () => {
     test('renders a link with its icon and label, muted and not current', async () => {
-      const { element } = await mount(TopBarTab, DOWNLOADS)
+      const { element } = await mount(TopBarTabController, DOWNLOADS)
 
       expect(element.localName).toBe('a')
       expect(element.getAttribute('href')).toBe('#downloads')
@@ -79,7 +79,7 @@ describe('TopBarTab', () => {
     })
 
     test('with count above 0, renders a small primary Counter after the label, read with it', async () => {
-      const { element } = await mount(TopBarTab, { ...DOWNLOADS, values: { ...DOWNLOADS.values, count: 4 } })
+      const { element } = await mount(TopBarTabController, { ...DOWNLOADS, values: { ...DOWNLOADS.values, count: 4 } })
       const counter = counterOf(element)
 
       expect(counter.textContent).toBe('4')
@@ -89,13 +89,13 @@ describe('TopBarTab', () => {
     })
 
     test('with count 0, renders no Counter', async () => {
-      const { element } = await mount(TopBarTab, { ...DOWNLOADS, values: { ...DOWNLOADS.values, count: 0 } })
+      const { element } = await mount(TopBarTabController, { ...DOWNLOADS, values: { ...DOWNLOADS.values, count: 0 } })
 
       expect(counterOf(element)).toBeNull()
     })
 
     test('current sets aria-current="page" and the underline', async () => {
-      const { element } = await mount(TopBarTab, { ...DOWNLOADS, current: true })
+      const { element } = await mount(TopBarTabController, { ...DOWNLOADS, current: true })
 
       expect(element.getAttribute('aria-current')).toBe('page')
       expect(element.dataset.current).toBe('true')
@@ -104,7 +104,7 @@ describe('TopBarTab', () => {
     })
 
     test('as a button, renders a button of type button', async () => {
-      const { element } = await mount(TopBarTab, { tag: 'button', values: DOWNLOADS.values })
+      const { element } = await mount(TopBarTabController, { tag: 'button', values: DOWNLOADS.values })
 
       expect(element.localName).toBe('button')
       expect(element.getAttribute('type')).toBe('button')
@@ -128,7 +128,7 @@ describe('TopBarTab', () => {
       ['without an icon', { ...DOWNLOADS, values: { label: 'Downloads' } }],
       ['as a link without an href', { values: DOWNLOADS.values }]
     ])('%s, raises an ArgumentError naming the tab', (_, args) => {
-      const error = errorFrom(() => TopBarTab.render(args))
+      const error = errorFrom(() => TopBarTabController.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--top-bar-tab')

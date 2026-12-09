@@ -1,7 +1,7 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from '../common/button_controller.js'
-import Counter from '../common/counter_controller.js'
-import Icon from '../common/icon_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { CounterController } from '../common/counter_controller.js'
+import { IconController } from '../common/icon_controller.js'
 
 /**
  * One area in the TopBar: its icon and name, and a small Counter after the
@@ -17,7 +17,7 @@ import Icon from '../common/icon_controller.js'
  * // through TopBar's tabs slot
  * { values: { label: 'Downloads', icon: 'list', count: 4 }, current: true, attributes: { href: '#downloads' } }
  */
-export default class TopBarTab extends BaseComponent {
+export class TopBarTabController extends BaseComponent {
   static {
     this.defaultTag('a', { allowed: ['a', 'button'] })
     this.attribute({ type: ({ tag }) => (tag === 'button' ? 'button' : null) })
@@ -70,7 +70,7 @@ export default class TopBarTab extends BaseComponent {
    * @returns {boolean} Button's rule: a link goes somewhere
    */
   static linkMustHaveAnHref (renderArguments) {
-    return Button.linkMustHaveAnHref(renderArguments)
+    return ButtonController.linkMustHaveAnHref(renderArguments)
   }
 
   /**
@@ -81,8 +81,8 @@ export default class TopBarTab extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    return html`${Icon.render({ values: { name: this.icon } })}<span>${this.label}</span> ${this.count > 0
-      ? Counter.render({ variant: 'primary', size: 'small', values: { count: this.count } })
+    return html`${IconController.render({ values: { name: this.icon } })}<span>${this.label}</span> ${this.count > 0
+      ? CounterController.render({ variant: 'primary', size: 'small', values: { count: this.count } })
       : nothing}`
   }
 

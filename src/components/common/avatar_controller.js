@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
+import { IconController } from './icon_controller.js'
 
 /** Splits a word into letters as the user sees them, so accents and combined letters stay whole. */
 const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -19,7 +19,7 @@ const INITIALS_WORDS = 2
  * Avatar.render({ size: 'large', values: { name: profile.displayName }, props: { src: profile.pictureUrl } })
  * Avatar.render()                                            // the plain figure, hidden from screen readers
  */
-export default class Avatar extends BaseComponent {
+export class AvatarController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     this.classes('tw:relative tw:inline-flex tw:items-center tw:justify-center tw:shrink-0 tw:overflow-hidden ' +
@@ -66,9 +66,9 @@ export default class Avatar extends BaseComponent {
       }).render()
     }
     // the id lets a button around the avatar name itself with the letters it shows (WCAG 2.5.3)
-    if (this.name.trim()) return html`<span id="${this.id}-initials" aria-hidden="true">${Avatar.initials(this.name)}</span>`
+    if (this.name.trim()) return html`<span id="${this.id}-initials" aria-hidden="true">${AvatarController.initials(this.name)}</span>`
     // half the square; muted, or paper on ink, each colour behind the avatar's data-variant so they exclude each other
-    return Icon.render({
+    return IconController.render({
       values: { name: 'person' },
       classes: {
         'tw:size-4': false,

@@ -1,8 +1,8 @@
 import { html } from 'lit-html'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import List from '../common/list_controller.js'
-import ListCountBar from '../common/list_count_bar_controller.js'
-import SelectionPanel from '../common/selection_panel_controller.js'
+import { ListController } from '../common/list_controller.js'
+import { ListCountBarController } from '../common/list_count_bar_controller.js'
+import { SelectionPanelController } from '../common/selection_panel_controller.js'
 import DocumentRow from './document_row.js'
 
 // No Playground: DocumentRow is not a component, only the options it gives a ListItem.
@@ -183,14 +183,14 @@ const list = (items, { prefix = 'documents', width = 'tw:w-[440px]', selecting =
   const count = items.filter(entry => entry.selected).length
   return html`
     <div class="${width} tw:relative tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line ${selecting ? 'tw:pb-18' : ''}">
-      ${ListCountBar.render({
+      ${ListCountBarController.render({
         id: `${prefix}-count`,
         selecting,
         values: { countLabel: items.length === 1 ? '1 document' : `${items.length} documents`, selectLabel: 'Select', cancelLabel: 'Cancel' }
       })}
-      ${List.render({ aria: { label: 'Documents' }, selecting, slots: { items } })}
+      ${ListController.render({ aria: { label: 'Documents' }, selecting, slots: { items } })}
       ${selecting
-        ? SelectionPanel.render({
+        ? SelectionPanelController.render({
           id: `${prefix}-panel`,
           values: {
             selecting,

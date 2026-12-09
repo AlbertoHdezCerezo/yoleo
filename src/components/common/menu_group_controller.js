@@ -1,6 +1,6 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Eyebrow from './eyebrow_controller.js'
-import MenuItem from './menu_item_controller.js'
+import { EyebrowController } from './eyebrow_controller.js'
+import { MenuItemController } from './menu_item_controller.js'
 
 /**
  * A group of a Menu's items, with an optional title in small caps, which
@@ -18,13 +18,13 @@ import MenuItem from './menu_item_controller.js'
  *   { values: { selected: false }, slots: { default: 'Last 7 days' }, actions: { select: this.boundMethodToChildComponent('setWhen') } }
  * ] } }
  */
-export default class MenuGroup extends BaseComponent {
+export class MenuGroupController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.attribute({ role: 'none' })
     this.classes('tw:flex tw:flex-col')
     this.rendersOne('title')
-    this.rendersMany('items', { component: MenuItem, required: true })
+    this.rendersMany('items', { component: MenuItemController, required: true })
     this.value('selectionVariant', StimulusValueTypes.String, { default: 'none', in: ['none', 'single', 'multiple'] })
   }
 
@@ -40,7 +40,7 @@ export default class MenuGroup extends BaseComponent {
     if (!this.slots.title) return html`${items}`
     const titleId = `${this.id}-title`
     // hidden itself: screen readers hear it once, as the group's name
-    const title = Eyebrow.render({
+    const title = EyebrowController.render({
       id: titleId,
       aria: { hidden: true },
       classes: 'tw:block tw:px-3 tw:pt-2.5 tw:pb-1',

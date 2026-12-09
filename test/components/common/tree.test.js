@@ -4,7 +4,7 @@
 import { jest } from '@jest/globals'
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import Tree from '../../../src/components/common/tree_controller.js'
+import { TreeController } from '../../../src/components/common/tree_controller.js'
 import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -76,7 +76,7 @@ class FolderPicker extends BaseComponent {
   }
 
   static template () {
-    return Tree.render({
+    return TreeController.render({
       ...this.tree,
       actions: {
         select: this.boundMethodToChildComponent('folderChosen'),
@@ -135,7 +135,7 @@ describe('Tree', () => {
 
   describe('.render', () => {
     test('renders a named tree ul with one treeitem per item, and groups for open items only', async () => {
-      const { element } = await mount(Tree, folders())
+      const { element } = await mount(TreeController, folders())
 
       expect(element.localName).toBe('ul')
       expect(element.getAttribute('role')).toBe('tree')
@@ -147,7 +147,7 @@ describe('Tree', () => {
     })
 
     test('hands its items their level, position and set size, and its loading text', async () => {
-      const { element } = await mount(Tree, folders())
+      const { element } = await mount(TreeController, folders())
       const work = itemById('folder-work')
       const papers = itemById('folder-papers')
 
@@ -157,7 +157,7 @@ describe('Tree', () => {
     })
 
     test('only the chosen item has aria-selected true', async () => {
-      const { element } = await mount(Tree, folders({ 'folder-papers': { values: { selected: true } } }))
+      const { element } = await mount(TreeController, folders({ 'folder-papers': { values: { selected: true } } }))
 
       expect(itemsOf(element).filter(treeitem => treeitem.getAttribute('aria-selected') === 'true')).toEqual([itemById('folder-papers')])
       expect(itemsOf(element).every(treeitem => treeitem.hasAttribute('aria-selected'))).toBe(true)
@@ -168,7 +168,7 @@ describe('Tree', () => {
       ['the first item when none is chosen', {}, 'folder-root'],
       ['the first item when the chosen one is inside a closed item', { 'folder-essays': { values: { selected: true } } }, 'folder-root']
     ])('is one Tab stop: %s', async (_, changes, id) => {
-      const { element } = await mount(Tree, folders(changes))
+      const { element } = await mount(TreeController, folders(changes))
 
       expect(tabStopsOf(element)).toEqual([itemById(id)])
       expect(itemsOf(element).filter(treeitem => treeitem.getAttribute('tabindex') !== '0')
@@ -176,7 +176,7 @@ describe('Tree', () => {
     })
 
     test('has an empty polite live region at rest', async () => {
-      const { element } = await mount(Tree, folders())
+      const { element } = await mount(TreeController, folders())
 
       expect(liveRegionOf(element).getAttribute('aria-live')).toBe('polite')
       expect(liveRegionOf(element).textContent).toBe('')
@@ -187,14 +187,14 @@ describe('Tree', () => {
       ['missing items', { ...NAME }, 'yo-common--tree'],
       ['items that are not TreeItem options', { ...NAME, slots: { items: [{ values: { name: 'folder' } }] } }, 'yo-common--tree-item']
     ])('refuses %s', (_, args, component) => {
-      const error = errorFrom(() => Tree.render(args))
+      const error = errorFrom(() => TreeController.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe(component)
     })
 
     test('accepts aria-labelledby as its name', () => {
-      expect(() => Tree.render({ aria: { labelledby: 'folder-label' }, slots: { items: [item('folder-root', 'My files')] } })).not.toThrow()
+      expect(() => TreeController.render({ aria: { labelledby: 'folder-label' }, slots: { items: [item('folder-root', 'My files')] } })).not.toThrow()
     })
 
     test('rendered again with the children, replaces the loading row, and focus on it moves to the first child', async () => {
@@ -300,7 +300,7 @@ describe('Tree', () => {
 
   describe('#navigate', () => {
     test('Down and Up move between visible items, without opening or closing any, and do nothing at the ends', async () => {
-      const { element } = await mount(Tree, folders())
+      const { element } = await mount(TreeController, folders())
       itemById('folder-root').focus()
 
       press(document.activeElement, 'ArrowUp')
@@ -321,7 +321,7 @@ describe('Tree', () => {
     })
 
     test('Home and End move to the first and the last visible item', async () => {
-      await mount(Tree, folders())
+      await mount(TreeController, folders())
       itemById('folder-papers').focus()
 
       press(document.activeElement, 'End')
@@ -331,7 +331,7 @@ describe('Tree', () => {
     })
 
     test('reaches a loading row with Down', async () => {
-      await mount(Tree, folders({ 'folder-yoleo': { values: { expanded: true, loading: true } } }))
+      await mount(TreeController, folders({ 'folder-yoleo': { values: { expanded: true, loading: true } } }))
       itemById('folder-yoleo').focus()
 
       press(document.activeElement, 'ArrowDown')
@@ -340,7 +340,7 @@ describe('Tree', () => {
     })
 
     test('typing a letter moves to the next item whose name starts with it, wrapping round', async () => {
-      await mount(Tree, folders({ 'folder-work': { values: { expanded: true } } }))
+      await mount(TreeController, folders({ 'folder-work': { values: { expanded: true } } }))
       itemById('folder-papers').focus()
 
       press(document.activeElement, 'e', { key: 'e' })
@@ -355,7 +355,7 @@ describe('Tree', () => {
     })
 
     test('letters typed within 500 ms add up; after a pause they start a new name', async () => {
-      await mount(Tree, folders())
+      await mount(TreeController, folders())
       jest.useFakeTimers()
       itemById('folder-root').focus()
 
@@ -374,7 +374,7 @@ describe('Tree', () => {
     })
 
     test('a space alone does not start a name', async () => {
-      await mount(Tree, folders())
+      await mount(TreeController, folders())
       itemById('folder-root').focus()
 
       press(document.activeElement, ' ')
@@ -383,7 +383,7 @@ describe('Tree', () => {
     })
 
     test('a key with a modifier is left to the browser', async () => {
-      await mount(Tree, folders())
+      await mount(TreeController, folders())
       itemById('folder-root').focus()
 
       press(document.activeElement, 'ArrowDown', { altKey: true })
@@ -419,7 +419,7 @@ describe('Tree', () => {
 
   describe('#trackFocus', () => {
     test('the focused item becomes the one Tab stop', async () => {
-      const { element } = await mount(Tree, folders())
+      const { element } = await mount(TreeController, folders())
 
       itemById('folder-yoleo').focus()
 

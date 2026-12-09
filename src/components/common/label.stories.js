@@ -3,7 +3,7 @@ import { repeat } from 'lit-html/directives/repeat.js'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import Label from './label_controller.js'
+import { LabelController } from './label_controller.js'
 
 export default { title: 'Common/Label', parameters: { layout: 'fullscreen' } }
 
@@ -37,7 +37,7 @@ const filterBar = ({ id, filters, size = 'small', variant = 'default' }) => {
       <button type="button" id=${`${id}-filter`} class=${FILTER_BUTTON}>Filter</button>
       <ul class="tw:m-0 tw:flex tw:list-none tw:flex-wrap tw:gap-2 tw:p-0" aria-label="Filters in use">
         ${repeat(shown, filter => filter, filter => html`
-          <li data-filter=${filter}>${Label.render({
+          <li data-filter=${filter}>${LabelController.render({
             size,
             variant,
             values: { removeLabel: `Remove filter: ${filter}` },
@@ -64,46 +64,46 @@ const filterBar = ({ id, filters, size = 'small', variant = 'default' }) => {
 }
 
 const variants = () => examples(
-  example('Default · a format', Label.render({ slots: { default: 'PDF' } })),
-  example('Emphasis', Label.render({ variant: 'emphasis', slots: { default: 'Default configuration' } })),
-  example('Pending · waiting', Label.render({ variant: 'pending', slots: { default: 'Queued' } })),
-  example('Success', Label.render({ variant: 'success', slots: { default: 'Paired', leadingVisual: icon('check') } })),
-  example('Attention', Label.render({ variant: 'attention', slots: { default: 'Sent before', leadingVisual: icon('alert') } })),
-  example('Danger', Label.render({ variant: 'danger', slots: { default: 'Revoked', leadingVisual: icon('no-access') } })))
+  example('Default · a format', LabelController.render({ slots: { default: 'PDF' } })),
+  example('Emphasis', LabelController.render({ variant: 'emphasis', slots: { default: 'Default configuration' } })),
+  example('Pending · waiting', LabelController.render({ variant: 'pending', slots: { default: 'Queued' } })),
+  example('Success', LabelController.render({ variant: 'success', slots: { default: 'Paired', leadingVisual: icon('check') } })),
+  example('Attention', LabelController.render({ variant: 'attention', slots: { default: 'Sent before', leadingVisual: icon('alert') } })),
+  example('Danger', LabelController.render({ variant: 'danger', slots: { default: 'Revoked', leadingVisual: icon('no-access') } })))
 
 const solid = () => examples(
-  example('Emphasis · solid', Label.render({ variant: 'emphasis', solid: true, slots: { default: 'New' } })),
-  example('Success · solid', Label.render({ variant: 'success', solid: true, slots: { default: 'Succeeded', leadingVisual: icon('check') } })),
-  example('Attention · solid', Label.render({ variant: 'attention', solid: true, slots: { default: 'Interrupted', leadingVisual: icon('pulse') } })),
-  example('Danger · solid', Label.render({ variant: 'danger', solid: true, slots: { default: 'Failed', leadingVisual: icon('no-access') } })))
+  example('Emphasis · solid', LabelController.render({ variant: 'emphasis', solid: true, slots: { default: 'New' } })),
+  example('Success · solid', LabelController.render({ variant: 'success', solid: true, slots: { default: 'Succeeded', leadingVisual: icon('check') } })),
+  example('Attention · solid', LabelController.render({ variant: 'attention', solid: true, slots: { default: 'Interrupted', leadingVisual: icon('pulse') } })),
+  example('Danger · solid', LabelController.render({ variant: 'danger', solid: true, slots: { default: 'Failed', leadingVisual: icon('no-access') } })))
 
 const sizes = () => html`
   ${examples(
-    example('Small · 18px', Label.render({ size: 'small', slots: { default: 'EPUB' } })),
-    example('Medium · 22px', Label.render({ slots: { default: 'EPUB' } })),
-    example('Large · 26px', Label.render({ size: 'large', slots: { default: 'EPUB' } })))}
+    example('Small · 18px', LabelController.render({ size: 'small', slots: { default: 'EPUB' } })),
+    example('Medium · 22px', LabelController.render({ slots: { default: 'EPUB' } })),
+    example('Large · 26px', LabelController.render({ size: 'large', slots: { default: 'EPUB' } })))}
   ${examples(
-    example('Small, with an icon', Label.render({ size: 'small', variant: 'success', slots: { default: 'Succeeded', leadingVisual: icon('check') } })),
-    example('Medium, with an icon', Label.render({ variant: 'success', slots: { default: 'Succeeded', leadingVisual: icon('check') } })),
-    example('Large, with an icon', Label.render({ size: 'large', variant: 'success', slots: { default: 'Succeeded', leadingVisual: icon('check') } })))}`
+    example('Small, with an icon', LabelController.render({ size: 'small', variant: 'success', slots: { default: 'Succeeded', leadingVisual: icon('check') } })),
+    example('Medium, with an icon', LabelController.render({ variant: 'success', slots: { default: 'Succeeded', leadingVisual: icon('check') } })),
+    example('Large, with an icon', LabelController.render({ size: 'large', variant: 'success', slots: { default: 'Succeeded', leadingVisual: icon('check') } })))}`
 
 const visuals = () => examples(
-  example('Leading · a place', Label.render({ slots: { default: '/YoLeo/Papers', leadingVisual: icon('folder') } })),
-  example('Trailing · a site', Label.render({ slots: { default: 'arxiv.org', trailingVisual: icon('external') } })),
-  example('Leading · a state', Label.render({ variant: 'attention', slots: { default: 'Nearing 50 days', leadingVisual: icon('alert') } })))
+  example('Leading · a place', LabelController.render({ slots: { default: '/YoLeo/Papers', leadingVisual: icon('folder') } })),
+  example('Trailing · a site', LabelController.render({ slots: { default: 'arxiv.org', trailingVisual: icon('external') } })),
+  example('Leading · a state', LabelController.render({ variant: 'attention', slots: { default: 'Nearing 50 days', leadingVisual: icon('alert') } })))
 
 const tokens = appearance => examples(
   example('Filters in use · small, default', filterBar({ id: `tokens-${appearance}`, filters: ['Failed', 'arxiv.org', 'Last 7 days'] })))
 
 // From the sheet's state labels: what StateLabel will pass for each state.
 const states = () => examples(
-  example('Queued · pending', Label.render({ variant: 'pending', slots: { default: 'Queued', leadingVisual: icon('square') } })),
-  example('Sending · emphasis', Label.render({ variant: 'emphasis', slots: { default: 'Sending', leadingVisual: icon('upload') } })),
-  example('Paused · default', Label.render({ slots: { default: 'Paused', leadingVisual: icon('pause') } })),
-  example('Interrupted · attention', Label.render({ variant: 'attention', slots: { default: 'Interrupted', leadingVisual: icon('pulse') } })),
-  example('Succeeded · success, solid', Label.render({ variant: 'success', solid: true, slots: { default: 'Succeeded', leadingVisual: icon('check') } })),
-  example('Failed · danger, solid', Label.render({ variant: 'danger', solid: true, slots: { default: 'Failed', leadingVisual: icon('no-access') } })),
-  example('Nearing 50 days · attention', Label.render({ variant: 'attention', slots: { default: 'Nearing 50 days', leadingVisual: icon('alert') } })))
+  example('Queued · pending', LabelController.render({ variant: 'pending', slots: { default: 'Queued', leadingVisual: icon('square') } })),
+  example('Sending · emphasis', LabelController.render({ variant: 'emphasis', slots: { default: 'Sending', leadingVisual: icon('upload') } })),
+  example('Paused · default', LabelController.render({ slots: { default: 'Paused', leadingVisual: icon('pause') } })),
+  example('Interrupted · attention', LabelController.render({ variant: 'attention', slots: { default: 'Interrupted', leadingVisual: icon('pulse') } })),
+  example('Succeeded · success, solid', LabelController.render({ variant: 'success', solid: true, slots: { default: 'Succeeded', leadingVisual: icon('check') } })),
+  example('Failed · danger, solid', LabelController.render({ variant: 'danger', solid: true, slots: { default: 'Failed', leadingVisual: icon('no-access') } })),
+  example('Nearing 50 days · attention', LabelController.render({ variant: 'attention', slots: { default: 'Nearing 50 days', leadingVisual: icon('alert') } })))
 
 export const Overview = {
   render: () => showcase(section({
@@ -119,7 +119,7 @@ export const Overview = {
     ${group('Tokens', tokens(appearance))}`)))
 }
 
-export const Playground = playground(Label, {
+export const Playground = playground(LabelController, {
   args: { variant: 'danger', slots: { default: 'Failed', leadingVisual: icon('no-access') } }
 })
 
@@ -186,7 +186,7 @@ export const WhatStateLabelWillPass = {
   render: () => showcase(section({
     title: 'What StateLabel will pass',
     description: 'StateLabel, which comes later with the views, picks the variant, the fill and the icon from a state name. ' +
-      'A few of the sheet\'s states, as Label draws them.'
+      'A few of the sheet\'s states, as LabelController draws them.'
   }, appearances(states)))
 }
 

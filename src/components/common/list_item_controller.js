@@ -1,10 +1,10 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Checkbox from './checkbox_controller.js'
-import Icon from './icon_controller.js'
-import IconButton from './icon_button_controller.js'
-import ListItemDescription from './list_item_description_controller.js'
-import ListItemTitle from './list_item_title_controller.js'
-import Menu from './menu_controller.js'
+import { CheckboxController } from './checkbox_controller.js'
+import { IconController } from './icon_controller.js'
+import { IconButtonController } from './icon_button_controller.js'
+import { ListItemDescriptionController } from './list_item_description_controller.js'
+import { ListItemTitleController } from './list_item_title_controller.js'
+import { MenuController } from './menu_controller.js'
 
 /** A leading or trailing visual: muted, centred on the title's first line, as tall as the large Text's 26px line. */
 const VISUAL_HOLDER = 'tw:flex tw:shrink-0 tw:h-[26px] tw:items-center tw:text-ink-muted'
@@ -78,7 +78,7 @@ const STRETCHED_OVER_THE_ROW = 'tw:after:absolute tw:after:inset-0 tw:after:z-20
  *   actions: { open: this.boundMethodToChildComponent('edit') }
  * }
  */
-export default class ListItem extends BaseComponent {
+export class ListItemController extends BaseComponent {
   static {
     this.defaultTag('li', { allowed: ['li'] })
     this.classes('tw:group/item tw:relative tw:border-b tw:border-line tw:text-ink')
@@ -101,12 +101,12 @@ export default class ListItem extends BaseComponent {
     this.aria({ current: ({ current }) => current || null })
 
     this.rendersOne('default', { required: true })
-    this.rendersOne('leadingVisual', { component: Icon })
+    this.rendersOne('leadingVisual', { component: IconController })
     this.rendersOne('thumbnail')
-    this.rendersMany('descriptions', { component: ListItemDescription })
-    this.rendersMany('trailingActions', { component: IconButton })
-    this.rendersOne('trailingMenu', { component: Menu })
-    this.rendersOne('trailingVisual', { component: Icon })
+    this.rendersMany('descriptions', { component: ListItemDescriptionController })
+    this.rendersMany('trailingActions', { component: IconButtonController })
+    this.rendersOne('trailingMenu', { component: MenuController })
+    this.rendersOne('trailingVisual', { component: IconController })
     this.rendersOne('extra')
     this.rendersOne('panel')
 
@@ -183,7 +183,7 @@ export default class ListItem extends BaseComponent {
     const square = this.htmlTag('span', { aria: { hidden: true }, classes: 'tw:absolute tw:left-3 tw:top-[26px] tw:size-2 tw:bg-ink' })
     // a cover gives the row a little more room; the row holds the title button's stretch, so the panel stays out of it
     const row = this.htmlTag('div', { classes: thumbnail ? 'tw:relative tw:flex tw:gap-4 tw:px-8 tw:py-5' : 'tw:relative tw:flex tw:gap-3 tw:px-8 tw:py-4' })
-    const titleLine = html`<div class="tw:flex tw:items-start tw:gap-2 tw:pb-0.5 tw:group-data-[dimmed=true]/item:opacity-70">${ListItem.titleFor(this)}${ListItem.trailingFor(this)}</div>`
+    const titleLine = html`<div class="tw:flex tw:items-start tw:gap-2 tw:pb-0.5 tw:group-data-[dimmed=true]/item:opacity-70">${ListItemController.titleFor(this)}${ListItemController.trailingFor(this)}</div>`
     const extraLine = extra
       ? html`<div class="tw:grid tw:grid-cols-[16px_minmax(0,1fr)] tw:gap-x-2.5"><span></span><div class=${ABOVE_THE_ROW}>${extra}</div></div>`
       : nothing
@@ -191,12 +191,12 @@ export default class ListItem extends BaseComponent {
       ${this.current ? bar.render() : nothing}
       ${this.marker ? square.render() : nothing}
       ${row.render(html`
-        ${ListItem.checkboxFor(this)}
+        ${ListItemController.checkboxFor(this)}
         ${leadingVisual ? html`<span class=${VISUAL_HOLDER}>${leadingVisual}</span>` : nothing}
         ${thumbnail ? html`<div class="tw:w-14 tw:shrink-0">${thumbnail}</div>` : nothing}
         <div class="tw:flex-1 tw:min-w-0 tw:flex tw:flex-col tw:gap-1.5">${titleLine}${descriptions}${extraLine}</div>
         ${trailingVisual ? html`<span class=${VISUAL_HOLDER}>${trailingVisual}</span>` : nothing}`)}
-      ${ListItem.showsPanel(this) ? html`<div id="${this.id}-panel" class="tw:px-8 tw:pt-2 tw:pb-7">${panel}</div>` : nothing}`
+      ${ListItemController.showsPanel(this) ? html`<div id="${this.id}-panel" class="tw:px-8 tw:pt-2 tw:pb-7">${panel}</div>` : nothing}`
   }
 
   /**
@@ -211,7 +211,7 @@ export default class ListItem extends BaseComponent {
   static checkboxFor (item) {
     if (!item.selecting) return nothing
     const holder = item.htmlTag('span', { classes: 'tw:flex tw:mt-1' })
-    return holder.render(Checkbox.render({
+    return holder.render(CheckboxController.render({
       labelVisuallyHidden: true,
       classes: STRETCHED_OVER_THE_ROW,
       values: { checked: item.selected },
@@ -229,7 +229,7 @@ export default class ListItem extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static titleFor (item) {
-    const title = ListItemTitle.render({
+    const title = ListItemTitleController.render({
       id: `${item.id}-title`,
       size: 'large',
       weight: item.marker ? 'semibold' : 'normal',
@@ -242,7 +242,7 @@ export default class ListItem extends BaseComponent {
       attributes: { type: 'button' },
       aria: {
         expanded: item.expandable ? item.expanded : null,
-        controls: ListItem.showsPanel(item) ? `${item.id}-panel` : null
+        controls: ListItemController.showsPanel(item) ? `${item.id}-panel` : null
       },
       classes: 'tw:flex-1 tw:min-w-0 tw:p-0 tw:bg-transparent tw:border-0 tw:text-left tw:text-ink tw:cursor-pointer ' +
         'tw:after:absolute tw:after:inset-0 tw:focus-visible:outline-none ' +

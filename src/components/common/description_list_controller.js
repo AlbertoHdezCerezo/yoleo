@@ -1,5 +1,5 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import DescriptionListItem from './description_list_item_controller.js'
+import { DescriptionListItemController } from './description_list_item_controller.js'
 
 /**
  * Label and value pairs in a `<dl>`, one row per item: the label in the
@@ -21,7 +21,7 @@ import DescriptionListItem from './description_list_item_controller.js'
  *   }
  * })
  */
-export default class DescriptionList extends BaseComponent {
+export class DescriptionListController extends BaseComponent {
   static {
     this.defaultTag('dl', { allowed: ['dl'] })
     this.classes('tw:group/dl tw:m-0 tw:grid tw:gap-x-4')
@@ -32,7 +32,7 @@ export default class DescriptionList extends BaseComponent {
     }, { default: 'columns' })
     this.variants('size', { medium: 'tw:gap-y-1.5', small: 'tw:gap-y-1' }, { default: 'medium' })
     this.variants('divided', { false: '', true: 'tw:data-[divided=true]:gap-y-0' }, { default: false })
-    this.rendersMany('items', { component: DescriptionListItem, required: true })
+    this.rendersMany('items', { component: DescriptionListItemController, required: true })
   }
 
   static template () {

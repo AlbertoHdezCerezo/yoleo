@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Skeleton from './skeleton_controller.js'
+import { SkeletonController } from './skeleton_controller.js'
 
 // The sheet's look per size, behind the thumbnail's data-size (the sheet is its only child), each size written out:
 // larger sizes get more padding and room between the lines, so the sheet still reads as a page.
@@ -29,7 +29,7 @@ const LARGE_ONLY = `${FROM_MEDIUM} tw:[[data-size=medium]>*>&]:hidden`
  * DocumentThumbnail.render({ size: 'small', values: { format: 'EPUB' } })    // a row with no preview: the format tile
  * DocumentThumbnail.render({ size: 'medium', loading: true })                // the New download preview, while it reads the page
  */
-export default class DocumentThumbnail extends BaseComponent {
+export class DocumentThumbnailController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     this.classes('tw:block tw:shrink-0')
@@ -53,7 +53,7 @@ export default class DocumentThumbnail extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    if (this.loading) return Skeleton.render({ values: { width: '100%', height: '100%' } })
+    if (this.loading) return SkeletonController.render({ values: { width: '100%', height: '100%' } })
     if (this.format) {
       return html`<span class="tw:flex tw:size-full tw:items-center tw:justify-center tw:border tw:border-line tw:bg-sunk tw:font-ui tw:text-[11px] tw:font-semibold tw:tracking-[0.08em] tw:text-ink-muted">${this.format}</span>`
     }

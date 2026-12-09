@@ -1,16 +1,16 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
-import Banner from '../common/banner_controller.js'
-import Button from '../common/button_controller.js'
-import Card from '../common/card_controller.js'
-import DescriptionList from '../common/description_list_controller.js'
-import Heading from '../common/heading_controller.js'
-import Icon from '../common/icon_controller.js'
-import Link from '../common/link_controller.js'
-import Text from '../common/text_controller.js'
-import SetupSteps from './setup_steps_controller.js'
+import { BannerController } from '../common/banner_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { CardController } from '../common/card_controller.js'
+import { DescriptionListController } from '../common/description_list_controller.js'
+import { HeadingController } from '../common/heading_controller.js'
+import { IconController } from '../common/icon_controller.js'
+import { LinkController } from '../common/link_controller.js'
+import { TextController } from '../common/text_controller.js'
+import { SetupStepsController } from './setup_steps_controller.js'
 
-/** The step's parts under SetupSteps, 20px apart; SetupSteps sits 24px above them. */
+/** The step's parts under SetupStepsController, 20px apart; SetupStepsController sits 24px above them. */
 const BODY = 'tw:flex tw:flex-col tw:gap-6'
 const PARTS = 'tw:flex tw:flex-col tw:gap-5'
 
@@ -96,7 +96,7 @@ const AT_THE_START = 'tw:me-auto'
  *   actions: { proceed: this.boundMethodToChildComponent('finish') }
  * })
  */
-export default class SetupWizardCard extends BaseComponent {
+export class SetupWizardCardController extends BaseComponent {
   static {
     this.defaultTag('form', { allowed: ['form'] })
     // up to 520px, narrower when its place is
@@ -104,14 +104,14 @@ export default class SetupWizardCard extends BaseComponent {
     // no look of its own: it chooses the button's and the link's
     this.variants('busy', { false: '', true: '' }, { default: false })
     this.value('connectionTitle', StimulusValueTypes.String, { default: '' })
-    this.rendersOne('steps', { component: SetupSteps, required: true })
+    this.rendersOne('steps', { component: SetupStepsController, required: true })
     this.rendersOne('heading', { required: true })
     this.rendersOne('description')
-    this.rendersOne('connection', { component: DescriptionList })
+    this.rendersOne('connection', { component: DescriptionListController })
     this.rendersOne('default')
-    this.rendersOne('banner', { component: Banner })
-    this.rendersOne('secondaryAction', { component: Link })
-    this.rendersOne('primaryAction', { component: Button, required: true })
+    this.rendersOne('banner', { component: BannerController })
+    this.rendersOne('secondaryAction', { component: LinkController })
+    this.rendersOne('primaryAction', { component: ButtonController, required: true })
     this.actions({ proceed: 'submit' })
 
     this.validates('connectionNeedsATitle')
@@ -143,7 +143,7 @@ export default class SetupWizardCard extends BaseComponent {
    * @throws {ArgumentError} when the account isn't connected
    */
   static connectionFor (account, { words, dateFormat, configuration = null }) {
-    SetupWizardCard.#validateIsConnected(account)
+    SetupWizardCardController.#validateIsConnected(account)
     const connected = {
       slots: {
         term: words.connected,
@@ -182,14 +182,14 @@ export default class SetupWizardCard extends BaseComponent {
     // a Link takes the font around it: the interface's 14px, as the button and the step's lines
     const secondaryAction = this.busy || !this.slots.secondaryAction
       ? null
-      : Text.render({ font: 'ui', classes: AT_THE_START, slots: { default: this.slots.secondaryAction.render({ variant: 'muted' }) } })
+      : TextController.render({ font: 'ui', classes: AT_THE_START, slots: { default: this.slots.secondaryAction.render({ variant: 'muted' }) } })
     const parts = html`
-      ${Heading.render({ tag: 'h1', id: headingId, attributes: { tabindex: '-1' }, slots: { default: this.slots.heading } })}
-      ${this.slots.description ? Text.render({ tag: 'p', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
-      ${this.slots.connection ? SetupWizardCard.#connectionPanelFor(this) : nothing}
+      ${HeadingController.render({ tag: 'h1', id: headingId, attributes: { tabindex: '-1' }, slots: { default: this.slots.heading } })}
+      ${this.slots.description ? TextController.render({ tag: 'p', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
+      ${this.slots.connection ? SetupWizardCardController.#connectionPanelFor(this) : nothing}
       ${this.slots.default ?? nothing}
       ${this.slots.banner?.render({ values: { announce: true } }) ?? nothing}`
-    return Card.render({
+    return CardController.render({
       tag: 'section',
       padding: 'spacious',
       aria: { labelledby: headingId },
@@ -213,9 +213,9 @@ export default class SetupWizardCard extends BaseComponent {
   static #connectionPanelFor (card) {
     const titleId = `${card.id}-connection-title`
     const badge = card.htmlTag('span', { classes: BADGE, aria: { hidden: true } })
-    const title = Text.render({ id: titleId, font: 'ui', weight: 'semibold', tone: 'success', slots: { default: card.connectionTitle } })
+    const title = TextController.render({ id: titleId, font: 'ui', weight: 'semibold', tone: 'success', slots: { default: card.connectionTitle } })
     return card.htmlTag('section', { classes: CONNECTION, aria: { labelledby: titleId } }).render(html`
-      ${card.htmlTag('div', { classes: CONNECTION_HEADER }).render(html`${badge.render(Icon.render({ values: { name: 'check' } }))}${title}`)}
+      ${card.htmlTag('div', { classes: CONNECTION_HEADER }).render(html`${badge.render(IconController.render({ values: { name: 'check' } }))}${title}`)}
       ${card.htmlTag('div', { classes: CONNECTION_BODY }).render(card.slots.connection.render({ layout: 'columns' }))}`)
   }
 

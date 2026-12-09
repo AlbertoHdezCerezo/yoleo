@@ -16,7 +16,7 @@ import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_f
  *   actions: { change: this.boundMethodToChildComponent('saveRestartInterrupted') }   // event.detail.checked
  * })
  */
-export default class Toggle extends BaseComponent {
+export class ToggleController extends BaseComponent {
   static {
     this.defaultTag('button', { allowed: ['button'] })
     this.attribute({ type: 'button', role: 'switch' })

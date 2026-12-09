@@ -1,7 +1,7 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import DownloadAttempt from './download_attempt_controller.js'
+import { DownloadAttemptController } from './download_attempt_controller.js'
 import {
   attemptOptions, CANCELLED_ATTEMPT, FAILED_AFTER_RETRIES, FAILED_NO_ACCOUNT, FAILED_SIGN_IN, FAILED_TOO_LARGE,
   INTERRUPTED_ATTEMPT, PAUSED_ATTEMPT, RUNNING_AGAIN, RUNNING_FIRST, SENT_ATTEMPT, siteDown
@@ -16,7 +16,7 @@ export default { title: 'Downloads/DownloadAttempt', parameters: { layout: 'full
  * @param {boolean} [open]
  * @returns {import('lit-html').TemplateResult}
  */
-const card = (attempt, open) => DownloadAttempt.render(attemptOptions(attempt, open))
+const card = (attempt, open) => DownloadAttemptController.render(attemptOptions(attempt, open))
 
 /**
  * As wide as the Manager's detail pane, never wider than a narrow canvas or,
@@ -36,7 +36,7 @@ export const Overview = {
     title: 'DownloadAttempt',
     description: 'One card per attempt at a download: its state, time and facts, a fold row, and the steps it reached, the last ' +
       'one open with its log. The newest attempt starts open; older ones start folded. Every card here is mapped from an ' +
-      'Attempt model by DownloadAttempt.optionsFor.'
+      'Attempt model by DownloadAttemptController.optionsFor.'
   }, appearances(() => column(
     example('Running · the newest attempt, open', pane(card(RUNNING_FIRST))),
     example('Failed · an older attempt, folded', pane(card(FAILED_SIGN_IN, false)))))))
@@ -45,7 +45,7 @@ export const Overview = {
 // A failed attempt, open; the playground takes the values as arguments of their own.
 const { values: PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS } = attemptOptions(FAILED_TOO_LARGE)
 
-export const Playground = playground(DownloadAttempt, {
+export const Playground = playground(DownloadAttemptController, {
   args: { ...PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS },
   frame: component => pane(component)
 })

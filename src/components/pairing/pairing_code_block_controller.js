@@ -1,6 +1,6 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import FormControl from '../common/form_control_controller.js'
-import Text from '../common/text_controller.js'
+import { FormControlController } from '../common/form_control_controller.js'
+import { TextController } from '../common/text_controller.js'
 
 /** The numbered lines: the interface font at Text's medium size, so the numbers match the lines beside them. */
 const INSTRUCTIONS = 'tw:m-0 tw:pl-5 tw:list-decimal tw:flex tw:flex-col tw:gap-1.5 tw:font-ui tw:text-sm tw:leading-5'
@@ -49,12 +49,12 @@ const INSTRUCTIONS = 'tw:m-0 tw:pl-5 tw:list-decimal tw:flex tw:flex-col tw:gap-
  *   }
  * })
  */
-export default class PairingCodeBlock extends BaseComponent {
+export class PairingCodeBlockController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:flex-col tw:gap-5')
     this.rendersMany('instructions', { required: true })
-    this.rendersOne('code', { component: FormControl, required: true })
+    this.rendersOne('code', { component: FormControlController, required: true })
   }
 
   /**
@@ -66,7 +66,7 @@ export default class PairingCodeBlock extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const lines = this.slots.instructions.map(line => html`<li>${Text.render({ font: 'ui', size: 'medium', slots: { default: line } })}</li>`)
+    const lines = this.slots.instructions.map(line => html`<li>${TextController.render({ font: 'ui', size: 'medium', slots: { default: line } })}</li>`)
     return html`
       ${this.htmlTag('ol', { classes: INSTRUCTIONS }).render(lines)}
       ${this.slots.code.render({ id: `${this.id}-code` })}`

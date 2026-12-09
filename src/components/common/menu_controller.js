@@ -1,7 +1,7 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from './button_controller.js'
-import IconButton from './icon_button_controller.js'
-import MenuGroup from './menu_group_controller.js'
+import { ButtonController } from './button_controller.js'
+import { IconButtonController } from './icon_button_controller.js'
+import { MenuGroupController } from './menu_group_controller.js'
 import { Floating } from './mixins/floating.js'
 
 /** The least space between the list and the window's edges, in px: the 16px in its max-width and max-height. */
@@ -43,14 +43,14 @@ const OPENING_KEYS = { ArrowDown: 'first', ArrowUp: 'last' }
  *   }
  * })
  */
-export default class Menu extends BaseComponent {
+export class MenuController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     // no box of its own: the trigger keeps its place in a row of buttons
     this.classes('tw:contents')
-    this.rendersOne('button', { component: Button })
-    this.rendersOne('iconButton', { component: IconButton })
-    this.rendersMany('groups', { component: MenuGroup, required: true })
+    this.rendersOne('button', { component: ButtonController })
+    this.rendersOne('iconButton', { component: IconButtonController })
+    this.rendersMany('groups', { component: MenuGroupController, required: true })
     this.value('align', StimulusValueTypes.String, { default: 'start', in: ['start', 'end'] })
     // the popover's own state, set by toggled()
     this.value('open', StimulusValueTypes.Boolean)
@@ -104,7 +104,7 @@ export default class Menu extends BaseComponent {
     })
     const divider = html`<hr class="tw:m-0 tw:border-0 tw:border-t tw:border-line">`
     return html`
-      ${Menu.trigger(this.slots, {
+      ${MenuController.trigger(this.slots, {
         id: triggerId,
         attributes: { popovertarget: listId },
         aria: { haspopup: 'menu', expanded: this.open, controls: listId }

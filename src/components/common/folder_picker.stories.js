@@ -2,9 +2,9 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import Dialog from './dialog_controller.js'
-import FolderPicker, { PickerFolder } from './folder_picker_controller.js'
-import FormControl from './form_control_controller.js'
+import { DialogController } from './dialog_controller.js'
+import { FolderPickerController, PickerFolder } from './folder_picker_controller.js'
+import { FormControlController } from './form_control_controller.js'
 
 // Tree's exception (see tree.stories.js): an open item is named by its label only, as the APG tree view asks, which
 // axe's label-content-name-mismatch reads as a name that leaves out its children's text.
@@ -77,7 +77,7 @@ const listed = (folders, id, children) => folders.map(folder => new PickerFolder
  * @param {{ folders?: PickerFolder[], listsNothing?: boolean, width?: string, within?: (picker: object) => unknown }} [view]
  * @returns {HTMLDivElement}
  */
-const pickerView = (options, { folders = sheetFolders(), listsNothing = false, width = 'tw:w-72', within = picker => FolderPicker.render(picker) } = {}) => {
+const pickerView = (options, { folders = sheetFolders(), listsNothing = false, width = 'tw:w-72', within = picker => FolderPickerController.render(picker) } = {}) => {
   const container = document.createElement('div')
   container.className = `tw:max-w-full ${width}`
   const state = { folders }
@@ -121,7 +121,7 @@ const labelled = (id, { labelWidth, options = {} }) => pickerView({
   values: { path: '/YoLeo', selectedId: 'yoleo', ...options.values }
 }, {
   width: 'tw:w-96',
-  within: picker => FormControl.render({ id, layout: 'horizontal', labelWidth, slots: { label: 'Folder', folderPicker: picker } })
+  within: picker => FormControlController.render({ id, layout: 'horizontal', labelWidth, slots: { label: 'Folder', folderPicker: picker } })
 })
 
 /**
@@ -157,7 +157,7 @@ const wide = (label, content) => html`
  */
 const inADialog = (label, id, { heading, subtitle, acting, picker = {} }) => wide(label, html`
   <div class="tw:flex tw:justify-center tw:bg-backdrop tw:p-4 tw:w-[464px] tw:max-w-full">
-    ${Dialog.render({
+    ${DialogController.render({
       id,
       size: 'small',
       classes: { 'tw:relative': true, 'tw:max-w-[calc(100vw-32px)]': false, 'tw:max-w-full': true },
@@ -195,7 +195,7 @@ export const Overview = {
   }
 }
 
-export const Playground = playground(FolderPicker, {
+export const Playground = playground(FolderPickerController, {
   args: {
     label: 'Folder',
     path: '/YoLeo',
@@ -220,7 +220,7 @@ export const Field = {
     section({
       title: 'States',
       description: 'A dashed line under the path at rest, solid when you point at it; reached with Tab, the 2px ink ' +
-        'edge; invalid, the red edge, from FormControl; inactive while a form is being sent, in hint text, and it ' +
+        'edge; invalid, the red edge, from FormControlController; inactive while a form is being sent, in hint text, and it ' +
         'doesn\'t open. A long path is cut with … and shown whole in its tooltip.'
     }, column(
       example('At rest · point at it for the solid line', field('field-rest')),
@@ -231,7 +231,7 @@ export const Field = {
     section({
       title: 'In a form',
       description: 'In New download and the widget, after a 48px label (Fn04, Wx07); in the configuration editor, ' +
-        'after a 96px label (Cp02). FormControl lays out the row and labels the button.'
+        'after a 96px label (Cp02). FormControlController lays out the row and labels the button.'
     }, column(
       wide('New download', labelled('field-new-download', { labelWidth: 'narrow' })),
       wide('Configuration editor', labelled('field-configuration', { labelWidth: 'wide', options: { values: { path: '/Papers', selectedId: 'papers' } } }))))),
@@ -245,7 +245,7 @@ export const InADialog = {
   name: 'In a dialog',
   render: () => showcase(section({
     title: 'In a dialog',
-    description: 'The folders alone, with the hint, in the body of a small Dialog the view builds with its own ' +
+    description: 'The folders alone, with the hint, in the body of a small DialogController the view builds with its own ' +
       'heading and buttons. Choose a folder to mark it; opening Books or Work lists their folders after a second.'
   }, column(
     inADialog('Move one document (Op13)', 'dialog-move', { ...MOVE, picker: { values: { selectedId: 'yoleo-papers' } } }),

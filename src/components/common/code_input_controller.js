@@ -69,7 +69,7 @@ const BOX = 'tw:flex tw:items-center tw:justify-center tw:w-10 tw:h-12 tw:border
  *   actions: { input: this.boundMethodToChildComponent('codeChanged') }
  * })
  */
-export default class CodeInput extends BaseComponent {
+export class CodeInputController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:group/code-input tw:relative tw:inline-flex tw:items-center tw:gap-2')

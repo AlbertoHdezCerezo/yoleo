@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import ProgressBar from '../../../src/components/common/progress_bar_controller.js'
+import { ProgressBarController } from '../../../src/components/common/progress_bar_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -38,7 +38,7 @@ const errorFrom = (attempt) => {
 describe('ProgressBar', () => {
   describe('.render', () => {
     test('renders a named progressbar track with one ink segment as wide as the value', async () => {
-      const { element } = await mount(ProgressBar, { values: { value: 64, label: 'Sending' } })
+      const { element } = await mount(ProgressBarController, { values: { value: 64, label: 'Sending' } })
       const segments = element.querySelectorAll(SEGMENT)
 
       expect(element.localName).toBe('div')
@@ -58,7 +58,7 @@ describe('ProgressBar', () => {
     })
 
     test('is not focusable and not a live region', async () => {
-      const { element } = await mount(ProgressBar, { values: { value: 64, label: 'Sending' } })
+      const { element } = await mount(ProgressBarController, { values: { value: 64, label: 'Sending' } })
 
       expect(element.hasAttribute('tabindex')).toBe(false)
       expect(element.hasAttribute('aria-live')).toBe(false)
@@ -69,7 +69,7 @@ describe('ProgressBar', () => {
       ['medium', 'tw:h-2'],
       ['large', 'tw:h-3']
     ])('the %s size sets its data-size and adds only its height', async (size, height) => {
-      const { element } = await mount(ProgressBar, { size, values: { value: 64, label: 'Sending' } })
+      const { element } = await mount(ProgressBarController, { size, values: { value: 64, label: 'Sending' } })
 
       expect(element.dataset.size).toBe(size)
       expect(element.classList).toContain(height)
@@ -77,27 +77,27 @@ describe('ProgressBar', () => {
     })
 
     test('outlined adds its height, fill and ink edge behind data-outlined', async () => {
-      const { element } = await mount(ProgressBar, { outlined: true, values: { value: 64, label: 'Sending' } })
+      const { element } = await mount(ProgressBarController, { outlined: true, values: { value: 64, label: 'Sending' } })
 
       expect(element.dataset.outlined).toBe('true')
       expect([...element.classList]).toEqual(expect.arrayContaining(OUTLINED))
     })
 
     test('not outlined adds none of those classes', async () => {
-      const { element } = await mount(ProgressBar, { values: { value: 64, label: 'Sending' } })
+      const { element } = await mount(ProgressBarController, { values: { value: 64, label: 'Sending' } })
 
       OUTLINED.forEach(name => expect(element.classList).not.toContain(name))
     })
 
     test.each(['small', 'large'])('outlined with the %s size is refused', (size) => {
-      const error = errorFrom(() => ProgressBar.render({ size, outlined: true, values: { value: 64, label: 'Sending' } }))
+      const error = errorFrom(() => ProgressBarController.render({ size, outlined: true, values: { value: 64, label: 'Sending' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--progress-bar')
     })
 
     test('paused sets data-paused on the track, which mutes the segments, and keeps the value', async () => {
-      const { element } = await mount(ProgressBar, { paused: true, values: { value: 38, label: 'Paused' } })
+      const { element } = await mount(ProgressBarController, { paused: true, values: { value: 38, label: 'Paused' } })
       const segment = element.querySelector(SEGMENT)
 
       expect(element.dataset.paused).toBe('true')
@@ -107,7 +107,7 @@ describe('ProgressBar', () => {
     })
 
     test('indeterminate leaves out the value and slides one 40% bar along the track', async () => {
-      const { element } = await mount(ProgressBar, { indeterminate: true, values: { label: 'Waiting for its turn to send' } })
+      const { element } = await mount(ProgressBarController, { indeterminate: true, values: { label: 'Waiting for its turn to send' } })
       const bar = element.firstElementChild
 
       expect(element.dataset.indeterminate).toBe('true')
@@ -124,7 +124,7 @@ describe('ProgressBar', () => {
     })
 
     test('segments render one segment each, in order, with its variant and its width of the max', async () => {
-      const { element } = await mount(ProgressBar, BATCH)
+      const { element } = await mount(ProgressBarController, BATCH)
       const segments = [...element.querySelectorAll(SEGMENT)]
 
       expect(element.getAttribute('aria-valuenow')).toBe('9')
@@ -134,7 +134,7 @@ describe('ProgressBar', () => {
     })
 
     test('valueText gives screen readers the words', async () => {
-      const { element } = await mount(ProgressBar, BATCH)
+      const { element } = await mount(ProgressBarController, BATCH)
 
       expect(element.getAttribute('aria-valuetext')).toBe('8 moved, 1 failed, 3 to go')
     })
@@ -147,7 +147,7 @@ describe('ProgressBar', () => {
       ['a negative value', { values: { value: -1, label: 'Sending' } }],
       ['a value above max', { values: { value: 13, max: 12, label: 'Moving' } }]
     ])('%s is refused', (_, args) => {
-      const error = errorFrom(() => ProgressBar.render(args))
+      const error = errorFrom(() => ProgressBarController.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--progress-bar')
@@ -159,7 +159,7 @@ describe('ProgressBar', () => {
       ['text', ['8 moved']],
       ['an unknown variant', [{ variant: 'info', values: { value: 8 } }]]
     ])('segments with %s are refused', (_, segments) => {
-      const error = errorFrom(() => ProgressBar.render({ ...BATCH, slots: { segments } }))
+      const error = errorFrom(() => ProgressBarController.render({ ...BATCH, slots: { segments } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--progress-bar-segment')
@@ -168,7 +168,7 @@ describe('ProgressBar', () => {
 
   describe('#valueValue', () => {
     test('a new value changes the width and aria-valuenow, on the same element', async () => {
-      const { element, component } = await mount(ProgressBar, { values: { value: 64, label: 'Sending' } })
+      const { element, component } = await mount(ProgressBarController, { values: { value: 64, label: 'Sending' } })
       const segment = element.querySelector(SEGMENT)
 
       component.valueValue = 80

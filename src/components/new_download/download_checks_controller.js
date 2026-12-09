@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import DownloadCheck from './download_check_controller.js'
+import { DownloadCheckController } from './download_check_controller.js'
 
 /**
  * The "Things to check" box of New download and the link widget: what YoLeo
@@ -27,12 +27,12 @@ import DownloadCheck from './download_check_controller.js'
  *   }
  * })
  */
-export default class DownloadChecks extends BaseComponent {
+export class DownloadChecksController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:border tw:border-line tw:bg-surface tw:text-ink')
     this.value('label', StimulusValueTypes.String, { default: '' })
-    this.rendersMany('checks', { component: DownloadCheck, required: true })
+    this.rendersMany('checks', { component: DownloadCheckController, required: true })
     this.attribute({ role: 'status' })
     this.aria({ label: ({ label }) => label })
     this.validates('labelMustBeGiven')

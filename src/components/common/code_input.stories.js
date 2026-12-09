@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html, nothing } from '../../lib/ui_framework/index.js'
-import CodeInput from './code_input_controller.js'
+import { CodeInputController } from './code_input_controller.js'
 
 export default { title: 'Common/CodeInput', parameters: { layout: 'fullscreen' } }
 
@@ -24,7 +24,7 @@ const FAILURE = 'This code didn\'t work. Check the characters, or get a new code
 const field = ({ id, message, ...variants }) => html`
   <div class="tw:flex tw:flex-col tw:gap-2">
     <label for=${id} class="tw:text-sm tw:font-semibold">Pairing code</label>
-    ${CodeInput.render({
+    ${CodeInputController.render({
       ...variants,
       invalid: Boolean(message),
       values: { inputId: id, describedby: [`${id}-caption`, message && `${id}-message`].filter(Boolean).join(' ') }
@@ -81,7 +81,7 @@ export const Overview = {
 }
 
 export const Playground = {
-  ...playground(CodeInput, {
+  ...playground(CodeInputController, {
     args: { label: 'Pairing code' },
     // positions the component keeps itself, from the input's caret
     argTypes: { caret: { table: { disable: true } }, selectionEnd: { table: { disable: true } } }

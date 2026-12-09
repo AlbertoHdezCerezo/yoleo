@@ -1,8 +1,8 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from './button_controller.js'
-import Checkbox from './checkbox_controller.js'
-import Menu from './menu_controller.js'
-import Text from './text_controller.js'
+import { ButtonController } from './button_controller.js'
+import { CheckboxController } from './checkbox_controller.js'
+import { MenuController } from './menu_controller.js'
+import { TextController } from './text_controller.js'
 
 /** Where each toolbar key moves the focus, from the index of the focused control among `count` controls. */
 const MOVES = {
@@ -70,7 +70,7 @@ export const FLOATING_BOX_CLASSES = 'tw:relative tw:pointer-events-auto ' +
  *   }
  * })
  */
-export default class SelectionPanel extends BaseComponent {
+export class SelectionPanelController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes(FLOATING_LAYER_CLASSES)
@@ -92,7 +92,7 @@ export default class SelectionPanel extends BaseComponent {
     this.value('cancelled', StimulusValueTypes.Boolean, { default: false })
 
     // Menu options without the trigger: the panel adds it
-    this.rendersOne('menu', { component: Menu, required: true, completedInTemplate: true })
+    this.rendersOne('menu', { component: MenuController, required: true, completedInTemplate: true })
     this.target('toolbar')
     this.actions({
       selectAll: 'yo-common--selection-panel:select-all',
@@ -153,15 +153,15 @@ export default class SelectionPanel extends BaseComponent {
     const announcement = nothingSelected ? `${this.startLabel} ${this.countLabel}` : this.countLabel
     return html`
       ${toolbar.render(html`
-        ${Checkbox.render({
+        ${CheckboxController.render({
           id: `${this.id}-select-all`,
           labelVisuallyHidden: true,
           values: { checked: !nothingSelected && this.count === this.total, indeterminate: !nothingSelected && this.count < this.total },
           slots: { default: this.selectAllLabel },
           actions: { change: this.boundMethodToChildComponent('toggleAll') }
         })}
-        ${Text.render({ font: 'ui', weight: 'semibold', tabular: true, aria: { hidden: true }, classes: 'tw:whitespace-nowrap', slots: { default: this.countLabel } })}
-        ${Button.render({
+        ${TextController.render({ font: 'ui', weight: 'semibold', tabular: true, aria: { hidden: true }, classes: 'tw:whitespace-nowrap', slots: { default: this.countLabel } })}
+        ${ButtonController.render({
           id: `${this.id}-cancel`,
           variant: 'invisible',
           size: 'small',

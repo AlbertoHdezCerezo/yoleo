@@ -1,5 +1,5 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
+import { IconController } from './icon_controller.js'
 
 /** The tones whose message leads with the alert icon. */
 const ALERT_TONES = ['attention', 'danger']
@@ -18,7 +18,7 @@ const ALERT_TONES = ['attention', 'danger']
  * // through Log's lines slot
  * Log.render({ slots: { lines: [{ tone: 'danger', values: { datetime: '2026-12-06T10:48:31' }, slots: { time: '10:48:31', default: reason } }] } })
  */
-export default class LogLine extends BaseComponent {
+export class LogLineController extends BaseComponent {
   static {
     this.defaultTag('li', { allowed: ['li'] })
     this.classes('tw:grid tw:grid-cols-[60px_minmax(0,1fr)] tw:gap-x-2.5')
@@ -55,7 +55,7 @@ export default class LogLine extends BaseComponent {
    */
   static template () {
     const icon = ALERT_TONES.includes(this.tone)
-      ? Icon.render({ values: { name: 'alert' }, classes: { 'tw:shrink-0': true, 'tw:mt-px': true } })
+      ? IconController.render({ values: { name: 'alert' }, classes: { 'tw:shrink-0': true, 'tw:mt-px': true } })
       : nothing
     return html`
       <time datetime=${this.datetime} class="tw:text-ink-muted tw:font-normal tw:tabular-nums">${this.slots.time}</time>

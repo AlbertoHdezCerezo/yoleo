@@ -1,13 +1,13 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from '../common/button_controller.js'
-import Eyebrow from '../common/eyebrow_controller.js'
-import Heading from '../common/heading_controller.js'
-import ListItemDescription from '../common/list_item_description_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { EyebrowController } from '../common/eyebrow_controller.js'
+import { HeadingController } from '../common/heading_controller.js'
+import { ListItemDescriptionController } from '../common/list_item_description_controller.js'
 import StateLabel from '../common/state_label.js'
-import Text from '../common/text_controller.js'
-import LinkedDownloadCard from './linked_download_card_controller.js'
+import { TextController } from '../common/text_controller.js'
+import { LinkedDownloadCardController } from './linked_download_card_controller.js'
 
-/** The title's Heading size on each surface: the boards' 17px and 22px, in the library's sizes, as DocumentDetail. */
+/** The title's HeadingController size on each surface: the boards' 17px and 22px, in the library's sizes, as DocumentDetail. */
 const TITLE_SIZES = { popup: 'xsmall', sidePanel: 'xsmall', manager: 'small' }
 
 /**
@@ -47,7 +47,7 @@ const TITLE_SIZES = { popup: 'xsmall', sidePanel: 'xsmall', manager: 'small' }
  *   }
  * })
  */
-export default class NoticeDetail extends BaseComponent {
+export class NoticeDetailController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:flex-col tw:gap-5 tw:min-w-0 tw:text-ink')
@@ -61,8 +61,8 @@ export default class NoticeDetail extends BaseComponent {
     this.rendersOne('kind', { required: true })
     this.rendersOne('time', { required: true })
     this.rendersOne('message', { required: true })
-    this.rendersMany('buttons', { component: Button })
-    this.rendersOne('linkedDownload', { component: LinkedDownloadCard })
+    this.rendersMany('buttons', { component: ButtonController })
+    this.rendersOne('linkedDownload', { component: LinkedDownloadCardController })
 
     this.validates('linkedDownloadNeedsItsLabel')
   }
@@ -85,10 +85,10 @@ export default class NoticeDetail extends BaseComponent {
    */
   static template () {
     return html`
-      ${NoticeDetail.headingFor(this)}
-      ${Text.render({ tag: 'p', font: 'ui', size: 'medium', classes: 'tw:wrap-break-word', slots: { default: this.slots.message } })}
-      ${NoticeDetail.buttonsFor(this)}
-      ${NoticeDetail.linkedDownloadFor(this)}`
+      ${NoticeDetailController.headingFor(this)}
+      ${TextController.render({ tag: 'p', font: 'ui', size: 'medium', classes: 'tw:wrap-break-word', slots: { default: this.slots.message } })}
+      ${NoticeDetailController.buttonsFor(this)}
+      ${NoticeDetailController.linkedDownloadFor(this)}`
   }
 
   /**
@@ -101,8 +101,8 @@ export default class NoticeDetail extends BaseComponent {
     const { title, kind, time } = detail.slots
     return html`
       <div class="tw:flex tw:flex-col tw:gap-2 tw:min-w-0">
-        ${Heading.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title } })}
-        ${ListItemDescription.render({ ...StateLabel.forNotice(detail.kind).descriptionWith({ word: kind, facts: time }), wrap: true })}
+        ${HeadingController.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title } })}
+        ${ListItemDescriptionController.render({ ...StateLabel.forNotice(detail.kind).descriptionWith({ word: kind, facts: time }), wrap: true })}
       </div>`
   }
 
@@ -131,7 +131,7 @@ export default class NoticeDetail extends BaseComponent {
     if (!linkedDownload) return nothing
     return html`
       <div class="tw:flex tw:flex-col tw:gap-3">
-        <h3 class="tw:m-0 tw:flex">${Eyebrow.render({ slots: { default: detail.linkedDownloadLabel } })}</h3>
+        <h3 class="tw:m-0 tw:flex">${EyebrowController.render({ slots: { default: detail.linkedDownloadLabel } })}</h3>
         ${linkedDownload.render()}
       </div>`
   }

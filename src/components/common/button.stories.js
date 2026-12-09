@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import Button from './button_controller.js'
+import { ButtonController } from './button_controller.js'
 
 export default { title: 'Common/Button', parameters: { layout: 'fullscreen' } }
 
@@ -17,7 +17,7 @@ const SOURCE_URL = 'https://example.com/attention-is-all-you-need.pdf'
 const SENDING = 'Sending to your reMarkable'
 
 const icon = name => ({ values: { name } })
-const download = (args = {}) => Button.render({ ...args, slots: { default: 'Download', leadingVisual: icon('download'), ...args.slots } })
+const download = (args = {}) => ButtonController.render({ ...args, slots: { default: 'Download', leadingVisual: icon('download'), ...args.slots } })
 // A box as narrow as the popup's content, so a block button shows what it fills.
 const popupWidth = content => html`<div class="tw:w-80 tw:max-w-full">${content}</div>`
 // Room for a tooltip to open into, so it never covers an example's caption.
@@ -40,9 +40,9 @@ const sizes = () => column(...SIZES.map(([size, label]) => example(label,
 
 const visuals = () => examples(
   example('Leading visual', download()),
-  example('Trailing visual', Button.render({ slots: { default: 'Open the source link', trailingVisual: icon('external') } })),
-  example('Count', Button.render({ values: { count: 3 }, slots: { default: 'Filter', leadingVisual: icon('filter') } })),
-  example('Count on primary · inverse', Button.render({ variant: 'primary', values: { count: 3 }, slots: { default: 'Filter', leadingVisual: icon('filter') } })),
+  example('Trailing visual', ButtonController.render({ slots: { default: 'Open the source link', trailingVisual: icon('external') } })),
+  example('Count', ButtonController.render({ values: { count: 3 }, slots: { default: 'Filter', leadingVisual: icon('filter') } })),
+  example('Count on primary · inverse', ButtonController.render({ variant: 'primary', values: { count: 3 }, slots: { default: 'Filter', leadingVisual: icon('filter') } })),
   example('Trailing action · opens a menu', filterMenu()))
 
 const states = () => examples(
@@ -50,7 +50,7 @@ const states = () => examples(
   example('Loading · default', download({ loading: true, values: { loadingAnnouncement: SENDING } })),
   ...VARIANTS.map(([variant, label]) => example(`Inactive · ${shortName(label).toLowerCase()}`, download({ variant, inactive: true }))))
 
-const filterMenu = (args = {}) => Button.render({
+const filterMenu = (args = {}) => ButtonController.render({
   values: { count: 3 },
   trailingAction: true,
   aria: { haspopup: 'menu', expanded: false },
@@ -58,7 +58,7 @@ const filterMenu = (args = {}) => Button.render({
   slots: { default: 'Filter', leadingVisual: icon('filter') }
 })
 
-const folderPicker = () => Button.render({
+const folderPicker = () => ButtonController.render({
   block: true,
   alignContent: 'start',
   trailingAction: true,
@@ -79,7 +79,7 @@ export const Overview = {
 }
 
 // A link needs an href, so the playground gives it one when the tag switches to `a`.
-const playgroundStory = playground(Button, {
+const playgroundStory = playground(ButtonController, {
   args: { slots: { default: 'Download', leadingVisual: icon('download') } }
 })
 export const Playground = {
@@ -100,7 +100,7 @@ export const Sizes = {
     title: 'Sizes',
     description: 'Small (30px) in rows and toolbars, medium (38px, the default) in forms, large (44px) for the main ' +
       'action of the popup. Every size is at least as wide as it is tall, so it meets the 24px target size.'
-  }, sizes(), group('One letter', examples(...SIZES.map(([size, label]) => example(label, Button.render({ size, slots: { default: 'A' } })))))))
+  }, sizes(), group('One letter', examples(...SIZES.map(([size, label]) => example(label, ButtonController.render({ size, slots: { default: 'A' } })))))))
 }
 
 export const LeadingVisual = {
@@ -110,8 +110,8 @@ export const LeadingVisual = {
       'screen readers skip them, so the label stays the name.'
   }, examples(
     example('Download', download()),
-    example('New folder · small', Button.render({ size: 'small', slots: { default: 'New folder', leadingVisual: icon('plus') } })),
-    example('Delete · danger', Button.render({ variant: 'danger', slots: { default: 'Delete', leadingVisual: icon('trash') } })))))
+    example('New folder · small', ButtonController.render({ size: 'small', slots: { default: 'New folder', leadingVisual: icon('plus') } })),
+    example('Delete · danger', ButtonController.render({ variant: 'danger', slots: { default: 'Delete', leadingVisual: icon('trash') } })))))
 }
 
 export const TrailingVisualAndCount = {
@@ -120,10 +120,10 @@ export const TrailingVisualAndCount = {
     description: 'An icon after the label says where it leads (a link out). A count after the label shows how many ' +
       'things the action covers; it is inverse on a primary button and shows 99+ above 99.'
   }, appearances(() => examples(
-    example('Trailing visual · external', Button.render({ slots: { default: 'Open the source link', trailingVisual: icon('external') } })),
-    example('Count', Button.render({ values: { count: 3 }, slots: { default: 'Filter', leadingVisual: icon('filter') } })),
-    example('Count on primary', Button.render({ variant: 'primary', values: { count: 12 }, slots: { default: 'Download all' } })),
-    example('Count above 99', Button.render({ values: { count: 120 }, slots: { default: 'Retry all' } }))))))
+    example('Trailing visual · external', ButtonController.render({ slots: { default: 'Open the source link', trailingVisual: icon('external') } })),
+    example('Count', ButtonController.render({ values: { count: 3 }, slots: { default: 'Filter', leadingVisual: icon('filter') } })),
+    example('Count on primary', ButtonController.render({ variant: 'primary', values: { count: 12 }, slots: { default: 'Download all' } })),
+    example('Count above 99', ButtonController.render({ values: { count: 120 }, slots: { default: 'Retry all' } }))))))
 }
 
 export const TrailingAction = {
@@ -143,7 +143,7 @@ export const WithATooltip = {
     description: 'A short description on hover and keyboard focus, never the button\'s name: the label is. ' +
       'Hover each one, or Tab to it, to see its tooltip.'
   }, examples(
-    example('Description', roomBelow(Button.render({ slots: { default: 'Raise the limit', leadingVisual: icon('plus'), tooltip: 'Up to 100 MB' } }))),
+    example('Description', roomBelow(ButtonController.render({ slots: { default: 'Raise the limit', leadingVisual: icon('plus'), tooltip: 'Up to 100 MB' } }))),
     example('On a primary button', roomBelow(download({ variant: 'primary', slots: { tooltip: 'Sends it to your reMarkable' } })))))),
   play: openFirstTooltip
 }
@@ -155,7 +155,7 @@ export const Block = {
       'for a picker.'
   }, column(
     example('Primary, large, block', popupWidth(download({ variant: 'primary', size: 'large', block: true }))),
-    example('Default, block', popupWidth(Button.render({ block: true, slots: { default: 'Choose a folder' } }))),
+    example('Default, block', popupWidth(ButtonController.render({ block: true, slots: { default: 'Choose a folder' } }))),
     example('Aligned to the start', popupWidth(folderPicker())))))
 }
 
@@ -164,7 +164,7 @@ export const AsALink = {
     title: 'As a link',
     description: 'A button does something, a link goes somewhere. With tag a it is a real link: screen readers say ' +
       '"link", and it opens in a new tab or copies like any link. It can\'t be inactive or loading.'
-  }, appearances(() => everyVariant(variant => Button.render({
+  }, appearances(() => everyVariant(variant => ButtonController.render({
     tag: 'a',
     variant,
     attributes: { href: SOURCE_URL },

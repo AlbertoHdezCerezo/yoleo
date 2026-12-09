@@ -3,7 +3,7 @@
  */
 import { jest } from '@jest/globals'
 import { Application } from '@hotwired/stimulus'
-import ListItemTitle from '../../../src/components/common/list_item_title_controller.js'
+import { ListItemTitleController } from '../../../src/components/common/list_item_title_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -63,7 +63,7 @@ describe('ListItemTitle', () => {
 
   describe('constructor', () => {
     test('refuses a missing title, as a Text does', () => {
-      const error = errorFrom(() => ListItemTitle.render())
+      const error = errorFrom(() => ListItemTitleController.render())
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item-title')
@@ -72,7 +72,7 @@ describe('ListItemTitle', () => {
 
   describe('.render', () => {
     test('renders as the Text it is, with the options it is given, its words in a block cut after two lines', async () => {
-      const { element } = await mount(ListItemTitle, { ...AS_IN_A_ROW, weight: 'semibold' })
+      const { element } = await mount(ListItemTitleController, { ...AS_IN_A_ROW, weight: 'semibold' })
 
       expect(element.localName).toBe('span')
       expect(element.id).toBe('download-7-title')
@@ -83,7 +83,7 @@ describe('ListItemTitle', () => {
     })
 
     test('with a marker, puts its word first, for screen readers only', async () => {
-      const { element } = await mount(ListItemTitle, { ...AS_IN_A_ROW, values: { marker: 'Unread' } })
+      const { element } = await mount(ListItemTitleController, { ...AS_IN_A_ROW, values: { marker: 'Unread' } })
 
       expect(element.firstElementChild.classList).toContain('tw:sr-only')
       expect(element.textContent).toBe(`Unread ${TITLE}`)
@@ -92,7 +92,7 @@ describe('ListItemTitle', () => {
 
   describe('#connect', () => {
     test('a title that fits has no tooltip', async () => {
-      const { element } = await mount(ListItemTitle, AS_IN_A_ROW)
+      const { element } = await mount(ListItemTitleController, AS_IN_A_ROW)
 
       await measure(element, { content: 52, room: 52 })
 
@@ -100,7 +100,7 @@ describe('ListItemTitle', () => {
     })
 
     test('a cut title shows in full in a tooltip on its words, which points no ARIA at its bubble', async () => {
-      const { element } = await mount(ListItemTitle, AS_IN_A_ROW)
+      const { element } = await mount(ListItemTitleController, AS_IN_A_ROW)
 
       await measure(element, { content: 78, room: 52 })
 
@@ -110,7 +110,7 @@ describe('ListItemTitle', () => {
     })
 
     test('the tooltip goes once the title fits again', async () => {
-      const { element } = await mount(ListItemTitle, AS_IN_A_ROW)
+      const { element } = await mount(ListItemTitleController, AS_IN_A_ROW)
       await measure(element, { content: 78, room: 52 })
 
       await measure(element, { content: 52, room: 52 })
@@ -130,7 +130,7 @@ describe('ListItemTitle', () => {
       // jsdom has no popover API: the browser's part is stood in for
       window.HTMLElement.prototype.showPopover = function () { this.dataset.open = 'true' }
       window.HTMLElement.prototype.hidePopover = function () { delete this.dataset.open }
-      const { element } = await mount(ListItemTitle, { ...AS_IN_A_ROW, ...extra })
+      const { element } = await mount(ListItemTitleController, { ...AS_IN_A_ROW, ...extra })
       await measure(element, { content: 78, room: 52 })
 
       wordsOf(element).dispatchEvent(new window.Event('pointerenter'))
@@ -143,7 +143,7 @@ describe('ListItemTitle', () => {
 
   describe('#disconnect', () => {
     test('stops watching its room', async () => {
-      const { element } = await mount(ListItemTitle, AS_IN_A_ROW)
+      const { element } = await mount(ListItemTitleController, AS_IN_A_ROW)
       const before = FakeResizeObserver.observers.size
 
       element.remove()

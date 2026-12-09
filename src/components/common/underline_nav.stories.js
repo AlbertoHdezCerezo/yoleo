@@ -2,9 +2,9 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import Blankslate from './blankslate_controller.js'
-import Card from './card_controller.js'
-import UnderlineNav from './underline_nav_controller.js'
+import { BlankslateController } from './blankslate_controller.js'
+import { CardController } from './card_controller.js'
+import { UnderlineNavController } from './underline_nav_controller.js'
 
 export default { title: 'Common/UnderlineNav', parameters: { layout: 'fullscreen' } }
 
@@ -29,7 +29,7 @@ const SEVERAL_PANELS = [
  */
 const nav = ({ id, tabs, panels, selected = 0 }) => html`
   <div class="tw:w-90 tw:max-w-[calc(100vw-6rem)]">
-    ${UnderlineNav.render({ id, values: { label: 'Download', selected }, slots: { tabs, panels } })}
+    ${UnderlineNavController.render({ id, values: { label: 'Download', selected }, slots: { tabs, panels } })}
   </div>`
 
 const oneTab = suffix => nav({ id: `one-tab-${suffix}`, tabs: ATTEMPTS, panels: ATTEMPTS_PANEL })
@@ -37,7 +37,7 @@ const severalTabs = (suffix, selected = 0) =>
   nav({ id: `several-tabs-${selected}-${suffix}`, tabs: SEVERAL, panels: SEVERAL_PANELS, selected })
 
 // A plain Card stands in for DownloadAttempt, the attempt card, which is not on main yet.
-const attempt = (number, outcome) => Card.render({
+const attempt = (number, outcome) => CardController.render({
   tag: 'article',
   slots: { heading: `Attempt ${number}`, default: note(outcome) }
 })
@@ -49,7 +49,7 @@ const attemptCards = html`
     ${attempt(1, 'Failed · Today, 10:31 · 4 s')}
   </div>`
 
-const noAttempts = Blankslate.render({
+const noAttempts = BlankslateController.render({
   border: true,
   values: { headingTag: 'h3' },
   slots: {
@@ -75,7 +75,7 @@ export const Overview = {
     ${group('In use', column(example('A download with three attempts', withAttempts(appearance))))}`)))
 }
 
-export const Playground = playground(UnderlineNav, {
+export const Playground = playground(UnderlineNavController, {
   args: { label: 'Download', id: 'playground', slots: { tabs: SEVERAL, panels: SEVERAL_PANELS } },
   argTypes: { selected: { control: 'inline-radio', options: [0, 1, 2] } },
   frame: component => html`<div class="tw:w-140 tw:max-w-[calc(100vw-6rem)]">${component}</div>`

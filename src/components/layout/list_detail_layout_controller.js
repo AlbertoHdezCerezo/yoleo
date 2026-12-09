@@ -1,7 +1,7 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import Blankslate from '../common/blankslate_controller.js'
+import { BlankslateController } from '../common/blankslate_controller.js'
 
-/** The Blankslate size closest to the boards' placeholder (a 17px title, a 13px sentence). */
+/** The BlankslateController size closest to the boards' placeholder (a 17px title, a 13px sentence). */
 const PLACEHOLDER_SIZE = 'normal'
 
 /**
@@ -35,14 +35,14 @@ const PLACEHOLDER_SIZE = 'normal'
  *   }
  * })
  */
-export default class ListDetailLayout extends BaseComponent {
+export class ListDetailLayoutController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex-1 tw:flex tw:min-h-0')
 
     this.rendersOne('list', { required: true })
     this.rendersOne('detail')
-    this.rendersOne('placeholder', { component: Blankslate, required: true })
+    this.rendersOne('placeholder', { component: BlankslateController, required: true })
   }
 
   static template () {

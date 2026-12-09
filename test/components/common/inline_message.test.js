@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import InlineMessage from '../../../src/components/common/inline_message_controller.js'
+import { InlineMessageController } from '../../../src/components/common/inline_message_controller.js'
 import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -25,7 +25,7 @@ const wordsOf = element => element.lastElementChild
 describe('InlineMessage', () => {
   describe('.render', () => {
     test('renders a span in the default variant: muted, with the info icon at 14px and the words', async () => {
-      const { element } = await mount(InlineMessage, { slots: { default: NAME_MISSING } })
+      const { element } = await mount(InlineMessageController, { slots: { default: NAME_MISSING } })
 
       expect(element.localName).toBe('span')
       expect(element.dataset.variant).toBe('default')
@@ -40,7 +40,7 @@ describe('InlineMessage', () => {
       ['attention', 'tw:text-attention', 'alert'],
       ['danger', 'tw:text-danger', 'no-access']
     ])('the %s variant swaps the colour to %s and the icon to %s', async (variant, colour, icon) => {
-      const { element } = await mount(InlineMessage, { variant, slots: { default: NAME_MISSING } })
+      const { element } = await mount(InlineMessageController, { variant, slots: { default: NAME_MISSING } })
 
       expect(element.dataset.variant).toBe(variant)
       expect(element.classList).toContain(colour)
@@ -49,7 +49,7 @@ describe('InlineMessage', () => {
     })
 
     test('sizes the icon at 14px, 1px lower, instead of the Icon\'s 16px', async () => {
-      const { element } = await mount(InlineMessage, { slots: { default: NAME_MISSING } })
+      const { element } = await mount(InlineMessageController, { slots: { default: NAME_MISSING } })
       const icon = iconOf(element)
 
       expect([...icon.classList]).toEqual(expect.arrayContaining(['tw:size-3.5', 'tw:mt-px']))
@@ -58,13 +58,13 @@ describe('InlineMessage', () => {
     })
 
     test('writes the id, for a field\'s aria-describedby to point at', async () => {
-      const { element } = await mount(InlineMessage, { variant: 'danger', id: 'name-message', slots: { default: NAME_MISSING } })
+      const { element } = await mount(InlineMessageController, { variant: 'danger', id: 'name-message', slots: { default: NAME_MISSING } })
 
       expect(element.id).toBe('name-message')
     })
 
     test('places a template in the words, such as one with a link', async () => {
-      const { element } = await mount(InlineMessage, {
+      const { element } = await mount(InlineMessageController, {
         variant: 'danger',
         slots: { default: html`arxiv.org already has a configuration. <a href="#edit">Edit it</a> instead.` }
       })
@@ -74,35 +74,35 @@ describe('InlineMessage', () => {
     })
 
     test('without announce, has no role', async () => {
-      const { element } = await mount(InlineMessage, { variant: 'danger', slots: { default: NAME_MISSING } })
+      const { element } = await mount(InlineMessageController, { variant: 'danger', slots: { default: NAME_MISSING } })
 
       expect(element.hasAttribute('role')).toBe(false)
     })
 
     test('announced, a danger message is an alert', async () => {
-      const { element } = await mount(InlineMessage, { variant: 'danger', values: { announce: true }, slots: { default: NAME_MISSING } })
+      const { element } = await mount(InlineMessageController, { variant: 'danger', values: { announce: true }, slots: { default: NAME_MISSING } })
 
       expect(element.getAttribute('role')).toBe('alert')
     })
 
     test.each(['default', 'success', 'attention'])('announced, a %s message is a status', async (variant) => {
-      const { element } = await mount(InlineMessage, { variant, values: { announce: true }, slots: { default: 'Saved' } })
+      const { element } = await mount(InlineMessageController, { variant, values: { announce: true }, slots: { default: 'Saved' } })
 
       expect(element.getAttribute('role')).toBe('status')
     })
 
     test('renders as a paragraph when it stands on its own line', async () => {
-      const { element } = await mount(InlineMessage, { tag: 'p', slots: { default: NAME_MISSING } })
+      const { element } = await mount(InlineMessageController, { tag: 'p', slots: { default: NAME_MISSING } })
 
       expect(element.localName).toBe('p')
     })
 
     test('renders only as a span or a paragraph', () => {
-      expect(() => InlineMessage.render({ tag: 'div', slots: { default: NAME_MISSING } })).toThrow(ArgumentError)
+      expect(() => InlineMessageController.render({ tag: 'div', slots: { default: NAME_MISSING } })).toThrow(ArgumentError)
     })
 
     test('refuses a message without words', () => {
-      const error = errorFrom(() => InlineMessage.render({ variant: 'danger' }))
+      const error = errorFrom(() => InlineMessageController.render({ variant: 'danger' }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--inline-message')

@@ -17,7 +17,7 @@ import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/
  *   slots: { tabs: [{ slots: { default: 'Attempts' } }], panels: [{ slots: { default: attemptCards } }] }
  * })
  */
-export default class UnderlineNavPanel extends BaseComponent {
+export class UnderlineNavPanelController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.attribute({

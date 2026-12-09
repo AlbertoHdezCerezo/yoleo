@@ -1,8 +1,8 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from './button_controller.js'
-import Label from './label_controller.js'
-import Menu from './menu_controller.js'
-import TextInput from './text_input_controller.js'
+import { ButtonController } from './button_controller.js'
+import { LabelController } from './label_controller.js'
+import { MenuController } from './menu_controller.js'
+import { TextInputController } from './text_input_controller.js'
 
 /**
  * The strip above a list: a search field, a Filter button that opens the
@@ -41,7 +41,7 @@ import TextInput from './text_input_controller.js'
  *   }
  * })
  */
-export default class SearchFilterBar extends BaseComponent {
+export class SearchFilterBarController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:px-8 tw:py-4 tw:border-b tw:border-line tw:font-ui tw:text-ink')
@@ -52,9 +52,9 @@ export default class SearchFilterBar extends BaseComponent {
     this.value('clearLabel', StimulusValueTypes.String, { default: '' })
 
     // Menu options without the trigger: the bar adds it
-    this.rendersOne('menu', { component: Menu, completedInTemplate: true })
+    this.rendersOne('menu', { component: MenuController, completedInTemplate: true })
     // Label options without the size: the bar makes them small
-    this.rendersMany('tokens', { component: Label })
+    this.rendersMany('tokens', { component: LabelController })
 
     this.target('tokens')
     // the search field is the bar's only input: the menu's items are buttons
@@ -102,7 +102,7 @@ export default class SearchFilterBar extends BaseComponent {
    */
   static template () {
     const { menu, tokens } = this.slots
-    const search = TextInput.render({
+    const search = TextInputController.render({
       size: 'small',
       values: { type: 'search', label: this.searchLabel, placeholder: this.searchLabel, value: this.query },
       slots: { leadingVisual: { values: { name: 'search' } } },
@@ -124,7 +124,7 @@ export default class SearchFilterBar extends BaseComponent {
           }
         }) ?? nothing}
       </div>
-      ${tokens.length > 0 ? SearchFilterBar.tokensRowFor(this) : nothing}`
+      ${tokens.length > 0 ? SearchFilterBarController.tokensRowFor(this) : nothing}`
   }
 
   /**
@@ -148,7 +148,7 @@ export default class SearchFilterBar extends BaseComponent {
     return html`
       <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-2 tw:pt-3">
         ${list.render(bar.slots.tokens.map(token => html`<li>${token.render({ size: 'small' })}</li>`))}
-        ${Button.render({
+        ${ButtonController.render({
           variant: 'invisible',
           size: 'small',
           slots: { default: bar.clearLabel },

@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import DownloadChecks from '../../../src/components/new_download/download_checks_controller.js'
+import { DownloadChecksController } from '../../../src/components/new_download/download_checks_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -22,7 +22,7 @@ const listOf = element => element.firstElementChild
 describe('DownloadChecks', () => {
   describe('.render', () => {
     test('renders a status region named by its label, holding a list with one item per check, in order', async () => {
-      const { element } = await mount(DownloadChecks, { values: { label: LABEL }, slots: { checks: [TOO_LARGE, SENT_BEFORE] } })
+      const { element } = await mount(DownloadChecksController, { values: { label: LABEL }, slots: { checks: [TOO_LARGE, SENT_BEFORE] } })
 
       expect(element.localName).toBe('div')
       expect(element.getAttribute('role')).toBe('status')
@@ -40,30 +40,30 @@ describe('DownloadChecks', () => {
     })
 
     test('draws a box on the surface colour, with a line between two checks', async () => {
-      const { element } = await mount(DownloadChecks, { values: { label: LABEL }, slots: { checks: [SENT_BEFORE] } })
+      const { element } = await mount(DownloadChecksController, { values: { label: LABEL }, slots: { checks: [SENT_BEFORE] } })
 
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:border', 'tw:border-line', 'tw:bg-surface']))
       expect([...listOf(element).classList]).toEqual(expect.arrayContaining(['tw:list-none', 'tw:divide-y', 'tw:divide-line']))
     })
 
     test('renders only as a div', () => {
-      expect(errorFrom(() => DownloadChecks.render({ tag: 'ul', values: { label: LABEL }, slots: { checks: [SENT_BEFORE] } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadChecksController.render({ tag: 'ul', values: { label: LABEL }, slots: { checks: [SENT_BEFORE] } }))).toBeInstanceOf(ArgumentError)
     })
 
     test('refuses a box without a label', () => {
-      expect(errorFrom(() => DownloadChecks.render({ slots: { checks: [SENT_BEFORE] } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadChecksController.render({ slots: { checks: [SENT_BEFORE] } }))).toBeInstanceOf(ArgumentError)
     })
 
     test('refuses a box without checks', () => {
-      expect(errorFrom(() => DownloadChecks.render({ values: { label: LABEL } }))).toBeInstanceOf(ArgumentError)
-      expect(errorFrom(() => DownloadChecks.render({ values: { label: LABEL }, slots: { checks: [] } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadChecksController.render({ values: { label: LABEL } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadChecksController.render({ values: { label: LABEL }, slots: { checks: [] } }))).toBeInstanceOf(ArgumentError)
     })
 
     test.each([
       ['title', { slots: { default: 'On 12 November 2026, to /YoLeo/Papers.' } }],
       ['sentence', { slots: { title: 'You sent this before' } }]
     ])('refuses a check without its %s', (_, check) => {
-      expect(errorFrom(() => DownloadChecks.render({ values: { label: LABEL }, slots: { checks: [check] } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadChecksController.render({ values: { label: LABEL }, slots: { checks: [check] } }))).toBeInstanceOf(ArgumentError)
     })
   })
 })

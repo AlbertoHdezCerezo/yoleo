@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import DocumentThumbnail from '../../../src/components/common/document_thumbnail_controller.js'
+import { DocumentThumbnailController } from '../../../src/components/common/document_thumbnail_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -31,7 +31,7 @@ const visibleLines = (element, size) => [...contentOf(element).children]
 describe('DocumentThumbnail', () => {
   describe('.render', () => {
     test('renders a span in the small size, not loading, by default', async () => {
-      const { element } = await mount(DocumentThumbnail)
+      const { element } = await mount(DocumentThumbnailController)
 
       expect(element.localName).toBe('span')
       expect(element.dataset.size).toBe('small')
@@ -40,7 +40,7 @@ describe('DocumentThumbnail', () => {
     })
 
     test.each(SIZES)('the %s size writes its data attribute and only its own dimensions', async (size, classes) => {
-      const { element } = await mount(DocumentThumbnail, { size })
+      const { element } = await mount(DocumentThumbnailController, { size })
 
       expect(element.dataset.size).toBe(size)
       expect([...element.classList]).toEqual(expect.arrayContaining(classes))
@@ -48,13 +48,13 @@ describe('DocumentThumbnail', () => {
     })
 
     test('sets its size through classes, never a style attribute', async () => {
-      const { element } = await mount(DocumentThumbnail, { size: 'large' })
+      const { element } = await mount(DocumentThumbnailController, { size: 'large' })
 
       expect(element.hasAttribute('style')).toBe(false)
     })
 
     test('without a format, renders the sheet: a title bar, a subtitle and text lines, the last one shorter', async () => {
-      const { element } = await mount(DocumentThumbnail)
+      const { element } = await mount(DocumentThumbnailController)
       const sheet = contentOf(element)
       const lines = [...sheet.children]
 
@@ -71,14 +71,14 @@ describe('DocumentThumbnail', () => {
       ['medium', 7],
       ['large', 10]
     ])('the %s sheet shows %i text lines', async (size, count) => {
-      const { element } = await mount(DocumentThumbnail, { size })
+      const { element } = await mount(DocumentThumbnailController, { size })
 
       // the title bar and the subtitle, then the text lines
       expect(visibleLines(element, size)).toHaveLength(count + 2)
     })
 
     test('with a format, renders the tile with that text instead of the sheet', async () => {
-      const { element } = await mount(DocumentThumbnail, { values: { format: 'EPUB' } })
+      const { element } = await mount(DocumentThumbnailController, { values: { format: 'EPUB' } })
       const tile = contentOf(element)
 
       expect(tile.textContent).toBe('EPUB')
@@ -87,7 +87,7 @@ describe('DocumentThumbnail', () => {
     })
 
     test.each(NOT_LOADING)('loading renders a Skeleton filling the thumbnail instead of %s', async (_, args) => {
-      const { element } = await mount(DocumentThumbnail, { ...args, size: 'medium', loading: true })
+      const { element } = await mount(DocumentThumbnailController, { ...args, size: 'medium', loading: true })
       const skeleton = skeletonOf(element)
 
       expect(element.dataset.loading).toBe('true')
@@ -99,13 +99,13 @@ describe('DocumentThumbnail', () => {
     })
 
     test.each(KINDS)('%s is hidden from screen readers', async (_, args) => {
-      const { element } = await mount(DocumentThumbnail, args)
+      const { element } = await mount(DocumentThumbnailController, args)
 
       expect(element.getAttribute('aria-hidden')).toBe('true')
     })
 
     test('renders only as a span', () => {
-      expect(() => DocumentThumbnail.render({ tag: 'div' })).toThrow(ArgumentError)
+      expect(() => DocumentThumbnailController.render({ tag: 'div' })).toThrow(ArgumentError)
     })
   })
 })

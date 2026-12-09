@@ -1,6 +1,6 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import IconButton from './icon_button_controller.js'
+import { IconController } from './icon_controller.js'
+import { IconButtonController } from './icon_button_controller.js'
 
 /** The variants that stand for a state: tinted, and always with a leading icon. */
 const STATES = ['success', 'attention', 'danger']
@@ -37,7 +37,7 @@ const NEVER_SOLID = ['default', 'pending']
  *   actions: { remove: this.boundMethodToChildComponent('removeFailedFilter') }
  * })
  */
-export default class Label extends BaseComponent {
+export class LabelController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     // a token grows to hold its 24px remove button
@@ -66,8 +66,8 @@ export default class Label extends BaseComponent {
     this.variants('solid', { false: '', true: '' }, { default: false })
     this.value('removeLabel', StimulusValueTypes.String, { default: '' })
     this.rendersOne('default', { required: true })
-    this.rendersOne('leadingVisual', { component: Icon })
-    this.rendersOne('trailingVisual', { component: Icon })
+    this.rendersOne('leadingVisual', { component: IconController })
+    this.rendersOne('trailingVisual', { component: IconController })
     this.actions({ remove: 'yo-common--label:remove' })
 
     this.validates('solidOnlyWithEmphasisOrAState', 'statesHaveALeadingVisual', 'tokenCannotHaveATrailingVisual')
@@ -113,12 +113,12 @@ export default class Label extends BaseComponent {
 
   static template () {
     const { default: text, leadingVisual, trailingVisual } = this.slots
-    const label = html`${Label.smallIcon(leadingVisual)}${text}${Label.smallIcon(trailingVisual)}`
+    const label = html`${LabelController.smallIcon(leadingVisual)}${text}${LabelController.smallIcon(trailingVisual)}`
     if (!this.removeLabel) return label
 
     // An invisible IconButton at the 24px target size, flush with a small token's right edge (filter tokens are
     // small), in the token's colour, and named by its label tooltip.
-    return html`${label}${IconButton.render({
+    return html`${label}${IconButtonController.render({
       id: `${this.id}-remove`,
       variant: 'invisible',
       size: 'xsmall',

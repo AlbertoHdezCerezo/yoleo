@@ -1,5 +1,5 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Text from './text_controller.js'
+import { TextController } from './text_controller.js'
 
 /**
  * A native `<input type="checkbox">`, restyled as a square with the theme's
@@ -23,7 +23,7 @@ import Text from './text_controller.js'
  * // a row's selection: the name is hidden, the row shows the title next to it
  * Checkbox.render({ labelVisuallyHidden: true, values: { checked: row.selected }, slots: { default: t('select-row', { title: row.title }) } })
  */
-export default class Checkbox extends BaseComponent {
+export class CheckboxController extends BaseComponent {
   static {
     this.defaultTag('label', { allowed: ['label'] })
     this.classes('tw:flex tw:items-start tw:gap-2.5 tw:cursor-pointer tw:text-ink')
@@ -95,9 +95,9 @@ export default class Checkbox extends BaseComponent {
       return html`${input.render()}${this.htmlTag('span', { id: labelId, classes: 'tw:sr-only' }).render(this.slots.default)}`
     }
     // the label text takes its colour from the label, so inactive greys it
-    const label = Text.render({ id: labelId, font: 'ui', classes: { 'tw:text-ink': false }, slots: { default: this.slots.default } })
+    const label = TextController.render({ id: labelId, font: 'ui', classes: { 'tw:text-ink': false }, slots: { default: this.slots.default } })
     const caption = this.slots.caption &&
-      Text.render({ id: captionId, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption } })
+      TextController.render({ id: captionId, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption } })
     return html`
       ${input.render()}
       <span class="tw:flex tw:flex-col">${label}${caption || nothing}</span>`

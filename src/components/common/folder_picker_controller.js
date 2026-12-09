@@ -1,9 +1,9 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import InlineMessage from './inline_message_controller.js'
+import { IconController } from './icon_controller.js'
+import { InlineMessageController } from './inline_message_controller.js'
 import { Floating } from './mixins/floating.js'
-import Text from './text_controller.js'
-import Tree from './tree_controller.js'
+import { TextController } from './text_controller.js'
+import { TreeController } from './tree_controller.js'
 
 /** The least space between the popover and the window's edges, in px: the 16px in its max-width and max-height. */
 const WINDOW_MARGIN = 8
@@ -140,7 +140,7 @@ export class PickerFolder {
  *   slots: { hint: 'Only folders are listed, never your documents.' }
  * })
  */
-export default class FolderPicker extends BaseComponent {
+export class FolderPickerController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:group/folder-picker tw:flex tw:flex-col tw:min-w-0')
@@ -218,7 +218,7 @@ export default class FolderPicker extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    return this.presentation === 'tree' ? FolderPicker.treePresentation(this) : FolderPicker.fieldPresentation(this)
+    return this.presentation === 'tree' ? FolderPickerController.treePresentation(this) : FolderPickerController.fieldPresentation(this)
   }
 
   /**
@@ -228,7 +228,7 @@ export default class FolderPicker extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static treePresentation (picker) {
-    return html`${FolderPicker.tree(picker)}${FolderPicker.hint(picker)}`
+    return html`${FolderPickerController.tree(picker)}${FolderPickerController.hint(picker)}`
   }
 
   /**
@@ -261,10 +261,10 @@ export default class FolderPicker extends BaseComponent {
       stimulus: [picker.stimulus.target('button')]
     })
     // a button that can't open shows no chevron
-    const chevron = available ? Icon.render({ classes: CHEVRON, values: { name: picker.open ? 'chevron-up' : 'chevron-down' } }) : nothing
+    const chevron = available ? IconController.render({ classes: CHEVRON, values: { name: picker.open ? 'chevron-up' : 'chevron-down' } }) : nothing
     return html`
       ${button.render(html`<span id=${pathId} class="tw:flex-1 tw:min-w-0 tw:truncate">${picker.path}</span>${chevron}`)}
-      ${available ? FolderPicker.popover(picker, popoverId) : FolderPicker.unavailableMessage(picker, messageId)}`
+      ${available ? FolderPickerController.popover(picker, popoverId) : FolderPickerController.unavailableMessage(picker, messageId)}`
   }
 
   /**
@@ -291,8 +291,8 @@ export default class FolderPicker extends BaseComponent {
         picker.stimulus.action('scroll', 'followAnchor', { target: 'window', options: ['capture', 'passive'] })
       ]
     }).render(html`
-      ${FolderPicker.tree(picker, { 'tw:border': false, 'tw:overflow-y-auto': true, 'tw:min-h-0': true })}
-      ${FolderPicker.hint(picker, 'tw:px-3 tw:py-2 tw:border-t tw:border-line')}`)
+      ${FolderPickerController.tree(picker, { 'tw:border': false, 'tw:overflow-y-auto': true, 'tw:min-h-0': true })}
+      ${FolderPickerController.hint(picker, 'tw:px-3 tw:py-2 tw:border-t tw:border-line')}`)
   }
 
   /**
@@ -302,7 +302,7 @@ export default class FolderPicker extends BaseComponent {
    */
   static unavailableMessage (picker, id) {
     // lined up with the path, inside the button's padding
-    return InlineMessage.render({ id, tag: 'p', variant: 'attention', classes: 'tw:px-2', slots: { default: picker.slots.unavailableMessage } })
+    return InlineMessageController.render({ id, tag: 'p', variant: 'attention', classes: 'tw:px-2', slots: { default: picker.slots.unavailableMessage } })
   }
 
   /**
@@ -313,12 +313,12 @@ export default class FolderPicker extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static tree (picker, classes = {}) {
-    return Tree.render({
+    return TreeController.render({
       id: `${picker.id}-tree`,
       classes,
       aria: { label: picker.treeLabel, describedby: `${picker.id}-hint` },
       values: { loadingText: picker.loadingText },
-      slots: { items: FolderPicker.items(picker, picker.folders, { topLevel: true }) },
+      slots: { items: FolderPickerController.items(picker, picker.folders, { topLevel: true }) },
       actions: {
         select: picker.boundMethodToChildComponent('requestChoose'),
         expand: picker.boundMethodToChildComponent('requestExpand')
@@ -332,7 +332,7 @@ export default class FolderPicker extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static hint (picker, classes = '') {
-    return Text.render({ tag: 'p', id: `${picker.id}-hint`, font: 'ui', size: 'small', tone: 'muted', classes, slots: { default: picker.slots.hint } })
+    return TextController.render({ tag: 'p', id: `${picker.id}-hint`, font: 'ui', size: 'small', tone: 'muted', classes, slots: { default: picker.slots.hint } })
   }
 
   /**
@@ -359,7 +359,7 @@ export default class FolderPicker extends BaseComponent {
         loading: loadingTop || folder.awaitsChildren,
         selected: folder.id === picker.selectedId
       },
-      slots: { default: folder.name, icon: FOLDER_ICON, items: loadingTop ? [] : FolderPicker.items(picker, folder.children ?? []) }
+      slots: { default: folder.name, icon: FOLDER_ICON, items: loadingTop ? [] : FolderPickerController.items(picker, folder.children ?? []) }
     }))
   }
 

@@ -1,6 +1,6 @@
 import { html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Text from './text_controller.js'
-import Tooltip from './tooltip_controller.js'
+import { TextController } from './text_controller.js'
+import { TooltipController } from './tooltip_controller.js'
 
 /**
  * A ListItem's title: a Text (the font, size and weight its caller passes)
@@ -28,7 +28,7 @@ import Tooltip from './tooltip_controller.js'
  *   slots: { default: this.slots.default }
  * })
  */
-export default class ListItemTitle extends Text {
+export class ListItemTitleController extends TextController {
   static {
     this.classes('tw:block tw:min-w-0')
     this.value('marker', StimulusValueTypes.String, { default: '' })
@@ -54,7 +54,7 @@ export default class ListItemTitle extends Text {
     // In a template of its own: the plain words and the tooltip's are built the same way, so lit would otherwise
     // reuse the words' element for the tooltip instead of replacing it.
     const title = this.truncated
-      ? html`${Tooltip.render({ id: `${this.id}-tooltip`, values: { delay: 'medium' }, slots: { trigger: words, default: this.slots.default } })}`
+      ? html`${TooltipController.render({ id: `${this.id}-tooltip`, values: { delay: 'medium' }, slots: { trigger: words, default: this.slots.default } })}`
       : words
     return html`${word}${title}`
   }

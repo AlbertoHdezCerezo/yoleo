@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import AreaHeader from '../../../src/components/layout/area_header_controller.js'
+import { AreaHeaderController } from '../../../src/components/layout/area_header_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -26,7 +26,7 @@ const tooltipOf = button => button.querySelector('[role="tooltip"]')
 describe('AreaHeader', () => {
   describe('.render', () => {
     test('renders a div with the title as an h1, small by default', async () => {
-      const { element } = await mount(AreaHeader, { slots: { title: 'Downloads' } })
+      const { element } = await mount(AreaHeaderController, { slots: { title: 'Downloads' } })
       const headings = element.querySelectorAll('h1')
 
       expect(element.localName).toBe('div')
@@ -39,7 +39,7 @@ describe('AreaHeader', () => {
     })
 
     test('the large size renders the title as a large Heading h1', async () => {
-      const { element } = await mount(AreaHeader, { size: 'large', slots: { title: 'Downloads' } })
+      const { element } = await mount(AreaHeaderController, { size: 'large', slots: { title: 'Downloads' } })
       const [heading] = element.querySelectorAll('h1')
 
       expect(element.dataset.size).toBe('large')
@@ -52,7 +52,7 @@ describe('AreaHeader', () => {
     })
 
     test('back renders an invisible small IconButton with a chevron before the title', async () => {
-      const { element } = await mount(AreaHeader, {
+      const { element } = await mount(AreaHeaderController, {
         slots: { title: 'Details and log', back: { values: { label: 'Back to downloads' } } }
       })
       const [back] = componentsIn(element, 'icon-button')
@@ -67,7 +67,7 @@ describe('AreaHeader', () => {
     })
 
     test('buttons render small Buttons in order after the title, in the caller\'s variant', async () => {
-      const { element } = await mount(AreaHeader, {
+      const { element } = await mount(AreaHeaderController, {
         slots: {
           title: 'Configurations',
           buttons: [
@@ -86,7 +86,7 @@ describe('AreaHeader', () => {
     })
 
     test('menu renders a Menu at the end with an invisible small ⋯ trigger named by menuLabel', async () => {
-      const { element } = await mount(AreaHeader, {
+      const { element } = await mount(AreaHeaderController, {
         values: { menuLabel: 'More' },
         slots: { title: 'Notices', buttons: [{ variant: 'invisible', slots: { default: 'Select' } }], menu: MENU }
       })
@@ -106,11 +106,11 @@ describe('AreaHeader', () => {
 
   describe('constructor', () => {
     test('without a title, raises an ArgumentError', () => {
-      expect(errorFrom(() => AreaHeader.render({ slots: { buttons: [{ slots: { default: 'Select' } }] } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => AreaHeaderController.render({ slots: { buttons: [{ slots: { default: 'Select' } }] } }))).toBeInstanceOf(ArgumentError)
     })
 
     test('with a menu but no menuLabel, raises an ArgumentError naming the header', () => {
-      const error = errorFrom(() => AreaHeader.render({ slots: { title: 'Notices', menu: MENU } }))
+      const error = errorFrom(() => AreaHeaderController.render({ slots: { title: 'Notices', menu: MENU } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--area-header')

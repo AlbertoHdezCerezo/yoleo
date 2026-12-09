@@ -1,6 +1,6 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import ListItem from './list_item_controller.js'
-import Skeleton from './skeleton_controller.js'
+import { ListItemController } from './list_item_controller.js'
+import { SkeletonController } from './skeleton_controller.js'
 
 /** The loading rows' widths, as on Dp10: the title's, then its two lines'. */
 const PLACEHOLDERS = [
@@ -34,7 +34,7 @@ const PLACEHOLDERS = [
  *   slots: { items: downloads.map(download => ({ slots: { default: download.title } })) }
  * })
  */
-export default class List extends BaseComponent {
+export class ListController extends BaseComponent {
   static {
     this.defaultTag('ul', { allowed: ['ul'] })
     this.classes('tw:m-0 tw:p-0 tw:list-none tw:flex tw:flex-col')
@@ -43,7 +43,7 @@ export default class List extends BaseComponent {
     this.value('busy', StimulusValueTypes.Boolean, { default: false })
     this.aria({ busy: ({ busy }) => busy || null })
     // ListItem options without `selecting`: the list adds it
-    this.rendersMany('items', { component: ListItem, completedInTemplate: true })
+    this.rendersMany('items', { component: ListItemController, completedInTemplate: true })
   }
 
   /**
@@ -69,7 +69,7 @@ export default class List extends BaseComponent {
 function skeletonRow ([title, ...lines]) {
   return html`
     <li aria-hidden="true" class="tw:px-8 tw:py-4 tw:flex tw:flex-col tw:gap-2.5 tw:border-b tw:border-line">
-      ${Skeleton.render({ variant: 'title', values: { width: title } })}
-      ${lines.map(width => Skeleton.render({ variant: 'text', values: { width } }))}
+      ${SkeletonController.render({ variant: 'title', values: { width: title } })}
+      ${lines.map(width => SkeletonController.render({ variant: 'text', values: { width } }))}
     </li>`
 }

@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import DownloadCheck from '../../../src/components/new_download/download_check_controller.js'
+import { DownloadCheckController } from '../../../src/components/new_download/download_check_controller.js'
 import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -25,7 +25,7 @@ const sentenceOf = element => element.lastElementChild.lastElementChild
 describe('DownloadCheck', () => {
   describe('.render', () => {
     test('renders a list item in the attention tone: the alert icon, the title, then the sentence', async () => {
-      const { element } = await mount(DownloadCheck, { slots: SENT_BEFORE })
+      const { element } = await mount(DownloadCheckController, { slots: SENT_BEFORE })
 
       expect(element.localName).toBe('li')
       expect(element.dataset.tone).toBe('attention')
@@ -40,7 +40,7 @@ describe('DownloadCheck', () => {
       ['attention', 'alert', 'tw:*:data-[component=common--icon]:text-attention', 'tw:*:data-[component=common--icon]:text-danger'],
       ['danger', 'no-access', 'tw:*:data-[component=common--icon]:text-danger', 'tw:*:data-[component=common--icon]:text-attention']
     ])('the %s tone draws the %s icon in its colour', async (tone, icon, colour, otherColour) => {
-      const { element } = await mount(DownloadCheck, { tone, slots: COULD_NOT_READ })
+      const { element } = await mount(DownloadCheckController, { tone, slots: COULD_NOT_READ })
 
       expect(element.dataset.tone).toBe(tone)
       expect(iconNameOf(element)).toBe(icon)
@@ -49,13 +49,13 @@ describe('DownloadCheck', () => {
     })
 
     test('sets the icon 2px lower, to sit on the title\'s first line', async () => {
-      const { element } = await mount(DownloadCheck, { slots: SENT_BEFORE })
+      const { element } = await mount(DownloadCheckController, { slots: SENT_BEFORE })
 
       expect(iconOf(element).classList).toContain('tw:mt-0.5')
     })
 
     test('writes the title at 13px semibold and the sentence at 12px muted, in the interface font', async () => {
-      const { element } = await mount(DownloadCheck, { slots: SENT_BEFORE })
+      const { element } = await mount(DownloadCheckController, { slots: SENT_BEFORE })
 
       expect([...titleOf(element).classList]).toEqual(expect.arrayContaining(['tw:font-ui', 'tw:text-[13px]', 'tw:font-semibold']))
       expect(titleOf(element).classList).not.toContain('tw:text-sm')
@@ -65,20 +65,20 @@ describe('DownloadCheck', () => {
 
     test('places a template in the sentence, such as one with a link', async () => {
       const sentence = html`48 MB; the limit is 20 MB. <a href="#configurations">Change it in Configurations</a>`
-      const { element } = await mount(DownloadCheck, { tone: 'danger', slots: { title: 'Larger than your limit for arxiv.org', default: sentence } })
+      const { element } = await mount(DownloadCheckController, { tone: 'danger', slots: { title: 'Larger than your limit for arxiv.org', default: sentence } })
 
       expect(sentenceOf(element).querySelector('a').textContent).toBe('Change it in Configurations')
     })
 
     test('refuses a tone other than attention or danger', () => {
-      expect(errorFrom(() => DownloadCheck.render({ tone: 'success', slots: SENT_BEFORE }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadCheckController.render({ tone: 'success', slots: SENT_BEFORE }))).toBeInstanceOf(ArgumentError)
     })
 
     test.each([
       ['title', { default: SENT_BEFORE.default }],
       ['sentence', { title: SENT_BEFORE.title }]
     ])('refuses a check without its %s', (_, slots) => {
-      expect(errorFrom(() => DownloadCheck.render({ slots }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadCheckController.render({ slots }))).toBeInstanceOf(ArgumentError)
     })
   })
 })

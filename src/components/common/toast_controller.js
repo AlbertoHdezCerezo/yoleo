@@ -1,6 +1,6 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import IconButton from './icon_button_controller.js'
+import { IconController } from './icon_controller.js'
+import { IconButtonController } from './icon_button_controller.js'
 
 /** How long a toast stays before it leaves by itself, by `duration`, in ms. */
 const DURATIONS = { short: 6000, long: 10000 }
@@ -92,7 +92,7 @@ class Countdown {
  *   actions: { hide: this.boundMethodToChildComponent('clearToast') }
  * })
  */
-export default class Toast extends BaseComponent {
+export class ToastController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     // the region: across the bottom of the view's content area; only the box catches clicks
@@ -126,7 +126,7 @@ export default class Toast extends BaseComponent {
    * @returns {boolean}
    */
   static toastThatStaysMustHaveADismissLabel (renderArguments) {
-    return !Toast.#stays(renderArguments) || renderArguments.dismissLabel !== ''
+    return !ToastController.#stays(renderArguments) || renderArguments.dismissLabel !== ''
   }
 
   /**
@@ -150,7 +150,7 @@ export default class Toast extends BaseComponent {
       ]
     })
     // Rendered only when it shows: IconButton refuses an empty label.
-    const dismiss = () => IconButton.render({
+    const dismiss = () => IconButtonController.render({
       variant: 'invisible',
       size: 'small',
       values: { label: this.dismissLabel },
@@ -158,9 +158,9 @@ export default class Toast extends BaseComponent {
       actions: { press: this.boundMethodToChildComponent('requestHide') }
     })
     return box.render(html`
-      ${Icon.render({ values: { name: ICONS[this.variant] }, classes: ICON_COLOURS })}
+      ${IconController.render({ values: { name: ICONS[this.variant] }, classes: ICON_COLOURS })}
       <span class="tw:flex-1">${this.message}</span>
-      ${Toast.#stays(this) ? dismiss() : nothing}`)
+      ${ToastController.#stays(this) ? dismiss() : nothing}`)
   }
 
   /** @type {Countdown | undefined} the time left for the message showing, unless it stays */
@@ -275,7 +275,7 @@ export default class Toast extends BaseComponent {
   #startTime () {
     this.#countdown?.stop()
     this.#countdown = undefined
-    if (!this.messageValue || Toast.#stays({ variant: this.variantValue, duration: this.durationValue })) return
+    if (!this.messageValue || ToastController.#stays({ variant: this.variantValue, duration: this.durationValue })) return
 
     this.#countdown = new Countdown(DURATIONS[this.durationValue], () => this.#leave('timeout'))
     this.#runUnlessHeld()

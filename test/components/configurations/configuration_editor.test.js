@@ -6,9 +6,9 @@ import { IDBFactory } from 'fake-indexeddb'
 import { render } from 'lit-html'
 import { deserialize, serialize } from 'node:v8'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
-import Link from '../../../src/components/common/link_controller.js'
+import { LinkController } from '../../../src/components/common/link_controller.js'
 import { PickerFolder } from '../../../src/components/common/folder_picker_controller.js'
-import ConfigurationEditor from '../../../src/components/configurations/configuration_editor_controller.js'
+import { ConfigurationEditorController } from '../../../src/components/configurations/configuration_editor_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { BaseModel } from '../../../src/lib/model/index.js'
@@ -72,7 +72,7 @@ const WORDS = {
     type: 'Enter a number.',
     siteIsAHostName: NOT_A_SITE,
     get siteIsUnique () {
-      taken ??= html`arxiv.org already has a configuration. ${Link.render({ attributes: { href: '#arxiv-org' }, slots: { default: 'Edit it' } })}`
+      taken ??= html`arxiv.org already has a configuration. ${LinkController.render({ attributes: { href: '#arxiv-org' }, slots: { default: 'Edit it' } })}`
       return taken
     },
     folderPathIsAbsolute: 'Choose a folder from the top of your reMarkable.',
@@ -101,7 +101,7 @@ const stored = async (values) => {
   return configuration
 }
 
-const optionsFor = (configuration, draft) => ConfigurationEditor.optionsFor(configuration, { words: WORDS, draft, folders: FOLDERS })
+const optionsFor = (configuration, draft) => ConfigurationEditorController.optionsFor(configuration, { words: WORDS, draft, folders: FOLDERS })
 const checkedFormats = options => options.slots.formats.slots.checkboxes
   .filter(checkbox => checkbox.values.checked).map(checkbox => checkbox.values.value)
 
@@ -135,7 +135,7 @@ class ConfigurationView extends BaseComponent {
   }
 
   static template () {
-    return html`${ConfigurationEditor.render({
+    return html`${ConfigurationEditorController.render({
       ...siteOptions({ site: siteField(this.site) }),
       id: 'editor',
       actions: { save: this.boundMethodToChildComponent('saveConfiguration') }
@@ -181,7 +181,7 @@ describe('ConfigurationEditor', () => {
 
   describe('.render', () => {
     test('default renders the Folder field, the Size limit and Formats rows, then Save and Cancel, and no Site field nor Delete', async () => {
-      const { element } = await mount(ConfigurationEditor, withSlots())
+      const { element } = await mount(ConfigurationEditorController, withSlots())
       const [folder, sizeLimit, formats] = fieldsOf(element).children
 
       expect(element.localName).toBe('form')
@@ -198,7 +198,7 @@ describe('ConfigurationEditor', () => {
     })
 
     test('site renders the Site field first, and Delete at the end of the buttons', async () => {
-      const { element } = await mount(ConfigurationEditor, siteOptions({ delete: DELETE }))
+      const { element } = await mount(ConfigurationEditorController, siteOptions({ delete: DELETE }))
       const [site, folder] = fieldsOf(element).children
       const deleteButton = buttonsOf(element)[2]
 
@@ -213,13 +213,13 @@ describe('ConfigurationEditor', () => {
     })
 
     test('a new site renders Save and Cancel only', async () => {
-      const { element } = await mount(ConfigurationEditor, siteOptions())
+      const { element } = await mount(ConfigurationEditorController, siteOptions())
 
       expect(buttonsOf(element).map(button => button.textContent.trim())).toEqual(['Save', 'Cancel'])
     })
 
     test('the Site and Folder fields lay their label in the wide column, as the editor\'s own rows do', async () => {
-      const { element } = await mount(ConfigurationEditor, siteOptions())
+      const { element } = await mount(ConfigurationEditorController, siteOptions())
       const [site, folder, sizeLimit, formats] = fieldsOf(element).children
 
       ;[site, folder].forEach(field => expect(field.dataset).toMatchObject({ layout: 'horizontal', labelWidth: 'wide' }))
@@ -230,7 +230,7 @@ describe('ConfigurationEditor', () => {
     })
 
     test('without a size limit, "No limit" follows the switch', async () => {
-      const { element } = await mount(ConfigurationEditor, withSlots({ sizeLimitInput: SIZE_LIMIT_INPUT }))
+      const { element } = await mount(ConfigurationEditorController, withSlots({ sizeLimitInput: SIZE_LIMIT_INPUT }))
       const sizeLimit = fieldsOf(element).children[1]
 
       expect(sizeLimit.textContent).toContain('No limit')
@@ -238,7 +238,7 @@ describe('ConfigurationEditor', () => {
     })
 
     test('sizeLimited swaps "No limit" for a small, 80px number field and the unit', async () => {
-      const { element } = await mount(ConfigurationEditor, withSlots({ sizeLimitInput: SIZE_LIMIT_INPUT }, { sizeLimited: true }))
+      const { element } = await mount(ConfigurationEditorController, withSlots({ sizeLimitInput: SIZE_LIMIT_INPUT }, { sizeLimited: true }))
       const sizeLimit = fieldsOf(element).children[1]
       const input = componentOf(sizeLimit, 'text-input')
 
@@ -251,7 +251,7 @@ describe('ConfigurationEditor', () => {
     })
 
     test('the switch and the checkbox group are labelled by the editor\'s visible labels, the boxes in a row', async () => {
-      const { element } = await mount(ConfigurationEditor, withSlots())
+      const { element } = await mount(ConfigurationEditorController, withSlots())
       const formats = componentOf(element, 'checkbox-group')
 
       expect(labelledByText(componentOf(element, 'toggle'))).toBe('Size limit')
@@ -260,7 +260,7 @@ describe('ConfigurationEditor', () => {
     })
 
     test('the number field is described by the size\'s message, under it in the second column', async () => {
-      const { element } = await mount(ConfigurationEditor, withSlots(
+      const { element } = await mount(ConfigurationEditorController, withSlots(
         { sizeLimitInput: { ...SIZE_LIMIT_INPUT, invalid: true }, sizeLimitValidation: SIZE_LIMIT_VALIDATION },
         { sizeLimited: true }
       ))
@@ -274,14 +274,14 @@ describe('ConfigurationEditor', () => {
     })
 
     test('without a message, the number field is described by nothing', async () => {
-      const { element } = await mount(ConfigurationEditor, withSlots({ sizeLimitInput: SIZE_LIMIT_INPUT }, { sizeLimited: true }))
+      const { element } = await mount(ConfigurationEditorController, withSlots({ sizeLimitInput: SIZE_LIMIT_INPUT }, { sizeLimited: true }))
 
       expect(componentOf(element, 'text-input').querySelector('input').hasAttribute('aria-describedby')).toBe(false)
       expect(componentOf(element, 'inline-message')).toBeUndefined()
     })
 
     test('Save is a small, primary submit button; Cancel a small, invisible one', async () => {
-      const { element } = await mount(ConfigurationEditor, withSlots())
+      const { element } = await mount(ConfigurationEditorController, withSlots())
       const [save, cancel] = buttonsOf(element)
 
       expect(save).toBe(submitOf(element))
@@ -291,14 +291,14 @@ describe('ConfigurationEditor', () => {
     })
 
     test('an inactive Save stays focusable and says it is unavailable', async () => {
-      const { element } = await mount(ConfigurationEditor, withSlots({ submit: { ...SUBMIT, inactive: true } }))
+      const { element } = await mount(ConfigurationEditorController, withSlots({ submit: { ...SUBMIT, inactive: true } }))
 
       expect(submitOf(element).hasAttribute('disabled')).toBe(false)
       expect(submitOf(element).getAttribute('aria-disabled')).toBe('true')
     })
 
     test('the form is named by the place\'s title', async () => {
-      const { element } = await mount(ConfigurationEditor, withSlots({}, { aria: { labelledby: 'configuration-default-title' } }))
+      const { element } = await mount(ConfigurationEditorController, withSlots({}, { aria: { labelledby: 'configuration-default-title' } }))
 
       expect(element.getAttribute('aria-labelledby')).toBe('configuration-default-title')
     })
@@ -311,7 +311,7 @@ describe('ConfigurationEditor', () => {
       ['a missing label', () => withSlots({}, { values: { formatsLabel: '' } })],
       ['a missing "No limit"', () => withSlots({}, { values: { noLimitText: '' } })]
     ])('%s is refused', (_, options) => {
-      const error = errorFrom(() => ConfigurationEditor.render(options()))
+      const error = errorFrom(() => ConfigurationEditorController.render(options()))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-configurations--configuration-editor')
@@ -367,7 +367,7 @@ describe('ConfigurationEditor', () => {
     })
 
     test('the words name the fields, the formats and the buttons, and the options render as the editor', async () => {
-      const { element } = await mount(ConfigurationEditor, optionsFor(await stored({ ...SITE_VALUES, sizeLimit: 20_000_000 })))
+      const { element } = await mount(ConfigurationEditorController, optionsFor(await stored({ ...SITE_VALUES, sizeLimit: 20_000_000 })))
 
       ;['Site', 'Folder', 'Size limit', 'MB', 'Formats', 'PDF', 'EPUB', 'Save', 'Cancel', 'Delete']
         .forEach(words => expect(element.textContent).toContain(words))
@@ -405,7 +405,7 @@ describe('ConfigurationEditor', () => {
     test('siteIsUnique keeps its "Edit it" link, shown once the form is saved (Cp05)', async () => {
       await stored(SITE_VALUES)
       const options = optionsFor(await validated(SITE_VALUES))
-      const { element } = await mount(ConfigurationEditor, { ...options, values: { ...options.values, submissions: 1 } })
+      const { element } = await mount(ConfigurationEditorController, { ...options, values: { ...options.values, submissions: 1 } })
       const site = fieldsOf(element).children[0]
 
       expect(options.slots.site.slots.validation.slots.default).toBe(WORDS.errors.siteIsUnique)
@@ -415,7 +415,7 @@ describe('ConfigurationEditor', () => {
     test('an error about the whole configuration has no field, so it needs no words', async () => {
       await stored(DEFAULT_VALUES)
       const configuration = await validated(DEFAULT_VALUES)
-      const options = ConfigurationEditor.optionsFor(configuration, { words: { ...WORDS, errors: {} }, folders: FOLDERS })
+      const options = ConfigurationEditorController.optionsFor(configuration, { words: { ...WORDS, errors: {} }, folders: FOLDERS })
 
       expect(configuration.errors.map(({ rule }) => rule)).toEqual(['isTheOnlyDefault'])
       expect(Object.values(options.slots).filter(slot => slot?.invalid)).toEqual([])
@@ -423,7 +423,7 @@ describe('ConfigurationEditor', () => {
 
     test('a website on the default has no field there, so it needs no words', async () => {
       const configuration = await validated({ ...DEFAULT_VALUES, site: 'arxiv.org' })
-      const options = ConfigurationEditor.optionsFor(configuration, { words: { ...WORDS, errors: {} }, folders: FOLDERS })
+      const options = ConfigurationEditorController.optionsFor(configuration, { words: { ...WORDS, errors: {} }, folders: FOLDERS })
 
       expect(configuration.errors.map(({ rule }) => rule)).toEqual(['siteOnlyForSites'])
       expect(options.slots.site).toBeNull()
@@ -440,7 +440,7 @@ describe('ConfigurationEditor', () => {
     test('a rule without words raises an ArgumentError', async () => {
       const configuration = await validated({ ...SITE_VALUES, sizeLimit: 0 })
       const { sizeLimitIsPositive: _, ...errors } = WORDS.errors
-      const error = errorFrom(() => ConfigurationEditor.optionsFor(configuration, { words: { ...WORDS, errors }, folders: FOLDERS }))
+      const error = errorFrom(() => ConfigurationEditorController.optionsFor(configuration, { words: { ...WORDS, errors }, folders: FOLDERS }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error).toMatchObject({ rule: 'sizeLimitIsPositive', field: 'sizeLimit' })

@@ -1,11 +1,11 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import DescriptionList from '../common/description_list_controller.js'
-import DocumentThumbnail from '../common/document_thumbnail_controller.js'
-import Skeleton from '../common/skeleton_controller.js'
-import Spinner from '../common/spinner_controller.js'
-import Text from '../common/text_controller.js'
+import { DescriptionListController } from '../common/description_list_controller.js'
+import { DocumentThumbnailController } from '../common/document_thumbnail_controller.js'
+import { SkeletonController } from '../common/skeleton_controller.js'
+import { SpinnerController } from '../common/spinner_controller.js'
+import { TextController } from '../common/text_controller.js'
 
-/** The DocumentThumbnail size each preview size shows (#203). */
+/** The DocumentThumbnailController size each preview size shows (#203). */
 const THUMBNAIL_SIZES = { small: 'xsmall', medium: 'medium', large: 'large' }
 
 /** Between the facts, in place of the thin rules the boards draw (decision Q10). */
@@ -24,7 +24,7 @@ const TITLE = 'tw:m-0 tw:font-content tw:font-semibold tw:text-ink tw:line-clamp
   'tw:[[data-size=medium]>*>&]:text-base ' +
   'tw:[[data-size=large]>*>&]:text-[22px] tw:[[data-size=large]>*>&]:leading-7'
 
-/** The Skeleton variant and width of each reading line: the title's, the facts' and the site's. */
+/** The SkeletonController variant and width of each reading line: the title's, the facts' and the site's. */
 const READING_LINES = [['title', '80%'], ['text', '55%'], ['text', '35%']]
 
 /**
@@ -64,7 +64,7 @@ const READING_LINES = [['title', '80%'], ['text', '55%'], ['text', '35%']]
  * // while reading (Fn03)
  * DocumentPreview.render({ reading: true, values: { readingLabel: 'Reading the document…' } })
  */
-export default class DocumentPreview extends BaseComponent {
+export class DocumentPreviewController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:min-w-0 tw:items-start')
@@ -75,7 +75,7 @@ export default class DocumentPreview extends BaseComponent {
     this.value('site', StimulusValueTypes.String, { default: '' })
     this.value('format', StimulusValueTypes.String, { default: '' })
     this.value('readingLabel', StimulusValueTypes.String, { default: '' })
-    this.rendersOne('details', { component: DescriptionList })
+    this.rendersOne('details', { component: DescriptionListController })
     this.validates('readingNeedsALabel', 'readNeedsATitle')
   }
 
@@ -103,7 +103,7 @@ export default class DocumentPreview extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const thumbnail = DocumentThumbnail.render({ size: THUMBNAIL_SIZES[this.size], loading: this.reading, values: { format: this.format } })
+    const thumbnail = DocumentThumbnailController.render({ size: THUMBNAIL_SIZES[this.size], loading: this.reading, values: { format: this.format } })
     const column = this.htmlTag('div', { classes: COLUMN })
     return html`${thumbnail}${column.render(this.reading ? readingLines(this) : documentLines(this))}`
   }
@@ -120,10 +120,10 @@ function documentLines (preview) {
   const title = preview.htmlTag('p', { id: `${preview.id}-title`, classes: TITLE, attributes: { title: preview.title } })
   const facts = preview.facts.length === 0
     ? nothing
-    : Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', tabular: true, slots: { default: preview.facts.join(FACTS_SEPARATOR) } })
+    : TextController.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', tabular: true, slots: { default: preview.facts.join(FACTS_SEPARATOR) } })
   const site = preview.site === ''
     ? nothing
-    : Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', truncate: 'oneLine', slots: { default: preview.site } })
+    : TextController.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', truncate: 'oneLine', slots: { default: preview.site } })
   const details = preview.slots.details?.render({ size: 'small', classes: 'tw:pt-2' }) ?? nothing
   return html`${title.render(preview.title)}${facts}${site}${details}`
 }
@@ -138,6 +138,6 @@ function documentLines (preview) {
 function readingLines (preview) {
   const status = preview.htmlTag('div', { attributes: { role: 'status' }, classes: 'tw:flex tw:items-center tw:gap-2 tw:text-ink-muted' })
   return html`
-    ${READING_LINES.map(([variant, width]) => Skeleton.render({ variant, values: { width } }))}
-    ${status.render(html`${Spinner.render()}${Text.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: preview.readingLabel } })}`)}`
+    ${READING_LINES.map(([variant, width]) => SkeletonController.render({ variant, values: { width } }))}
+    ${status.render(html`${SpinnerController.render()}${TextController.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: preview.readingLabel } })}`)}`
 }

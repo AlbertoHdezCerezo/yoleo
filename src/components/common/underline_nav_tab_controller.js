@@ -1,5 +1,5 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import Counter from './counter_controller.js'
+import { CounterController } from './counter_controller.js'
 
 /**
  * One tab of an UnderlineNav: a `<button role="tab">` with its label and,
@@ -21,7 +21,7 @@ import Counter from './counter_controller.js'
  *   }
  * })
  */
-export default class UnderlineNavTab extends BaseComponent {
+export class UnderlineNavTabController extends BaseComponent {
   static {
     this.defaultTag('button', { allowed: ['button'] })
     this.attribute({
@@ -41,7 +41,7 @@ export default class UnderlineNavTab extends BaseComponent {
       true: 'tw:border-ink tw:text-ink tw:font-semibold'
     }, { default: false })
     this.rendersOne('default', { required: true })
-    this.rendersOne('counter', { component: Counter })
+    this.rendersOne('counter', { component: CounterController })
   }
 
   static template () {

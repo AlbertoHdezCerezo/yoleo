@@ -1,13 +1,13 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from './button_controller.js'
-import Heading from './heading_controller.js'
-import Icon from './icon_controller.js'
-import Text from './text_controller.js'
+import { ButtonController } from './button_controller.js'
+import { HeadingController } from './heading_controller.js'
+import { IconController } from './icon_controller.js'
+import { TextController } from './text_controller.js'
 
-/** The Heading size each blank slate size asks for, as on the sheet. */
+/** The HeadingController size each blank slate size asks for, as on the sheet. */
 const HEADING_SIZES = { narrow: 'xsmall', normal: 'small', spacious: 'medium' }
 
-/** The visual is a medium Icon, whatever the caller passes, drawn larger and with a lighter stroke. */
+/** The visual is a medium IconController, whatever the caller passes, drawn larger and with a lighter stroke. */
 const VISUAL_CLASSES = { 'tw:size-4': false, 'tw:[stroke-width:1.5]': false, 'tw:size-10': true, 'tw:[stroke-width:1.25]': true }
 
 /**
@@ -43,7 +43,7 @@ const VISUAL_CLASSES = { 'tw:size-4': false, 'tw:[stroke-width:1.5]': false, 'tw
  *   slots: { visual: { values: { name: 'cloud-off' } }, heading: 'Your documents could not load', primaryAction: 'Try again' }
  * })
  */
-export default class Blankslate extends BaseComponent {
+export class BlankslateController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:flex-col tw:items-center tw:text-center tw:gap-3 tw:mx-auto')
@@ -57,11 +57,11 @@ export default class Blankslate extends BaseComponent {
     this.variants('border', { false: '', true: 'tw:border tw:border-dashed tw:border-ink-muted' }, { default: false })
     this.value('headingTag', StimulusValueTypes.String, { default: 'h2', in: ['h2', 'h3', 'h4'] })
 
-    this.rendersOne('visual', { component: Icon })
+    this.rendersOne('visual', { component: IconController })
     this.rendersOne('heading', { required: true })
     this.rendersOne('description')
-    this.rendersOne('primaryAction', { component: Button })
-    this.rendersOne('secondaryAction', { component: Button })
+    this.rendersOne('primaryAction', { component: ButtonController })
+    this.rendersOne('secondaryAction', { component: ButtonController })
   }
 
   static template () {
@@ -72,9 +72,9 @@ export default class Blankslate extends BaseComponent {
       this.htmlTag('div', { classes: 'tw:flex tw:flex-wrap tw:justify-center tw:gap-3' })
     return html`
       ${visualHolder ? visualHolder.render(visual.render({ size: 'medium', classes: VISUAL_CLASSES })) : nothing}
-      ${Heading.render({ tag: this.headingTag, size: HEADING_SIZES[this.size], slots: { default: heading } })}
+      ${HeadingController.render({ tag: this.headingTag, size: HEADING_SIZES[this.size], slots: { default: heading } })}
       ${description
-        ? Text.render({
+        ? TextController.render({
           tag: 'p',
           tone: 'muted',
           size: narrow ? 'small' : 'medium',

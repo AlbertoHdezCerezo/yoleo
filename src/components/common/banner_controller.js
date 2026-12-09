@@ -1,8 +1,8 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from './button_controller.js'
-import IconButton from './icon_button_controller.js'
-import Icon from './icon_controller.js'
-import Text from './text_controller.js'
+import { ButtonController } from './button_controller.js'
+import { IconButtonController } from './icon_button_controller.js'
+import { IconController } from './icon_controller.js'
+import { TextController } from './text_controller.js'
 
 /**
  * A notice across the top of a view: an icon, a heading, an optional
@@ -45,7 +45,7 @@ import Text from './text_controller.js'
  *   actions: { dismiss: this.boundMethodToChildComponent('hideAgeBanner') }
  * })
  */
-export default class Banner extends BaseComponent {
+export class BannerController extends BaseComponent {
   static {
     this.defaultTag('section', { allowed: ['section'] })
     this.classes('tw:flex tw:items-start tw:gap-3 tw:py-4 tw:text-ink tw:font-ui tw:border')
@@ -66,8 +66,8 @@ export default class Banner extends BaseComponent {
     this.value('dismissLabel', StimulusValueTypes.String, { default: '' })
     this.rendersOne('heading', { required: true })
     this.rendersOne('description')
-    this.rendersOne('leadingVisual', { component: Icon })
-    this.rendersOne('primaryAction', { component: Button })
+    this.rendersOne('leadingVisual', { component: IconController })
+    this.rendersOne('primaryAction', { component: ButtonController })
     this.attribute({ role: ({ announce, variant }) => (announce ? (variant === 'danger' ? 'alert' : 'status') : null) })
     // The heading's id is built from the element's id: the caller's or the generated one.
     this.aria({ labelledby: ({ id }) => `${id}-heading` })
@@ -101,17 +101,17 @@ export default class Banner extends BaseComponent {
     const iconOptions = { classes: 'tw:mt-0.5' }
     // a flex heading, so the Text's line alone sets its height; the Text takes the banner's colour
     const heading = this.htmlTag(this.headingTag, { id: `${this.id}-heading`, classes: 'tw:flex tw:m-0' })
-    const headingText = Text.render({ font: 'ui', weight: 'semibold', classes: { 'tw:text-ink': false }, slots: { default: this.slots.heading } })
+    const headingText = TextController.render({ font: 'ui', weight: 'semibold', classes: { 'tw:text-ink': false }, slots: { default: this.slots.heading } })
     const actions = this.htmlTag('div', { classes: 'tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:mt-3' })
     return html`
-      ${this.slots.leadingVisual?.render(iconOptions) ?? Icon.render({ values: { name: icon }, ...iconOptions })}
+      ${this.slots.leadingVisual?.render(iconOptions) ?? IconController.render({ values: { name: icon }, ...iconOptions })}
       <div class="tw:flex-1 tw:min-w-0">
         ${heading.render(headingText)}
-        ${this.slots.description ? Text.render({ tag: 'p', font: 'ui', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
+        ${this.slots.description ? TextController.render({ tag: 'p', font: 'ui', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
         ${this.slots.primaryAction ? actions.render(this.slots.primaryAction.render({ size: 'small' })) : nothing}
       </div>
       ${this.dismissLabel
-        ? IconButton.render({
+        ? IconButtonController.render({
           variant: 'invisible',
           size: 'small',
           values: { label: this.dismissLabel },

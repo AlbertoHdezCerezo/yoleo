@@ -1,6 +1,6 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import IconButton from './icon_button_controller.js'
+import { IconController } from './icon_controller.js'
+import { IconButtonController } from './icon_button_controller.js'
 
 // The <input>'s look, one string per option. The element is the wrap; the look sits behind its data attributes,
 // through the named group, so `:focus-visible` styles the element that has focus. Select (#68) reuses BOX, SIZE and
@@ -74,7 +74,7 @@ const ACTION = 'tw:absolute tw:right-1 tw:group-data-[size=small]/text-input:max
  *   actions: { input: this.boundMethodToChildComponent('search') }
  * })
  */
-export default class TextInput extends BaseComponent {
+export class TextInputController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:group/text-input tw:relative tw:flex tw:items-center tw:w-full tw:min-w-0')
@@ -94,9 +94,9 @@ export default class TextInput extends BaseComponent {
     this.value('required', StimulusValueTypes.Boolean)
     this.value('inputId', StimulusValueTypes.String, { default: '' })
     this.value('describedby', StimulusValueTypes.String, { default: '' })
-    this.rendersOne('leadingVisual', { component: Icon })
-    this.rendersOne('trailingVisual', { component: Icon })
-    this.rendersOne('trailingAction', { component: IconButton })
+    this.rendersOne('leadingVisual', { component: IconController })
+    this.rendersOne('trailingVisual', { component: IconController })
+    this.rendersOne('trailingAction', { component: IconButtonController })
     this.target('input')
     this.actions({ input: 'input', change: 'change', leave: 'focusout' })
 
@@ -178,7 +178,7 @@ export default class TextInput extends BaseComponent {
       ${input.render()}
       ${this.slots.leadingVisual?.render({ classes: `${VISUAL} tw:left-3` }) ?? nothing}
       ${this.slots.trailingVisual?.render({ classes: `${VISUAL} tw:right-3` }) ?? nothing}
-      ${inPlace ? Icon.render({ values: { name: 'pencil' }, classes: `${VISUAL} tw:right-2` }) : nothing}
+      ${inPlace ? IconController.render({ values: { name: 'pencil' }, classes: `${VISUAL} tw:right-2` }) : nothing}
       ${action?.render({ variant: 'invisible', size: 'small', inactive: this.inactive, classes: ACTION }) ?? nothing}`
   }
 

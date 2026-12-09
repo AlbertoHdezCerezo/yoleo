@@ -14,7 +14,7 @@ import { BaseComponent, nothing, StimulusValueTypes } from '../../lib/ui_framewo
  *   slots: { segments: [{ variant: 'success', values: { value: 8 } }, { variant: 'danger', values: { value: 1 } }] }
  * })
  */
-export default class ProgressBarSegment extends BaseComponent {
+export class ProgressBarSegmentController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     // Ink; muted while the track is paused; a 2px gap after the first. Forced

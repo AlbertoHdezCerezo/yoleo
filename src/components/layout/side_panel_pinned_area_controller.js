@@ -1,6 +1,6 @@
 import { BaseComponent, html, nothing } from '../../lib/ui_framework/index.js'
-import Eyebrow from '../common/eyebrow_controller.js'
-import IconButton from '../common/icon_button_controller.js'
+import { EyebrowController } from '../common/eyebrow_controller.js'
+import { IconButtonController } from '../common/icon_button_controller.js'
 
 /**
  * The raised block under the side panel's area header: whatever the view
@@ -33,13 +33,13 @@ import IconButton from '../common/icon_button_controller.js'
  * // Downloads, the current download (Ds01): no Close
  * SidePanelPinnedArea.render({ slots: { eyebrow: 'Now', default: currentDownload } })
  */
-export default class SidePanelPinnedArea extends BaseComponent {
+export class SidePanelPinnedAreaController extends BaseComponent {
   static {
     this.defaultTag('section', { allowed: ['section'] })
     this.classes('tw:shrink-0 tw:flex tw:flex-col tw:gap-4 tw:bg-surface tw:border-b-2 tw:border-edge tw:px-8 tw:py-6 tw:text-ink')
-    this.rendersOne('eyebrow', { component: Eyebrow, required: true })
+    this.rendersOne('eyebrow', { component: EyebrowController, required: true })
     // The caller passes the label and the press; the area adds the look and the icon, which IconButton requires.
-    this.rendersOne('close', { component: IconButton, completedInTemplate: true })
+    this.rendersOne('close', { component: IconButtonController, completedInTemplate: true })
     this.rendersOne('default', { required: true })
     // The eyebrow's id is built from the element's id: the caller's or the generated one.
     this.aria({ labelledby: ({ id }) => `${id}-eyebrow` })

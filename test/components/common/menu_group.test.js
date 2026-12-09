@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import MenuGroup from '../../../src/components/common/menu_group_controller.js'
+import { MenuGroupController } from '../../../src/components/common/menu_group_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -17,13 +17,13 @@ describe('MenuGroup', () => {
 
   describe('constructor', () => {
     test('without items raises an ArgumentError', () => {
-      expect(() => MenuGroup.render({ slots: { items: [] } })).toThrow(ArgumentError)
+      expect(() => MenuGroupController.render({ slots: { items: [] } })).toThrow(ArgumentError)
     })
   })
 
   describe('.render', () => {
     test('an untitled group adds no role: its items sit straight in the menu', async () => {
-      const { element } = await mount(MenuGroup, { slots: { items: ITEMS } })
+      const { element } = await mount(MenuGroupController, { slots: { items: ITEMS } })
 
       expect(element.getAttribute('role')).toBe('none')
       expect(element.querySelector('[role="group"]')).toBeNull()
@@ -31,7 +31,7 @@ describe('MenuGroup', () => {
     })
 
     test('a titled group puts its items in a group named by the title', async () => {
-      const { element } = await mount(MenuGroup, { slots: { title: 'When', items: ITEMS } })
+      const { element } = await mount(MenuGroupController, { slots: { title: 'When', items: ITEMS } })
       const group = element.querySelector('[role="group"]')
       const title = document.getElementById(group.getAttribute('aria-labelledby'))
 
@@ -46,13 +46,13 @@ describe('MenuGroup', () => {
       ['single', 'menuitemradio'],
       ['multiple', 'menuitemcheckbox']
     ])('the %s selection variant makes its items %s', async (selectionVariant, role) => {
-      const { element } = await mount(MenuGroup, { values: { selectionVariant }, slots: { items: ITEMS } })
+      const { element } = await mount(MenuGroupController, { values: { selectionVariant }, slots: { items: ITEMS } })
 
       expect(itemsOf(element).map(item => item.getAttribute('role'))).toEqual([role, role])
     })
 
     test('refuses an unknown selection variant', () => {
-      expect(() => MenuGroup.render({ values: { selectionVariant: 'some' }, slots: { items: ITEMS } })).toThrow(ArgumentError)
+      expect(() => MenuGroupController.render({ values: { selectionVariant: 'some' }, slots: { items: ITEMS } })).toThrow(ArgumentError)
     })
   })
 })

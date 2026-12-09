@@ -1,9 +1,9 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from '../common/button_controller.js'
-import Heading from '../common/heading_controller.js'
-import IconButton from '../common/icon_button_controller.js'
-import Menu from '../common/menu_controller.js'
-import Text from '../common/text_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { HeadingController } from '../common/heading_controller.js'
+import { IconButtonController } from '../common/icon_button_controller.js'
+import { MenuController } from '../common/menu_controller.js'
+import { TextController } from '../common/text_controller.js'
 
 /** A title wider than the whole bar wraps, even inside a word, rather than being cut. */
 const TITLE_WRAP = 'tw:min-w-0 tw:wrap-break-word'
@@ -43,7 +43,7 @@ const TITLE_WRAP = 'tw:min-w-0 tw:wrap-break-word'
  *   }
  * })
  */
-export default class AreaHeader extends BaseComponent {
+export class AreaHeaderController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     // in a pane too narrow for the title and the buttons, the buttons wrap onto a line of their own
@@ -59,10 +59,10 @@ export default class AreaHeader extends BaseComponent {
 
     this.rendersOne('title', { required: true })
     // IconButton options without the look and the icon: the header adds them
-    this.rendersOne('back', { component: IconButton, completedInTemplate: true })
-    this.rendersMany('buttons', { component: Button })
+    this.rendersOne('back', { component: IconButtonController, completedInTemplate: true })
+    this.rendersMany('buttons', { component: ButtonController })
     // Menu options without the trigger: the header adds it
-    this.rendersOne('menu', { component: Menu, completedInTemplate: true })
+    this.rendersOne('menu', { component: MenuController, completedInTemplate: true })
 
     this.validates('menuMustHaveALabel')
   }
@@ -95,7 +95,7 @@ export default class AreaHeader extends BaseComponent {
         classes: 'tw:-ml-2',
         slots: { icon: { values: { name: 'chevron-left' } } }
       })}
-      ${AreaHeader.titleFor(this)}
+      ${AreaHeaderController.titleFor(this)}
       ${end.render(html`
         ${buttons.map(button => button.render({ size: 'small' }))}
         ${menu?.render({
@@ -117,10 +117,10 @@ export default class AreaHeader extends BaseComponent {
   static titleFor (renderArguments) {
     const title = renderArguments.slots.title
     if (renderArguments.size === 'large') {
-      return Heading.render({ tag: 'h1', size: 'large', classes: TITLE_WRAP, slots: { default: title } })
+      return HeadingController.render({ tag: 'h1', size: 'large', classes: TITLE_WRAP, slots: { default: title } })
     }
     // a flex h1, so the Text's line alone sets its height
     return renderArguments.htmlTag('h1', { classes: `tw:flex tw:m-0 ${TITLE_WRAP}` })
-      .render(Text.render({ font: 'ui', weight: 'semibold', classes: TITLE_WRAP, slots: { default: title } }))
+      .render(TextController.render({ font: 'ui', weight: 'semibold', classes: TITLE_WRAP, slots: { default: title } }))
   }
 }

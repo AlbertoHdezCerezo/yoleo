@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import SegmentedControl from './segmented_control_controller.js'
+import { SegmentedControlController } from './segmented_control_controller.js'
 
 export default { title: 'Common/SegmentedControl', parameters: { layout: 'fullscreen' } }
 
@@ -23,7 +23,7 @@ const TEXT_SIZES = [option('xs', 'XS'), option('s', 'S'), option('m', 'M'), opti
 const labelled = ({ id, label, selected, options }) => html`
   <div class="tw:flex tw:flex-col tw:gap-2">
     <span id=${`${id}-label`} class="tw:font-ui tw:text-sm tw:font-semibold tw:text-ink">${label}</span>
-    ${SegmentedControl.render({ id, values: { selected }, slots: { options }, aria: { labelledby: `${id}-label` } })}
+    ${SegmentedControlController.render({ id, values: { selected }, slots: { options }, aria: { labelledby: `${id}-label` } })}
   </div>`
 
 const appearance = (suffix, selected) => labelled({ id: `appearance-${selected}-${suffix}`, label: 'Appearance', selected, options: APPEARANCES })
@@ -53,7 +53,7 @@ export const Overview = {
     ${group('Two and five options', counts(scheme))}`)))
 }
 
-export const Playground = playground(SegmentedControl, {
+export const Playground = playground(SegmentedControlController, {
   args: { selected: 'browser', id: 'playground', slots: { options: APPEARANCES }, aria: { labelledby: 'playground-label' } },
   argTypes: { selected: { control: 'inline-radio', options: ['browser', 'light', 'dark'] } },
   frame: control => html`

@@ -38,7 +38,7 @@ A component is a class that extends `BaseComponent`. Everything about it is decl
 // src/components/common/button_controller.js → identifier "yo-common--button" (#32)
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 
-export default class Button extends BaseComponent {
+export class ButtonController extends BaseComponent {
   static {
     this.defaultTag('button', { allowed: ['button', 'a'] })
 
@@ -348,14 +348,14 @@ Each folder under `src/components/` is a namespace, so it is part of every ident
 
 Components are never listed by hand: adding one is adding its file. `scripts/registries.js` writes an index from the file names for every folder under `src/components/`, at any depth, and every toolchain imports it as ordinary code, since Rspack, Vite and Jest share no way of listing files. The index files are not committed; they are written on `npm install`, before every Jest run, when `extension.config.js` and `.storybook/main.js` load, and, in `npm run dev`, whenever a file or a folder is added or removed.
 
-A folder's index re-exports its `<name>_controller.js` files' default exports, by name, and then each subfolder as a namespace named after it. Folders nest as deep as they need: `surfaces/manager/sections/downloads_section_controller.js` is `Surfaces.Manager.Sections.DownloadsSection`. A folder that holds no component at any depth (`common/mixins/`) gets no index and is no namespace.
+Every `<name>_controller.js` exports its class under the file's name (`export class ProgressBarController`), the rule the managers and GraphQL operations follow too. A folder's index re-exports each one without the suffix (`ProgressBar`), and then each subfolder as a namespace named after it. Folders nest as deep as they need: `surfaces/manager/sections/downloads_section_controller.js` is `Surfaces.Manager.Sections.DownloadsSection`. A folder that holds no component at any depth (`common/mixins/`) gets no index and is no namespace.
 
 ```js
 // src/components/index.js (written)
 export * as Common from './common/index.js'
-// src/components/common/index.js (written): every <name>_controller.js's default export, by name, then the subfolders
-export { default as Icon } from './icon_controller.js'
-export { default as ProgressBar } from './progress_bar_controller.js'
+// src/components/common/index.js (written): every <name>_controller.js's class, by name without the suffix, then the subfolders
+export { IconController as Icon } from './icon_controller.js'
+export { ProgressBarController as ProgressBar } from './progress_bar_controller.js'
 ```
 
 Components can live under more than one root folder, and one index still exports them all. The root the index is written in has no name of its own: its folders are the namespaces at the top, as `src/components/` works today, and a file at its top level is left out. Two exports of one index can't share a name: a component next to a folder of its name (`forms_controller.js` and `forms/`), or a root named like a folder, stops the script with a `RegistryError`. Any other root is registered under a namespace name of its own, so the files at its top level belong to that namespace, and the first root's index re-exports it: once the base components move to `src/lib/ui_framework/components/`, registered as `Ui`, `button_controller.js` there is `Ui.Button`. A root is configured in `REGISTRIES`, at the end of `scripts/registries.js`:
@@ -369,7 +369,7 @@ export * as Ui from '../../lib/ui_framework/components/index.js'
 
 Only `src/components/` is configured today, with no other root.
 
-Views place a component through its namespace: `import * as Common from '../common/index.js'`, then `Common.Icon.render(…)`. Components inside a namespace import each other's files directly (`import Icon from './icon_controller.js'`), never through its index, so there are no import cycles. Child components a parent renders through a slot (`Common.ProgressBarSegment`) are in the namespace too.
+Views place a component through its namespace: `import * as Common from '../common/index.js'`, then `Common.Icon.render(…)`. Components inside a namespace import each other's files directly (`import { IconController } from './icon_controller.js'`), never through its index, so there are no import cycles. Child components a parent renders through a slot (`Common.ProgressBarSegment`) are in the namespace too.
 
 The popup (`src/app/initializers/popup.js`), Storybook (`.storybook/preview.js`, one Stimulus application for every story) and Jest (`mount()` in `test/support/components.js`) all register the same index with one function, `register()` in `src/lib/ui_framework/registry.js`:
 

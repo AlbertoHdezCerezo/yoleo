@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import List from '../../../src/components/common/list_controller.js'
+import { ListController } from '../../../src/components/common/list_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -34,7 +34,7 @@ describe('List', () => {
 
   describe('constructor', () => {
     test('refuses any tag but ul', () => {
-      const error = errorFrom(() => List.render({ tag: 'div', slots: { items: ROWS } }))
+      const error = errorFrom(() => ListController.render({ tag: 'div', slots: { items: ROWS } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list')
@@ -43,7 +43,7 @@ describe('List', () => {
 
   describe('.render', () => {
     test('renders a ul with an li per item, in order, not selecting and not busy', async () => {
-      const { element } = await mount(List, { aria: { label: 'Downloads' }, slots: { items: ROWS } })
+      const { element } = await mount(ListController, { aria: { label: 'Downloads' }, slots: { items: ROWS } })
 
       expect(element.localName).toBe('ul')
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:m-0', 'tw:p-0', 'tw:list-none', 'tw:flex', 'tw:flex-col']))
@@ -55,7 +55,7 @@ describe('List', () => {
     })
 
     test('not selecting, tells no row to select: no checkbox, and the title buttons stay', async () => {
-      const { element } = await mount(List, { slots: { items: SELECTABLE } })
+      const { element } = await mount(ListController, { slots: { items: SELECTABLE } })
 
       rowsOf(element).forEach(item => {
         expect(item.querySelector('input[type="checkbox"]')).toBeNull()
@@ -64,7 +64,7 @@ describe('List', () => {
     })
 
     test('selecting, writes data-selecting and puts every row in select mode: its checkbox, no title button', async () => {
-      const { element } = await mount(List, { selecting: true, slots: { items: SELECTABLE } })
+      const { element } = await mount(ListController, { selecting: true, slots: { items: SELECTABLE } })
 
       expect(element.dataset.selecting).toBe('true')
       rowsOf(element).forEach(item => {
@@ -75,14 +75,14 @@ describe('List', () => {
 
     test('selecting, raises the rows\' ArgumentError for a row with no select label', () => {
       // the rows are completed, and so checked, when the list's template is written
-      const error = errorFrom(() => render(List.render({ selecting: true, slots: { items: ROWS } }), document.createElement('div')))
+      const error = errorFrom(() => render(ListController.render({ selecting: true, slots: { items: ROWS } }), document.createElement('div')))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item')
     })
 
     test('busy with no items, is aria-busy and shows four loading rows hidden from screen readers', async () => {
-      const { element } = await mount(List, { values: { busy: true } })
+      const { element } = await mount(ListController, { values: { busy: true } })
 
       expect(element.getAttribute('aria-busy')).toBe('true')
       expect(rowsOf(element)).toHaveLength(4)
@@ -94,14 +94,14 @@ describe('List', () => {
     })
 
     test('busy with items, shows the items', async () => {
-      const { element } = await mount(List, { values: { busy: true }, slots: { items: ROWS } })
+      const { element } = await mount(ListController, { values: { busy: true }, slots: { items: ROWS } })
 
       expect(element.getAttribute('aria-busy')).toBe('true')
       expect(titlesOf(element)).toHaveLength(3)
     })
 
     test('with no items and not busy, renders nothing inside', async () => {
-      const { element } = await mount(List)
+      const { element } = await mount(ListController)
 
       expect(element.children).toHaveLength(0)
     })
@@ -111,13 +111,13 @@ describe('List', () => {
       document.body.append(container)
       const application = new Application(container)
       register(application, Components)
-      render(List.render({ slots: { items: ROWS } }), container)
+      render(ListController.render({ slots: { items: ROWS } }), container)
       await application.start()
       const element = container.firstElementChild
       const [first, second] = rowsOf(element)
       second.querySelector('button').focus()
 
-      render(List.render({ slots: { items: [row('Annual report 2026'), ...ROWS.slice(1)] } }), container)
+      render(ListController.render({ slots: { items: [row('Annual report 2026'), ...ROWS.slice(1)] } }), container)
 
       expect(titlesOf(element)[0]).toBe('Annual report 2026')
       expect(rowsOf(element).slice(0, 2)).toEqual([first, second])

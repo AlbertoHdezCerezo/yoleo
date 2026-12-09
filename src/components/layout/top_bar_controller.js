@@ -1,12 +1,12 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Avatar from '../common/avatar_controller.js'
-import Button, { BUTTON_SIZES } from '../common/button_controller.js'
-import Link from '../common/link_controller.js'
-import Text from '../common/text_controller.js'
-import CloudStatusIndicator from './cloud_status_indicator_controller.js'
-import TopBarTab from './top_bar_tab_controller.js'
+import { AvatarController } from '../common/avatar_controller.js'
+import { ButtonController, BUTTON_SIZES } from '../common/button_controller.js'
+import { LinkController } from '../common/link_controller.js'
+import { TextController } from '../common/text_controller.js'
+import { CloudStatusIndicatorController } from './cloud_status_indicator_controller.js'
+import { TopBarTabController } from './top_bar_tab_controller.js'
 
-/** The profile Button is a 40px square, the cloud status's size: its whole medium size gives way. */
+/** The profile ButtonController is a 40px square, the cloud status's size: its whole medium size gives way. */
 const PROFILE_BUTTON = { [BUTTON_SIZES.medium]: false, 'tw:size-10': true }
 
 /** The wordmark is 18px: Text's large size, one step up, here only. */
@@ -49,7 +49,7 @@ const WORDMARK = 'YoLeo'
  *   slots: { setupTitle: 'Set up', help: { attributes: { href: helpUrl }, slots: { default: 'Help with set-up' } } }
  * })
  */
-export default class TopBar extends BaseComponent {
+export class TopBarController extends BaseComponent {
   static {
     this.defaultTag('nav', { allowed: ['nav'] })
     this.classes('tw:h-14 tw:shrink-0 tw:px-6 tw:flex tw:items-center tw:gap-6 tw:bg-surface tw:border-b tw:border-line ' +
@@ -62,13 +62,13 @@ export default class TopBar extends BaseComponent {
     this.aria({ label: ({ label }) => label })
 
     // areas
-    this.rendersMany('tabs', { component: TopBarTab })
+    this.rendersMany('tabs', { component: TopBarTabController })
     // CloudStatusIndicator options without the placement: the bar adds it
-    this.rendersOne('cloudStatus', { component: CloudStatusIndicator })
-    this.rendersOne('avatar', { component: Avatar })
+    this.rendersOne('cloudStatus', { component: CloudStatusIndicatorController })
+    this.rendersOne('avatar', { component: AvatarController })
     // setup
     this.rendersOne('setupTitle')
-    this.rendersOne('help', { component: Link })
+    this.rendersOne('help', { component: LinkController })
 
     this.actions({ openProfile: 'yo-layout--top-bar:open-profile' })
 
@@ -116,8 +116,8 @@ export default class TopBar extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const wordmark = Text.render({ size: 'large', weight: 'semibold', classes: WORDMARK_SIZE, slots: { default: WORDMARK } })
-    return html`${wordmark}${this.mode === 'setup' ? TopBar.setupParts(this) : TopBar.areaParts(this)}`
+    const wordmark = TextController.render({ size: 'large', weight: 'semibold', classes: WORDMARK_SIZE, slots: { default: WORDMARK } })
+    return html`${wordmark}${this.mode === 'setup' ? TopBarController.setupParts(this) : TopBarController.areaParts(this)}`
   }
 
   /**
@@ -133,7 +133,7 @@ export default class TopBar extends BaseComponent {
     return html`
       ${tabs}
       ${cloudStatus.render({ placement: 'topBar', classes: 'tw:ml-auto' })}
-      ${TopBar.profileButton(renderArguments)}`
+      ${TopBarController.profileButton(renderArguments)}`
   }
 
   /**
@@ -149,7 +149,7 @@ export default class TopBar extends BaseComponent {
   static profileButton (renderArguments) {
     const buttonId = `${renderArguments.id}-profile`
     const avatarId = `${renderArguments.id}-avatar`
-    return Button.render({
+    return ButtonController.render({
       id: buttonId,
       variant: 'invisible',
       classes: PROFILE_BUTTON,
@@ -172,11 +172,11 @@ export default class TopBar extends BaseComponent {
    */
   static setupParts ({ slots }) {
     return html`
-      ${Text.render({ font: 'ui', tone: 'muted', weight: 'medium', slots: { default: slots.setupTitle } })}
+      ${TextController.render({ font: 'ui', tone: 'muted', weight: 'medium', slots: { default: slots.setupTitle } })}
       ${slots.help.render({ variant: 'muted', classes: 'tw:ml-auto' })}`
   }
 
-  /** The profile button's press: fires the bar's own `open-profile` event. Button ignores clicks on its tooltip. */
+  /** The profile button's press: fires the bar's own `open-profile` event. ButtonController ignores clicks on its tooltip. */
   requestOpenProfile () {
     this.dispatch('open-profile')
   }

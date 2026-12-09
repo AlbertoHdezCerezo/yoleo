@@ -2,9 +2,9 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import Button from './button_controller.js'
-import ConfirmationDialog from './confirmation_dialog_controller.js'
-import Text from './text_controller.js'
+import { ButtonController } from './button_controller.js'
+import { ConfirmationDialogController } from './confirmation_dialog_controller.js'
+import { TextController } from './text_controller.js'
 
 export default { title: 'Common/ConfirmationDialog', parameters: { layout: 'fullscreen' } }
 
@@ -72,10 +72,10 @@ const confirmationView = ({ id, trigger, slots }) => {
   const state = { open: false, answer: NO_ANSWER }
   const draw = () => render(html`
     <div class="tw:flex tw:flex-col tw:items-start tw:gap-2">
-      ${Button.render({ id: `${id}-trigger`, slots: { default: trigger } })}
-      ${Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', attributes: { role: 'status' }, slots: { default: state.answer } })}
+      ${ButtonController.render({ id: `${id}-trigger`, slots: { default: trigger } })}
+      ${TextController.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', attributes: { role: 'status' }, slots: { default: state.answer } })}
     </div>
-    ${ConfirmationDialog.render({ id, values: { open: state.open }, slots })}`, container)
+    ${ConfirmationDialogController.render({ id, values: { open: state.open }, slots })}`, container)
   const set = (changes) => {
     Object.assign(state, changes)
     draw()
@@ -115,7 +115,7 @@ const screenStory = ({ id, title, description, label, trigger, slots }) => ({
 // on the backdrop's veil, never wider than the panel.
 const inPlace = (appearance) => html`
   <div class="tw:flex tw:justify-center tw:bg-backdrop tw:p-4 tw:[&_dialog]:relative tw:[&_dialog]:max-w-full">
-    ${ConfirmationDialog.render({ id: `overview-${appearance}`, slots: DELETE_TWO })}
+    ${ConfirmationDialogController.render({ id: `overview-${appearance}`, slots: DELETE_TWO })}
   </div>`
 
 export const Overview = {
@@ -131,7 +131,7 @@ export const Overview = {
   }
 }
 
-export const Playground = playground(ConfirmationDialog, {
+export const Playground = playground(ConfirmationDialogController, {
   args: { open: true, slots: DELETE_TWO }
 })
 

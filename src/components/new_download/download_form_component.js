@@ -124,7 +124,7 @@ export class DownloadFormComponent extends BaseComponent {
    * @returns {boolean} whether a started form has the outcome to show
    */
   static startedNeedsTheOutcome ({ phase, slots }) {
-    return phase !== 'started' || slots.outcome.filled
+    return phase !== 'started' || slots.outcome.hasContent
   }
 
   /**
@@ -159,7 +159,7 @@ export class DownloadFormComponent extends BaseComponent {
     return html`
       ${preview}
       ${this.htmlTag('div', { classes: BODY }).render(html`
-        ${this.htmlTag('div', { classes: FIELDS }).render(html`${field(this.slots.name, 'name')}${field(this.slots.folder, 'folder')}${this.slots.flags.filled ? this.htmlTag('div', { classes: FLAGS }).render(flags) : nothing}`)}
+        ${this.htmlTag('div', { classes: FIELDS }).render(html`${field(this.slots.name, 'name')}${field(this.slots.folder, 'folder')}${this.slots.flags.hasContent ? this.htmlTag('div', { classes: FLAGS }).render(flags) : nothing}`)}
         ${this.slots.checks.render()}
         ${this.slots.note.render()}
         ${submit}`)}`
@@ -224,5 +224,5 @@ export class DownloadFormComponent extends BaseComponent {
  * @returns {boolean} whether the Name and Folder fields and the button are there
  */
 function hasItsFieldsAndButton ({ name, folder, submit }) {
-  return name.filled && folder.filled && submit.filled
+  return name.hasContent && folder.hasContent && submit.hasContent
 }

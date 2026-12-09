@@ -139,7 +139,7 @@ export class TreeItemComponent extends BaseComponent {
    */
   static groupContent (item) {
     if (item.loading) return TreeItemComponent.statusRow(item, 'loadingRow', SpinnerComponent.render(), item.loadingText)
-    if (item.slots.error.filled) {
+    if (item.slots.error.hasContent) {
       const icon = IconComponent.render({ classes: 'tw:text-danger', values: { name: 'no-access' } })
       return TreeItemComponent.statusRow(item, 'errorRow', icon, item.slots.error.render())
     }

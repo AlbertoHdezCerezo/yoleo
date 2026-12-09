@@ -55,8 +55,8 @@ export class ConfirmationDialogComponent extends BaseComponent {
 
   static template () {
     const dialogId = `${this.id}-dialog`
-    const subtitleId = this.slots.subtitle.filled && `${dialogId}-subtitle`
-    const bodyId = this.slots.default.filled && `${dialogId}-body`
+    const subtitleId = this.slots.subtitle.hasContent && `${dialogId}-subtitle`
+    const bodyId = this.slots.default.hasContent && `${dialogId}-body`
     return DialogComponent.render({
       id: dialogId,
       size: 'small',

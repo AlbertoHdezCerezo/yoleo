@@ -60,7 +60,7 @@ export class DialogComponent extends BaseComponent {
     this.aria({
       modal: true,
       labelledby: ({ id }) => `${id}-heading`,
-      describedby: ({ id, slots }) => (slots.subtitle.filled ? `${id}-subtitle` : null)
+      describedby: ({ id, slots }) => (slots.subtitle.hasContent ? `${id}-subtitle` : null)
     })
     this.actions({ close: 'close' })
 
@@ -83,7 +83,7 @@ export class DialogComponent extends BaseComponent {
 
   static template () {
     // The body has an id, so a dialog built on this one can be described by it.
-    const body = this.slots.default.filled && this.htmlTag('div', {
+    const body = this.slots.default.hasContent && this.htmlTag('div', {
       id: `${this.id}-body`,
       classes: 'tw:flex tw:flex-col tw:gap-4 tw:px-6 tw:pb-5 tw:min-h-0 tw:overflow-y-auto',
       stimulus: [this.stimulus.target('body')]
@@ -98,7 +98,7 @@ export class DialogComponent extends BaseComponent {
       <div class="tw:flex tw:items-start tw:justify-between tw:gap-4 tw:px-6 tw:pt-5 tw:pb-3 tw:border-t-2 tw:border-edge">
         <div class="tw:flex tw:flex-col tw:gap-1 tw:min-w-0">
           ${HeadingComponent.render({ tag: 'h2', size: 'small', id: `${this.id}-heading`, classes: 'tw:wrap-break-word', slots: { default: this.slots.heading.render() } })}
-          ${this.slots.subtitle.filled
+          ${this.slots.subtitle.hasContent
             ? TextComponent.render({ tag: 'p', size: 'small', tone: 'muted', id: `${this.id}-subtitle`, slots: { default: this.slots.subtitle.render() } })
             : nothing}
         </div>

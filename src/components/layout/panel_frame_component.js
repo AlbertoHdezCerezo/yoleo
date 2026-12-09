@@ -59,7 +59,7 @@ export class PanelFrameComponent extends BaseComponent {
    * @returns {boolean}
    */
   static pinnedOnlyInTheSidePanel ({ surface, slots }) {
-    return !slots.pinned.filled || surface === 'sidePanel'
+    return !slots.pinned.hasContent || surface === 'sidePanel'
   }
 
   /**

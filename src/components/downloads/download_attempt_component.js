@@ -392,7 +392,7 @@ export class DownloadAttemptComponent extends BaseComponent {
    * @returns {boolean}
    */
   static progressOnlyWhileGoing ({ slots, state }) {
-    return !slots.progress.filled || GOING.includes(state)
+    return !slots.progress.hasContent || GOING.includes(state)
   }
 
   /**
@@ -402,7 +402,7 @@ export class DownloadAttemptComponent extends BaseComponent {
    * @returns {boolean}
    */
   static progressMustHaveItsWords ({ slots, progressText }) {
-    return !slots.progress.filled || progressText !== ''
+    return !slots.progress.hasContent || progressText !== ''
   }
 
   /**
@@ -412,7 +412,7 @@ export class DownloadAttemptComponent extends BaseComponent {
    * @returns {boolean}
    */
   static stepsMustHaveARow ({ slots }) {
-    return slots.steps.length > 0 || slots.notReached.filled
+    return slots.steps.length > 0 || slots.notReached.hasContent
   }
 
   /**
@@ -442,7 +442,7 @@ export class DownloadAttemptComponent extends BaseComponent {
    */
   static headerFor (attempt) {
     const { progress, details } = attempt.slots
-    const bar = progress.filled
+    const bar = progress.hasContent
       ? html`
         <div class="tw:flex tw:items-center tw:gap-2.5">
           ${progress.render({ paused: attempt.state === 'paused', values: { valueText: attempt.progressText } })}
@@ -496,7 +496,7 @@ export class DownloadAttemptComponent extends BaseComponent {
   static stepsFor (attempt) {
     // each step, and the step not reached, is a ListItem's options, which the rows complete
     const steps = attempt.slots.steps.map(step => step.render())
-    const notReached = attempt.slots.notReached.filled ? attempt.slots.notReached.render() : undefined
+    const notReached = attempt.slots.notReached.hasContent ? attempt.slots.notReached.render() : undefined
     const lastReached = steps.length - 1
     const rows = steps.map((step, index) => {
       const expanded = (index === lastReached) !== attempt.toggledSteps.includes(index)

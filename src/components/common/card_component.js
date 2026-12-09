@@ -55,7 +55,7 @@ export class CardComponent extends BaseComponent {
     // aria-labelledby lists, so the caller's name would otherwise be added to the heading's.
     this.aria({
       labelledby: ({ id, tag, slots, aria }) =>
-        (tag === 'section' && slots.heading.filled && !namedByTheCaller(aria) ? `${id}-heading` : null)
+        (tag === 'section' && slots.heading.hasContent && !namedByTheCaller(aria) ? `${id}-heading` : null)
     })
 
     this.validates('sectionMustBeNamed', 'headerTrailingNeedsAHeading')
@@ -68,7 +68,7 @@ export class CardComponent extends BaseComponent {
    * @returns {boolean}
    */
   static sectionMustBeNamed ({ tag, slots, aria }) {
-    return tag !== 'section' || slots.heading.filled || namedByTheCaller(aria)
+    return tag !== 'section' || slots.heading.hasContent || namedByTheCaller(aria)
   }
 
   /**
@@ -78,20 +78,20 @@ export class CardComponent extends BaseComponent {
    * @returns {boolean}
    */
   static headerTrailingNeedsAHeading ({ slots }) {
-    return !slots.headerTrailing.filled || slots.heading.filled
+    return !slots.headerTrailing.hasContent || slots.heading.hasContent
   }
 
   static template () {
-    const header = this.slots.heading.filled && this.htmlTag('div', {
+    const header = this.slots.heading.hasContent && this.htmlTag('div', {
       classes: 'tw:flex tw:items-start tw:justify-between tw:gap-4 tw:px-(--yo-card-pad) tw:pt-(--yo-card-pad) tw:pb-(--yo-card-gap)'
     })
-    const heading = this.slots.heading.filled &&
+    const heading = this.slots.heading.hasContent &&
       HeadingComponent.render({ id: `${this.id}-heading`, tag: this.headingTag, size: 'xsmall', slots: { default: this.slots.heading.render() } })
     // The body has its top padding only as the first section, when there is no header.
     const body = this.htmlTag('div', {
       classes: 'tw:flex tw:flex-col tw:gap-(--yo-card-gap) tw:px-(--yo-card-pad) tw:pb-(--yo-card-pad) tw:first:pt-(--yo-card-pad)'
     })
-    const footer = this.slots.footer.filled && this.htmlTag('div', {
+    const footer = this.slots.footer.hasContent && this.htmlTag('div', {
       classes: 'tw:flex tw:items-center tw:justify-end tw:gap-3 tw:border-t tw:border-line tw:px-(--yo-card-pad) tw:py-(--yo-card-gap)'
     })
     return html`

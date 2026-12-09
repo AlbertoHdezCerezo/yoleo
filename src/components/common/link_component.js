@@ -98,7 +98,7 @@ export class LinkComponent extends BaseComponent {
    * @returns {boolean}
    */
   static onlyActionLinksCanHaveVisuals ({ variant, slots }) {
-    return variant === 'action' || !(slots.leadingVisual.filled || slots.trailingVisual.filled)
+    return variant === 'action' || !(slots.leadingVisual.hasContent || slots.trailingVisual.hasContent)
   }
 
   static template () {

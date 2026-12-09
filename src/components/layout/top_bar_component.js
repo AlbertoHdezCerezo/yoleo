@@ -88,7 +88,7 @@ export class TopBarComponent extends BaseComponent {
    * @returns {boolean}
    */
   static areasNeedTabsCloudStatusAndAvatar ({ mode, slots }) {
-    return mode !== 'areas' || (slots.tabs.length > 0 && slots.cloudStatus.filled && slots.avatar.filled)
+    return mode !== 'areas' || (slots.tabs.length > 0 && slots.cloudStatus.hasContent && slots.avatar.hasContent)
   }
 
   /**
@@ -106,7 +106,7 @@ export class TopBarComponent extends BaseComponent {
    * @returns {boolean}
    */
   static setupNeedsATitleAndHelp ({ mode, slots }) {
-    return mode !== 'setup' || (slots.setupTitle.filled && slots.help.filled)
+    return mode !== 'setup' || (slots.setupTitle.hasContent && slots.help.hasContent)
   }
 
   /**

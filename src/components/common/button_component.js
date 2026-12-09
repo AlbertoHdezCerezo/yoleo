@@ -101,7 +101,7 @@ export class ButtonComponent extends BaseComponent {
     this.aria({
       disabled: ({ inactive, loading }) => (inactive || loading) || null,
       // the tooltip's bubble, built from the element's id: the caller's or the generated one
-      describedby: ({ id, slots }) => (slots.tooltip.filled ? `${id}-tooltip-bubble` : null)
+      describedby: ({ id, slots }) => (slots.tooltip.hasContent ? `${id}-tooltip-bubble` : null)
     })
     this.actions({ press: 'click' })
 

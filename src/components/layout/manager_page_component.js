@@ -66,7 +66,7 @@ export class ManagerPageComponent extends BaseComponent {
    * @returns {boolean}
    */
   static areaNeedsAHeader ({ mode, slots }) {
-    return mode !== 'area' || slots.header.filled
+    return mode !== 'area' || slots.header.hasContent
   }
 
   /**
@@ -77,7 +77,7 @@ export class ManagerPageComponent extends BaseComponent {
    * @returns {boolean}
    */
   static setupHasNoHeaderOrBanner ({ mode, slots }) {
-    return mode !== 'setup' || (!slots.header.filled && !slots.banner.filled)
+    return mode !== 'setup' || (!slots.header.hasContent && !slots.banner.hasContent)
   }
 
   /**

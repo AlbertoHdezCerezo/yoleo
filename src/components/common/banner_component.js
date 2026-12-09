@@ -84,7 +84,7 @@ export class BannerComponent extends BaseComponent {
    * @returns {boolean}
    */
   static dangerWithAnActionCannotBeDismissed ({ variant, dismissLabel, slots }) {
-    return !(variant === 'danger' && slots.primaryAction.filled && dismissLabel)
+    return !(variant === 'danger' && slots.primaryAction.hasContent && dismissLabel)
   }
 
   /**
@@ -104,11 +104,11 @@ export class BannerComponent extends BaseComponent {
     const headingText = TextComponent.render({ font: 'ui', weight: 'semibold', classes: { 'tw:text-ink': false }, slots: { default: this.slots.heading.render() } })
     const actions = this.htmlTag('div', { classes: 'tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:mt-3' })
     return html`
-      ${this.slots.leadingVisual.filled ? this.slots.leadingVisual.render(iconOptions) : IconComponent.render({ values: { name: icon }, ...iconOptions })}
+      ${this.slots.leadingVisual.hasContent ? this.slots.leadingVisual.render(iconOptions) : IconComponent.render({ values: { name: icon }, ...iconOptions })}
       <div class="tw:flex-1 tw:min-w-0">
         ${heading.render(headingText)}
-        ${this.slots.description.filled ? TextComponent.render({ tag: 'p', font: 'ui', tone: 'muted', slots: { default: this.slots.description.render() } }) : nothing}
-        ${this.slots.primaryAction.filled ? actions.render(this.slots.primaryAction.render({ size: 'small' })) : nothing}
+        ${this.slots.description.hasContent ? TextComponent.render({ tag: 'p', font: 'ui', tone: 'muted', slots: { default: this.slots.description.render() } }) : nothing}
+        ${this.slots.primaryAction.hasContent ? actions.render(this.slots.primaryAction.render({ size: 'small' })) : nothing}
       </div>
       ${this.dismissLabel
         ? IconButtonComponent.render({

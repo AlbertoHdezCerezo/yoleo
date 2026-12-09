@@ -47,7 +47,7 @@ export class HeadingComponent extends BaseComponent {
 
   static template () {
     const { default: title, leadingVisual, trailingVisual } = this.slots
-    if (!leadingVisual.filled && !trailingVisual.filled) return title.render()
+    if (!leadingVisual.hasContent && !trailingVisual.hasContent) return title.render()
     // the title in a box of its own, so it wraps beside the icons rather than under them
     return html`${leadingVisual.render()}<span class="tw:min-w-0">${title.render()}</span>${trailingVisual.render()}`
   }

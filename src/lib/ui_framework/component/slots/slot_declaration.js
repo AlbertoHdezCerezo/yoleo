@@ -57,15 +57,8 @@ export class SlotDeclaration {
    *   nothing was passed)
    */
   instantiate (options) {
-    if (this.#many) return (options ?? []).map(part => this.#slotOf(part))
-    return this.#slotOf(options)
-  }
-
-  /**
-   * @param {unknown} content
-   * @returns {Slot}
-   */
-  #slotOf (content) {
-    return this.#component ? new ComponentSlot(this.#component, content) : new Slot(content)
+    const slotInstance = content => (this.#component ? new ComponentSlot(this.#component, content) : new Slot(content))
+    if (this.#many) return (options ?? []).map(slotInstance)
+    return slotInstance(options)
   }
 }

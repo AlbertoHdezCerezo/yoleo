@@ -131,7 +131,7 @@ export class WidgetCardComponent extends BaseComponent {
    * @returns {boolean}
    */
   static mustHaveExactlyOneBody ({ slots }) {
-    return BODIES.filter(name => slots[name].filled).length === 1
+    return BODIES.filter(name => slots[name].hasContent).length === 1
   }
 
   /**
@@ -141,7 +141,7 @@ export class WidgetCardComponent extends BaseComponent {
    * @returns {boolean}
    */
   static retryNeedsChecks ({ slots }) {
-    return !slots.retry.filled || slots.checks.filled
+    return !slots.retry.hasContent || slots.checks.hasContent
   }
 
   /**
@@ -180,9 +180,9 @@ export class WidgetCardComponent extends BaseComponent {
       slots: { iconButton: { variant: 'invisible', size: 'small', values: { label: this.menuLabel }, slots: { icon: MORE_ICON } } }
     })
     const { form, checks, retry, emptyState } = this.slots
-    const body = emptyState.filled
+    const body = emptyState.hasContent
       ? emptyState.render({ size: 'narrow' })
-      : this.htmlTag('div', { classes: BODY }).render(form.filled
+      : this.htmlTag('div', { classes: BODY }).render(form.hasContent
         ? form.render({ surface: 'widget' })
         : html`${checks.render()}${retry.render({ variant: 'default', block: true })}`)
     return html`

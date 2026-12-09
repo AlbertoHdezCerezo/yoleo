@@ -322,7 +322,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * @returns {boolean} whether a site's configuration has its Site field
    */
   static siteNeedsItsSiteField ({ kind, slots }) {
-    return kind !== 'site' || slots.site.filled
+    return kind !== 'site' || slots.site.hasContent
   }
 
   /**
@@ -332,7 +332,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * @returns {boolean}
    */
   static defaultHasNoSiteField ({ kind, slots }) {
-    return kind !== 'default' || !slots.site.filled
+    return kind !== 'default' || !slots.site.hasContent
   }
 
   /**
@@ -342,7 +342,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * @returns {boolean}
    */
   static defaultHasNoDelete ({ kind, slots }) {
-    return kind !== 'default' || !slots.delete.filled
+    return kind !== 'default' || !slots.delete.hasContent
   }
 
   /**
@@ -350,7 +350,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * @returns {boolean} whether a size limit has its number field
    */
   static sizeLimitedNeedsItsInput ({ sizeLimited, slots }) {
-    return !sizeLimited || slots.sizeLimitInput.filled
+    return !sizeLimited || slots.sizeLimitInput.hasContent
   }
 
   /**
@@ -378,7 +378,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
       ${this.slots.delete.render({ variant: 'invisible', size: 'small', classes: AT_THE_END })}`
     return html`
       ${this.htmlTag('div', { classes: FIELDS }).render(html`
-        ${this.slots.site.filled ? field(this.slots.site, 'site') : nothing}
+        ${this.slots.site.hasContent ? field(this.slots.site, 'site') : nothing}
         ${field(this.slots.folder, 'folder')}
         ${row.render(html`${label(sizeLimitLabelId, this.sizeLimitLabel)}${ConfigurationEditorComponent.sizeLimitFor(this, sizeLimit)}`)}
         ${row.render(html`${label(formatsLabelId, this.formatsLabel, ON_THE_FIRST_LINE)}${formats}`)}`)}
@@ -402,7 +402,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
     const input = editor.slots.sizeLimitInput.render({
       size: 'small',
       classes: SIZE_LIMIT_INPUT,
-      values: { describedby: message.filled ? messageId : '' }
+      values: { describedby: message.hasContent ? messageId : '' }
     })
     return html`
       <div class=${SIZE_LIMIT}>${sizeLimit}<div class=${SIZE_LIMIT_FIELD}>${input}${words(editor.unitText)}</div></div>

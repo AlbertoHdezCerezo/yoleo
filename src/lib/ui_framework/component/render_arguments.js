@@ -253,7 +253,7 @@ export class ComponentRenderArguments {
 
   #requiredSlotsMustBeFilled () {
     this.#definition.slotDeclarations
-      .filter(({ required, name, many }) => required && !(many ? this.#slots[name].length > 0 : this.#slots[name].filled))
+      .filter(({ required, name, many }) => required && !(many ? this.#slots[name].length > 0 : this.#slots[name].hasContent))
       .forEach(({ name }) => this.#fail(`slot "${name}" is required`))
   }
 

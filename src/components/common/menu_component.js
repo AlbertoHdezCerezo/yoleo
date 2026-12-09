@@ -71,7 +71,7 @@ export class MenuComponent extends BaseComponent {
    * @returns {boolean}
    */
   static mustHaveExactlyOneTrigger ({ slots }) {
-    return slots.button.filled !== slots.iconButton.filled
+    return slots.button.hasContent !== slots.iconButton.hasContent
   }
 
   /**
@@ -87,7 +87,7 @@ export class MenuComponent extends BaseComponent {
       id: listId,
       attributes: { role: 'menu', popover: 'auto' },
       // named by the trigger's name source: a Button's own words, an IconButton's label tooltip bubble
-      aria: { labelledby: this.slots.iconButton.filled ? `${triggerId}-tooltip-bubble` : triggerId },
+      aria: { labelledby: this.slots.iconButton.hasContent ? `${triggerId}-tooltip-bubble` : triggerId },
       // The browser hides a closed popover with display: none; `open:` (:popover-open) keeps it so.
       // Fixed in the top layer by the browser; Floating sets its top and left. At most the window less
       // WINDOW_MARGIN on each side, scrolling when a long menu needs more.
@@ -121,7 +121,7 @@ export class MenuComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static trigger ({ button, iconButton }, options) {
-    return button.filled ? button.render({ ...options, trailingAction: true }) : iconButton.render(options)
+    return button.hasContent ? button.render({ ...options, trailingAction: true }) : iconButton.render(options)
   }
 
   /**

@@ -80,7 +80,7 @@ export class SearchFilterBarComponent extends BaseComponent {
    * @returns {boolean}
    */
   static filterNeedsALabel ({ filterLabel, slots }) {
-    return !slots.menu.filled || filterLabel !== ''
+    return !slots.menu.hasContent || filterLabel !== ''
   }
 
   /**

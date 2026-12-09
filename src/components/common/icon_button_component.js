@@ -65,9 +65,9 @@ export class IconButtonComponent extends BaseComponent {
     // The name is the label tooltip's bubble; with a `tooltip` slot, the label, and that tooltip describes it.
     this.aria({
       disabled: ({ inactive, loading }) => (inactive || loading) || null,
-      labelledby: ({ id, slots }) => (slots.tooltip.filled ? null : `${id}-tooltip-bubble`),
-      label: ({ label, slots }) => (slots.tooltip.filled ? label : null),
-      describedby: ({ id, slots }) => (slots.tooltip.filled ? `${id}-tooltip-bubble` : null)
+      labelledby: ({ id, slots }) => (slots.tooltip.hasContent ? null : `${id}-tooltip-bubble`),
+      label: ({ label, slots }) => (slots.tooltip.hasContent ? label : null),
+      describedby: ({ id, slots }) => (slots.tooltip.hasContent ? `${id}-tooltip-bubble` : null)
     })
     this.actions({ press: 'click' })
 
@@ -125,7 +125,7 @@ export class IconButtonComponent extends BaseComponent {
    */
   static tooltipFor ({ id, label, tooltipDirection, slots }) {
     const options = { id: `${id}-tooltip`, classes: TOOLTIP_CURSOR }
-    return slots.tooltip.filled
+    return slots.tooltip.hasContent
       ? slots.tooltip.render({ ...options, values: { type: 'description', direction: tooltipDirection } })
       : TooltipComponent.render({ ...options, values: { type: 'label', direction: tooltipDirection }, slots: { default: label } })
   }

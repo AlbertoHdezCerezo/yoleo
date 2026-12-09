@@ -45,7 +45,7 @@ export class ComponentSlot extends Slot {
    * @throws {import('../../errors.js').ArgumentError} when the component refuses the options
    */
   render (extra = {}) {
-    if (!this.filled) return nothing
+    if (!this.hasContent) return nothing
     const options = this.#options
     const actionNames = [...new Set([...Object.keys(options.actions ?? {}), ...Object.keys(extra.actions ?? {})])]
     return this.#component.render({

@@ -22,6 +22,12 @@ function aBroadcaster (browser) {
 const changed = (context = {}) => new DownloadChanged({ id: 'd1' }, { sender: 'background', ...context })
 
 describe('EventBroadcaster', () => {
+  describe('#sender', () => {
+    test('is the background', () => {
+      expect(aBroadcaster(new FakeBrowser()).broadcaster.sender).toBe('background')
+    })
+  })
+
   describe('#publish', () => {
     test('sends the event to every open page', async () => {
       const browser = new FakeBrowser()

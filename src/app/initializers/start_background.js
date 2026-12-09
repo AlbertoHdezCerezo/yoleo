@@ -21,9 +21,10 @@ const LOG_CONTEXT = Object.freeze({ context: 'background' })
 
 /**
  * Starts the background: its logger, the database the models use, the event
- * router and broadcaster, the services every manager shares (the cloud
- * connection, the transfer host and the background worker), and the
- * managers, through `Initializer`. All of it runs synchronously, so the
+ * router and broadcaster, which also publishes the models' events, the
+ * services every manager shares (the cloud connection, the transfer host
+ * and the background worker), and the managers, through `Initializer`.
+ * All of it runs synchronously, so the
  * router listens before anything is awaited and the message that woke the
  * background is not lost (code-quality §6). Then the worker pulls, starting
  * the jobs already pending. The database is still opening when it returns:
@@ -50,6 +51,7 @@ export const startBackground = ({ browser, managers, indexedDB = globalThis.inde
   BaseModel.useDatabase(openDatabase({ indexedDB, logger }))
   const router = new EventRouter({ runtime: browser.runtime, logger })
   const broadcaster = new EventBroadcaster({ runtime: browser.runtime, logger })
+  BaseModel.usePublisher(broadcaster)
   const cloud = new RemarkableCloudConnection({ connect, logger })
   const transfers = transferHost({ cloud, fetch, logger })
   const worker = downloadWorker({ transfers, siteAccess: new SiteAccess({ permissions: browser.permissions }), logger })

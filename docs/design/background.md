@@ -28,7 +28,7 @@ startBackground({ browser: extensionApi(), managers: Managers })
 
 1. a `Logger`, on a `MemoryLogStore` for now, as nothing reads the background's logs yet (where they are kept is decided with the logs view). Its context names the background only, `{ context: 'background' }` ([SE-5](../requirements/non-functional-requirements.md#se-5));
 2. the database: `Database.open(…)` starts opening it, and the promise goes to `BaseModel.useDatabase`;
-3. the `EventRouter` and the `EventBroadcaster`, on the browser's `runtime`;
+3. the `EventRouter` and the `EventBroadcaster`, on the browser's `runtime`; the broadcaster also goes to `BaseModel.usePublisher`, so the models' events reach the open pages ([models.md](models.md#events));
 4. the services ([below](#services)): the `RemarkableCloudConnection`, the `TransferHost` and the `BackgroundWorker`. Building them sends nothing: the cloud is connected on first use;
 5. `new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()`, which registers every manager, each given the services, and makes the router listen;
 6. `worker.pull()`, not awaited, which starts the jobs left pending once the database is open; a failure is logged by its name.

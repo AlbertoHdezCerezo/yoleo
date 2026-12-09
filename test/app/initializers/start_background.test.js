@@ -70,6 +70,15 @@ class Note extends BaseModel {
   }
 }
 
+// Publishes an event when created; kept in another of the stores the background opens.
+class Memo extends BaseModel {
+  static {
+    this.storedIn('downloads')
+    this.attribute('text', String)
+    this.publishes('MemoCreated', { after: 'create' })
+  }
+}
+
 class PingManager extends BaseManager {
   static {
     this.triggeredBy(Ping)
@@ -199,7 +208,10 @@ function aBackground (indexedDB = new IDBFactory(), { cloud = new FakeCloud(), s
 }
 
 describe('startBackground', () => {
-  afterEach(() => BaseModel.useDatabase(null))
+  afterEach(() => {
+    BaseModel.useDatabase(null)
+    BaseModel.usePublisher(null)
+  })
 
   test('makes the router listen before it returns, with nothing awaited', () => {
     const { background, started } = aBackground()
@@ -228,6 +240,17 @@ describe('startBackground', () => {
     finishOpening()
     await replying
     expect(reply).toMatchObject({ name: NoteAdded.definition.name, replyTo: addNote.eventId, payload: { notes: 1 } })
+  })
+
+  test('broadcasts the models\' events to the open pages, from the background', async () => {
+    const { popup } = aBackground()
+    const messages = []
+    popup.onMessage.addListener(message => { messages.push(message) })
+
+    const memo = new Memo({ text: 'hello' })
+    await memo.save()
+
+    expect(messages).toEqual([expect.objectContaining({ name: 'downloads.created', sender: 'background', payload: { id: memo.id, text: 'hello' } })])
   })
 
   test('replies EventFailed to a trigger whose manager uses a model, when the database cannot open', async () => {

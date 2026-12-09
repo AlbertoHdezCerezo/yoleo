@@ -14,7 +14,7 @@ const ERROR_KINDS = Object.keys(BaseApi)
   .filter((key) => isErrorKind(BaseApi[key]) && !SHARED_ERRORS.includes(key))
 
 /** The members BaseApi implements itself, on top of the abstract ones: no API has to. */
-const IMPLEMENTED_BY_BASE_API = ['FileSystem#findFolderByPath']
+const IMPLEMENTED_BY_BASE_API = ['FileSystem#folderTree', 'FileSystem#findFolderByPath']
 
 // The abstract members a BaseApi class declares, which every API implements.
 const membersOf = (className) => Object.getOwnPropertyNames(BaseApi[className].prototype)

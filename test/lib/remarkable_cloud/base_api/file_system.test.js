@@ -47,6 +47,15 @@ describe('FileSystem', () => {
     })
   })
 
+  describe('#folderTree', () => {
+    test('is the tree of the listed folders', async () => {
+      const tree = await new ListedFileSystem({ folders: [BOOKS, NOVELS], logger: aLogger().logger }).folderTree()
+
+      expect(tree.childrenOf(null).map(folder => folder.path)).toEqual(['/Books'])
+      expect(tree.childrenOf(BOOKS.id).map(folder => folder.path)).toEqual(['/Books/Novels'])
+    })
+  })
+
   describe('#findFolderByPath', () => {
     const aFileSystem = (folders, logger = aLogger().logger) => new ListedFileSystem({ folders, logger })
 

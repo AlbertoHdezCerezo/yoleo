@@ -133,7 +133,7 @@ The transfer host is where a job's file lives while a download runs: it fetches 
 
 ```js
 // background
-const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.account(), logger })
+const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.browserSignedInAccount(), logger })
 
 const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
 file.size; file.type          // a HeldFile: the bytes stay in the host

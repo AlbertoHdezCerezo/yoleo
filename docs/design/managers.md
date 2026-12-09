@@ -113,13 +113,13 @@ What the background shares with every manager, read in `run` as `this.services`:
 
 | Service | What it is |
 |---|---|
-| `cloud` | A `CloudConnection` (`src/app/cloud/`): the one connection to the reMarkable cloud account. `connectedAccount()` gives the `WebApi.Account` of the account YoLeo is connected to ([background.md](background.md#cloud-the-cloudconnection)). |
-| `transfers` | The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), connecting through that same `CloudConnection`. |
+| `cloud` | A `RemarkableCloudConnection` (`src/app/utils/remarkable_cloud_connection.js`): the one connection to the reMarkable cloud account. `connectedRemarkableCloudAccount()` gives the `WebApi.Account` of the account YoLeo is connected to ([background.md](background.md#cloud-the-remarkablecloudconnection)). |
+| `transfers` | The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), connecting through that same `RemarkableCloudConnection`. |
 
 ```js
 async run (event) {
-  const account = await this.services.cloud.connectedAccount()   // NoAccountError, AccessLostError
-  const folders = await account.fileSystem.listFolders()
+  const remarkableCloudAccount = await this.services.cloud.connectedRemarkableCloudAccount()   // NoAccountError, AccessLostError
+  const folders = await remarkableCloudAccount.fileSystem.listFolders()
   …
 }
 ```
@@ -215,7 +215,7 @@ The views read the account's `status`, `connectedAt`, `accessLostAt` and `access
 - **`Account.Connect`** asks the cloud who is signed in (`api.connect`, renewing the web session once; `api` is the reMarkable API it is given, `WebApi` unless a spec gives a `FakeApi`), then `Account.connect({ cloudAccountId })` records it, reusing the record of an account that connected before ([PA-7](../requirements/functional-requirements.md#pa-7)). On `AccessLostError` the view asks the user to sign in at my.remarkable.com and press Connect again. Nothing is stored or published but on success.
 - **`Account.Unpair`** takes the account in use (`Account.current()`): a connected one is disconnected ([PA-4](../requirements/functional-requirements.md#pa-4)), one whose access was lost is cleared ([PA-6](../requirements/functional-requirements.md#pa-6)). The record stays, and its history with it. Nothing is asked of the cloud: the browser's sign-in at my.remarkable.com is the user's, and stays.
 - **`Profile.Show`** only reads the record: no context, no cloud call.
-- **The background's cloud connection** is not told: it notices. `CloudConnection#connectedAccount` reads the connected `Account` each time, and connects again once when the account it kept is not that one ([background.md](background.md#cloud-the-cloudconnection)).
+- **The background's cloud connection** is not told: it notices. `RemarkableCloudConnection#connectedRemarkableCloudAccount` reads the connected `Account` each time, and connects again once when the account it kept is not that one ([background.md](background.md#cloud-the-remarkablecloudconnection)).
 
 ```js
 try {
@@ -249,24 +249,24 @@ Links, page addresses and pages are the reader's: never in a log line or an erro
 
 ## The Cloud and Folders managers
 
-[#328](https://github.com/AlbertoHdezCerezo/yoleo/issues/328). Both only ask the reMarkable cloud, so they run in the page and are called directly, with no event (Alberto, 8 Dec 2026). Each reads the cloud through a `CloudConnection` of the page's own, `CloudConnection.forPage()` (`WebApi.connect`, its logs in memory), which a spec replaces with one on `FakeApi`. The extension's pages send the cloud's requests as the background does: same origin, same host access, same web session.
+[#328](https://github.com/AlbertoHdezCerezo/yoleo/issues/328). Both only ask the reMarkable cloud, so they run in the page and are called directly, with no event (Alberto, 8 Dec 2026). Each reads the cloud through a `RemarkableCloudConnection` of the page's own, `RemarkableCloudConnection.instantiate()` (`WebApi.connect`, its logs in memory), which a spec replaces with one on `FakeApi`. The extension's pages send the cloud's requests as the background does: same origin, same host access, same web session.
 
 | Manager | Called with | Returns |
 |---|---|---|
 | `Cloud.ConnectivityCheck.call()` | nothing | The cloud's state, one of `CloudStatusChanged`'s `CONNECTED`, `NOT_CONNECTED` or `NO_ACCESS` (`checking` is the shell's own, while it waits). |
 | `Folders.List.call({ parentId })` | a folder's id, or nothing (`null`) for the top level | The `TreeFolder`s in it, by name. |
 
-**Cloud.ConnectivityCheck**, behind the cloud's status the app shell shows when a page opens and checks again when it is pressed ([UC45](../requirements/use-cases.md#uc45), [PE-1](../requirements/non-functional-requirements.md#pe-1)). It calls the connection's `checkConnectivity()`, which connects, validates the account and checks it ([background.md](background.md#cloud-the-cloudconnection)):
+**Cloud.ConnectivityCheck**, behind the cloud's status the app shell shows when a page opens and checks again when it is pressed ([UC45](../requirements/use-cases.md#uc45), [PE-1](../requirements/non-functional-requirements.md#pe-1)). It calls the connection's `checkConnectivity()`, which connects, validates the account and checks it ([background.md](background.md#cloud-the-remarkablecloudconnection)):
 
 | What happens | The state |
 |---|---|
 | The check passes | `connected` |
-| `NoAccountError`, or `AccessLostError` (recorded on the account by the `CloudConnection`, [PA-5](../requirements/functional-requirements.md#pa-5); the pages and the background share the vault) | `noAccess` |
+| `NoAccountError`, or `AccessLostError` (recorded on the account by the `RemarkableCloudConnection`, [PA-5](../requirements/functional-requirements.md#pa-5); the pages and the background share the vault) | `noAccess` |
 | `NetworkError` | `notConnected` |
 
 Any other error (a `ProtocolError`, [SH-8](../requirements/functional-requirements.md#sh-8), or a bug) is thrown; the shell shows it as not connected. It publishes nothing: the other open pages learn of a change from the Account managers' `CloudStatusChanged` ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)), and each page checks for itself when it opens.
 
-**Folders.List**, behind the folder picker ([DL-5](../requirements/functional-requirements.md#dl-5), [UC7](../requirements/use-cases.md#uc7)). The cloud lists every folder at once (`listFolders()`, which leaves out the trash) and knows only each one's parent, so the picker asks for one level at a time, as it opens it. A `FolderTree` (`src/app/cloud/folder_tree.js`) gives the folders in `parentId`, sorted by name, each a `TreeFolder` with `PickerFolder`'s fields but its children ([#207](https://github.com/AlbertoHdezCerezo/yoleo/issues/207)): `id`, `name`, `path` from its ancestors (`/Books/Novels`) and `hasChildren`, whether any folder is in it. An id no folder has gives none. It throws `NoAccountError` with no account ([DL-15](../requirements/functional-requirements.md#dl-15)), and the cloud's `AccessLostError` or `NetworkError` when it cannot be read: the picker says "Folders can't be listed right now."
+**Folders.List**, behind the folder picker ([DL-5](../requirements/functional-requirements.md#dl-5), [UC7](../requirements/use-cases.md#uc7)). The cloud lists every folder at once (`listFolders()`, which leaves out the trash) and knows only each one's parent, so the picker asks for one level at a time, as it opens it. The account's `fileSystem.folderTree()`, a `FolderTree` ([remarkable-cloud.md](remarkable-cloud.md#file-system)), gives the folders in `parentId`, sorted by name, each a `TreeFolder` with `PickerFolder`'s fields but its children ([#207](https://github.com/AlbertoHdezCerezo/yoleo/issues/207)): `id`, `name`, `path` from its ancestors (`/Books/Novels`) and `hasChildren`, whether any folder is in it. An id no folder has gives none. It throws `NoAccountError` with no account ([DL-15](../requirements/functional-requirements.md#dl-15)), and the cloud's `AccessLostError` or `NetworkError` when it cannot be read: the picker says "Folders can't be listed right now."
 
 **A folder just created.** The page's connection is not the background's, so it does not know the folders the send stage has just created until the cloud lists them, which can take minutes ([remarkable-cloud.md](remarkable-cloud.md#file-system), [#292](https://github.com/AlbertoHdezCerezo/yoleo/issues/292)): for that while, the picker does not show such a folder. The memory cannot move to the vault, as folder names are never stored ([SE-8](../requirements/non-functional-requirements.md#se-8)).
 

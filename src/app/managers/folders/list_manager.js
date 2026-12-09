@@ -1,4 +1,4 @@
-import { CloudConnection, FolderTree } from '../../cloud/index.js'
+import { RemarkableCloudConnection } from '../../utils/remarkable_cloud_connection.js'
 
 /**
  * Lists the folders in one folder of the reMarkable cloud, for the folder
@@ -17,15 +17,15 @@ export class ListManager {
   /**
    * @param {object} [options]
    * @param {string | null} [options.parentId] a folder's id; null, the default, for the top level
-   * @param {CloudConnection} [options.cloud] the page's own connection by default; a fake one in specs
-   * @returns {Promise<import('../../cloud/folder_tree.js').TreeFolder[]>} the folders in it, by name; none when
+   * @param {RemarkableCloudConnection} [options.cloud] the page's own connection by default; a fake one in specs
+   * @returns {Promise<import('../../../lib/remarkable_cloud/base_api/folder_tree.js').TreeFolder[]>} the folders in it, by name; none when
    *   no folder has that id
    * @throws {import('../../models/errors.js').NoAccountError} when no account is connected (DL-15)
    * @throws {import('../../../lib/remarkable_cloud/base_api/errors.js').CloudError} when the cloud cannot be
    *   read: `AccessLostError`, `NetworkError`; the picker says the folders can't be listed right now
    */
-  static async call ({ parentId = null, cloud = CloudConnection.forPage() } = {}) {
-    const account = await cloud.connectedAccount()
-    return new FolderTree(await account.fileSystem.listFolders()).childrenOf(parentId)
+  static async call ({ parentId = null, cloud = RemarkableCloudConnection.instantiate() } = {}) {
+    const remarkableCloudAccount = await cloud.connectedRemarkableCloudAccount()
+    return (await remarkableCloudAccount.fileSystem.folderTree()).childrenOf(parentId)
   }
 }

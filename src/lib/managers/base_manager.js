@@ -112,10 +112,10 @@ export class BaseManager {
 
   /**
    * What the background shares with every manager: `cloud` (a
-   * `CloudConnection`) and `transfers` (the `TransferHost`).
+   * `RemarkableCloudConnection`) and `transfers` (the `TransferHost`).
    *
    * @example
-   * const account = await this.services.cloud.connectedAccount()
+   * const remarkableCloudAccount = await this.services.cloud.connectedRemarkableCloudAccount()
    *
    * @returns {ManagerServices}
    */

@@ -46,11 +46,11 @@ BaseApi.NotImplementedError: WebApi.Document does not implement rename()
 | Class | Data | Methods |
 |---|---|---|
 | `Account` | `id` (stable across reconnections, [PA-7](../requirements/functional-requirements.md#pa-7)), `email` (to show which account YoLeo uses, [PA-2](../requirements/functional-requirements.md#pa-2); never logged), `fileSystem` | `checkConnectivity()` |
-| `FileSystem` | | `topLevelFolder`, `listFolders()`, `findFolderByPath(path)`, `findDocumentById(id)`, `findDocumentsByIds(ids)` |
+| `FileSystem` | | `topLevelFolder`, `listFolders()`, `folderTree()`, `findFolderByPath(path)`, `findDocumentById(id)`, `findDocumentsByIds(ids)` |
 | `Folder` | `id`, `name`, `parentId` | `createFolder(name)`, `upload(file, options)` |
 | `Document` | `id`, `name`, `folderId` (null at the top level and in the trash), `inTrash` | `rename(name)`, `moveTo(folder)`, `trash()`, `delete()` |
 
-The constructors check the domain rules only (an id, a name and an e-mail address are not empty), never argument types; a broken rule is a `BaseApi.ArgumentError`. `topLevelFolder` is a getter, and an API overrides it as one. An API may move logic shared by every API into a base class (like `findFolderByPath` on top of `listFolders`).
+The constructors check the domain rules only (an id, a name and an e-mail address are not empty), never argument types; a broken rule is a `BaseApi.ArgumentError`. `topLevelFolder` is a getter, and an API overrides it as one. An API may move logic shared by every API into a base class (like `folderTree` and `findFolderByPath` on top of `listFolders`).
 
 ### Rules
 
@@ -247,6 +247,7 @@ The session lasts one hour, and API requests never extend it. Only a pass throug
 ```js
 const fs = account.fileSystem
 await fs.listFolders()                       // WebApi.Folder[]: every folder not in the trash
+await fs.folderTree()                        // the same folders as a FolderTree, opened one level at a time
 fs.topLevelFolder                            // the top level, as a folder
 await fs.findFolderByPath('/Books/Novels')   // the Folder at that path, or null
 const novels = await books.createFolder('Novels')
@@ -261,6 +262,8 @@ await fs.findDocumentsByIds(ids)             // a Document or null per id, in th
 **The trash.** An item in the trash has `parentId: "trash"`; a folder inside a trashed folder keeps its own parent. `listFolders` leaves out every folder that is in the trash or under a trashed folder. A document in the trash is found, with `inTrash: true` and `folderId: null`.
 
 **Listing.** `Folders` is read 100 at a time, until `hasNext` is false: one request per 100 folders.
+
+**The folder tree.** `listFolders()` gives every folder at once, each knowing only its parent's id. `folderTree()`, written once in `BaseApi.FileSystem` on top of it, gives them as a `FolderTree` (`base_api/folder_tree.js`), so a caller can open them one level at a time, as the folder picker does ([DL-5](../requirements/functional-requirements.md#dl-5), [UC7](../requirements/use-cases.md#uc7)): `childrenOf(parentId)` gives the folders in a folder (`null` for the top level), sorted by name, each a `TreeFolder` with its `id`, `name`, `path` from the top level (`/Books/Novels`) and `hasChildren`. An id no folder has gives none.
 
 **Finding by path.** Written once in `BaseApi.FileSystem`, on top of `listFolders()`, so every API has it (the contract suite does not ask an API for it):
 

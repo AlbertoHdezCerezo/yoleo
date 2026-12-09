@@ -1,16 +1,16 @@
-/** @typedef {import('../../lib/remarkable_cloud/base_api/folder.js').Folder} CloudFolder */
+/** @typedef {import('./folder.js').Folder} CloudFolder */
 
 /** What separates the folders of a path. */
 const PATH_SEPARATOR = '/'
 
 /**
- * The folders of the reMarkable cloud as a tree, built from `listFolders()`,
- * which gives every folder at once and only its parent's id. The folder
- * picker opens it one level at a time (DL-5, UC7). Names and paths are the
- * user's: never logged nor kept (SE-5, SE-8).
+ * The folders of a library as a tree, built from `listFolders()`, which
+ * gives every folder at once and only its parent's id, so it can be opened
+ * one level at a time (DL-5, UC7). `FileSystem#folderTree()` builds it.
+ * Names and paths are the user's: never logged nor kept (SE-5, SE-8).
  *
  * @example
- * const tree = new FolderTree(await account.fileSystem.listFolders())
+ * const tree = await account.fileSystem.folderTree()
  * tree.childrenOf(null)    // [TreeFolder Books, TreeFolder Papers]: the top level, by name
  * tree.childrenOf(booksId) // [TreeFolder Novels]: its path '/Books/Novels'
  */
@@ -56,9 +56,8 @@ export class FolderTree {
 }
 
 /**
- * A folder of a FolderTree, as the folder picker shows it: the fields of
- * `PickerFolder` (#207) but its children, which the picker asks for when it
- * opens it.
+ * A folder of a FolderTree: its id and name, its path from the top level,
+ * and whether it has folders of its own.
  */
 export class TreeFolder {
   /** @type {CloudFolder} */

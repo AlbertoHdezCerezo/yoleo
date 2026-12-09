@@ -6,8 +6,8 @@ The background is YoLeo's long-running side: a service worker in Chrome, a non-p
 src/app/initializers/
   background.js          the entry point: one call, with the real browser and managers
   start_background.js    startBackground: logger, database, router, broadcaster, services, Initializer, first pull
-src/app/cloud/
-  cloud_connection.js    CloudConnection: the one connection to the cloud account
+src/app/utils/
+  remarkable_cloud_connection.js    RemarkableCloudConnection: the one connection to the cloud account
 src/app/models/
   database_schema.js     DATABASE_VERSION and DATABASE_STORES
 ```
@@ -29,7 +29,7 @@ startBackground({ browser: extensionApi(), managers: Managers })
 1. a `Logger`, on a `MemoryLogStore` for now, as nothing reads the background's logs yet (where they are kept is decided with the logs view). Its context names the background only, `{ context: 'background' }` ([SE-5](../requirements/non-functional-requirements.md#se-5));
 2. the database: `Database.open(…)` starts opening it, and the promise goes to `BaseModel.useDatabase`;
 3. the `EventRouter` and the `EventBroadcaster`, on the browser's `runtime`;
-4. the services ([below](#services)): the `CloudConnection`, the `TransferHost` and the `BackgroundWorker`. Building them sends nothing: the cloud is connected on first use;
+4. the services ([below](#services)): the `RemarkableCloudConnection`, the `TransferHost` and the `BackgroundWorker`. Building them sends nothing: the cloud is connected on first use;
 5. `new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()`, which registers every manager, each given the services, and makes the router listen;
 6. `worker.pull()`, not awaited, which starts the jobs left pending once the database is open; a failure is logged by its name.
 
@@ -40,37 +40,38 @@ The browser stops the background after 30 seconds idle, and wakes it for a messa
 What the background shares with every manager (`this.services`, [managers.md](managers.md#services)), built once by `startBackground`. Tickets: [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326), [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205).
 
 ```js
-const cloud = new CloudConnection({ connect: WebApi.connect, logger })
-const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.account(), logger })
+const cloud = new RemarkableCloudConnection({ connect: WebApi.connect, logger })
+const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.browserSignedInAccount(), logger })
 const worker = new BackgroundWorker({ logger, lanes: [fetching, sending] })   // their stages use transfers
 new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()
 ```
 
 `startBackground` takes `connect` (`WebApi.connect`) and `fetch` (the browser's) as options, so the specs give a `FakeApi` and a fake site instead.
 
-### `cloud`: the CloudConnection
+### `cloud`: the RemarkableCloudConnection
+
+YoLeo's connection to the account signed in to reMarkable in this browser, through its cookies (`WebApi.connect`): YoLeo never sees a token. Naming: YoLeo's `Account` model is the *YoLeo account*, and the library's `WebApi.Account` the *reMarkable cloud account*.
 
 Connecting to the cloud account costs requests, so the background keeps one connection and every manager shares it, the transfer host included: a folder the send stage creates is one the folder list knows, as the web API's file system remembers the folders it created ([remarkable-cloud.md](remarkable-cloud.md#file-system)).
 
 | Method | What it does |
 |---|---|
-| `account()` | The signed-in `WebApi.Account`, whoever it is: connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. |
-| `connectedAccount()` | `account()`, validated against YoLeo's `Account.connected()` (below). What a manager uses. |
-| `checkConnectivity()` | The connected account's `checkConnectivity()` ([remarkable-cloud.md](remarkable-cloud.md#checking-connectivity)), for Cloud.ConnectivityCheck ([managers.md](managers.md#the-cloud-and-folders-managers)). A lost access the check finds is recorded as `connectedAccount()` records it (below). |
-| `CloudConnection.forPage()` | A connection of a page's own, with `WebApi.connect` and its logs in memory, for the managers that run in the page and ask the cloud ([managers.md](managers.md#the-cloud-and-folders-managers)). It is not the background's, so it does not know the folders the background just created. |
-| `forget()` | Drops the kept connection, so the next call connects again. |
+| `connectedRemarkableCloudAccount()` | The browser's signed-in reMarkable cloud account, validated against YoLeo's `Account.connected()` (below). What a manager uses. |
+| `checkConnectivity()` | That account's `checkConnectivity()` ([remarkable-cloud.md](remarkable-cloud.md#checking-connectivity)), for Cloud.ConnectivityCheck ([managers.md](managers.md#the-cloud-and-folders-managers)). A lost access the check finds is recorded as `connectedRemarkableCloudAccount()` records it (below). |
+| `RemarkableCloudConnection.instantiate()` | A connection of a page's own, with `WebApi.connect` and its logs in memory, for the managers that run in the page and ask the cloud ([managers.md](managers.md#the-cloud-and-folders-managers)). It is not the background's, so it does not know the folders the background just created. |
+| `browserSignedInAccount()` | The browser's signed-in `WebApi.Account`, whoever it is, unchecked: connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. Public only for the transfer host, for now (below). |
 
-`connectedAccount()` (and so `checkConnectivity()`) refuses to read a library that is not the connected account's:
+`connectedRemarkableCloudAccount()` (and so `checkConnectivity()`) refuses to read a library that is not the connected account's:
 
 - no YoLeo account connected → `NoAccountError`, and the cloud is not called ([DL-15](../requirements/functional-requirements.md#dl-15));
 - the kept account is not YoLeo's → the connection is dropped and made again, once: the user may have connected another account from a page since, as the Account managers run there ([managers.md](managers.md#the-account-managers));
 - the cloud says nobody is signed in (`AccessLostError`, `'signed-out'`, when connecting or, for `checkConnectivity()`, when checking), or the signed-in account's id, newly connected, is not the YoLeo account's `cloudAccountId` → the YoLeo account records its access as lost (`loseAccess('signed-out' | 'another-account')`, [PA-5](../requirements/functional-requirements.md#pa-5)), the kept connection is dropped, and the `AccessLostError` is thrown (`BaseApi.AccessLostError`, `'another-account'`, for the second, as no API call failed).
 
-Logs name the outcome only (connected, could not connect and the error's name, access lost and its reason, forgotten): never an id, an e-mail address or a folder name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+Logs name the outcome only (connected, could not connect and the error's name, access lost and its reason, disconnected): never an id, an e-mail address or a folder name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ### `transfers`: the transfer host
 
-The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `CloudConnection` (`connect: () => cloud.account()`). It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
+The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `RemarkableCloudConnection` (`connect: () => cloud.browserSignedInAccount()`): for now it sends with the browser's signed-in account, unchecked. It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
 
 ### `worker`: the BackgroundWorker
 

@@ -1,9 +1,9 @@
 import { IDBFactory } from 'fake-indexeddb'
 
-import { CloudConnection } from '../../../../src/app/cloud/index.js'
 import { ListManager } from '../../../../src/app/managers/folders/list_manager.js'
 import { Account } from '../../../../src/app/models/account.js'
 import { NoAccountError } from '../../../../src/app/models/errors.js'
+import { RemarkableCloudConnection } from '../../../../src/app/utils/remarkable_cloud_connection.js'
 import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
 import { BaseModel } from '../../../../src/lib/models/index.js'
 import { BaseApi } from '../../../../src/lib/remarkable_cloud/base_api/base_api.js'
@@ -17,7 +17,7 @@ function aCloud () {
   const cloud = new FakeCloud({ folders: FOLDERS })
   const store = new MemoryLogStore()
   const logger = new Logger({ store })
-  return { cloud, store, connection: new CloudConnection({ connect: options => FakeApi.connect({ ...options, cloud }), logger }) }
+  return { cloud, store, connection: new RemarkableCloudConnection({ connect: options => FakeApi.connect({ ...options, cloud }), logger }) }
 }
 
 /** @returns {Promise<unknown>} what the promise rejected with */

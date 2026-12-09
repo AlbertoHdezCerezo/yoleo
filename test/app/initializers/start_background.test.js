@@ -102,9 +102,9 @@ class SendFileManager extends BaseManager {
 
   async run () {
     const { cloud, transfers } = this.services
-    const account = await cloud.account()
+    const remarkableCloudAccount = await cloud.browserSignedInAccount()
     await transfers.download('job-1', FILE_LINK)
-    await transfers.upload('job-1', { accountId: account.id, format: 'pdf', folderPath: '/YoLeo', name: 'Dune' })
+    await transfers.upload('job-1', { accountId: remarkableCloudAccount.id, format: 'pdf', folderPath: '/YoLeo', name: 'Dune' })
     return this.reply(FileSent)
   }
 }

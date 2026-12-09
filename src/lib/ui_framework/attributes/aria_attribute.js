@@ -5,7 +5,7 @@ import { BaseAttribute } from './base_attribute.js'
  * One WAI-ARIA 1.2 state or property, keyed with or without the `aria-`
  * prefix and in any case (`busy`, `aria-busy` and `aria-Busy` are the same
  * attribute); the name is written in lower case. Its definition
- * (see definitions/aria_definitions.js) says which values it accepts; `null` or
+ * (see definitions/aria_definition.js) says which values it accepts; `null` or
  * `undefined` leaves the attribute out.
  *
  * Id lists (`describedby`, `labelledby`, `controls`, `owns`, `flowto`) and

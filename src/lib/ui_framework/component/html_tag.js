@@ -15,7 +15,7 @@ import { IDENTIFIER_PREFIX } from './definition.js'
  * Each action runs, on each of its events, the component's own method of that
  * name, then the caller's methods in the order passed. The Stimulus values
  * are not part of it: the component's directive writes those (see
- * directive.js).
+ * ../html/lit/directives/component_directive.js).
  *
  * @param {{ identifier: string, definition: import('./definition.js').ComponentDefinition }} component
  * @param {import('./render_arguments.js').ComponentRenderArguments} renderArguments

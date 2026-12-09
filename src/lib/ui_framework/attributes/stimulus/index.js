@@ -13,9 +13,9 @@
  *   new Attributes.Stimulus.Value('yo-ui--button', 'busy', false, Attributes.Stimulus.ValueTypes.Boolean)
  * ]).toObject()
  */
-export { StimulusAction as Action } from './action.js'
-export { StimulusController as Controller } from './controller.js'
-export { StimulusActionParam as ActionParam } from './action_param.js'
-export { StimulusTarget as Target } from './target.js'
-export { StimulusValue as Value } from './value.js'
+export { StimulusActionAttribute as Action } from './action_attribute.js'
+export { StimulusControllerAttribute as Controller } from './controller_attribute.js'
+export { StimulusActionParamAttribute as ActionParam } from './action_param_attribute.js'
+export { StimulusTargetAttribute as Target } from './target_attribute.js'
+export { StimulusValueAttribute as Value } from './value_attribute.js'
 export { ValueTypes } from '../definitions/stimulus/index.js'

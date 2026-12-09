@@ -67,7 +67,7 @@ export const ComponentDefinitionDsl = definitionDsl(ComponentDefinition, {
    * A Stimulus value, written into the DOM and read as `this.<name>Value`.
    *
    * @param {string} name camelCase
-   * @param {import('../../attributes/definitions/stimulus/value_definitions.js').StimulusValueType} type one of StimulusValueTypes
+   * @param {import('../../attributes/definitions/stimulus/value_types.js').StimulusValueType} type one of StimulusValueTypes
    * @param {{ default?: unknown, in?: unknown[] }} [options] the starting value (the type's empty value
    *   otherwise), and the only values accepted
    */

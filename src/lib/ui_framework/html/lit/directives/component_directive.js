@@ -1,9 +1,9 @@
 import { noChange, render } from 'lit-html'
 import { Directive, directive } from 'lit-html/directive.js'
-import * as Attributes from '../attributes/index.js'
-import { writeChangedAttributes } from '../html/lit_directives/attributes_directive.js'
-import { componentHtmlTagFor } from './html_tag.js'
-import { ComponentRenderArguments } from './render_arguments.js'
+import * as Attributes from '../../../attributes/index.js'
+import { writeChangedAttributes } from './attributes_directive.js'
+import { componentHtmlTagFor } from '../../../component/html_tag.js'
+import { ComponentRenderArguments } from '../../../component/render_arguments.js'
 
 /** @type {WeakMap<Element, ComponentDirective>} each component's element → the directive that writes it */
 const directives = new WeakMap()
@@ -33,11 +33,11 @@ let generatedIds = 0
  * functions can point at it (`${this.id}-hint`) from the start.
  */
 class ComponentDirective extends Directive {
-  /** @type {typeof import('./base_component.js').BaseComponent} */
+  /** @type {typeof import('../../../component/base_component.js').BaseComponent} */
   #component
   /** @type {Element} */
   #element
-  /** @type {import('./render_arguments.js').PassedRenderArguments} what the parent passed last */
+  /** @type {import('../../../component/render_arguments.js').PassedRenderArguments} what the parent passed last */
   #passed
   /** @type {ComponentRenderArguments | undefined} the render arguments of what the parent passed last */
   #parentArguments
@@ -65,7 +65,7 @@ class ComponentDirective extends Directive {
    * succeeds; a failure raises in the parent's render.
    *
    * @param {import('lit-html/directive.js').ElementPart} part
-   * @param {[typeof import('./base_component.js').BaseComponent, import('./render_arguments.js').PassedRenderArguments, ComponentRenderArguments, import('../html/html_tag.js').HtmlTag]} args
+   * @param {[typeof import('../../../component/base_component.js').BaseComponent, import('../../../component/render_arguments.js').PassedRenderArguments, ComponentRenderArguments, import('../../html_tag.js').HtmlTag]} args
    *   the component, what the parent passed, its render arguments and the HtmlTag built from them
    * @returns {typeof noChange}
    */
@@ -152,7 +152,7 @@ class ComponentDirective extends Directive {
 
   /**
    * @param {Record<string, unknown>} values every value and variant by name
-   * @param {import('./render_arguments.js').PassedRenderArguments} [passed] what the parent passed; the last by default
+   * @param {import('../../../component/render_arguments.js').PassedRenderArguments} [passed] what the parent passed; the last by default
    * @returns {ComponentRenderArguments} what the parent passed, with the values and the element's id
    */
   #argumentsWith (values, passed = this.#passed) {
@@ -178,7 +178,7 @@ class ComponentDirective extends Directive {
    * writes them only then: a failure leaves the element as it was.
    *
    * @param {ComponentRenderArguments} renderArguments
-   * @param {import('../html/html_tag.js').HtmlTag} [htmlTag] already built from them
+   * @param {import('../../html_tag.js').HtmlTag} [htmlTag] already built from them
    */
   #render (renderArguments, htmlTag = componentHtmlTagFor(this.#component, renderArguments)) {
     const content = this.#component.template.call(renderArguments)

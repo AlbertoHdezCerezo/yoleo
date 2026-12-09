@@ -12,4 +12,4 @@
  */
 export { HtmlTag as Tag } from './html_tag.js'
 export { ClassList } from './class_list.js'
-export * as LitDirectives from './lit_directives/index.js'
+export * as LitDirectives from './lit/directives/index.js'

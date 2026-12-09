@@ -10,6 +10,6 @@
  * Definitions.Aria.for('busy').coerceValue(true, 'aria-busy') // 'true'
  * Definitions.Html.for('hidden').coerceValue(true, 'hidden')  // ''
  */
-export { BaseAriaDefinition as Aria } from './aria_definitions.js'
-export { BaseHtmlDefinition as Html } from './html_definitions.js'
+export { BaseAriaDefinition as Aria } from './aria_definition.js'
+export { BaseHtmlDefinition as Html } from './html_definition.js'
 export * as Stimulus from './stimulus/index.js'

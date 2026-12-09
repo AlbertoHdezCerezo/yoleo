@@ -6,10 +6,10 @@ import { DataAttribute } from '../data_attribute.js'
  * writes it the way Stimulus reads it back.
  *
  * @example
- * new StimulusValue('yo-ui--button', 'busy', false, StimulusValueTypes.Boolean)
+ * new StimulusValueAttribute('yo-ui--button', 'busy', false, StimulusValueTypes.Boolean)
  * // data-yo-ui--button-busy-value="false"
  */
-export class StimulusValue extends DataAttribute {
+export class StimulusValueAttribute extends DataAttribute {
   /** @type {string} */
   #value
 
@@ -17,7 +17,7 @@ export class StimulusValue extends DataAttribute {
    * @param {string} identifier the controller's identifier
    * @param {string} name the value's camelCase name
    * @param {unknown} value must match `type`
-   * @param {import('../definitions/stimulus/value_definitions.js').StimulusValueType} type
+   * @param {import('../definitions/stimulus/value_types.js').StimulusValueType} type
    *   one of `StimulusValueTypes`, which defines the values it accepts
    * @throws {import('../../errors.js').AttributeError} when the identifier, name or value is invalid
    */

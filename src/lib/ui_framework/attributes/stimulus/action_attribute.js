@@ -8,10 +8,10 @@ import { DataAttribute } from '../data_attribute.js'
  * the action definition.
  *
  * @example
- * new StimulusAction({ event: 'keydown.enter', identifier: 'yo-ui--menu', method: 'choose', options: ['prevent'] })
+ * new StimulusActionAttribute({ event: 'keydown.enter', identifier: 'yo-ui--menu', method: 'choose', options: ['prevent'] })
  * // data-action="keydown.enter->yo-ui--menu#choose:prevent"
  */
-export class StimulusAction extends DataAttribute {
+export class StimulusActionAttribute extends DataAttribute {
   /** @type {string} */
   #descriptor
 

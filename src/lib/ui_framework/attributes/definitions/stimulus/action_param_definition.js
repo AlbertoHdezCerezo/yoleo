@@ -1,6 +1,6 @@
 import { AttributeError, describe } from '../../../errors.js'
 import { BaseStimulusDefinition } from './base_stimulus_definition.js'
-import { StimulusValueTypes } from './value_definitions.js'
+import { StimulusValueTypes } from './value_types.js'
 
 const readsAsJSON = (text) => {
   try {

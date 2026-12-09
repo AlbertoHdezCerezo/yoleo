@@ -3,7 +3,7 @@ import { html, unsafeStatic } from 'lit-html/static.js'
 import * as Attributes from '../attributes/index.js'
 import { AttributeError } from '../errors.js'
 import { ClassList } from './class_list.js'
-import * as LitDirectives from './lit_directives/index.js'
+import * as LitDirectives from './lit/directives/index.js'
 
 // Lower case letters and digits, with single dashes for custom elements
 // (`yo-icon`): nothing that could close the tag or add an attribute.

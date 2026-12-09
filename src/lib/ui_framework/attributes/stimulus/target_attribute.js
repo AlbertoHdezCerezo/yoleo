@@ -8,10 +8,10 @@ import { DataAttribute } from '../data_attribute.js'
  * rules it follows live in the target definition.
  *
  * @example
- * new StimulusTarget('yo-ui--disclosure', 'panel')
+ * new StimulusTargetAttribute('yo-ui--disclosure', 'panel')
  * // data-yo-ui--disclosure-target="panel"
  */
-export class StimulusTarget extends DataAttribute {
+export class StimulusTargetAttribute extends DataAttribute {
   /** @type {string} */
   #name
 

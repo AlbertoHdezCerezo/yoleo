@@ -1,45 +1,45 @@
 import { AttributeError } from '../../../../../src/lib/ui_framework/errors.js'
 import { AttributeList } from '../../../../../src/lib/ui_framework/attributes/attribute_list.js'
-import { StimulusTarget } from '../../../../../src/lib/ui_framework/attributes/stimulus/target.js'
+import { StimulusTargetAttribute } from '../../../../../src/lib/ui_framework/attributes/stimulus/target_attribute.js'
 
-describe('StimulusTarget', () => {
+describe('StimulusTargetAttribute', () => {
   describe('constructor', () => {
     test('checks the identifier', () => {
-      expect(() => new StimulusTarget('Yo_UI-button', 'panel')).toThrow(AttributeError)
+      expect(() => new StimulusTargetAttribute('Yo_UI-button', 'panel')).toThrow(AttributeError)
     })
 
     test.each(['panel', 'toggleButton', 'item2'])('accepts the camelCase name %p', (name) => {
-      expect(() => new StimulusTarget('yo-ui--disclosure', name)).not.toThrow()
+      expect(() => new StimulusTargetAttribute('yo-ui--disclosure', name)).not.toThrow()
     })
 
     test.each(['Panel', 'toggle-button', 'toggle_button', '2nd', '', undefined])('refuses the name %p', (name) => {
-      expect(() => new StimulusTarget('yo-ui--disclosure', name)).toThrow(AttributeError)
+      expect(() => new StimulusTargetAttribute('yo-ui--disclosure', name)).toThrow(AttributeError)
     })
   })
 
   describe('#domAttributeName', () => {
     test('is data-<identifier>-target', () => {
-      expect(new StimulusTarget('yo-ui--disclosure', 'panel').domAttributeName).toBe('data-yo-ui--disclosure-target')
+      expect(new StimulusTargetAttribute('yo-ui--disclosure', 'panel').domAttributeName).toBe('data-yo-ui--disclosure-target')
     })
   })
 
   describe('#domAttributeValue', () => {
     test('is the name', () => {
-      expect(new StimulusTarget('yo-ui--disclosure', 'toggleButton').domAttributeValue).toBe('toggleButton')
+      expect(new StimulusTargetAttribute('yo-ui--disclosure', 'toggleButton').domAttributeValue).toBe('toggleButton')
     })
   })
 
   describe('#acceptsMultipleValuesInSameAttribute', () => {
     test('is true: an element can be several targets of one controller', () => {
-      expect(new StimulusTarget('yo-ui--disclosure', 'panel').acceptsMultipleValuesInSameAttribute).toBe(true)
+      expect(new StimulusTargetAttribute('yo-ui--disclosure', 'panel').acceptsMultipleValuesInSameAttribute).toBe(true)
     })
 
     test('targets of one controller share its attribute; targets of other controllers keep their own', () => {
       const list = new AttributeList([
-        new StimulusTarget('yo-ui--disclosure', 'panel'),
-        new StimulusTarget('yo-ui--tabs', 'tab'),
-        new StimulusTarget('yo-ui--disclosure', 'region'),
-        new StimulusTarget('yo-ui--disclosure', 'panel')
+        new StimulusTargetAttribute('yo-ui--disclosure', 'panel'),
+        new StimulusTargetAttribute('yo-ui--tabs', 'tab'),
+        new StimulusTargetAttribute('yo-ui--disclosure', 'region'),
+        new StimulusTargetAttribute('yo-ui--disclosure', 'panel')
       ])
 
       expect(list.toObject()).toEqual({
@@ -50,7 +50,7 @@ describe('StimulusTarget', () => {
   })
 
   describe('#combine', () => {
-    const region = new StimulusTarget('yo-ui--disclosure', 'region')
+    const region = new StimulusTargetAttribute('yo-ui--disclosure', 'region')
 
     test('is its own name when the element is no other target of that controller', () => {
       expect(region.combine(undefined)).toBe('region')

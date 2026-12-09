@@ -1,12 +1,12 @@
 import * as Definitions from '../../../../../src/lib/ui_framework/attributes/definitions/index.js'
-import { BaseAriaDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/aria_definitions.js'
-import { BaseHtmlDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/html_definitions.js'
+import { BaseAriaDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/aria_definition.js'
+import { BaseHtmlDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/html_definition.js'
 import * as Stimulus from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/index.js'
 import { actionDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/action_definition.js'
 import { controllerDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/controller_definition.js'
 import { actionParamDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/action_param_definition.js'
 import { targetDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/target_definition.js'
-import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_definitions.js'
+import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_types.js'
 
 describe('Definitions namespace', () => {
   test('exposes the definition classes under short names', () => {

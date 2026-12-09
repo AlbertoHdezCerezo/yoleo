@@ -28,7 +28,7 @@ class ComponentsRegistry extends BaseRegistry {
   static {
     this.files('_component.js')
     this.root('lib/ui_framework/components', { namespace: 'Ui' })
-    this.root('components')
+    this.root('app/components')
   }
 }
 

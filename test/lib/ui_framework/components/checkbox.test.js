@@ -9,7 +9,7 @@ import { BaseComponent } from '../../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const PDF = { slots: { default: 'PDF' } }
 const BASE_LOOK = ['tw:flex', 'tw:items-start', 'tw:gap-2.5', 'tw:cursor-pointer', 'tw:text-ink']

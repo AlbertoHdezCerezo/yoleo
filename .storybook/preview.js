@@ -5,7 +5,7 @@ import '../src/app/styles/fonts.js'
 import '../src/app/styles/yoleo.css'
 import { Application } from '@hotwired/stimulus'
 import { register } from '../src/lib/ui_framework/registry.js'
-import * as Components from '../src/components/index.js'
+import * as Components from '../src/app/components/index.js'
 import { applicationContext, cleanUpApplicationContext, loadApplicationContext } from './application_context.js'
 
 // Every component, registered with one Stimulus application for all stories.

@@ -10,7 +10,7 @@ import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
 import { stubDialogMethods } from '../../../support/dialog.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const SLOTS = {
   heading: 'Remove 3 downloads from the list?',

@@ -1,6 +1,6 @@
 /**
  * Names every component and registers it with Stimulus. The components come
- * from `src/components/index.js`, which scripts/registries.js writes from
+ * from `src/app/components/index.js`, which scripts/registries.js writes from
  * the files: one namespace per folder, at any depth (`Surfaces.Manager.Sections`),
  * or the one a root declares (`Ui`), one component per `<name>_component.js` in
  * it (`Ui.ProgressBar`). The popup, Storybook and Jest all import it, so
@@ -13,7 +13,7 @@ import { IDENTIFIER_PREFIX } from './component/definition.js'
 /**
  * @typedef {typeof import('./component/base_component.js').BaseComponent} Component
  * @typedef {{ [name: string]: Component | ComponentNamespaces }} ComponentNamespaces every component, by
- *   its namespaces and name: `import * as Components from 'src/components/index.js'`
+ *   its namespaces and name: `import * as Components from 'src/app/components/index.js'`
  */
 
 // ProgressBar → progress-bar: the folder and file names the generated names come from, with _ written as -.

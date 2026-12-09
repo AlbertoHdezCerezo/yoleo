@@ -8,7 +8,7 @@ import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
 import { FakeResizeObserver } from '../../../support/resize_observer.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 // interactive: each row has a title button to hold the focus
 const row = title => ({ values: { interactive: true }, slots: { default: title } })

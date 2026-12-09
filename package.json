@@ -36,7 +36,7 @@
     "build:edge": "extension build --browser edge",
     "record:cloud": "node scripts/registries.js && extension build tools/recorder --silent && node tools/recorder/record.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
-    "test:components": "NODE_OPTIONS=--experimental-vm-modules jest test/lib/ui_framework/components test/components",
+    "test:components": "NODE_OPTIONS=--experimental-vm-modules jest test/lib/ui_framework/components test/app/components",
     "test:integration": "NODE_OPTIONS=--experimental-vm-modules jest test/integration",
     "test:accessibility": "vitest --project=storybook --run",
     "lint": "standard . .storybook/",

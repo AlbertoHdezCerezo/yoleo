@@ -10,7 +10,7 @@ import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
 import { FakeResizeObserver } from '../../../support/resize_observer.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const FOLDER = { values: { name: 'folder' } }
 const NAME = { aria: { label: 'Folders on your reMarkable' } }

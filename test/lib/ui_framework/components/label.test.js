@@ -8,7 +8,7 @@ import { BaseComponent, html } from '../../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const BASE_LOOK = ['tw:inline-flex', 'tw:items-center', 'tw:whitespace-nowrap', 'tw:border', 'tw:font-ui', 'tw:font-semibold', 'tw:tabular-nums']
 const MEDIUM_SIZE = ['tw:h-5.5', 'tw:px-1.75', 'tw:gap-1', 'tw:text-xs']

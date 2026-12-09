@@ -10,7 +10,7 @@ import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
 import { restorePopoverMethods, stubPopoverMethods } from '../../../support/popover.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const LAYER = ['tw:absolute', 'tw:inset-x-0', 'tw:bottom-5', 'tw:z-10', 'tw:flex', 'tw:justify-center', 'tw:pointer-events-none']
 const RUNNING = { completed: 2, total: 3, title: 'Sending again 2 of 3…', percentText: '66%' }

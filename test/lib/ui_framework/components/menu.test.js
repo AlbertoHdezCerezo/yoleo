@@ -9,7 +9,7 @@ import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
 import { isPopoverOpen, restorePopoverMethods, stubPopoverMethods } from '../../../support/popover.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const MORE_ACTIONS = { variant: 'invisible', size: 'small', values: { label: 'More actions' }, slots: { icon: { values: { name: 'more' } } } }
 const FILTER = { size: 'small', slots: { default: 'Filter' } }

@@ -1,7 +1,7 @@
 import { BaseComponent } from '../../../src/lib/ui_framework/component/base_component.js'
 import { DeclarationError } from '../../../src/lib/declarations/index.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
-import * as Components from '../../../src/components/index.js'
+import * as Components from '../../../src/app/components/index.js'
 
 // Stands in for a Stimulus Application: records what is registered.
 const fakeApplication = () => {
@@ -50,7 +50,7 @@ describe('register', () => {
     expect(application.registered).toEqual([])
   })
 
-  test('every component under src/components/ declares itself correctly, with the identifier its path gives', () => {
+  test('every component under src/app/components/ and src/lib/ui_framework/components/ declares itself correctly, with the identifier its path gives', () => {
     const application = fakeApplication()
 
     register(application, Components)

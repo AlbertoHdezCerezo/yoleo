@@ -21,6 +21,15 @@ describe('register', () => {
     expect(Form.identifier).toBe('yo-new-download--form')
   })
 
+  test('joins every namespace it is nested in into the identifier, with --', () => {
+    class DownloadsSection extends BaseComponent {}
+    class Button extends BaseComponent {}
+    register(fakeApplication(), { Surfaces: { Manager: { Sections: { DownloadsSection } } }, Ui: { Button } })
+
+    expect(DownloadsSection.identifier).toBe('yo-surfaces--manager--sections--downloads-section')
+    expect(Button.identifier).toBe('yo-ui--button')
+  })
+
   test('registers each component with Stimulus under its identifier', () => {
     class Button extends BaseComponent {}
     const application = fakeApplication()

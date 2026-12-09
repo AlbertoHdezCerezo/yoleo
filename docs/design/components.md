@@ -346,15 +346,28 @@ Each folder under `src/components/` is a namespace, so it is part of every ident
 
 ## Registration, stories and tests
 
-Components are never listed by hand: adding one is adding its file. `scripts/registries.js` writes an index from the file names, one per namespace folder and one for `src/components/`, and every toolchain imports it as ordinary code, since Rspack, Vite and Jest share no way of listing files. The index files are not committed; they are written on `npm install`, before every Jest run, when `extension.config.js` and `.storybook/main.js` load, and, in `npm run dev`, whenever a file is added or removed.
+Components are never listed by hand: adding one is adding its file. `scripts/registries.js` writes an index from the file names for every folder under `src/components/`, at any depth, and every toolchain imports it as ordinary code, since Rspack, Vite and Jest share no way of listing files. The index files are not committed; they are written on `npm install`, before every Jest run, when `extension.config.js` and `.storybook/main.js` load, and, in `npm run dev`, whenever a file or a folder is added or removed.
+
+A folder's index re-exports its `<name>_controller.js` files' default exports, by name, and then each subfolder as a namespace named after it. Folders nest as deep as they need: `surfaces/manager/sections/downloads_section_controller.js` is `Surfaces.Manager.Sections.DownloadsSection`. A folder that holds no component at any depth (`common/mixins/`) gets no index and is no namespace.
 
 ```js
 // src/components/index.js (written)
 export * as Common from './common/index.js'
-// src/components/common/index.js (written): every <name>_controller.js's default export, by name
+// src/components/common/index.js (written): every <name>_controller.js's default export, by name, then the subfolders
 export { default as Icon } from './icon_controller.js'
 export { default as ProgressBar } from './progress_bar_controller.js'
 ```
+
+Components can live under more than one root folder, and one index still exports them all. The root the index is written in has no name of its own: its folders are the namespaces at the top, as `src/components/` works today, and a file at its top level is left out. Two exports of one index can't share a name: a component next to a folder of its name (`forms_controller.js` and `forms/`), or a root named like a folder, stops the script with a `RegistryError`. Any other root is registered under a namespace name of its own, so the files at its top level belong to that namespace, and the first root's index re-exports it: once the base components move to `src/lib/ui_framework/components/`, registered as `Ui`, `button_controller.js` there is `Ui.Button`. A root is configured in `REGISTRIES`, at the end of `scripts/registries.js`:
+
+```js
+new Namespaces({ folder: source('app/components'), suffix: '_controller.js', defaultExport: true, roots: { Ui: source('lib/ui_framework/components') } })
+// app/components/index.js (written): its folders, then the other roots
+export * as Surfaces from './surfaces/index.js'
+export * as Ui from '../../lib/ui_framework/components/index.js'
+```
+
+Only `src/components/` is configured today, with no other root.
 
 Views place a component through its namespace: `import * as Common from '../common/index.js'`, then `Common.Icon.render(…)`. Components inside a namespace import each other's files directly (`import Icon from './icon_controller.js'`), never through its index, so there are no import cycles. Child components a parent renders through a slot (`Common.ProgressBarSegment`) are in the namespace too.
 
@@ -365,9 +378,9 @@ import * as Components from '../components/index.js'
 register(Application.start(), Components)
 ```
 
-It gives each component its identifier from its namespace and name, which come from its path: `Common.ProgressBar` (`common/progress_bar_controller.js`) is `yo-common--progress-bar`. Then it validates the definition (`definition.validate()`, a `DeclarationError` when it is wrong) and registers the component with Stimulus.
+It gives each component its identifier from its namespaces and name, which come from its path, joined by `--`: `Common.ProgressBar` (`common/progress_bar_controller.js`) is `yo-common--progress-bar`, and `Surfaces.Manager.Sections.DownloadsSection` is `yo-surfaces--manager--sections--downloads-section`. Then it validates the definition (`definition.validate()`, a `DeclarationError` when it is wrong) and registers the component with Stimulus.
 
-Behaviour several components share, but that is not a component, is an instance mixin in the namespace's `mixins/` folder (`common/mixins/floating.js`, which keeps a popover next to its anchor). A component attaches it in its `static {}` block with `Object.defineProperties(this.prototype, Object.getOwnPropertyDescriptors(Floating))`. The registries only index `<name>_controller.js` files at the top of a namespace, so a mixin is never registered.
+Behaviour several components share, but that is not a component, is an instance mixin in the namespace's `mixins/` folder (`common/mixins/floating.js`, which keeps a popover next to its anchor). A component attaches it in its `static {}` block with `Object.defineProperties(this.prototype, Object.getOwnPropertyDescriptors(Floating))`. The registries only index `<name>_controller.js` files, so a mixin is never registered, and its folder, holding no component, is no namespace.
 
 A component's story sits next to it (`src/components/common/button.stories.js`), and its test mirrors the source tree under `test/` (`test/components/common/button.test.js`). Both place the component through `render()`, exactly as a parent's template does. Stories are built as "Stories" below says; a test mounts it:
 

@@ -117,14 +117,13 @@ export class RemarkableCloudConnection {
   /**
    * The account signed in to reMarkable in this browser, whoever it is:
    * connected on first use, then kept. Two calls at once connect once. A
-   * failure is not kept: the next call connects again. Public only for the
-   * transfer host, until it sends with `connectedRemarkableCloudAccount()`.
+   * failure is not kept: the next call connects again.
    *
    * @returns {Promise<RemarkableCloudAccount>}
    * @throws {import('../../lib/remarkable_cloud/base_api/errors.js').CloudError} the cloud library's error
    *   from connecting: `AccessLostError` (`'signed-out'`) when nobody is signed in, `NetworkError`, `ProtocolError`
    */
-  async browserSignedInAccount () {
+  async #browserSignedInAccount () {
     this.#remarkableCloudAccount ??= this.#connecting()
     const connecting = this.#remarkableCloudAccount
     try {
@@ -144,11 +143,11 @@ export class RemarkableCloudConnection {
    *   `'another-account'` when the newly connected one is not YoLeo's either
    */
   async #browserSignedInAccountMatching (yoleoAccount) {
-    const kept = await this.browserSignedInAccount()
+    const kept = await this.#browserSignedInAccount()
     if (kept.id === yoleoAccount.cloudAccountId) return kept
 
     this.#disconnect()
-    const remarkableCloudAccount = await this.browserSignedInAccount()
+    const remarkableCloudAccount = await this.#browserSignedInAccount()
     this.#validateIsYoleoAccount(remarkableCloudAccount, yoleoAccount)
     return remarkableCloudAccount
   }

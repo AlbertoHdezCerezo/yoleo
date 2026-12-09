@@ -153,7 +153,7 @@ The stage declares neither: once sending starts, it can be neither paused nor ca
 
 | Reason | From | Retryable | Transient |
 |---|---|---|---|
-| `NO_ACCOUNT` | no `accountId` ([DL-15](../requirements/functional-requirements.md#dl-15)) | yes, after connecting | no |
+| `NO_ACCOUNT` | no `accountId`, or no YoLeo account connected when the host connects (`NoAccountError`, [DL-15](../requirements/functional-requirements.md#dl-15)) | yes, after connecting | no |
 | `NO_CONNECTION` | a `NetworkError` while the browser is offline | yes | yes |
 | `CLOUD_UNREACHABLE` | a `NetworkError` while online: no answer, timeout, 5xx ([F1](../requirements/use-cases.md#f1)) | yes | yes |
 | `ACCESS_LOST` | an `AccessLostError`, `reason: 'signed-out'` ([F3](../requirements/use-cases.md#f3), [PA-5](../requirements/functional-requirements.md#pa-5)) | yes, after signing in | no |

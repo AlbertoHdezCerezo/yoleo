@@ -1,6 +1,7 @@
 import { BaseStage } from '../../../lib/pipeline/index.js'
 import { BaseApi } from '../../../lib/remarkable_cloud/base_api/base_api.js'
 import { ANOTHER_ACCOUNT } from '../../../lib/remarkable_cloud/web_api/errors.js'
+import { NoAccountError } from '../../models/errors.js'
 
 /** @typedef {import('../../../lib/transfer/index.js').TransferHost} TransferHost */
 /** @typedef {import('../../../lib/transfer/index.js').HeldFile} HeldFile */
@@ -18,7 +19,8 @@ export const SEND_CONCURRENCY = 1
  * every way that can fail becomes a reason the user understands, saying
  * whether Try again can help (SH-1, SH-2). A lost connection is retried on
  * its own (PE-6). The file goes to the account YoLeo is connected to, never
- * to another one the browser is signed in to: the host validates it (#140).
+ * to another one the browser is signed in to: the host connects only to
+ * YoLeo's account, and validates it again before every send (#140, PA-5).
  * See docs/design/downloads.md.
  *
  * It declares neither pause nor cancel: once sending starts, it finishes
@@ -119,6 +121,8 @@ export class SendStage extends BaseStage {
    *   when it is not a send's
    */
   #failureFor (error) {
+    // The account was disconnected after the download was queued: the host connects only to YoLeo's (DL-15).
+    if (error instanceof NoAccountError) return this.#failureOf('NO_ACCOUNT', error)
     if (error instanceof BaseApi.NetworkError) return this.#failureOf(this.#isOnline() ? 'CLOUD_UNREACHABLE' : 'NO_CONNECTION', error)
     if (error instanceof BaseApi.AccessLostError) return this.#failureOf(accessLostReasonFor(error.reason), error, { reason: error.reason })
     if (error instanceof BaseApi.FileTooLargeError) return this.#failureOf('OVER_CLOUD_LIMIT', error)

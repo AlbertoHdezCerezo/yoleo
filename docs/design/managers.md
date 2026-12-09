@@ -198,6 +198,10 @@ The first page managers, behind the Configurations view ([UC36](../requirements/
 
 Website names and folder paths are the user's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
+### The Downloads list
+
+`Downloads.List.call()` ([#336](https://github.com/AlbertoHdezCerezo/yoleo/issues/336), with the API of [#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)) returns every `Download`, newest first (`requestedAt`), read from the vault in the page; the Downloads view loads each one's attempts with `download.attempts()`. What acts on downloads (pause, resume, cancel, restart, remove, clear) stays in the background, since the worker owns the jobs: see [messaging.md › What it answers](messaging.md#what-it-answers).
+
 ## The Account managers
 
 Connecting YoLeo to a reMarkable account, showing it and disconnecting it ([UC1](../requirements/use-cases.md#uc1), [UC2](../requirements/use-cases.md#uc2), [UC4](../requirements/use-cases.md#uc4)); ticket [#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329). YoLeo connects through the browser's sign-in at my.remarkable.com ([remarkable-cloud.md](remarkable-cloud.md#connecting)): there is no pairing code, which stays for the internal API later. The model holds the rules ([models.md](models.md#account)).
@@ -231,7 +235,7 @@ await Managers.Profile.Show.call()            // the Account in use, or null
 
 The managers write no log; the cloud library's never holds an id or an e-mail address ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
-## The Pages manager
+## The Pages managers
 
 `Pages.Scan.call()` ([#327](https://github.com/AlbertoHdezCerezo/yoleo/issues/327)), behind New download, gives the `DocumentLink`s of the page the reader is on, in page order. It throws `NoPageError` or `PageUnreadableError` (`src/app/pages/errors.js`), which New download tells apart. Its classes are in `src/app/pages/`: `Tab`, a browser tab, and `Page`, the inert copy of its page. Each takes the browser's API unless given a fake (`test/support/browser/fake_tabs.js`).
 
@@ -245,6 +249,8 @@ The managers write no log; the cloud library's never holds an id or an e-mail ad
 
 Then `Tab#page()` copies the page into YoLeo's page and runs the scanner on the copy ([link-scraper.md](link-scraper.md#how-new-download-reads-the-readers-page)).
 
+**`Pages.OpenManager.call({ section, currentItemId })`** ([#333](https://github.com/AlbertoHdezCerezo/yoleo/issues/333)) opens the Manager at a section of the app layout, and an item in it (`options/index.html#documents/d12`, the `SectionAddress`), for the sections the popup and the side panel don't show: the profile and the set-up wizard ([pages.md](pages.md#switching-sections)). An open Manager tab, found with `runtime.getContexts` (YoLeo's own pages, with their addresses, which `tabs.query` would hide without the `tabs` permission), is brought forward and moved to the address, which it follows without loading again; otherwise a new one opens with `tabs.create({ url, openerTabId })`, the reader's tab (`Tab.active()`) as its opener, so its New download reads that tab. It runs in the page, like Scan, and returns once the tab shows the section.
+
 Links, page addresses and pages are the reader's: never in a log line or an error message ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ## The Cloud and Folders managers
@@ -253,10 +259,10 @@ Links, page addresses and pages are the reader's: never in a log line or an erro
 
 | Manager | Called with | Returns |
 |---|---|---|
-| `Cloud.ConnectivityCheck.call()` | nothing | The cloud's state, one of `CloudStatusChanged`'s `CONNECTED`, `NOT_CONNECTED` or `NO_ACCESS` (`checking` is the shell's own, while it waits). |
+| `Cloud.ConnectivityCheck.call()` | nothing | The cloud's state, one of `CloudStatusChanged`'s `CONNECTED`, `NOT_CONNECTED` or `NO_ACCESS` (`checking` is the app layout's own, while it waits). |
 | `Folders.List.call({ parentId })` | a folder's id, or nothing (`null`) for the top level | The `TreeFolder`s in it, by name. |
 
-**Cloud.ConnectivityCheck**, behind the cloud's status the app shell shows when a page opens and checks again when it is pressed ([UC45](../requirements/use-cases.md#uc45), [PE-1](../requirements/non-functional-requirements.md#pe-1)). It calls the connection's `checkConnectivity()`, which connects, validates the account and checks it ([background.md](background.md#cloud-the-cloudconnection)):
+**Cloud.ConnectivityCheck**, behind the cloud's status the app layout shows when a page opens and checks again when it is pressed ([UC45](../requirements/use-cases.md#uc45), [PE-1](../requirements/non-functional-requirements.md#pe-1)). It calls the connection's `checkConnectivity()`, which connects, validates the account and checks it ([background.md](background.md#cloud-the-cloudconnection)):
 
 | What happens | The state |
 |---|---|
@@ -264,7 +270,7 @@ Links, page addresses and pages are the reader's: never in a log line or an erro
 | `NoAccountError`, or `AccessLostError` (recorded on the account by the `CloudConnection`, [PA-5](../requirements/functional-requirements.md#pa-5); the pages and the background share the vault) | `noAccess` |
 | `NetworkError` | `notConnected` |
 
-Any other error (a `ProtocolError`, [SH-8](../requirements/functional-requirements.md#sh-8), or a bug) is thrown; the shell shows it as not connected. It publishes nothing: the other open pages learn of a change from the Account managers' `CloudStatusChanged` ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)), and each page checks for itself when it opens.
+Any other error (a `ProtocolError`, [SH-8](../requirements/functional-requirements.md#sh-8), or a bug) is thrown; the app layout shows it as not connected. It publishes nothing: the other open pages learn of a change from the Account managers' `CloudStatusChanged` ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)), and each page checks for itself when it opens.
 
 **Folders.List**, behind the folder picker ([DL-5](../requirements/functional-requirements.md#dl-5), [UC7](../requirements/use-cases.md#uc7)). The cloud lists every folder at once (`listFolders()`, which leaves out the trash) and knows only each one's parent, so the picker asks for one level at a time, as it opens it. A `FolderTree` (`src/app/cloud/folder_tree.js`) gives the folders in `parentId`, sorted by name, each a `TreeFolder` with `PickerFolder`'s fields but its children ([#207](https://github.com/AlbertoHdezCerezo/yoleo/issues/207)): `id`, `name`, `path` from its ancestors (`/Books/Novels`) and `hasChildren`, whether any folder is in it. An id no folder has gives none. It throws `NoAccountError` with no account ([DL-15](../requirements/functional-requirements.md#dl-15)), and the cloud's `AccessLostError` or `NetworkError` when it cannot be read: the picker says "Folders can't be listed right now."
 
@@ -274,4 +280,4 @@ Folder names and paths are the user's: never logged ([SE-5](../requirements/non-
 
 ## Not yet
 
-The managers and events of each area; the other background services (the worker, `services.worker`, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); each page providing its `MessageClient` as its application context ([messaging.md](messaging.md#application-context)); the restricted list of what page scripts may trigger, with the widget.
+The managers and events of each area; the other background services (the worker, `services.worker`, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); the restricted list of what page scripts may trigger, with the widget.

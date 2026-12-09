@@ -8,10 +8,12 @@ import { deserialize, serialize } from 'node:v8'
 import { applicationContext, cleanUpApplicationContext, loadApplicationContext } from '../../.storybook/application_context.js'
 import { contextOf } from '../../src/app/context/provided_context.js'
 import { MockApplicationContext } from '../../src/app/context/mock/mock_application_context.js'
+import { ScanManager } from '../../src/app/managers/pages/scan_manager.js'
 import { ListManager } from '../../src/app/managers/configurations/list_manager.js'
 import { Account } from '../../src/app/models/account.js'
 import { Download } from '../../src/app/models/download.js'
 import { BaseModel } from '../../src/lib/model/index.js'
+import { StorageError } from '../../src/lib/storage/errors.js'
 
 // jsdom has no structuredClone, which fake-indexeddb copies records with: the vault needs one
 globalThis.structuredClone ??= value => deserialize(serialize(value))
@@ -77,6 +79,39 @@ describe('Storybook application context', () => {
     })
   })
 
+  describe('calls', () => {
+    const ownCall = ScanManager.call
+
+    afterEach(() => {
+      ScanManager.call = ownCall
+    })
+
+    test("replaces a page manager's call with the story's", async () => {
+      const call = async () => []
+      await render({ calls: () => new Map([[ScanManager, call]]) })
+
+      expect(ScanManager.call).toBe(call)
+    })
+
+    test('gives the page manager its own call back once the story is gone', async () => {
+      const { loaded } = await render({ calls: () => new Map([[ScanManager, async () => []]]) })
+
+      await cleanUpApplicationContext({ loaded })()
+
+      expect(ScanManager.call).toBe(ownCall)
+    })
+
+    test('leaves the call of a story loaded since in place', async () => {
+      const first = await render({ calls: () => new Map([[ScanManager, async () => []]]) })
+      const later = async () => []
+      await render({ calls: () => new Map([[ScanManager, later]]) })
+
+      await cleanUpApplicationContext({ loaded: first.loaded })()
+
+      expect(ScanManager.call).toBe(later)
+    })
+  })
+
   describe('cleanUpApplicationContext', () => {
     test("deletes the story's vault and stops its scripts once the story is gone", async () => {
       const { loaded } = await render()
@@ -86,6 +121,20 @@ describe('Storybook application context', () => {
 
       expect(stop).toHaveBeenCalled()
       expect(await globalThis.indexedDB.databases()).toEqual([])
+    })
+
+    test("doesn't fail the story when its vault's delete waits on the story's last reads", async () => {
+      const { loaded } = await render()
+      jest.spyOn(loaded.vault, 'delete').mockRejectedValue(new StorageError('blocked'))
+
+      await expect(cleanUpApplicationContext({ loaded })()).resolves.toBeUndefined()
+    })
+
+    test('fails on any other error', async () => {
+      const { loaded } = await render()
+      jest.spyOn(loaded.vault, 'delete').mockRejectedValue(new TypeError('a bug'))
+
+      await expect(cleanUpApplicationContext({ loaded })()).rejects.toThrow(TypeError)
     })
   })
 })

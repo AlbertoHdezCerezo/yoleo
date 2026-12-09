@@ -11,7 +11,7 @@ import { mount } from '../../support/components.js'
 import { restorePopoverMethods, stubPopoverMethods } from '../../support/popover.js'
 import * as Components from '../../../src/components/index.js'
 
-const AREAS = [
+const SECTIONS = [
   ['New download', 'plus'],
   ['Downloads', 'list'],
   ['Documents', 'file'],
@@ -23,7 +23,7 @@ const RAIL = {
   values: { label: 'YoLeo', profileLabel: 'Profile and preferences' },
   slots: {
     avatar: { values: { name: 'Alberto Hernandez' } },
-    items: AREAS.map(([label, icon]) => ({ values: { label, icon }, attributes: { href: `#${icon}` } })),
+    items: SECTIONS.map(([label, icon]) => ({ values: { label, icon }, attributes: { href: `#${icon}` } })),
     cloudStatus: { values: { label: 'reMarkable cloud: connected' } }
   }
 }
@@ -99,7 +99,7 @@ describe('NavRail', () => {
       const cloudStatus = element.querySelector('[data-controller="yo-layout--cloud-status-indicator"]')
 
       expect(element.firstElementChild.contains(profileButtonOf(element))).toBe(true)
-      expect(items.map(item => item.getAttribute('href'))).toEqual(AREAS.map(([, icon]) => `#${icon}`))
+      expect(items.map(item => item.getAttribute('href'))).toEqual(SECTIONS.map(([, icon]) => `#${icon}`))
       expect(element.lastElementChild).toBe(cloudStatus)
       expect(cloudStatus.dataset.placement).toBe('rail')
       expect(cloudStatus.classList).toContain('tw:mt-auto')

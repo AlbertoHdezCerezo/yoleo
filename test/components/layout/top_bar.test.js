@@ -18,7 +18,7 @@ const TABS = [
   { values: { label: 'Notices', icon: 'bell', count: 4 }, attributes: { href: '#notices' } },
   { values: { label: 'Configurations', icon: 'sliders' }, attributes: { href: '#configurations' } }
 ]
-const AREAS = {
+const SECTIONS = {
   values: { label: 'YoLeo', profileLabel: 'Profile and preferences' },
   slots: {
     tabs: TABS,
@@ -55,7 +55,7 @@ class Manager extends BaseComponent {
   }
 
   static template () {
-    return html`${TopBar.render({ ...AREAS, actions: { openProfile: this.boundMethodToChildComponent('openProfile') } })}`
+    return html`${TopBar.render({ ...SECTIONS, actions: { openProfile: this.boundMethodToChildComponent('openProfile') } })}`
   }
 
   openProfile () {
@@ -89,15 +89,15 @@ afterEach(() => {
 
 describe('TopBar', () => {
   describe('.render', () => {
-    test('areas renders a named nav with the wordmark, the tabs in order, the cloud status and the profile button', async () => {
-      const { element } = await mount(TopBar, AREAS)
+    test('sections renders a named nav with the wordmark, the tabs in order, the cloud status and the profile button', async () => {
+      const { element } = await mount(TopBar, SECTIONS)
       const tabs = componentsIn(element, 'layout--top-bar-tab')
       const [cloudStatus] = componentsIn(element, 'layout--cloud-status-indicator')
       const profile = profileButtonOf(element)
 
       expect(element.localName).toBe('nav')
       expect(element.getAttribute('aria-label')).toBe('YoLeo')
-      expect(element.dataset.mode).toBe('areas')
+      expect(element.dataset.mode).toBe('sections')
       expect(element.firstElementChild.textContent).toBe('YoLeo')
       expect(tabs.map(tab => tab.getAttribute('href'))).toEqual(TABS.map(tab => tab.attributes.href))
       expect(tabs.map(tab => tab.getAttribute('aria-current'))).toEqual([null, 'page', null, null, null])
@@ -109,7 +109,7 @@ describe('TopBar', () => {
     })
 
     test('the profile button holds the 36px avatar and is named by profileLabel, through its tooltip, then the initials', async () => {
-      const { element } = await mount(TopBar, AREAS)
+      const { element } = await mount(TopBar, SECTIONS)
       const profile = profileButtonOf(element)
       const [avatar] = componentsIn(profile, 'common--avatar')
 
@@ -123,7 +123,7 @@ describe('TopBar', () => {
 
     test('with a picture, the profile button is named by profileLabel alone', async () => {
       const picture = 'data:image/png;base64,iVBORw0KGgo='
-      const { element } = await mount(TopBar, { ...AREAS, slots: { ...AREAS.slots, avatar: { ...AREAS.slots.avatar, props: { src: picture } } } })
+      const { element } = await mount(TopBar, { ...SECTIONS, slots: { ...SECTIONS.slots, avatar: { ...SECTIONS.slots.avatar, props: { src: picture } } } })
 
       expect(nameOf(profileButtonOf(element))).toBe('Profile and preferences')
     })
@@ -172,10 +172,10 @@ describe('TopBar', () => {
 
   describe('constructor', () => {
     test.each([
-      ['areas without tabs', { ...AREAS, slots: { ...AREAS.slots, tabs: [] } }],
-      ['areas without the cloud status', { ...AREAS, slots: { ...AREAS.slots, cloudStatus: undefined } }],
-      ['areas without the avatar', { ...AREAS, slots: { ...AREAS.slots, avatar: undefined } }],
-      ['areas without a profileLabel', { ...AREAS, values: { label: 'YoLeo' } }],
+      ['sections without tabs', { ...SECTIONS, slots: { ...SECTIONS.slots, tabs: [] } }],
+      ['sections without the cloud status', { ...SECTIONS, slots: { ...SECTIONS.slots, cloudStatus: undefined } }],
+      ['sections without the avatar', { ...SECTIONS, slots: { ...SECTIONS.slots, avatar: undefined } }],
+      ['sections without a profileLabel', { ...SECTIONS, values: { label: 'YoLeo' } }],
       ['setup without a title', { ...SETUP, slots: { help: SETUP.slots.help } }],
       ['setup without help', { ...SETUP, slots: { setupTitle: 'Set up' } }],
       ['without a label', { ...SETUP, values: {} }]
@@ -186,9 +186,9 @@ describe('TopBar', () => {
       expect(error.component).toBe('yo-layout--top-bar')
     })
 
-    test('setup needs none of the areas\' slots, and areas none of set-up\'s', () => {
+    test('setup needs none of the sections\' slots, and sections none of set-up\'s', () => {
       expect(errorFrom(() => TopBar.render(SETUP))).toBeUndefined()
-      expect(errorFrom(() => TopBar.render(AREAS))).toBeUndefined()
+      expect(errorFrom(() => TopBar.render(SECTIONS))).toBeUndefined()
     })
   })
 })

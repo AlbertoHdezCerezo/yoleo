@@ -5,14 +5,14 @@ import Icon from '../common/icon_controller.js'
 import Tooltip from '../common/tooltip_controller.js'
 
 /**
- * One area of the NavRail, a square the rail's width: its 20px icon, named
+ * One section of the NavRail, a square the rail's width: its 20px icon, named
  * by a Tooltip to the right, and, when something waits there, a small
- * Counter on the icon's top right corner. A link to the area (the caller
- * gives its `href`), or a button when the view switches areas with a
+ * Counter on the icon's top right corner. A link to the section (the caller
+ * gives its `href`), or a button when the view switches sections with a
  * press. Only ever used through NavRail's `items` slot.
  *
  * Its name is the tooltip's words followed by the counter's ("Downloads
- * 4"), so the count is said with the area. The current area is filled,
+ * 4"), so the count is said with the section. The current section is filled,
  * marked with a 4px ink bar on its left, and `aria-current="page"`.
  *
  * @example

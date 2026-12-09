@@ -21,8 +21,8 @@ const WIDTH = 'tw:w-[400px] tw:max-w-[calc(100vw-6rem)]'
 const PANEL_WIDTH = `${WIDTH} tw:md:max-w-[calc(50vw-5rem)]`
 
 /**
- * The side panel around the pinned area: its area header, the pinned block and the list that scrolls under it.
- * Plain markup stands in for SidePanelFrame and AreaHeader (#200); the list is the real List.
+ * The side panel around the pinned area: its section header, the pinned block and the list that scrolls under it.
+ * Plain markup stands in for SidePanelFrame and SectionHeader (#200); the list is the real List.
  *
  * @param {object} options
  * @param {string} options.area the area's name, its header's heading
@@ -222,7 +222,7 @@ export const Overview = {
   parameters: SEVERAL_SIDE_PANELS,
   render: () => showcase(section({
     title: 'SidePanelPinnedArea',
-    description: 'The raised block under the side panel’s area header: what the view pins there, under an eyebrow that ' +
+    description: 'The raised block under the side panel’s section header: what the view pins there, under an eyebrow that ' +
       'names it and, when the view allows it, a Close button. The list below it scrolls; the pinned block stays.'
   }, appearances(() => column(
     example('“Now” · the current download, no Close (Ds01)', sidePanel({

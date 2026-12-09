@@ -3,7 +3,7 @@
  * before it (or after the script starts, for the first) it is published.
  *
  * @example
- * new MockStep({ afterMs: 600, event: new DownloadChanged({ download }, { sender: 'background' }) })
+ * new MockStep({ afterMs: 600, event: new DownloadChanged({ download, attempt }, { sender: 'background' }) })
  */
 export class MockStep {
   /** @type {number} */

@@ -2,7 +2,7 @@ import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
 import List from '../common/list_controller.js'
-import AreaHeader from '../layout/area_header_controller.js'
+import SectionHeader from '../layout/section_header_controller.js'
 import ListDetailLayout from '../layout/list_detail_layout_controller.js'
 import SidePanelPinnedArea from '../layout/side_panel_pinned_area_controller.js'
 import NoticeDetail from './notice_detail_controller.js'
@@ -215,7 +215,7 @@ export const Surfaces = {
     // The popup's drill-in is the view's: the header and a plain box at the popup's width stand in for its frame.
     example('Popup · drill-in', html`
       <div class="tw:w-[480px] tw:max-w-[calc(100vw-6rem)] tw:flex tw:flex-col tw:gap-4 tw:border tw:border-line tw:bg-surface tw:px-8 tw:py-6">
-        ${AreaHeader.render({ slots: { title: 'Notice', back: { values: { label: 'Back to notices' } } } })}
+        ${SectionHeader.render({ slots: { title: 'Notice', back: { values: { label: 'Back to notices' } } } })}
         ${NoticeDetail.render(detailOptions(NOTICES.failed, 'popup'))}
       </div>`),
     example('Side panel · pinned "Selected" area (Ns01)', html`

@@ -28,8 +28,8 @@ describe('EventBroadcaster', () => {
       const { broadcaster } = aBroadcaster(browser)
       const popupListener = jest.fn()
       const sidePanelListener = jest.fn()
-      browser.page('popup/index.html').onMessage.addListener(popupListener)
-      browser.page('side_panel/index.html').onMessage.addListener(sidePanelListener)
+      browser.page('action/index.html').onMessage.addListener(popupListener)
+      browser.page('sidebar/index.html').onMessage.addListener(sidePanelListener)
       const event = changed()
 
       await broadcaster.publish(event)
@@ -52,7 +52,7 @@ describe('EventBroadcaster', () => {
       const browser = new FakeBrowser()
       const { broadcaster } = aBroadcaster(browser)
       const listener = jest.fn()
-      browser.page('popup/index.html').onMessage.addListener(listener)
+      browser.page('action/index.html').onMessage.addListener(listener)
 
       await expect(broadcaster.publish(event)).rejects.toThrow(MessagingError)
       expect(listener).not.toHaveBeenCalled()

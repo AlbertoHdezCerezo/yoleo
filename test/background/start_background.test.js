@@ -188,7 +188,7 @@ function aSlowIndexedDB () {
 function aBackground (indexedDB = new IDBFactory(), { cloud = new FakeCloud(), site = new FakeSite(), permissions = new FakePermissions() } = {}) {
   const browser = new FakeBrowser()
   const background = browser.background()
-  const popup = browser.page('popup/index.html')
+  const popup = browser.page('action/index.html')
   const connects = []
   const connect = (options) => {
     connects.push(options)

@@ -6,7 +6,7 @@ import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
-const AREAS_BAR = {
+const SECTIONS_BAR = {
   values: { label: 'YoLeo', profileLabel: 'Profile and preferences' },
   slots: {
     tabs: [
@@ -22,20 +22,17 @@ const SETUP_BAR = {
   values: { label: 'YoLeo' },
   slots: { setupTitle: 'Set up', help: { attributes: { href: '#help' }, slots: { default: 'Help with set-up' } } }
 }
-const HEADER = { slots: { title: 'Downloads' } }
-const BANNER = { variant: 'attention', slots: { heading: 'Not connected to the reMarkable cloud' } }
-const CONTENT = html`<div class="list-detail">Annual report 2025</div>`
+const SECTION_CONTENT = html`<div class="section-fixture"><h1>Downloads</h1></div>`
 const CARD = html`<section class="card"><h1>Connect YoLeo to your reMarkable</h1></section>`
 const FOOTER = { values: { version: '0.1.0' }, slots: { default: 'Not an official reMarkable product' } }
 
-const AREA = { slots: { topBar: AREAS_BAR, header: HEADER, default: CONTENT, footer: FOOTER } }
+const SECTION = { slots: { topBar: SECTIONS_BAR, default: SECTION_CONTENT, footer: FOOTER } }
 const SETUP = { mode: 'setup', slots: { topBar: SETUP_BAR, default: CARD, footer: FOOTER } }
 
 const PAGE = ['tw:h-full', 'tw:flex', 'tw:flex-col', 'tw:bg-page', 'tw:text-ink', 'tw:font-ui']
 const COLUMN_HOLDER = ['tw:relative', 'tw:flex-1', 'tw:flex', 'tw:justify-center', 'tw:min-h-0']
 const COLUMN = ['tw:w-[1120px]', 'tw:max-w-full', 'tw:flex', 'tw:flex-col']
-const CONTENT_HOLDER = ['tw:flex-1', 'tw:flex', 'tw:min-h-0']
-const SETUP_AREA = ['tw:flex-1', 'tw:flex', 'tw:items-center', 'tw:justify-center', 'tw:min-h-0', 'tw:bg-sunk']
+const SETUP_MAIN = ['tw:flex-1', 'tw:flex', 'tw:items-center', 'tw:justify-center', 'tw:min-h-0', 'tw:bg-sunk']
 
 const errorFrom = (attempt) => {
   try {
@@ -51,17 +48,17 @@ const componentIn = (element, identifier) => element.querySelector(`[data-compon
 describe('ManagerPage', () => {
   describe('.render', () => {
     test('renders a div that fills its parent\'s height as a column on the page colour', async () => {
-      const { element } = await mount(ManagerPage, AREA)
+      const { element } = await mount(ManagerPage, SECTION)
 
       expect(element.localName).toBe('div')
       expect(element.dataset.component).toBe('layout--manager-page')
-      expect(element.dataset.mode).toBe('area')
+      expect(element.dataset.mode).toBe('section')
       expect([...element.classList]).toEqual(expect.arrayContaining(PAGE))
     })
 
-    describe('in an area', () => {
+    describe('with a section', () => {
       test('renders the TopBar, the centred column holding main, and the footer, in that order', async () => {
-        const { element } = await mount(ManagerPage, AREA)
+        const { element } = await mount(ManagerPage, SECTION)
         const [topBar, holder, footer] = element.children
 
         expect(element.children).toHaveLength(3)
@@ -75,57 +72,12 @@ describe('ManagerPage', () => {
         expect(footer.localName).toBe('footer')
       })
 
-      test('main holds the large header, then the content in a holder that fills the height left', async () => {
-        const { element } = await mount(ManagerPage, AREA)
+      test('main holds the section', async () => {
+        const { element } = await mount(ManagerPage, SECTION)
         const main = element.querySelector('main')
-        const [header, contentHolder] = main.children
 
-        expect(main.children).toHaveLength(2)
-        expect(header.dataset.component).toBe('layout--area-header')
-        expect(header.dataset.size).toBe('large')
-        expect(header.querySelector('h1').textContent).toBe('Downloads')
-        expect([...contentHolder.classList]).toEqual(expect.arrayContaining(CONTENT_HOLDER))
-        expect(contentHolder.querySelector('.list-detail').textContent).toBe('Annual report 2025')
-      })
-
-      test('the header is large whatever size the caller passes', async () => {
-        const { element } = await mount(ManagerPage, withSlots(AREA, { header: { ...HEADER, size: 'small' } }))
-
-        expect(componentIn(element, 'layout--area-header').dataset.size).toBe('large')
-      })
-
-      test('the header\'s title is the page\'s only h1', async () => {
-        const { element } = await mount(ManagerPage, withSlots(AREA, { banner: BANNER }))
-
-        expect([...element.querySelectorAll('h1')].map(heading => heading.textContent)).toEqual(['Downloads'])
-      })
-
-      test('the banner is flush whatever the caller passes', async () => {
-        const { element } = await mount(ManagerPage, withSlots(AREA, { banner: { ...BANNER, flush: false } }))
-
-        expect(componentIn(element, 'common--banner').dataset.flush).toBe('true')
-      })
-
-      test('renders a banner flush between the header and the content', async () => {
-        const { element } = await mount(ManagerPage, withSlots(AREA, { banner: BANNER }))
-        const [header, banner, contentHolder] = element.querySelector('main').children
-
-        expect(header.dataset.component).toBe('layout--area-header')
-        expect(banner.dataset.component).toBe('common--banner')
-        expect(banner.dataset.flush).toBe('true')
-        expect(banner.dataset.variant).toBe('attention')
-        expect(banner.querySelector('h2').textContent).toBe('Not connected to the reMarkable cloud')
-        expect([...contentHolder.classList]).toEqual(expect.arrayContaining(CONTENT_HOLDER))
-      })
-
-      test.each([
-        ['no banner', {}],
-        ['an empty banner', { banner: null }]
-      ])('with %s, main holds only the header and the content', async (_, slots) => {
-        const { element } = await mount(ManagerPage, withSlots(AREA, slots))
-
-        expect(element.querySelector('main').children).toHaveLength(2)
-        expect(componentIn(element, 'common--banner')).toBeNull()
+        expect(main.children).toHaveLength(1)
+        expect(main.firstElementChild.classList.contains('section-fixture')).toBe(true)
       })
     })
 
@@ -139,22 +91,21 @@ describe('ManagerPage', () => {
         expect(topBar.dataset.component).toBe('layout--top-bar')
         expect(topBar.dataset.mode).toBe('setup')
         expect(main.localName).toBe('main')
-        expect([...main.classList]).toEqual(expect.arrayContaining(SETUP_AREA))
+        expect([...main.classList]).toEqual(expect.arrayContaining(SETUP_MAIN))
         expect(main.children).toHaveLength(1)
         expect(main.firstElementChild.className).toBe('card')
         expect(footer.dataset.component).toBe('layout--app-footer')
       })
 
-      test('has no area header: the card\'s heading is the page\'s only h1', async () => {
+      test('the card\'s heading is the page\'s only h1', async () => {
         const { element } = await mount(ManagerPage, SETUP)
 
-        expect(componentIn(element, 'layout--area-header')).toBeNull()
         expect([...element.querySelectorAll('h1')].map(heading => heading.textContent)).toEqual(['Connect YoLeo to your reMarkable'])
       })
     })
 
     test.each([
-      ['an area', AREA],
+      ['a section', SECTION],
       ['set-up', SETUP]
     ])('in %s, has one navigation, one main and one footer', async (_, args) => {
       const { element } = await mount(ManagerPage, args)
@@ -165,7 +116,7 @@ describe('ManagerPage', () => {
     })
 
     test.each([
-      ['an area', AREA],
+      ['a section', SECTION],
       ['set-up', SETUP]
     ])('in %s, renders the footer on the Manager surface, whatever the caller passes', async (_, args) => {
       const { element } = await mount(ManagerPage, withSlots(args, { footer: { ...FOOTER, surface: 'popup' } }))
@@ -176,29 +127,19 @@ describe('ManagerPage', () => {
     })
 
     test.each([
-      ['an area without a header', withSlots(AREA, { header: undefined })],
-      ['an area without a top bar', withSlots(AREA, { topBar: undefined })],
-      ['an area without content', withSlots(AREA, { default: undefined })],
-      ['an area without a footer', withSlots(AREA, { footer: undefined })],
-      ['set-up with a header', withSlots(SETUP, { header: HEADER })],
-      ['set-up with a banner', withSlots(SETUP, { banner: BANNER })],
+      ['a section without a top bar', withSlots(SECTION, { topBar: undefined })],
+      ['a section without content', withSlots(SECTION, { default: undefined })],
+      ['a section without a footer', withSlots(SECTION, { footer: undefined })],
       ['set-up without a top bar', withSlots(SETUP, { topBar: undefined })],
       ['set-up without content', withSlots(SETUP, { default: undefined })],
       ['set-up without a footer', withSlots(SETUP, { footer: undefined })],
-      ['a mode it does not have', { ...AREA, mode: 'popup' }],
-      ['a tag other than div', { ...AREA, tag: 'main' }]
+      ['a mode it does not have', { ...SECTION, mode: 'area' }],
+      ['a tag other than div', { ...SECTION, tag: 'main' }]
     ])('refuses %s', (_, args) => {
       const error = errorFrom(() => ManagerPage.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--manager-page')
-    })
-
-    test('refuses a header without a title, through AreaHeader', () => {
-      const error = errorFrom(() => ManagerPage.render(withSlots(AREA, { header: { slots: {} } })))
-
-      expect(error).toBeInstanceOf(ArgumentError)
-      expect(error.component).toBe('yo-layout--area-header')
     })
   })
 })

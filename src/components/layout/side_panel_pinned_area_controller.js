@@ -3,7 +3,7 @@ import Eyebrow from '../common/eyebrow_controller.js'
 import IconButton from '../common/icon_button_controller.js'
 
 /**
- * The raised block under the side panel's area header: whatever the view
+ * The raised block under the side panel's section header: whatever the view
  * pins there (the current download, the chosen item's details, the
  * configuration editor, the New download preview), under an eyebrow and,
  * when the view allows it, a Close button. The list below it scrolls; the

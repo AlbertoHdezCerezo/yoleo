@@ -183,6 +183,11 @@ export default class DownloadRow {
     }
   }
 
+  /** @returns {string[]} the actions the row shows on its title's line, in order; the rest go in its menu */
+  get inlineActions () {
+    return this.#inlineActions
+  }
+
   /** @returns {boolean} whether the row shows how far the download has got */
   get #showsABar () {
     return this.#thirdLine === THIRD_LINES.bar || this.#thirdLine === THIRD_LINES.pausedBar

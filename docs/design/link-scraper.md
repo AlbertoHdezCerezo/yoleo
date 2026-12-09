@@ -27,7 +27,7 @@ The background never parses other people's HTML.
 
 ### How New download reads the reader's page
 
-`Pages.Scan` ([managers.md](managers.md#the-pages-manager)) runs in YoLeo's page (the popup, the side panel or the Manager) and reads the reader's tab in three steps:
+`Pages.Scan` ([managers.md](managers.md#the-pages-managers)) runs in YoLeo's page (the popup, the side panel or the Manager) and reads the reader's tab in three steps:
 
 1. It finds the tab (`Tab`, `src/app/pages/tab.js`).
 2. `Tab#page()` runs a small function in the tab's top frame with `scripting.executeScript({ func })`. The function gives back the page's markup (`document.documentElement.outerHTML`), its address, its base URL and its media type. A `func` is sent as its source text, so it can name nothing outside itself; that is why it only copies, and the scanner does not run there.

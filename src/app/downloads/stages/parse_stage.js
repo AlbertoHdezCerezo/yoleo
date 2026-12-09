@@ -10,8 +10,9 @@ export const NOT_DOCUMENT_FORMATS = ['html', 'empty']
 /**
  * The second stage of a download: the transfer host tells what the held file
  * is from its bytes, and the stage refuses anything the reMarkable cannot
- * open (DL-3) or the configuration does not accept (CO-4), before anything
- * reaches the cloud. See docs/design/downloads.md.
+ * open (DL-3), a copy-protected book among them, or the configuration does
+ * not accept (CO-4), before anything reaches the cloud. See
+ * docs/design/downloads.md.
  *
  * It has no label: it is quick, and the UI keeps the fetch's "Getting the
  * document". The transfer host is given when the pipeline is built, with
@@ -26,6 +27,7 @@ export class ParseStage extends BaseStage {
     this.named('parse')
     this.fails('NOT_A_DOCUMENT', { retryable: true })
     this.fails('UNSUPPORTED_FORMAT', { retryable: false })
+    this.fails('COPY_PROTECTED', { retryable: false })
     this.fails('FORMAT_NOT_ACCEPTED', { retryable: true })
   }
 
@@ -76,6 +78,7 @@ export class ParseStage extends BaseStage {
 
     this.#validateFileIsADocument(parsed, file)
     this.#validateFormatIsSupported(parsed, file)
+    this.#validateFileIsNotCopyProtected(parsed, file)
     this.#validateFormatIsAccepted(parsed, file, acceptedFormats)
     return { format: parsed.format }
   }
@@ -92,6 +95,13 @@ export class ParseStage extends BaseStage {
     if (parsed.supported) return
 
     throw this.#failureFor('UNSUPPORTED_FORMAT', parsed, file)
+  }
+
+  // A book locked to a reader app (DRM) never opens on the reMarkable, whatever the configuration (DL-3).
+  #validateFileIsNotCopyProtected (parsed, file) {
+    if (!parsed.copyProtected) return
+
+    throw this.#failureFor('COPY_PROTECTED', parsed, file)
   }
 
   // The configuration may accept fewer formats than the reMarkable opens (CO-4).

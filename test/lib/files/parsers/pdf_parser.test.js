@@ -27,7 +27,7 @@ describe('PdfParser', () => {
       const parsed = await new PdfParser().parse(await fileFixture(pdf))
 
       expect(parsed).toBeInstanceOf(ParsedFile)
-      expect(parsed.toObject()).toEqual({ format: 'pdf', supported: true })
+      expect(parsed.toObject()).toEqual({ format: 'pdf', supported: true, copyProtected: false })
     })
   })
 })

@@ -24,7 +24,11 @@ describe('FileParser', () => {
       [FIXTURES.pdfWithLeadingJunk, 'pdf'],
       [FIXTURES.epub, 'epub']
     ])('hands %s to the format parser of its format, which supports it', async (name, format) => {
-      expect(await parse(name)).toEqual({ format, supported: true })
+      expect(await parse(name)).toEqual({ format, supported: true, copyProtected: false })
+    })
+
+    test('tells a copy-protected EPUB, which is still supported', async () => {
+      expect(await parse(FIXTURES.copyProtectedEpub)).toEqual({ format: 'epub', supported: true, copyProtected: true })
     })
 
     test('returns a ParsedFile', async () => {
@@ -37,13 +41,13 @@ describe('FileParser', () => {
       [FIXTURES.png, 'png'],
       [FIXTURES.empty, 'empty']
     ])('names the format of %s, which is not supported', async (name, format) => {
-      expect(await parse(name)).toEqual({ format, supported: false })
+      expect(await parse(name)).toEqual({ format, supported: false, copyProtected: false })
     })
 
     test('names a file it does not recognise unknown, which is not supported', async () => {
       const parsed = await new FileParser().parse(new Blob(['Just a few words.']))
 
-      expect(parsed.toObject()).toEqual({ format: 'unknown', supported: false })
+      expect(parsed.toObject()).toEqual({ format: 'unknown', supported: false, copyProtected: false })
     })
 
     test('reads only the start of a large file', async () => {
@@ -68,7 +72,7 @@ describe('FileParser', () => {
       const parser = new FileParser({ parsers: [EpubParser, AnythingParser] })
 
       expect((await parser.parse(await fileFixture(FIXTURES.epub))).format).toBe('epub')
-      expect((await parser.parse(await fileFixture(FIXTURES.pdf))).toObject()).toEqual({ format: 'anything', supported: true })
+      expect((await parser.parse(await fileFixture(FIXTURES.pdf))).toObject()).toEqual({ format: 'anything', supported: true, copyProtected: false })
     })
 
     test('uses only the format parsers it is given', async () => {

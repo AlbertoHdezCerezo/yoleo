@@ -2,9 +2,7 @@
  * @jest-environment jsdom
  * @jest-environment-options {"url": "https://site.example/private/reading-list-fixture"}
  */
-import { PageUnreadableError } from '../../../src/app/pages/errors.js'
-import { Page } from '../../../src/app/pages/page.js'
-import { Tab } from '../../../src/app/pages/tab.js'
+import { Page, PageUnreadableError, Tab } from '../../../src/lib/browser/index.js'
 import { FakeScripting, FakeTabs } from '../../support/browser/fake_tabs.js'
 
 // jsdom's own document, at this address (above), stands for the reader's page FakeScripting runs in
@@ -18,6 +16,19 @@ function someTabs ({ page = {}, manager = {}, currentWindowId = 1, currentTabId 
     { id: 1, windowId: 1, active: true, url: PAGE_URL, html: PAGE, ...page },
     { id: 2, windowId: 2, active: true, url: MANAGER_URL, openerTabId: 1, ...manager }
   ], { currentWindowId, currentTabId })
+}
+
+// Each build the extension ships, and the global its extension APIs are on (docs/design/browser.md)
+const BUILDS = [
+  ['chrome', 'chrome'],
+  ['edge', 'chrome'],
+  ['firefox', 'browser']
+]
+
+/** Stands for the build `browser` is for, its extension APIs being `apis`. */
+function inBuild (browser, global, apis) {
+  process.env.EXTENSION_PUBLIC_BROWSER = browser
+  globalThis[global] = apis
 }
 
 /** @returns {Promise<unknown>} what the promise rejected with */
@@ -34,6 +45,7 @@ describe('Tab', () => {
   afterEach(() => {
     delete process.env.EXTENSION_PUBLIC_BROWSER
     delete globalThis.chrome
+    delete globalThis.browser
   })
 
   describe('.current', () => {
@@ -48,11 +60,10 @@ describe('Tab', () => {
       expect(await Tab.current({ tabs: someTabs() })).toBeNull()
     })
 
-    test("asks the browser's tabs API unless given one", async () => {
-      process.env.EXTENSION_PUBLIC_BROWSER = 'chrome'
-      globalThis.chrome = { tabs: someTabs() }
+    test.each(BUILDS)("asks the browser's tabs API unless given one, in %s", async (browser, global) => {
+      inBuild(browser, global, { tabs: someTabs({ currentWindowId: 2, currentTabId: 2 }) })
 
-      expect(await Tab.current()).toBeNull()
+      expect((await Tab.current()).id).toBe(2)
     })
   })
 
@@ -64,9 +75,8 @@ describe('Tab', () => {
       expect(tab.id).toBe(1)
     })
 
-    test("asks the browser's tabs API unless given one", async () => {
-      process.env.EXTENSION_PUBLIC_BROWSER = 'chrome'
-      globalThis.chrome = { tabs: someTabs({ currentWindowId: 2 }) }
+    test.each(BUILDS)("asks the browser's tabs API unless given one, in %s", async (browser, global) => {
+      inBuild(browser, global, { tabs: someTabs({ currentWindowId: 2 }) })
 
       expect((await Tab.active()).id).toBe(2)
     })
@@ -82,9 +92,11 @@ describe('Tab', () => {
 
     test.each([
       ['a browser page', 'chrome://settings/'],
+      ['a Firefox page', 'about:preferences'],
       ['a new tab', 'about:newtab'],
       ['a file', 'file:///Users/reader/report.pdf'],
       ['an extension page', MANAGER_URL],
+      ['a Firefox extension page', 'moz-extension://yoleo-extension-fixture/manager/index.html'],
       ['a tab whose address the browser hides', undefined]
     ])('is false for %s', (_, url) => {
       expect(new Tab({ id: 1, url }).isWebPage).toBe(false)
@@ -107,9 +119,8 @@ describe('Tab', () => {
       expect(await new Tab({ id: 2, openerTabId: 9 }).opener({ tabs: someTabs() })).toBeNull()
     })
 
-    test("asks the browser's tabs API unless given one", async () => {
-      process.env.EXTENSION_PUBLIC_BROWSER = 'chrome'
-      globalThis.chrome = { tabs: someTabs() }
+    test.each(BUILDS)("asks the browser's tabs API unless given one, in %s", async (browser, global) => {
+      inBuild(browser, global, { tabs: someTabs() })
 
       expect((await new Tab({ id: 2, openerTabId: 1 }).opener()).id).toBe(1)
     })
@@ -136,9 +147,8 @@ describe('Tab', () => {
       expect(scripting.injections.map(({ target }) => target)).toEqual([{ tabId: 1 }])
     })
 
-    test("runs with the browser's scripting API unless given one", async () => {
-      process.env.EXTENSION_PUBLIC_BROWSER = 'chrome'
-      globalThis.chrome = { scripting: scriptingFor() }
+    test.each(BUILDS)("runs with the browser's scripting API unless given one, in %s", async (browser, global) => {
+      inBuild(browser, global, { scripting: scriptingFor() })
 
       await expect(tab.page()).resolves.toBeInstanceOf(Page)
     })

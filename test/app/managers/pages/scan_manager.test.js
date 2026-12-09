@@ -3,7 +3,8 @@
  * @jest-environment-options {"url": "https://site.example/private/reading-list-fixture"}
  */
 import { ScanManager } from '../../../../src/app/managers/pages/scan_manager.js'
-import { NoPageError, PageUnreadableError } from '../../../../src/app/pages/errors.js'
+import { NoPageError } from '../../../../src/app/managers/pages/errors.js'
+import { PageUnreadableError } from '../../../../src/lib/browser/index.js'
 import { FakeScripting, FakeTabs } from '../../../support/browser/fake_tabs.js'
 
 const SITE = 'site.example'

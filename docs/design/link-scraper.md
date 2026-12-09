@@ -29,9 +29,9 @@ The background never parses other people's HTML.
 
 `Pages.Scan` ([managers.md](managers.md#the-pages-manager)) runs in YoLeo's page (the popup, the side panel or the Manager) and reads the reader's tab in three steps:
 
-1. It finds the tab (`Tab`, `src/app/pages/tab.js`).
+1. It finds the tab (`Tab`, `src/lib/browser/tab.js`).
 2. `Tab#page()` runs a small function in the tab's top frame with `scripting.executeScript({ func })`. The function gives back the page's markup (`document.documentElement.outerHTML`), its address, its base URL and its media type. A `func` is sent as its source text, so it can name nothing outside itself; that is why it only copies, and the scanner does not run there.
-3. `Page.fromSnapshot` (`src/app/pages/page.js`) parses the markup with `DOMParser` inside YoLeo's page. The copy is inert: no script in it runs and nothing in it loads. A `<base>` with the page's base URL makes relative links resolve against the reader's page, not YoLeo's. `Page#links()` then runs `DocumentDomScanner` on the copy.
+3. `Page.fromSnapshot` (`src/lib/browser/page.js`) parses the markup with `DOMParser` inside YoLeo's page. The copy is inert: no script in it runs and nothing in it loads. A `<base>` with the page's base URL makes relative links resolve against the reader's page, not YoLeo's. `Page#links()` then runs `DocumentDomScanner` on the copy.
 
 A copy has the address of the page that parsed it, and is always HTML. So the scanner takes the page's own `url` and `contentType` (`new DocumentDomScanner(copy, { url, contentType })`) to list a tab that is itself a PDF or an EPUB. Without them it reads the document's own, as a script inside the page does.
 

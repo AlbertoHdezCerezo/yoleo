@@ -247,7 +247,7 @@ The managers write no log; the cloud library's never holds an id or an e-mail ad
 
 ## The Pages manager
 
-`Pages.Scan.call()` ([#327](https://github.com/AlbertoHdezCerezo/yoleo/issues/327)), behind New download, gives the `DocumentLink`s of the page the reader is on, in page order. It throws `NoPageError` or `PageUnreadableError` (`src/app/pages/errors.js`), which New download tells apart. Its classes are in `src/app/pages/`: `Tab`, a browser tab, and `Page`, the inert copy of its page. Each takes the browser's API unless given a fake (`test/support/browser/fake_tabs.js`).
+`Pages.Scan.call()` ([#327](https://github.com/AlbertoHdezCerezo/yoleo/issues/327)), behind New download, gives the `DocumentLink`s of the page the reader is on, in page order. It throws `NoPageError` (`src/app/managers/pages/errors.js`) or `PageUnreadableError` (`src/lib/browser/errors.js`), which New download tells apart. It reads the tab with the browser library's classes, in `src/lib/browser/` ([browser.md](browser.md#tabs-and-pages)): `Tab`, a browser tab, and `Page`, the inert copy of its page. Each takes the browser's API unless given a fake (`test/support/browser/fake_tabs.js`).
 
 **Why it runs in the page.** The popup, the side panel and the Manager are extension pages, so they may use `tabs` and `scripting` themselves, with the access the reader's click gave (`activeTab`). Scanning is short and holds no token, so no background and no event are needed ("Managers that run in the page", above). The page can also ask the browser which tab it is, which the background cannot.
 

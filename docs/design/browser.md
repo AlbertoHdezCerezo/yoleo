@@ -5,7 +5,9 @@
 ```
 src/lib/browser/
   extension_api.js   extensionApi(browser)
-  errors.js          UnsupportedBrowserError
+  tab.js             Tab
+  page.js            Page
+  errors.js          UnsupportedBrowserError, PageUnreadableError
 ```
 
 ## One case per browser
@@ -30,3 +32,7 @@ new SiteAccess({ permissions: new FakePermissions() })  // in tests
 ```
 
 Jest and Storybook are no build, so they name no browser: there `extensionApi()` throws `UnsupportedBrowserError`, and specs and stories give their fakes instead (`test/support/browser/`).
+
+## Tabs and pages
+
+`Tab` is a browser tab as YoLeo sees it (its id, the tab it was opened from, the address of its page), and `Page` the inert copy of the page it shows, whose `links()` runs the link scraper on it. They model the browser, not YoLeo, so they live here, and know nothing of YoLeo's pages: which tab to read (the active one, or the Manager's opener) is `Pages.Scan`'s choice ([managers.md](managers.md#the-pages-manager)), and so is `NoPageError`. `Tab#page()` raises `PageUnreadableError` when the browser does not let it run in the tab. How the copy is made is in [link-scraper.md](link-scraper.md#how-new-download-reads-the-readers-page).

@@ -132,7 +132,7 @@ Logs name the manager and the events by their `toString()` (name, ids, sender), 
 
 ## Finding and starting the managers
 
-Managers are found like the components: `scripts/registries.js` writes `src/app/managers/index.js`, one namespace per area folder, from the files ending in `_manager.js`. `downloads/start_manager.js`, which exports `StartManager`, is `Managers.Downloads.Start`. Adding a manager is adding its file.
+Managers are found like the components: `scripts/registries.js` writes `src/app/managers/index.js`, one namespace per area folder, at any depth, from the files ending in `_manager.js`. `downloads/start_manager.js`, which exports `StartManager`, is `Managers.Downloads.Start`, and a manager in a nested folder (`downloads/lanes/run_manager.js`) is `Managers.Downloads.Lanes.Run`; the `Initializer` finds it at any depth. Adding a manager is adding its file.
 
 `new Initializer({ managers, router, broadcaster, logger, services }).start()`, called synchronously at the top level of the background script, by `startBackground` ([background.md](background.md)):
 

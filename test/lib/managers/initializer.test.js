@@ -123,6 +123,15 @@ describe('Initializer', () => {
       expect(await popup.sendMessage(disconnect.toMessage())).toMatchObject({ name: Disconnected.definition.name, replyTo: disconnect.eventId })
     })
 
+    test('registers the managers in nested namespaces too', async () => {
+      const { popup, initializer } = anInitializer({ Downloads: { Lanes: { Start: StartManager } }, Account: { Disconnect: DisconnectManager } })
+
+      initializer.start()
+
+      const start = new StartDownload({}, { sender: 'popup' })
+      expect(await popup.sendMessage(start.toMessage())).toMatchObject({ name: DownloadStarted.definition.name, replyTo: start.eventId })
+    })
+
     test('leaves out the managers that run in the page, which no event triggers', async () => {
       const { router, popup, initializer } = anInitializer({ Configurations: { List: ListManager }, Downloads: { Start: StartManager } })
 

@@ -41,7 +41,7 @@ What the background shares with every manager (`this.services`, [managers.md](ma
 
 ```js
 const cloud = new RemarkableCloudConnection({ connect: WebApi.connect, logger })
-const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.connectedRemarkableCloudAccount(), logger })
+const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.checkConnectivity(), logger })
 const worker = new BackgroundWorker({ logger, lanes: [fetching, sending] })   // their stages use transfers
 new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()
 ```
@@ -56,21 +56,21 @@ Connecting to the cloud account costs requests, so the background keeps one conn
 
 | Method | What it does |
 |---|---|
-| `connectedRemarkableCloudAccount()` | The browser's signed-in reMarkable cloud account, validated against YoLeo's `Account.connected()` (below): connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. What a manager and the transfer host use. |
-| `checkConnectivity()` | That account's `checkConnectivity()` ([remarkable-cloud.md](remarkable-cloud.md#checking-connectivity)), for Cloud.ConnectivityCheck ([managers.md](managers.md#the-cloud-and-folders-managers)). A lost access the check finds is recorded as `connectedRemarkableCloudAccount()` records it (below). |
+| `connectedRemarkableCloudAccount()` | The browser's signed-in reMarkable cloud account, validated against YoLeo's `Account.connected()` (below): connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. What a manager uses. |
+| `checkConnectivity()` | That account, checked now with its own `checkConnectivity()` ([remarkable-cloud.md](remarkable-cloud.md#checking-connectivity)), which reads the signed-in user again: a kept account is not trusted after the browser signed in to another account or out. A lost access the check finds is recorded as `connectedRemarkableCloudAccount()` records it (below). It gives the account: the transfer host calls it before every send and sends with it; Cloud.ConnectivityCheck ([managers.md](managers.md#the-cloud-and-folders-managers)) only needs the check. |
 | `RemarkableCloudConnection.instantiate()` | A connection of a page's own, with `WebApi.connect` and its logs in memory, for the managers that run in the page and ask the cloud ([managers.md](managers.md#the-cloud-and-folders-managers)). It is not the background's, so it does not know the folders the background just created. |
 
 `connectedRemarkableCloudAccount()` (and so `checkConnectivity()`) refuses to read a library that is not the connected account's:
 
 - no YoLeo account connected → `NoAccountError`, and the cloud is not called ([DL-15](../requirements/functional-requirements.md#dl-15));
 - the kept account is not YoLeo's → the connection is dropped and made again, once: the user may have connected another account from a page since, as the Account managers run there ([managers.md](managers.md#the-account-managers));
-- the cloud says nobody is signed in (`AccessLostError`, `'signed-out'`, when connecting or, for `checkConnectivity()`, when checking), or the signed-in account's id, newly connected, is not the YoLeo account's `cloudAccountId` → the YoLeo account records its access as lost (`loseAccess('signed-out' | 'another-account')`, [PA-5](../requirements/functional-requirements.md#pa-5)), the kept connection is dropped, and the `AccessLostError` is thrown (`BaseApi.AccessLostError`, `'another-account'`, for the second, as no API call failed).
+- the cloud says nobody is signed in (`AccessLostError`, `'signed-out'`, when connecting or, for `checkConnectivity()`, when checking, which says `'another-account'` too when the browser signed in to another account since), or the signed-in account's id, newly connected, is not the YoLeo account's `cloudAccountId` → the YoLeo account records its access as lost (`loseAccess('signed-out' | 'another-account')`, [PA-5](../requirements/functional-requirements.md#pa-5)), the kept connection is dropped, and the `AccessLostError` is thrown (`BaseApi.AccessLostError`, `'another-account'`, for the second, as no API call failed).
 
 Logs name the outcome only (connected, could not connect and the error's name, access lost and its reason, disconnected): never an id, an e-mail address or a folder name ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ### `transfers`: the transfer host
 
-The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `RemarkableCloudConnection` (`connect: () => cloud.connectedRemarkableCloudAccount()`): it connects only to YoLeo's account, so a download never reaches another reMarkable account signed in to the browser, and a lost access found when connecting is recorded on YoLeo's account ([PA-5](../requirements/functional-requirements.md#pa-5)), as for a manager. With no YoLeo account connected when the host connects, the send fails for `NO_ACCOUNT`. The host keeps the account it connected to, and connects again only after an `AccessLostError`. Before every send it checks again that the kept account is still the job's (#140), but a lost access found there is recorded on YoLeo's account only at the next send, when the host connects again. It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
+The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `RemarkableCloudConnection` (`connect: () => cloud.checkConnectivity()`), which it asks before every send. So a download only goes to YoLeo's account, as signed in to the browser at that moment: never to another reMarkable account signed in since, whose lost access is recorded on YoLeo's account at once ([PA-5](../requirements/functional-requirements.md#pa-5)), as for a manager. With no YoLeo account connected any more, the send fails for `NO_ACCOUNT`. The host then validates that the account is the job's (#140). It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
 
 ### `worker`: the BackgroundWorker
 

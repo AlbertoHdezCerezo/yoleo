@@ -85,7 +85,8 @@ function downloadWorker ({ transfers, siteAccess, logger }) {
 /**
  * The transfer host, which connects through the background's one cloud
  * connection, so the folders the send stage creates are the ones the
- * folder list knows, and a file only goes to YoLeo's account: never to
+ * folder list knows. Before every send it asks the connection for YoLeo's
+ * account, checked then, so a file only goes to YoLeo's account: never to
  * another one signed in to the browser, whose lost access is recorded
  * (DL-15, PA-5; docs/design/transfer.md, "The transfer host").
  *
@@ -100,7 +101,7 @@ function transferHost ({ cloud, fetch, logger }) {
     downloader: new Downloader({ fetch, logger }),
     parser: new FileParser(),
     uploader: new Uploader({ logger }),
-    connect: () => cloud.connectedRemarkableCloudAccount(),
+    connect: () => cloud.checkConnectivity(),
     logger
   })
 }

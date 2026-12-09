@@ -272,7 +272,7 @@ describe('TransferHost', () => {
       expect(connect).not.toHaveBeenCalled()
     })
 
-    test('connects once and reuses the account', async () => {
+    test('asks connect for the account before every upload', async () => {
       const { host, cloud, connect } = aHost()
       await host.download('job-1', FILE_LINK)
       await host.download('job-2', FILE_LINK)
@@ -280,32 +280,17 @@ describe('TransferHost', () => {
       await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
       await host.upload('job-2', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
 
-      expect(connect).toHaveBeenCalledTimes(1)
+      expect(connect).toHaveBeenCalledTimes(2)
     })
 
-    test('connects again after the connection failed', async () => {
+    test('rejects with what connect throws, and sends nothing', async () => {
       const { host, cloud, connect } = aHost()
+      const lost = new FakeApi.AccessLostError('another account', { reason: 'another-account' })
+      connect.mockRejectedValueOnce(lost)
       await host.download('job-1', FILE_LINK)
-      cloud.goOffline()
-      await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(FakeApi.NetworkError)
-      cloud.goOnline()
 
-      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
-
-      expect(connect).toHaveBeenCalledTimes(2)
-      expect(cloud.documents).toHaveLength(1)
-    })
-
-    test('connects again after the account was lost', async () => {
-      const { host, cloud, connect } = aHost()
-      await host.download('job-1', FILE_LINK)
-      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
-      cloud.failNext('Folder#upload', new FakeApi.AccessLostError('signed out', { reason: 'signed-out' }))
-      await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBeInstanceOf(FakeApi.AccessLostError)
-
-      await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
-
-      expect(connect).toHaveBeenCalledTimes(2)
+      await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBe(lost)
+      expect(cloud.documents).toEqual([])
     })
 
     describe('the account check', () => {
@@ -327,52 +312,6 @@ describe('TransferHost', () => {
         await expect(host.upload('job-1', { accountId: OTHER_ACCOUNT_ID, format: 'pdf', folderPath: FOLDER_PATH, name: NAME }))
           .rejects.toMatchObject({ constructor: BaseApi.AccessLostError, reason: 'another-account' })
         expect(cloud.documents).toEqual([])
-      })
-
-      test('checks the account kept from an earlier upload again', async () => {
-        const { host, cloud, connect } = aHost()
-        await host.download('job-1', FILE_LINK)
-        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
-
-        await expect(host.upload('job-1', { accountId: OTHER_ACCOUNT_ID, format: 'pdf', folderPath: FOLDER_PATH, name: NAME }))
-          .rejects.toMatchObject({ reason: 'another-account' })
-        expect(connect).toHaveBeenCalledTimes(1)
-        expect(cloud.documents).toHaveLength(1)
-      })
-
-      test('rejects with the cloud\'s AccessLostError, and sends nothing, when the browser signed in to another account after the account was kept', async () => {
-        const { host, cloud } = aHost()
-        await host.download('job-1', FILE_LINK)
-        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
-        const switched = new FakeApi.AccessLostError('another account', { reason: 'another-account' })
-        cloud.failNext('Account#checkConnectivity', switched)
-
-        await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toBe(switched)
-        expect(cloud.documents).toHaveLength(1)
-      })
-
-      test('connects again after the browser was found signed in to another account', async () => {
-        const { host, cloud, connect } = aHost()
-        await host.download('job-1', FILE_LINK)
-        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
-        cloud.failNext('Account#checkConnectivity', new FakeApi.AccessLostError('another account', { reason: 'another-account' }))
-        await expect(host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toThrow()
-
-        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
-
-        expect(connect).toHaveBeenCalledTimes(2)
-        expect(cloud.documents).toHaveLength(2)
-      })
-
-      test('connects again after another account was found', async () => {
-        const { host, cloud, connect } = aHost()
-        await host.download('job-1', FILE_LINK)
-        await expect(host.upload('job-1', { accountId: OTHER_ACCOUNT_ID, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })).rejects.toThrow()
-
-        await host.upload('job-1', { accountId: cloud.accountId, format: 'pdf', folderPath: FOLDER_PATH, name: NAME })
-
-        expect(connect).toHaveBeenCalledTimes(2)
-        expect(cloud.documents).toHaveLength(1)
       })
 
       test('logs neither account id', async () => {

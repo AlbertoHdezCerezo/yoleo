@@ -133,7 +133,7 @@ The transfer host is where a job's file lives while a download runs: it fetches 
 
 ```js
 // background
-const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.connectedRemarkableCloudAccount(), logger })
+const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.checkConnectivity(), logger })
 
 const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
 file.size; file.type          // a HeldFile: the bytes stay in the host
@@ -147,7 +147,7 @@ transfers.release('attempt-1')
 |---|---|---|
 | `download` | fetches `link` with the Downloader, and keeps the `Blob` under `jobId` | a `HeldFile` (`jobId`, `size`, `type`) |
 | `parse` | reads the job's `Blob` with the `FileParser` | a `ParsedFile` (`format`, `supported`) |
-| `upload` | connects (`connect({ logger })`, kept while it works), validates that the browser is still on that account and that it is the one `accountId` names, and sends the job's `Blob` with the Uploader, typed by `format` | the new document's id |
+| `upload` | asks `connect({ logger })` for the account signed in now, validates that it is the one `accountId` names, and sends the job's `Blob` with the Uploader, typed by `format` | the new document's id |
 | `release` | drops the job's `Blob`, or what its stopped download kept | nothing |
 
 `upload` sends the file with the media type of the `format` the parse stage found (`'pdf'` → `application/pdf`, `'epub'` → `application/epub+zip`), not the site's `Content-Type`, which may carry parameters, be missing or be wrong ([#291](https://github.com/AlbertoHdezCerezo/yoleo/issues/291)). It wraps the same bytes in a new `Blob`, with no copy; the held `Blob`, and so `HeldFile#type`, keep the site's type for the parse stage's failure details.
@@ -171,14 +171,14 @@ transfers.release('attempt-1')   // or drops them: a cancel
 
 While it runs in the background, a paused download's bytes go when Chrome stops the background ([Where it runs](#where-it-runs)), as a waiting job's file does; resuming then fetches the file from the start. In the offscreen document (#263), a job holding a `PartialDownload` will count as a job held, so the document is not closed while one is kept.
 
-The host takes no decisions: it never picks a folder or a name, never retries and never reads storage. A `download` for a job that already has a file or is downloading one, or a `parse`, `upload` or `release` for a job holding none, is a `TransferError`: a bug in the caller. The Downloader's and the cloud library's errors pass through unchanged. When an upload fails with an `AccessLostError`, the host forgets the account, so the next upload connects again (the browser may have signed in to another account).
+The host takes no decisions: it never picks a folder or a name, never retries and never reads storage. A `download` for a job that already has a file or is downloading one, or a `parse`, `upload` or `release` for a job holding none, is a `TransferError`: a bug in the caller. The Downloader's and the cloud library's errors, and `connect`'s, pass through unchanged. The host keeps no account: it asks `connect` before every upload.
 
-With the web API, YoLeo acts as whoever is signed in to app.remarkable.com in the browser, so the file could go to another account than the one YoLeo is connected to ([#140](https://github.com/AlbertoHdezCerezo/yoleo/issues/140)), even after the host connected to the right one: the user may sign in to another account later. So before every upload, the kept account's included, the host validates two things, and sends nothing when either fails:
+With the web API, YoLeo acts as whoever is signed in to app.remarkable.com in the browser, so the file could go to another account than the one YoLeo is connected to ([#140](https://github.com/AlbertoHdezCerezo/yoleo/issues/140)), even after the right one was connected: the user may sign in to another account later. So before every upload, two things are validated, and nothing is sent when either fails:
 
-- **The browser is still on the kept account:** `Account#checkConnectivity` reads the signed-in user again (and the library's generation and one folder, three small reads, while sends run one at a time). Another account throws the API's own `AccessLostError` with `reason: 'another-account'` (`WebApi.AccessLostError`); a signed-out browser, `'signed-out'`.
-- **The kept account is the one YoLeo is connected to:** `upload` takes the `accountId` it expects and compares it with the kept `Account`'s `id`, which differs when the host connected while another account was signed in. The host throws `BaseApi.AccessLostError` with `reason: 'another-account'` itself, the one cloud error it makes, since no API call failed.
+- **The browser is still on the account:** that is `connect`'s job, as it is the one that keeps a connection. The background's, `RemarkableCloudConnection#checkConnectivity` ([background.md](background.md#cloud-the-remarkablecloudconnection)), checks YoLeo's account with `Account#checkConnectivity`, which reads the signed-in user again (and the library's generation and one folder, three small reads, while sends run one at a time), and records a lost access on YoLeo's account ([PA-5](../requirements/functional-requirements.md#pa-5)). Another account throws the API's own `AccessLostError` with `reason: 'another-account'` (`WebApi.AccessLostError`); a signed-out browser, `'signed-out'`.
+- **The account is the one the job is for:** `upload` takes the `accountId` it expects and compares it with the `id` of the `Account` that `connect` gave. The host throws `BaseApi.AccessLostError` with `reason: 'another-account'` itself, the one cloud error it makes, since no API call failed.
 
-Either way the host forgets the account, as for any `AccessLostError`, so the next upload connects again once the right account is signed in. Neither id is logged ([SE-5](../requirements/non-functional-requirements.md#se-5)). Ticket: [#153](https://github.com/AlbertoHdezCerezo/yoleo/issues/153).
+Neither id is logged ([SE-5](../requirements/non-functional-requirements.md#se-5)). Ticket: [#153](https://github.com/AlbertoHdezCerezo/yoleo/issues/153).
 
 ### Where it runs
 

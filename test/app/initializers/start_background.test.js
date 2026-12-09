@@ -324,6 +324,37 @@ describe('startBackground', () => {
     expect(await Account.current()).toMatchObject({ status: 'accessLost', accessLostReason: 'another-account' })
   })
 
+  test('checks YoLeo\'s account again before every send: after another reMarkable account signed in, the next send fails for OTHER_ACCOUNT and the lost access is recorded', async () => {
+    const cloud = new FakeCloud({ folders: ['/YoLeo'] })
+    const { popup } = aBackground(new IDBFactory(), { cloud, site: aPdfSite(), permissions: siteGranted() })
+    await Account.connect({ cloudAccountId: cloud.accountId })
+    await popup.sendMessage(new QueueDownload({ accountId: cloud.accountId }, { sender: 'popup' }).toMessage())
+    await eventually(async () => (await Job.findByStatus('succeeded')).length === 1)
+    cloud.failNext('Account#checkConnectivity', new FakeApi.AccessLostError('another account', { reason: 'another-account' }))
+
+    await popup.sendMessage(new QueueDownload({ accountId: cloud.accountId }, { sender: 'popup' }).toMessage())
+    await eventually(async () => (await Job.findByStatus('failed')).length === 1)
+
+    expect(await Job.findByStatus('failed')).toEqual([expect.objectContaining({ failure: expect.objectContaining({ reason: 'OTHER_ACCOUNT' }) })])
+    expect(cloud.documents).toHaveLength(1)
+    expect(await Account.current()).toMatchObject({ status: 'accessLost', accessLostReason: 'another-account' })
+  })
+
+  test('checks YoLeo\'s account again before every send: after YoLeo\'s account was disconnected, the next send fails for NO_ACCOUNT', async () => {
+    const cloud = new FakeCloud({ folders: ['/YoLeo'] })
+    const { popup } = aBackground(new IDBFactory(), { cloud, site: aPdfSite(), permissions: siteGranted() })
+    const yoleoAccount = await Account.connect({ cloudAccountId: cloud.accountId })
+    await popup.sendMessage(new QueueDownload({ accountId: cloud.accountId }, { sender: 'popup' }).toMessage())
+    await eventually(async () => (await Job.findByStatus('succeeded')).length === 1)
+    await yoleoAccount.disconnect()
+
+    await popup.sendMessage(new QueueDownload({ accountId: cloud.accountId }, { sender: 'popup' }).toMessage())
+    await eventually(async () => (await Job.findByStatus('failed')).length === 1)
+
+    expect(await Job.findByStatus('failed')).toEqual([expect.objectContaining({ failure: expect.objectContaining({ reason: 'NO_ACCOUNT' }) })])
+    expect(cloud.documents).toHaveLength(1)
+  })
+
   test('never sends a download queued for an account YoLeo is no longer connected to: the send fails for NO_ACCOUNT', async () => {
     const cloud = new FakeCloud({ folders: ['/YoLeo'] })
     const { popup } = aBackground(new IDBFactory(), { cloud, site: aPdfSite(), permissions: siteGranted() })

@@ -92,11 +92,14 @@ export class RemarkableCloudConnection {
   /**
    * Checks that YoLeo still reaches the account it is connected to, and that
    * the cloud still answers the way YoLeo reads it (UC45, SH-8): the
-   * account's `checkConnectivity()`. A lost access is recorded as
+   * account's `checkConnectivity()` reads the signed-in user again, so a
+   * kept account is not trusted after the browser signed in to another one
+   * or out (#140). A lost access is recorded as
    * `connectedRemarkableCloudAccount` records it (PA-5), whether connecting
-   * or the check found it.
+   * or the check found it. The transfer host calls it before every send, and
+   * uses the account it gives.
    *
-   * @returns {Promise<void>}
+   * @returns {Promise<RemarkableCloudAccount>} the account YoLeo is connected to, still signed in
    * @throws {import('../models/errors.js').NoAccountError} when YoLeo has no connected account (DL-15); the
    *   cloud is not called
    * @throws {import('../../lib/remarkable_cloud/base_api/errors.js').AccessLostError} when nobody is signed in,
@@ -105,11 +108,13 @@ export class RemarkableCloudConnection {
    *   or checking: `NetworkError`, `ProtocolError`
    */
   async checkConnectivity () {
-    const remarkableCloudAccount = await this.connectedRemarkableCloudAccount()
+    const yoleoAccount = await Account.connected()
     try {
+      const remarkableCloudAccount = await this.#browserSignedInAccountMatching(yoleoAccount)
       await remarkableCloudAccount.checkConnectivity()
+      return remarkableCloudAccount
     } catch (error) {
-      await this.#recordLostAccess(await Account.connected(), error)
+      await this.#recordLostAccess(yoleoAccount, error)
       throw error
     }
   }

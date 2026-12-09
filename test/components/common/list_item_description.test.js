@@ -3,8 +3,8 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { html, render } from 'lit-html'
-import ListItem from '../../../src/components/common/list_item_controller.js'
-import ListItemDescription from '../../../src/components/common/list_item_description_controller.js'
+import { ListItemController } from '../../../src/components/common/list_item_controller.js'
+import { ListItemDescriptionController } from '../../../src/components/common/list_item_description_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -66,21 +66,21 @@ const mountTemplate = async (template) => {
   return container
 }
 
-/** Mounts a line inside a host whose own render() can place it again with other options, as a ListItem does. */
+/** Mounts a line inside a host whose own render() can place it again with other options, as a ListItemController does. */
 const mountRerenderable = async (args) => {
-  const container = await mountTemplate(ListItemDescription.render(args))
+  const container = await mountTemplate(ListItemDescriptionController.render(args))
   return {
     element: container.firstElementChild,
     rerender: async (newArgs) => {
-      render(ListItemDescription.render(newArgs), container)
+      render(ListItemDescriptionController.render(newArgs), container)
       await nextTick()
     }
   }
 }
 
-/** Mounts lines on their own, stacked in a caller's column as a details pane stacks them, outside any ListItem. */
+/** Mounts lines on their own, stacked in a caller's column as a details pane stacks them, outside any ListItemController. */
 const mountStacked = async (...lines) => {
-  const container = await mountTemplate(html`<div class="tw:flex tw:flex-col tw:gap-1.5">${lines.map(line => ListItemDescription.render(line))}</div>`)
+  const container = await mountTemplate(html`<div class="tw:flex tw:flex-col tw:gap-1.5">${lines.map(line => ListItemDescriptionController.render(line))}</div>`)
   return [...container.firstElementChild.children]
 }
 
@@ -101,42 +101,42 @@ describe('ListItemDescription', () => {
 
   describe('constructor', () => {
     test('refuses a tone outside its list', () => {
-      const error = errorFrom(() => ListItemDescription.render({ tone: 'brand', slots: { default: 'PDF' } }))
+      const error = errorFrom(() => ListItemDescriptionController.render({ tone: 'brand', slots: { default: 'PDF' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item-description')
     })
 
     test('refuses a path that wraps', () => {
-      const error = errorFrom(() => ListItemDescription.render({ path: true, wrap: true, slots: { default: PATH } }))
+      const error = errorFrom(() => ListItemDescriptionController.render({ path: true, wrap: true, slots: { default: PATH } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item-description')
     })
 
     test('refuses a line with neither a text nor a state word', () => {
-      const error = errorFrom(() => ListItemDescription.render())
+      const error = errorFrom(() => ListItemDescriptionController.render())
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item-description')
     })
 
     test('refuses a path line with no path, even with a state word', () => {
-      const error = errorFrom(() => ListItemDescription.render({ path: true, slots: { state: 'Moved' } }))
+      const error = errorFrom(() => ListItemDescriptionController.render({ path: true, slots: { state: 'Moved' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item-description')
     })
 
     test('refuses an icon on a line without the icon column', () => {
-      const error = errorFrom(() => ListItemDescription.render({ iconColumn: false, slots: { icon: { values: { name: 'link' } }, default: 'PDF' } }))
+      const error = errorFrom(() => ListItemDescriptionController.render({ iconColumn: false, slots: { icon: { values: { name: 'link' } }, default: 'PDF' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item-description')
     })
 
     test('refuses an icon outside the set with the Icon\'s own error', () => {
-      const error = errorFrom(() => ListItemDescription.render({ slots: { icon: { values: { name: 'unicorn' } }, default: 'PDF' } }))
+      const error = errorFrom(() => ListItemDescriptionController.render({ slots: { icon: { values: { name: 'unicorn' } }, default: 'PDF' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--icon')
@@ -145,7 +145,7 @@ describe('ListItemDescription', () => {
 
   describe('.render', () => {
     test('renders a div on the icon grid, muted, cut and not a path by default', async () => {
-      const { element } = await mount(ListItemDescription, { slots: { default: 'PDF · 4.8 MB' } })
+      const { element } = await mount(ListItemDescriptionController, { slots: { default: 'PDF · 4.8 MB' } })
 
       expect(element.localName).toBe('div')
       expect([...element.classList]).toEqual(expect.arrayContaining([...LINE_CLASSES, 'tw:text-ink-muted']))
@@ -162,7 +162,7 @@ describe('ListItemDescription', () => {
       ['attention', 'tw:text-attention'],
       ['danger', 'tw:text-danger']
     ])('the %s tone colours the line, and the icon cell inherits it', async (tone, colour) => {
-      const { element } = await mount(ListItemDescription, { tone, slots: { icon: { values: { name: 'pulse' } }, default: 'PDF' } })
+      const { element } = await mount(ListItemDescriptionController, { tone, slots: { icon: { values: { name: 'pulse' } }, default: 'PDF' } })
 
       expect(element.dataset.tone).toBe(tone)
       expect(element.classList).toContain(colour)
@@ -171,7 +171,7 @@ describe('ListItemDescription', () => {
     })
 
     test('without an icon, keeps the icon cell, empty', async () => {
-      const { element } = await mount(ListItemDescription, { slots: { default: 'The page could not be read.' } })
+      const { element } = await mount(ListItemDescriptionController, { slots: { default: 'The page could not be read.' } })
 
       expect(cellOf(element).localName).toBe('span')
       expect(cellOf(element).children).toHaveLength(0)
@@ -179,7 +179,7 @@ describe('ListItemDescription', () => {
     })
 
     test('without the icon column, draws no cell and gives the text the whole line', async () => {
-      const { element } = await mount(ListItemDescription, { iconColumn: false, slots: { default: 'PDF · arxiv.org' } })
+      const { element } = await mount(ListItemDescriptionController, { iconColumn: false, slots: { default: 'PDF · arxiv.org' } })
 
       expect(element.dataset.iconColumn).toBe('false')
       expect(element.classList).toContain('tw:grid-cols-[minmax(0,1fr)]')
@@ -189,13 +189,13 @@ describe('ListItemDescription', () => {
     })
 
     test('the text is a small, muted, tabular Text, cut on one line', async () => {
-      const { element } = await mount(ListItemDescription, { slots: { default: 'PDF · 4.8 MB' } })
+      const { element } = await mount(ListItemDescriptionController, { slots: { default: 'PDF · 4.8 MB' } })
 
       expect(textOf(element).dataset).toEqual(expect.objectContaining({ size: 'small', tone: 'muted', tabular: 'true', truncate: 'oneLine' }))
     })
 
     test('wrapping, writes data-wrap and leaves the text whole', async () => {
-      const { element } = await mount(ListItemDescription, { wrap: true, slots: { default: 'The site asked for a sign-in.' } })
+      const { element } = await mount(ListItemDescriptionController, { wrap: true, slots: { default: 'The site asked for a sign-in.' } })
 
       expect(element.dataset.wrap).toBe('true')
       expect(textOf(element).dataset.truncate).toBe('none')
@@ -208,7 +208,7 @@ describe('ListItemDescription', () => {
       ['attention', 'attention'],
       ['danger', 'danger']
     ])('with the %s tone, the state word is a Text of the %s tone, then " · " and the text', async (tone, textTone) => {
-      const { element } = await mount(ListItemDescription, { tone, slots: { state: 'Failed', default: 'PDF · 4.8 MB' } })
+      const { element } = await mount(ListItemDescriptionController, { tone, slots: { state: 'Failed', default: 'PDF · 4.8 MB' } })
 
       expect(stateOf(element).dataset.tone).toBe(textTone)
       expect(stateOf(element).textContent).toBe('Failed')
@@ -216,14 +216,14 @@ describe('ListItemDescription', () => {
     })
 
     test('with a state word and no text, the word stands alone, with no " · " after it', async () => {
-      const { element } = await mount(ListItemDescription, { tone: 'success', slots: { state: 'On your reMarkable' } })
+      const { element } = await mount(ListItemDescriptionController, { tone: 'success', slots: { state: 'On your reMarkable' } })
 
       expect(stateOf(element).dataset.tone).toBe('success')
       expect(textOf(element).textContent.trim()).toBe('On your reMarkable')
     })
 
     test('the state word is the size of the text: only its tone sets it apart', async () => {
-      const { element } = await mount(ListItemDescription, { tone: 'danger', slots: { state: 'Failed', default: '2 attempts' } })
+      const { element } = await mount(ListItemDescriptionController, { tone: 'danger', slots: { state: 'Failed', default: '2 attempts' } })
 
       expect(stateOf(element).dataset.size).toBe('small')
       expect(stateOf(element).dataset.size).toBe(textOf(element).dataset.size)
@@ -231,7 +231,7 @@ describe('ListItemDescription', () => {
 
     test('a path that fits is shown whole, hidden from screen readers, with the whole path for them', async () => {
       layOut(200)
-      const { element } = await mount(ListItemDescription, { path: true, slots: { default: PATH } })
+      const { element } = await mount(ListItemDescriptionController, { path: true, slots: { default: PATH } })
       await nextTick()
 
       expect(element.dataset.path).toBe('true')
@@ -241,10 +241,10 @@ describe('ListItemDescription', () => {
       expect(wholePathOf(element).classList).toContain('tw:sr-only')
     })
 
-    test('on its own, draws the same icon cell, state word and text as in a ListItem\'s descriptions', async () => {
+    test('on its own, draws the same icon cell, state word and text as in a ListItemController\'s descriptions', async () => {
       const line = { tone: 'danger', slots: { icon: { values: { name: 'no-access' } }, state: 'Failed', default: 'PDF · 4.8 MB' } }
-      const { element } = await mount(ListItemDescription, line)
-      const { element: row } = await mount(ListItem, { id: 'row', slots: { default: 'Annual report 2025', descriptions: [line] } })
+      const { element } = await mount(ListItemDescriptionController, line)
+      const { element: row } = await mount(ListItemController, { id: 'row', slots: { default: 'Annual report 2025', descriptions: [line] } })
 
       expect(markupOf(element)).toBe(markupOf(row.querySelector('[data-controller="yo-common--list-item-description"]')))
     })
@@ -257,7 +257,7 @@ describe('ListItemDescription', () => {
       [5, '/YoLeo/…/Spring']
     ])('in %i px, drops middle folders until it fits, keeping the first and the last: %s', async (room, shortened) => {
       layOut(room)
-      const { element } = await mount(ListItemDescription, { path: true, slots: { default: PATH } })
+      const { element } = await mount(ListItemDescriptionController, { path: true, slots: { default: PATH } })
       await nextTick()
 
       expect(shownPathOf(element).textContent).toBe(shortened)
@@ -279,7 +279,7 @@ describe('ListItemDescription', () => {
   describe('#shortenedPathTargetConnected', () => {
     test('measures again from the whole path when its room changes', async () => {
       layOut(16)
-      const { element } = await mount(ListItemDescription, { path: true, slots: { default: PATH } })
+      const { element } = await mount(ListItemDescriptionController, { path: true, slots: { default: PATH } })
       await nextTick()
 
       layOut(25)
@@ -316,7 +316,7 @@ describe('ListItemDescription', () => {
   describe('#disconnect', () => {
     test('stops watching its room', async () => {
       layOut(200)
-      const { element } = await mount(ListItemDescription, { path: true, slots: { default: PATH } })
+      const { element } = await mount(ListItemDescriptionController, { path: true, slots: { default: PATH } })
       const before = FakeResizeObserver.observers.size
 
       element.remove()

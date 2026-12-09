@@ -1,6 +1,6 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import Text from './text_controller.js'
+import { IconController } from './icon_controller.js'
+import { TextController } from './text_controller.js'
 
 /** The item's role, by its group's kind of choice. */
 const ROLES = { none: 'menuitem', single: 'menuitemradio', multiple: 'menuitemcheckbox' }
@@ -22,11 +22,11 @@ const ROLES = { none: 'menuitem', single: 'menuitemradio', multiple: 'menuitemch
  * { values: { selected: true }, data: { state: 'failed' }, slots: { default: 'Failed', trailingText: '1' },
  *   actions: { select: this.boundMethodToChildComponent('toggleState') } }   // event.currentTarget.dataset.state
  */
-export default class MenuItem extends BaseComponent {
+export class MenuItemController extends BaseComponent {
   static {
     this.defaultTag('button', { allowed: ['button'] })
     this.rendersOne('default', { required: true })
-    this.rendersOne('leadingVisual', { component: Icon })
+    this.rendersOne('leadingVisual', { component: IconController })
     this.rendersOne('description')
     this.rendersOne('trailingText')
     this.value('selected', StimulusValueTypes.Boolean)
@@ -85,13 +85,13 @@ export default class MenuItem extends BaseComponent {
     // Named by everything it shows, so its visible words are all in its name (axe's label-content-name-mismatch);
     // the label's id lets the menu's type-ahead read the label alone.
     return html`
-      ${MenuItem.visualFor(this)}
+      ${MenuItemController.visualFor(this)}
       <span class="tw:flex tw:flex-col tw:min-w-0 tw:flex-1">
         ${this.htmlTag('span', { id: `${this.id}-label`, classes: 'tw:truncate' }).render(this.slots.default)}
-        ${this.slots.description ? Text.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
+        ${this.slots.description ? TextController.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
       </span>
       ${this.slots.trailingText
-        ? Text.render({ font: 'ui', size: 'small', tone: 'hint', tabular: true, classes: 'tw:ml-auto tw:pl-4', slots: { default: this.slots.trailingText } })
+        ? TextController.render({ font: 'ui', size: 'small', tone: 'hint', tabular: true, classes: 'tw:ml-auto tw:pl-4', slots: { default: this.slots.trailingText } })
         : nothing}`
   }
 
@@ -105,7 +105,7 @@ export default class MenuItem extends BaseComponent {
   static visualFor (item) {
     const { selection, slots } = item
     if (selection === 'single') {
-      return Icon.render({ values: { name: 'check' }, classes: 'tw:mt-0.5 tw:invisible tw:[[aria-checked=true]>&]:visible' })
+      return IconController.render({ values: { name: 'check' }, classes: 'tw:mt-0.5 tw:invisible tw:[[aria-checked=true]>&]:visible' })
     }
     if (selection === 'multiple') {
       // the checkbox's look, drawn: a menu item holds no input

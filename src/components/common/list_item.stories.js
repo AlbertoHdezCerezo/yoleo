@@ -1,14 +1,14 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import Button from './button_controller.js'
-import DocumentThumbnail from './document_thumbnail_controller.js'
-import FormControl from './form_control_controller.js'
-import List from './list_controller.js'
-import ListItem from './list_item_controller.js'
-import ProgressBar from './progress_bar_controller.js'
+import { ButtonController } from './button_controller.js'
+import { DocumentThumbnailController } from './document_thumbnail_controller.js'
+import { FormControlController } from './form_control_controller.js'
+import { ListController } from './list_controller.js'
+import { ListItemController } from './list_item_controller.js'
+import { ProgressBarController } from './progress_bar_controller.js'
 import StateLabel from './state_label.js'
-import Text from './text_controller.js'
+import { TextController } from './text_controller.js'
 
 export default { title: 'Common/ListItem', parameters: { layout: 'fullscreen' } }
 
@@ -29,14 +29,14 @@ const rowMenu = id => ({
 })
 
 /** A document's cover: a row's sheet, as Documents shows it before it has a picture of the first page. */
-const cover = () => DocumentThumbnail.render({ size: 'small' })
+const cover = () => DocumentThumbnailController.render({ size: 'small' })
 
 /** A row with a title, the two usual lines and whatever the example adds. */
 const row = (id, options = {}) => ({ id, ...options, slots: { default: 'Attention is all you need', descriptions: LINES, ...options.slots } })
 
-/** Rows in a List, as they always sit, as wide as the popup at most. */
+/** Rows in a ListController, as they always sit, as wide as the popup at most. */
 const rows = (label, items, options = {}) => html`
-  <div class="tw:w-[440px] tw:max-w-full tw:border-t tw:border-line">${List.render({ ...options, aria: { label }, slots: { items } })}</div>`
+  <div class="tw:w-[440px] tw:max-w-full tw:border-t tw:border-line">${ListController.render({ ...options, aria: { label }, slots: { items } })}</div>`
 
 /** One labelled example: a list of the rows. */
 const shown = (label, items, options) => example(label, rows(label, items, options))
@@ -47,7 +47,7 @@ const story = (...sections) => ({ render: () => showcase(...sections) })
 export const Overview = {
   render: () => showcase(section({
     title: 'ListItem',
-    description: 'One row of a List: a leading icon or a cover, a title cut after two lines, lines of description on ' +
+    description: 'One row of a ListController: a leading icon or a cover, a title cut after two lines, lines of description on ' +
       'a 16px icon grid, room for a progress bar or an action, icon buttons and a ⋯ menu on the title\'s line, the ' +
       'row states, and a row in select mode, with its checkbox and without its own buttons.'
   }, appearances(appearance => {
@@ -59,7 +59,7 @@ export const Overview = {
           slots: {
             leadingVisual: icon('file'),
             descriptions: [...LINES, line('pulse', '64% · 1.3 of 2.1 MB', { tone: 'ink', slots: { state: 'Sending' } })],
-            extra: ProgressBar.render({ size: 'small', values: { value: 64, label: 'Sending' } }),
+            extra: ProgressBarController.render({ size: 'small', values: { value: 64, label: 'Sending' } }),
             trailingActions: [action('Pause', 'pause'), action('Cancel', 'x')],
             trailingMenu: rowMenu(id('slots'))
           }
@@ -82,7 +82,7 @@ export const Overview = {
   })))
 }
 
-export const Playground = playground(ListItem, {
+export const Playground = playground(ListItemController, {
   args: { id: 'playground', selectLabel: 'Select Attention is all you need', slots: { default: 'Attention is all you need', descriptions: LINES } },
   // A row only sits in a list; List's items take a row's options, not a rendered row, so the list is drawn here.
   frame: component => html`
@@ -154,12 +154,12 @@ export const Extra = story(section({
     slots: {
       extra: html`
         <div class="tw:flex tw:items-center tw:gap-2.5">
-          ${ProgressBar.render({ size: 'small', values: { value: 64, label: 'Sending' } })}
-          ${Text.render({ size: 'small', tone: 'muted', tabular: true, slots: { default: '64%' } })}
+          ${ProgressBarController.render({ size: 'small', values: { value: 64, label: 'Sending' } })}
+          ${TextController.render({ size: 'small', tone: 'muted', tabular: true, slots: { default: '64%' } })}
         </div>`
     }
   })]),
-  shown('Action', [row('extra-action', { slots: { default: 'Annual report 2025 could not be downloaded', descriptions: [line('bell', 'Download failed · 10 min ago')], extra: Button.render({ size: 'small', slots: { default: 'Open the download' } }) } })]))))
+  shown('Action', [row('extra-action', { slots: { default: 'Annual report 2025 could not be downloaded', descriptions: [line('bell', 'Download failed · 10 min ago')], extra: ButtonController.render({ size: 'small', slots: { default: 'Open the download' } }) } })]))))
 
 /** A state, shown on its own and next to a plain row, in light and dark. */
 const stateSection = ({ title, description, label }, options) => section({ title, description }, appearances(appearance => column(
@@ -225,12 +225,12 @@ export const Dimmed = story(section({
  */
 const standInForm = () => html`
   <div class="tw:flex tw:flex-col tw:gap-7">
-    ${FormControl.render({
+    ${FormControlController.render({
       layout: 'horizontal',
       labelWidth: 'narrow',
       slots: { label: 'Name', textInput: { variant: 'inPlace', values: { value: 'Attention Is All You Need' } } }
     })}
-    ${Button.render({ variant: 'primary', block: true, slots: { default: 'Download to reMarkable', leadingVisual: icon('download') } })}
+    ${ButtonController.render({ variant: 'primary', block: true, slots: { default: 'Download to reMarkable', leadingVisual: icon('download') } })}
   </div>`
 
 /** A document row of New download, closed or open in place. */

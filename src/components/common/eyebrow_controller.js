@@ -12,7 +12,7 @@ import { BaseComponent } from '../../lib/ui_framework/index.js'
  * @example
  * html`<h2 class="tw:m-0 tw:flex tw:items-center tw:gap-2">${Eyebrow.render({ slots: { default: 'Sites' } })}</h2>`
  */
-export default class Eyebrow extends BaseComponent {
+export class EyebrowController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span', 'p'] })
     this.classes('tw:m-0 tw:font-ui tw:text-xs tw:font-semibold tw:tracking-[0.1em] tw:uppercase tw:text-hint')

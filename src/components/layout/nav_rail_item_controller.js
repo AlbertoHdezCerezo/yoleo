@@ -1,8 +1,8 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from '../common/button_controller.js'
-import Counter from '../common/counter_controller.js'
-import Icon from '../common/icon_controller.js'
-import Tooltip from '../common/tooltip_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { CounterController } from '../common/counter_controller.js'
+import { IconController } from '../common/icon_controller.js'
+import { TooltipController } from '../common/tooltip_controller.js'
 
 /**
  * One area of the NavRail, a square the rail's width: its 20px icon, named
@@ -19,7 +19,7 @@ import Tooltip from '../common/tooltip_controller.js'
  * // through NavRail's items slot
  * { values: { label: 'Downloads', icon: 'list', count: 4 }, current: true, attributes: { href: '#downloads' } }
  */
-export default class NavRailItem extends BaseComponent {
+export class NavRailItemController extends BaseComponent {
   static {
     this.defaultTag('a', { allowed: ['a', 'button'] })
     this.attribute({ type: ({ tag }) => (tag === 'button' ? 'button' : null) })
@@ -72,7 +72,7 @@ export default class NavRailItem extends BaseComponent {
    * @returns {boolean}
    */
   static linkMustHaveAnHref (renderArguments) {
-    return Button.linkMustHaveAnHref(renderArguments)
+    return ButtonController.linkMustHaveAnHref(renderArguments)
   }
 
   /**
@@ -83,9 +83,9 @@ export default class NavRailItem extends BaseComponent {
    */
   static template () {
     return html`
-      ${Icon.render({ size: 'large', values: { name: this.icon } })}
+      ${IconController.render({ size: 'large', values: { name: this.icon } })}
       ${this.count > 0
-        ? Counter.render({
+        ? CounterController.render({
           id: `${this.id}-counter`,
           size: 'small',
           variant: 'primary',
@@ -94,7 +94,7 @@ export default class NavRailItem extends BaseComponent {
           values: { count: this.count }
         })
         : nothing}
-      ${Tooltip.render({
+      ${TooltipController.render({
         id: `${this.id}-tooltip`,
         values: { type: 'label', direction: 'e' },
         slots: { default: this.label }

@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import Link from '../../../src/components/common/link_controller.js'
-import PairingCodeBlock from '../../../src/components/pairing/pairing_code_block_controller.js'
+import { LinkController } from '../../../src/components/common/link_controller.js'
+import { PairingCodeBlockController } from '../../../src/components/pairing/pairing_code_block_controller.js'
 import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -16,9 +16,9 @@ const FAKE_CODE = 'ABCD1234'
 const CAPTION = 'Letters and numbers. Capitals or not, it doesn’t matter.'
 const FAILURE = 'This code didn’t work. Check the characters, or get a new code: each one works only once and expires.'
 
-/** A function, so each block renders a Link of its own. */
+/** A function, so each block renders a LinkController of its own. */
 const instructions = () => [
-  html`On a computer, sign in to your reMarkable account at ${Link.render({
+  html`On a computer, sign in to your reMarkable account at ${LinkController.render({
     attributes: { href: 'https://my.remarkable.com' },
     values: { external: true, externalHint: '(opens in a new tab)' },
     slots: { default: 'my.remarkable.com' }
@@ -64,7 +64,7 @@ describe('PairingCodeBlock', () => {
 
   describe('.render', () => {
     test('renders the instructions as an ordered list, one item per line, in order, then the field', async () => {
-      const { element } = await mount(PairingCodeBlock, block())
+      const { element } = await mount(PairingCodeBlockController, block())
 
       expect(element.localName).toBe('div')
       expect([...element.children].map(child => child.localName)).toEqual(['ol', 'div'])
@@ -77,15 +77,15 @@ describe('PairingCodeBlock', () => {
     })
 
     test('draws each line in the interface font at medium size, the numbers in the same', async () => {
-      const { element } = await mount(PairingCodeBlock, block())
+      const { element } = await mount(PairingCodeBlockController, block())
 
       expect([...listOf(element).classList]).toEqual(expect.arrayContaining(['tw:list-decimal', 'tw:font-ui', 'tw:text-sm', 'tw:leading-5']))
       expect([...listOf(element).children].map(item => [item.firstElementChild.dataset.component, item.firstElementChild.dataset.font, item.firstElementChild.dataset.size]))
         .toEqual(Array(3).fill(['common--text', 'ui', 'medium']))
     })
 
-    test('keeps a Link placed in a line, external, with its hint', async () => {
-      const { element } = await mount(PairingCodeBlock, block())
+    test('keeps a LinkController placed in a line, external, with its hint', async () => {
+      const { element } = await mount(PairingCodeBlockController, block())
       const link = listOf(element).querySelector('a')
 
       expect(link.dataset.component).toBe('common--link')
@@ -94,7 +94,7 @@ describe('PairingCodeBlock', () => {
     })
 
     test('renders the code field with its CodeInput, labelled by the label and described by the caption', async () => {
-      const { element } = await mount(PairingCodeBlock, block())
+      const { element } = await mount(PairingCodeBlockController, block())
 
       expect(fieldOf(element).id).toBe('pairing-code')
       expect(codeInputOf(element)).not.toBeNull()
@@ -106,7 +106,7 @@ describe('PairingCodeBlock', () => {
     })
 
     test('an inactive code, while connecting, makes the CodeInput inactive', async () => {
-      const { element } = await mount(PairingCodeBlock, block({ connecting: true }))
+      const { element } = await mount(PairingCodeBlockController, block({ connecting: true }))
 
       expect(fieldOf(element).dataset.inactive).toBe('true')
       expect(codeInputOf(element).dataset.inactive).toBe('true')
@@ -114,7 +114,7 @@ describe('PairingCodeBlock', () => {
     })
 
     test('a danger message with invalid and touched, when the code didn\'t work, shows and marks the code invalid', async () => {
-      const { element } = await mount(PairingCodeBlock, block({ failure: FAILURE }))
+      const { element } = await mount(PairingCodeBlockController, block({ failure: FAILURE }))
       const message = element.querySelector('#pairing-code-validation')
 
       expect(message.dataset.variant).toBe('danger')
@@ -124,7 +124,7 @@ describe('PairingCodeBlock', () => {
     })
 
     test('a typed code leaves no trace in the block outside the CodeInput (SE-5)', async () => {
-      const { element } = await mount(PairingCodeBlock, block())
+      const { element } = await mount(PairingCodeBlockController, block())
       const input = inputOf(element)
       input.value = FAKE_CODE
       input.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }))
@@ -139,16 +139,16 @@ describe('PairingCodeBlock', () => {
     })
 
     test('refuses a block without instructions', () => {
-      expect(errorFrom(() => PairingCodeBlock.render({ slots: { code: code() } }))).toBeInstanceOf(ArgumentError)
-      expect(errorFrom(() => PairingCodeBlock.render({ slots: { instructions: [], code: code() } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => PairingCodeBlockController.render({ slots: { code: code() } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => PairingCodeBlockController.render({ slots: { instructions: [], code: code() } }))).toBeInstanceOf(ArgumentError)
     })
 
     test('refuses a block without the code field', () => {
-      expect(errorFrom(() => PairingCodeBlock.render({ slots: { instructions: instructions() } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => PairingCodeBlockController.render({ slots: { instructions: instructions() } }))).toBeInstanceOf(ArgumentError)
     })
 
     test('renders only as a div', () => {
-      expect(errorFrom(() => PairingCodeBlock.render({ ...block(), tag: 'section' }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => PairingCodeBlockController.render({ ...block(), tag: 'section' }))).toBeInstanceOf(ArgumentError)
     })
   })
 })

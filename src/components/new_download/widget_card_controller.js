@@ -1,11 +1,11 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Blankslate from '../common/blankslate_controller.js'
-import Button from '../common/button_controller.js'
-import IconButton from '../common/icon_button_controller.js'
-import Menu from '../common/menu_controller.js'
-import Text from '../common/text_controller.js'
-import DownloadChecks from './download_checks_controller.js'
-import DownloadForm from './download_form_controller.js'
+import { BlankslateController } from '../common/blankslate_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { IconButtonController } from '../common/icon_button_controller.js'
+import { MenuController } from '../common/menu_controller.js'
+import { TextController } from '../common/text_controller.js'
+import { DownloadChecksController } from './download_checks_controller.js'
+import { DownloadFormController } from './download_form_controller.js'
 
 /** The slots of which the card's body shows exactly one. */
 const BODIES = ['form', 'checks', 'emptyState']
@@ -99,7 +99,7 @@ const CLOSE_ICON = { values: { name: 'x' } }
  *   }
  * })
  */
-export default class WidgetCard extends BaseComponent {
+export class WidgetCardController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes(`${FRAME} ${OWN_TEXT_STYLES}`)
@@ -112,11 +112,11 @@ export default class WidgetCard extends BaseComponent {
     this.value('closeLabel', StimulusValueTypes.String, { default: '' })
 
     // Menu options without the trigger: the card adds it
-    this.rendersOne('menu', { component: Menu, required: true, completedInTemplate: true })
-    this.rendersOne('form', { component: DownloadForm })
-    this.rendersOne('checks', { component: DownloadChecks })
-    this.rendersOne('retry', { component: Button })
-    this.rendersOne('emptyState', { component: Blankslate })
+    this.rendersOne('menu', { component: MenuController, required: true, completedInTemplate: true })
+    this.rendersOne('form', { component: DownloadFormController })
+    this.rendersOne('checks', { component: DownloadChecksController })
+    this.rendersOne('retry', { component: ButtonController })
+    this.rendersOne('emptyState', { component: BlankslateController })
 
     // Escape reaches the card's element from anywhere inside it, the element itself included once the view focuses it.
     this.actions({ close: 'yo-new-download--widget-card:close', dismiss: 'keydown' })
@@ -188,11 +188,11 @@ export default class WidgetCard extends BaseComponent {
     return html`
       ${this.htmlTag('span', { classes: ARROW, aria: { hidden: true } }).render()}
       ${this.htmlTag('div', { classes: HEADER }).render(html`
-        ${Text.render({ id: `${this.id}-label`, font: 'content', weight: 'semibold', size: 'mediumSmall', slots: { default: this.label } })}
-        ${Text.render({ id: `${this.id}-title`, font: 'ui', size: 'small', tone: 'muted', classes: 'tw:min-w-0', slots: { default: this.title } })}
+        ${TextController.render({ id: `${this.id}-label`, font: 'content', weight: 'semibold', size: 'mediumSmall', slots: { default: this.label } })}
+        ${TextController.render({ id: `${this.id}-title`, font: 'ui', size: 'small', tone: 'muted', classes: 'tw:min-w-0', slots: { default: this.title } })}
         ${this.htmlTag('div', { classes: 'tw:ms-auto tw:flex tw:items-center tw:gap-1' }).render(html`
           ${menu}
-          ${IconButton.render({
+          ${IconButtonController.render({
             id: `${this.id}-close`,
             variant: 'invisible',
             size: 'small',

@@ -4,7 +4,7 @@
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import { PickerFolder } from '../../../src/components/common/folder_picker_controller.js'
-import FormControl from '../../../src/components/common/form_control_controller.js'
+import { FormControlController } from '../../../src/components/common/form_control_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -61,7 +61,7 @@ describe('FormControl', () => {
 
   describe('.render', () => {
     test('renders a vertical div with a label for the TextInput\'s input', async () => {
-      const { element } = await mount(FormControl, { ...NAME, id: 'name' })
+      const { element } = await mount(FormControlController, { ...NAME, id: 'name' })
 
       expect(element.localName).toBe('div')
       expect(element.classList).toContain(VERTICAL)
@@ -76,7 +76,7 @@ describe('FormControl', () => {
     })
 
     test('without an id, the label points at the input through the generated one', async () => {
-      const { element } = await mount(FormControl, NAME)
+      const { element } = await mount(FormControlController, NAME)
 
       expect(element.id).toMatch(/^yo-common--form-control-\d+$/)
       expect(labelOf(element).getAttribute('for')).toBe(`${element.id}-input`)
@@ -87,7 +87,7 @@ describe('FormControl', () => {
       ['select', { slots: { options: LANGUAGES } }, 'select'],
       ['codeInput', {}, 'input']
     ])('a %s gets the same wiring', async (slot, options, tag) => {
-      const { element } = await mount(FormControl, {
+      const { element } = await mount(FormControlController, {
         id: 'field',
         values: { required: true },
         slots: { label: 'Field', caption: CAPTION, [slot]: options }
@@ -102,7 +102,7 @@ describe('FormControl', () => {
     })
 
     test('a folderPicker\'s button is named by the label and the path, and described by the caption and the shown message', async () => {
-      const { element } = await mount(FormControl, {
+      const { element } = await mount(FormControlController, {
         id: 'folder',
         layout: 'horizontal',
         labelWidth: 'narrow',
@@ -124,7 +124,7 @@ describe('FormControl', () => {
     })
 
     test('a required folderPicker shows the mark, and its button stays without aria-required, which ARIA allows on no button', async () => {
-      const { element } = await mount(FormControl, { values: { required: true }, slots: { label: 'Folder', folderPicker: FOLDER } })
+      const { element } = await mount(FormControlController, { values: { required: true }, slots: { label: 'Folder', folderPicker: FOLDER } })
 
       expect(labelOf(element).querySelector('span[aria-hidden="true"]').textContent.trim()).toBe('*')
       expect(element.querySelector('[data-component="common--folder-picker"] button').hasAttribute('aria-required')).toBe(false)
@@ -135,28 +135,28 @@ describe('FormControl', () => {
       ['two controls', { ...NAME.slots, select: { slots: { options: LANGUAGES } } }],
       ['a folderPicker and another control', { ...NAME.slots, folderPicker: FOLDER }]
     ])('with %s, it is refused', (_, slots) => {
-      const error = errorFrom(() => FormControl.render({ slots }))
+      const error = errorFrom(() => FormControlController.render({ slots }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--form-control')
     })
 
     test('without a label, it is refused', () => {
-      const error = errorFrom(() => FormControl.render({ slots: { textInput: { values: { value: 'Report' } } } }))
+      const error = errorFrom(() => FormControlController.render({ slots: { textInput: { values: { value: 'Report' } } } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--form-control')
     })
 
     test('a control\'s options its component refuses are refused when the form control renders', () => {
-      const error = errorFrom(() => FormControl.render(withSlots({ textInput: { values: { type: 'password' } } })))
+      const error = errorFrom(() => FormControlController.render(withSlots({ textInput: { values: { type: 'password' } } })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--text-input')
     })
 
     test('the caption sits under the field and describes it', async () => {
-      const { element } = await mount(FormControl, withSlots({ caption: CAPTION }, { id: 'site' }))
+      const { element } = await mount(FormControlController, withSlots({ caption: CAPTION }, { id: 'site' }))
 
       expect(captionOf(element).id).toBe('site-caption')
       expect(captionOf(element).textContent).toBe(CAPTION)
@@ -165,7 +165,7 @@ describe('FormControl', () => {
     })
 
     test('a message passed before the field is touched is not shown, even with invalid', async () => {
-      const { element } = await mount(FormControl, withSlots({ caption: CAPTION, validation: ERROR }, { id: 'name', invalid: true }))
+      const { element } = await mount(FormControlController, withSlots({ caption: CAPTION, validation: ERROR }, { id: 'name', invalid: true }))
 
       expect(messageOf(element)).toBeNull()
       expect(inputOf(element).hasAttribute('aria-invalid')).toBe(false)
@@ -173,7 +173,7 @@ describe('FormControl', () => {
     })
 
     test('touched from the caller shows the message at once', async () => {
-      const { element } = await mount(FormControl, withSlots({ validation: ERROR }, { id: 'name', invalid: true, values: { touched: true } }))
+      const { element } = await mount(FormControlController, withSlots({ validation: ERROR }, { id: 'name', invalid: true, values: { touched: true } }))
 
       expect(messageOf(element).id).toBe('name-validation')
       expect(inputOf(element).getAttribute('aria-invalid')).toBe('true')
@@ -181,7 +181,7 @@ describe('FormControl', () => {
     })
 
     test('a code that didn\'t work, passed touched, marks the CodeInput invalid and describes it with the message', async () => {
-      const { element } = await mount(FormControl, {
+      const { element } = await mount(FormControlController, {
         id: 'code',
         invalid: true,
         values: { touched: true },
@@ -194,7 +194,7 @@ describe('FormControl', () => {
     })
 
     test('a success message shows without marking the field invalid', async () => {
-      const { element } = await mount(FormControl, withSlots({ validation: { variant: 'success', slots: { default: 'Saved' } } }, {
+      const { element } = await mount(FormControlController, withSlots({ validation: { variant: 'success', slots: { default: 'Saved' } } }, {
         values: { touched: true }
       }))
 
@@ -205,7 +205,7 @@ describe('FormControl', () => {
     })
 
     test('text alone is a default message', async () => {
-      const { element } = await mount(FormControl, withSlots({ validation: 'Taken from the link.' }, { values: { touched: true } }))
+      const { element } = await mount(FormControlController, withSlots({ validation: 'Taken from the link.' }, { values: { touched: true } }))
 
       expect(messageOf(element).dataset.variant).toBe('default')
       expect(messageOf(element).textContent.trim()).toBe('Taken from the link.')
@@ -215,14 +215,14 @@ describe('FormControl', () => {
       ['textInput', NAME.slots, 'text-input'],
       ['folderPicker', { label: 'Folder', folderPicker: FOLDER }, 'folder-picker']
     ])('inactive makes its %s inactive', async (_, slots, control) => {
-      const { element } = await mount(FormControl, { inactive: true, slots })
+      const { element } = await mount(FormControlController, { inactive: true, slots })
 
       expect(element.dataset.inactive).toBe('true')
       expect(element.querySelector(`[data-component="common--${control}"]`).dataset.inactive).toBe('true')
     })
 
     test('an inactive field holds back its message and is not invalid, though touched', async () => {
-      const { element } = await mount(FormControl, withSlots({ validation: ERROR }, { inactive: true, invalid: true, values: { touched: true } }))
+      const { element } = await mount(FormControlController, withSlots({ validation: ERROR }, { inactive: true, invalid: true, values: { touched: true } }))
 
       expect(messageOf(element)).toBeNull()
       expect(inputOf(element).hasAttribute('aria-invalid')).toBe(false)
@@ -230,7 +230,7 @@ describe('FormControl', () => {
     })
 
     test('required adds a mark hidden from screen readers, and the input is aria-required', async () => {
-      const { element } = await mount(FormControl, { ...NAME, values: { required: true } })
+      const { element } = await mount(FormControlController, { ...NAME, values: { required: true } })
       const mark = labelOf(element).querySelector('[aria-hidden="true"]')
 
       expect(mark.getAttribute('aria-hidden')).toBe('true')
@@ -239,7 +239,7 @@ describe('FormControl', () => {
     })
 
     test('horizontal puts the label in a wide column, and the caption and message under the field', async () => {
-      const { element } = await mount(FormControl, withSlots({ caption: CAPTION, validation: ERROR }, {
+      const { element } = await mount(FormControlController, withSlots({ caption: CAPTION, validation: ERROR }, {
         layout: 'horizontal', invalid: true, values: { touched: true }
       }))
 
@@ -252,7 +252,7 @@ describe('FormControl', () => {
     })
 
     test('labelWidth narrow swaps in the narrow column', async () => {
-      const { element } = await mount(FormControl, { ...NAME, layout: 'horizontal', labelWidth: 'narrow' })
+      const { element } = await mount(FormControlController, { ...NAME, layout: 'horizontal', labelWidth: 'narrow' })
 
       expect(element.dataset.labelWidth).toBe('narrow')
       expect(element.classList).toContain(NARROW_COLUMNS)
@@ -260,7 +260,7 @@ describe('FormControl', () => {
     })
 
     test('a labelWidth outside its list is refused', () => {
-      const error = errorFrom(() => FormControl.render({ ...NAME, labelWidth: 'medium' }))
+      const error = errorFrom(() => FormControlController.render({ ...NAME, labelWidth: 'medium' }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--form-control')
@@ -269,7 +269,7 @@ describe('FormControl', () => {
 
   describe('#change', () => {
     test('leaving a changed field touches it: the message shows, and the field is invalid and described by it', async () => {
-      const { element, component } = await mount(FormControl, withSlots({ caption: CAPTION, validation: ERROR }, { id: 'name', invalid: true }))
+      const { element, component } = await mount(FormControlController, withSlots({ caption: CAPTION, validation: ERROR }, { id: 'name', invalid: true }))
 
       await leaveChanged(element)
 
@@ -283,10 +283,10 @@ describe('FormControl', () => {
 
     test('once touched, the message goes as soon as the caller stops passing it', async () => {
       const args = withSlots({ caption: CAPTION, validation: ERROR }, { id: 'name', invalid: true })
-      const { element } = await mount(FormControl, args)
+      const { element } = await mount(FormControlController, args)
       await leaveChanged(element)
 
-      render(FormControl.render(withSlots({ caption: CAPTION }, { id: 'name' })), element.parentElement)
+      render(FormControlController.render(withSlots({ caption: CAPTION }, { id: 'name' })), element.parentElement)
       await nextTick()
 
       expect(messageOf(element)).toBeNull()
@@ -295,10 +295,10 @@ describe('FormControl', () => {
     })
 
     test('once touched, a message the caller passes later shows at once', async () => {
-      const { element } = await mount(FormControl, { ...NAME, id: 'name' })
+      const { element } = await mount(FormControlController, { ...NAME, id: 'name' })
       await leaveChanged(element)
 
-      render(FormControl.render(withSlots({ validation: ERROR }, { id: 'name', invalid: true })), element.parentElement)
+      render(FormControlController.render(withSlots({ validation: ERROR }, { id: 'name', invalid: true })), element.parentElement)
       await nextTick()
 
       expect(messageOf(element).id).toBe('name-validation')

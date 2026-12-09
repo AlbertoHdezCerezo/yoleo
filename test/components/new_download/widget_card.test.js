@@ -4,7 +4,7 @@
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import { PickerFolder } from '../../../src/components/common/folder_picker_controller.js'
-import WidgetCard from '../../../src/components/new_download/widget_card_controller.js'
+import { WidgetCardController } from '../../../src/components/new_download/widget_card_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -83,7 +83,7 @@ class LinkWidgetView extends BaseComponent {
   }
 
   static template () {
-    return html`${WidgetCard.render({ ...card({ form: FORM }), actions: { close: this.boundMethodToChildComponent('closeCard') } })}`
+    return html`${WidgetCardController.render({ ...card({ form: FORM }), actions: { close: this.boundMethodToChildComponent('closeCard') } })}`
   }
 
   closeCard () {
@@ -130,41 +130,41 @@ describe('WidgetCard', () => {
       ['checks and an empty state', { checks: CHECKS, emptyState: EMPTY_STATE }],
       ['all three bodies', { form: FORM, checks: CHECKS, emptyState: EMPTY_STATE }]
     ])('with %s raises an ArgumentError (mustHaveExactlyOneBody)', (_, slots) => {
-      const error = errorFrom(() => WidgetCard.render(card(slots)))
+      const error = errorFrom(() => WidgetCardController.render(card(slots)))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-new-download--widget-card')
     })
 
     test('with retry but no checks raises an ArgumentError (retryNeedsChecks)', () => {
-      expect(() => WidgetCard.render(card({ emptyState: EMPTY_STATE, retry: RETRY }))).toThrow(ArgumentError)
+      expect(() => WidgetCardController.render(card({ emptyState: EMPTY_STATE, retry: RETRY }))).toThrow(ArgumentError)
     })
 
     test.each([
       ['label', { ...VALUES, label: '' }],
       ['title', { ...VALUES, title: '' }]
     ])('with an empty %s raises an ArgumentError', (_, values) => {
-      expect(() => WidgetCard.render({ values, slots: { menu: MENU, form: FORM } })).toThrow(ArgumentError)
+      expect(() => WidgetCardController.render({ values, slots: { menu: MENU, form: FORM } })).toThrow(ArgumentError)
     })
 
     test.each([
       ['menuLabel', { ...VALUES, menuLabel: '' }],
       ['closeLabel', { ...VALUES, closeLabel: '' }]
     ])('with an empty %s raises an ArgumentError, from its IconButton', (_, values) => {
-      const error = errorFrom(() => WidgetCard.render({ values, slots: { menu: MENU, form: FORM } }))
+      const error = errorFrom(() => WidgetCardController.render({ values, slots: { menu: MENU, form: FORM } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--icon-button')
     })
 
     test('without a menu raises an ArgumentError', () => {
-      expect(() => WidgetCard.render({ values: VALUES, slots: { form: FORM } })).toThrow(ArgumentError)
+      expect(() => WidgetCardController.render({ values: VALUES, slots: { form: FORM } })).toThrow(ArgumentError)
     })
   })
 
   describe('.render', () => {
     test('renders a dialog named by its label and title, with More and Close buttons named by their labels', async () => {
-      const { element } = await mount(WidgetCard, card({ form: FORM }))
+      const { element } = await mount(WidgetCardController, card({ form: FORM }))
       const trigger = menuTriggerOf(element)
       const close = closeButtonOf(element)
 
@@ -181,13 +181,13 @@ describe('WidgetCard', () => {
     })
 
     test('lines the menu\'s list up at the end of its trigger', async () => {
-      const { element } = await mount(WidgetCard, card({ form: FORM }))
+      const { element } = await mount(WidgetCardController, card({ form: FORM }))
 
       expect(componentOf(element, 'menu').getAttribute('data-yo-common--menu-align-value')).toBe('end')
     })
 
     test('form renders a DownloadForm in the widget surface, whatever surface the caller passes', async () => {
-      const { element } = await mount(WidgetCard, card({ form: FORM }))
+      const { element } = await mount(WidgetCardController, card({ form: FORM }))
       const form = componentOf(element, 'download-form')
 
       expect(form.tagName).toBe('FORM')
@@ -197,7 +197,7 @@ describe('WidgetCard', () => {
     })
 
     test('checks renders the DownloadChecks, and retry under it as a block default Button', async () => {
-      const { element } = await mount(WidgetCard, card({ checks: CHECKS, retry: RETRY }))
+      const { element } = await mount(WidgetCardController, card({ checks: CHECKS, retry: RETRY }))
       const checks = componentOf(element, 'download-checks')
       const retry = [...element.querySelectorAll('[data-component="common--button"]')].at(-1)
 
@@ -209,14 +209,14 @@ describe('WidgetCard', () => {
     })
 
     test('checks render without a retry button when none is given', async () => {
-      const { element } = await mount(WidgetCard, card({ checks: CHECKS }))
+      const { element } = await mount(WidgetCardController, card({ checks: CHECKS }))
 
       expect(componentOf(element, 'download-checks')).not.toBeNull()
       expect(element.querySelector('[data-component="common--button"]')).toBeNull()
     })
 
     test('emptyState renders a narrow Blankslate, whatever size the caller passes', async () => {
-      const { element } = await mount(WidgetCard, card({ emptyState: EMPTY_STATE }))
+      const { element } = await mount(WidgetCardController, card({ emptyState: EMPTY_STATE }))
       const blankslate = componentOf(element, 'blankslate')
 
       expect(blankslate.dataset.size).toBe('narrow')

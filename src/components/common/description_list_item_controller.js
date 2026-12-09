@@ -1,7 +1,7 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import Text from './text_controller.js'
+import { TextController } from './text_controller.js'
 
-/** A small list's terms are 12px, a step under the 13px Text. */
+/** A small list's terms are 12px, a step under the 13px TextController. */
 const SMALL_LIST_TERM = 'tw:group-data-[size=small]/dl:text-xs tw:group-data-[size=small]/dl:leading-4'
 
 /**
@@ -14,7 +14,7 @@ const SMALL_LIST_TERM = 'tw:group-data-[size=small]/dl:text-xs tw:group-data-[si
  * // through DescriptionList's items slot
  * DescriptionList.render({ slots: { items: [{ truncate: true, slots: { term: 'Source', default: 'arxiv.org/pdf/1706.03762' } }] } })
  */
-export default class DescriptionListItem extends BaseComponent {
+export class DescriptionListItemController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     // Columns by default; stacked and divided read the list's attributes, so the two layouts never apply together.
@@ -31,7 +31,7 @@ export default class DescriptionListItem extends BaseComponent {
 
   static template () {
     return html`
-      <dt class="tw:flex">${Text.render({ font: 'ui', size: 'mediumSmall', weight: 'semibold', tone: 'muted', classes: SMALL_LIST_TERM, slots: { default: this.slots.term } })}</dt>
+      <dt class="tw:flex">${TextController.render({ font: 'ui', size: 'mediumSmall', weight: 'semibold', tone: 'muted', classes: SMALL_LIST_TERM, slots: { default: this.slots.term } })}</dt>
       <dd class="tw:m-0 tw:min-w-0 tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-3 tw:gap-y-1 tw:font-content tw:text-[15px] tw:leading-5 tw:text-ink tw:[overflow-wrap:anywhere] tw:group-data-[size=small]/dl:text-sm">${this.slots.default}</dd>`
   }
 }

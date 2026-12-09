@@ -1,17 +1,17 @@
 import { html, render } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import Skeleton from './skeleton_controller.js'
-import Spinner from './spinner_controller.js'
+import { SkeletonController } from './skeleton_controller.js'
+import { SpinnerController } from './spinner_controller.js'
 
 export default { title: 'Common/Skeleton', parameters: { layout: 'fullscreen' } }
 
 // A skeleton's width is a share of its container, so each example gets one.
 const sized = (content) => html`<div class="tw:flex tw:w-64 tw:max-w-full tw:flex-col tw:gap-1.5">${content}</div>`
 
-const title = (width = '60%') => Skeleton.render({ variant: 'title', values: { width } })
-const text = (width = '70%') => Skeleton.render({ variant: 'text', values: { width } })
-const cover = () => Skeleton.render({ values: { width: '52px', height: '68px' } })
+const title = (width = '60%') => SkeletonController.render({ variant: 'title', values: { width } })
+const text = (width = '70%') => SkeletonController.render({ variant: 'text', values: { width } })
+const cover = () => SkeletonController.render({ values: { width: '52px', height: '68px' } })
 
 // Plain markup stands in for List (#56), which draws these rows itself and
 // sets aria-busy while it loads. The view's status region says what is
@@ -36,7 +36,7 @@ const documentPreview = () => html`
       ${cover()}
       <div class="tw:flex tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-1.5 tw:pt-1">${title('80%')}${text('90%')}${text('55%')}</div>
     </div>
-    <p class="tw:m-0 tw:inline-flex tw:items-center tw:gap-2 tw:text-sm">${Spinner.render()}<span>Reading the document…</span></p>
+    <p class="tw:m-0 tw:inline-flex tw:items-center tw:gap-2 tw:text-sm">${SpinnerController.render()}<span>Reading the document…</span></p>
   </div>`
 
 const variants = () => examples(
@@ -58,7 +58,7 @@ export const Overview = {
 
 // A height is only for a box: the control is hidden for the lines and the
 // value is left out, as a caller would.
-const base = playground(Skeleton, { args: { width: '60%' }, argTypes: { height: { if: { arg: 'variant', eq: 'box' } } } })
+const base = playground(SkeletonController, { args: { width: '60%' }, argTypes: { height: { if: { arg: 'variant', eq: 'box' } } } })
 export const Playground = {
   ...base,
   render: ({ height, ...args }) => base.render(args.variant === 'box' ? { ...args, height } : args)
@@ -104,8 +104,8 @@ export const StopsBlinking = {
         example('Blinks three times (4.8 s), then rests in the full tone', sized([title(), text(), text('45%')])),
         // The look with prefers-reduced-motion: reduce, shown here by switching the blink off.
         example('With reduced motion · never blinks', sized([
-          Skeleton.render({ variant: 'title', classes: { 'tw:animate-yo-blink': false }, values: { width: '60%' } }),
-          Skeleton.render({ variant: 'text', classes: { 'tw:animate-yo-blink': false }, values: { width: '70%' } })]))), blocks)
+          SkeletonController.render({ variant: 'title', classes: { 'tw:animate-yo-blink': false }, values: { width: '60%' } }),
+          SkeletonController.render({ variant: 'text', classes: { 'tw:animate-yo-blink': false }, values: { width: '70%' } })]))), blocks)
       area.replaceChildren(blocks)
     }
     start()

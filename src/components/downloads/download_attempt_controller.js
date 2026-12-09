@@ -1,14 +1,14 @@
 import { AttemptState } from '../../app/models/attempt_states.js'
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button, { BUTTON_SIZES } from '../common/button_controller.js'
-import DescriptionList from '../common/description_list_controller.js'
-import Heading from '../common/heading_controller.js'
-import Label from '../common/label_controller.js'
-import List from '../common/list_controller.js'
-import Log from '../common/log_controller.js'
-import ProgressBar from '../common/progress_bar_controller.js'
+import { ButtonController, BUTTON_SIZES } from '../common/button_controller.js'
+import { DescriptionListController } from '../common/description_list_controller.js'
+import { HeadingController } from '../common/heading_controller.js'
+import { LabelController } from '../common/label_controller.js'
+import { ListController } from '../common/list_controller.js'
+import { LogController } from '../common/log_controller.js'
+import { ProgressBarController } from '../common/progress_bar_controller.js'
 import StateLabel from '../common/state_label.js'
-import Text from '../common/text_controller.js'
+import { TextController } from '../common/text_controller.js'
 
 /** @typedef {import('../../app/models/attempt.js').Attempt} Attempt */
 /** @typedef {import('../../app/models/attempt.js').AttemptStep} AttemptStep */
@@ -178,7 +178,7 @@ const FULL_PERCENT = 100
  *   }
  * })
  */
-export default class DownloadAttempt extends BaseComponent {
+export class DownloadAttemptController extends BaseComponent {
   static {
     this.defaultTag('article', { allowed: ['article'] })
     this.classes('tw:flex tw:flex-col tw:bg-surface tw:text-ink tw:border tw:border-line')
@@ -196,8 +196,8 @@ export default class DownloadAttempt extends BaseComponent {
     this.rendersOne('heading', { required: true })
     this.rendersOne('state', { required: true })
     this.rendersOne('time', { required: true })
-    this.rendersOne('progress', { component: ProgressBar })
-    this.rendersOne('details', { component: DescriptionList })
+    this.rendersOne('progress', { component: ProgressBarController })
+    this.rendersOne('details', { component: DescriptionListController })
     this.rendersOne('summary', { required: true })
     // none when it failed before its first stage, with no account connected (DL-15)
     this.rendersMany('steps')
@@ -223,9 +223,9 @@ export default class DownloadAttempt extends BaseComponent {
    */
   static optionsFor (attempt, { words }) {
     const heading = words.heading(attempt.number)
-    const percent = DownloadAttempt.#percentOf(attempt.progress)
+    const percent = DownloadAttemptController.#percentOf(attempt.progress)
     const bar = GOING.includes(attempt.state) && percent !== null
-    const states = attempt.steps.map(step => DownloadAttempt.#stepStateOf(step, attempt.state))
+    const states = attempt.steps.map(step => DownloadAttemptController.#stepStateOf(step, attempt.state))
     const reached = attempt.steps.length === 0 ? 0 : STAGES.indexOf(attempt.steps.at(-1).stage) + 1
     const done = new Set(attempt.steps.filter((_, index) => states[index] === 'done').map(({ stage }) => stage)).size
 
@@ -239,12 +239,12 @@ export default class DownloadAttempt extends BaseComponent {
       slots: {
         heading,
         state: words.states[attempt.state],
-        time: words.time({ state: attempt.state, startedAt: attempt.startedAt, endedAt: DownloadAttempt.#endedAtOf(attempt) }),
+        time: words.time({ state: attempt.state, startedAt: attempt.startedAt, endedAt: DownloadAttemptController.#endedAtOf(attempt) }),
         progress: bar ? { values: { value: percent, label: heading } } : null,
-        details: { slots: { items: DownloadAttempt.#detailsFor(attempt, words.details) } },
+        details: { slots: { items: DownloadAttemptController.#detailsFor(attempt, words.details) } },
         summary: words.summary({ state: attempt.state, done, step: reached, steps: STAGES.length }),
-        steps: attempt.steps.map((step, index) => DownloadAttempt.#stepFor(attempt, index, states[index], words)),
-        notReached: DownloadAttempt.#notReachedFor(attempt.state, reached, words)
+        steps: attempt.steps.map((step, index) => DownloadAttemptController.#stepFor(attempt, index, states[index], words)),
+        notReached: DownloadAttemptController.#notReachedFor(attempt.state, reached, words)
       }
     }
   }
@@ -286,7 +286,7 @@ export default class DownloadAttempt extends BaseComponent {
    * @returns {object[]} DescriptionList items: the configuration, the folder, and where it stopped or was saved
    */
   static #detailsFor (attempt, words) {
-    const item = (term, value, tone) => ({ slots: { term, default: tone ? Text.render({ tone, slots: { default: value } }) : value } })
+    const item = (term, value, tone) => ({ slots: { term, default: tone ? TextController.render({ tone, slots: { default: value } }) : value } })
     const items = [
       item(words.configuration.term, words.configuration.value(attempt.configuration)),
       item(words.folder.term, attempt.folderPath)
@@ -319,12 +319,12 @@ export default class DownloadAttempt extends BaseComponent {
     const step = attempt.steps[index]
     const name = words.stages[step.stage]
     const bar = ['running', PAUSED].includes(state) && step.percent !== null
-      ? ProgressBar.render({ size: 'small', paused: state === PAUSED, values: { value: step.percent, label: name } })
+      ? ProgressBarController.render({ size: 'small', paused: state === PAUSED, values: { value: step.percent, label: name } })
       : null
     const lines = attempt.lines
-      .filter(line => DownloadAttempt.#stepIndexOf(attempt.steps, line) === index)
+      .filter(line => DownloadAttemptController.#stepIndexOf(attempt.steps, line) === index)
       .map(line => ({ tone: LINE_TONES[line.level], values: { datetime: line.at }, slots: { time: words.lineTime(line.at), default: line.message } }))
-    const log = lines.length > 0 ? Log.render({ slots: { lines } }) : null
+    const log = lines.length > 0 ? LogController.render({ slots: { lines } }) : null
     const word = state === 'running' ? words.states[step.state] : words.stepStates[state]
     return {
       slots: {
@@ -427,9 +427,9 @@ export default class DownloadAttempt extends BaseComponent {
       ? html`${this.slots.heading}: ${this.slots.state}`
       : nothing
     return html`
-      ${DownloadAttempt.headerFor(this)}
-      ${DownloadAttempt.foldRowFor(this)}
-      ${this.open ? DownloadAttempt.stepsFor(this) : nothing}
+      ${DownloadAttemptController.headerFor(this)}
+      ${DownloadAttemptController.foldRowFor(this)}
+      ${this.open ? DownloadAttemptController.stepsFor(this) : nothing}
       ${live.render(announcement)}`
   }
 
@@ -446,15 +446,15 @@ export default class DownloadAttempt extends BaseComponent {
       ? html`
         <div class="tw:flex tw:items-center tw:gap-2.5">
           ${progress.render({ paused: attempt.state === 'paused', values: { valueText: attempt.progressText } })}
-          ${Text.render({ font: 'ui', size: 'small', tone: 'muted', tabular: true, aria: { hidden: true }, classes: { 'tw:shrink-0': true, 'tw:whitespace-nowrap': true }, slots: { default: attempt.progressText } })}
+          ${TextController.render({ font: 'ui', size: 'small', tone: 'muted', tabular: true, aria: { hidden: true }, classes: { 'tw:shrink-0': true, 'tw:whitespace-nowrap': true }, slots: { default: attempt.progressText } })}
         </div>`
       : nothing
     return html`
       <header class="tw:flex tw:flex-col tw:gap-3 tw:px-5 tw:py-4 tw:bg-page tw:border-b tw:border-line">
         <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2.5 tw:gap-y-1">
-          ${Heading.render({ id: `${attempt.id}-heading`, tag: attempt.headingTag, size: 'xsmall', slots: { default: attempt.slots.heading } })}
-          ${Label.render(StateLabel.forDownload(attempt.state).labelWith({ word: attempt.slots.state }))}
-          ${Text.render({ font: 'ui', size: 'small', tone: 'muted', tabular: true, classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.time } })}
+          ${HeadingController.render({ id: `${attempt.id}-heading`, tag: attempt.headingTag, size: 'xsmall', slots: { default: attempt.slots.heading } })}
+          ${LabelController.render(StateLabel.forDownload(attempt.state).labelWith({ word: attempt.slots.state }))}
+          ${TextController.render({ font: 'ui', size: 'small', tone: 'muted', tabular: true, classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.time } })}
         </div>
         ${bar}
         ${details ? details.render({ size: 'small' }) : nothing}
@@ -470,7 +470,7 @@ export default class DownloadAttempt extends BaseComponent {
    */
   static foldRowFor (attempt) {
     // The space keeps the summary a word apart in the button's name; the flex row drops it from the look.
-    return Button.render({
+    return ButtonController.render({
       variant: 'invisible',
       block: true,
       alignContent: 'start',
@@ -478,7 +478,7 @@ export default class DownloadAttempt extends BaseComponent {
       aria: { expanded: attempt.open, controls: attempt.open ? `${attempt.id}-steps` : null },
       slots: {
         leadingVisual: { values: { name: attempt.open ? 'chevron-down' : 'chevron-right' } },
-        default: html`${attempt.open ? attempt.hideLabel : attempt.showLabel} ${Text.render({
+        default: html`${attempt.open ? attempt.hideLabel : attempt.showLabel} ${TextController.render({
           font: 'ui', size: 'small', tone: 'muted', classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.summary }
         })}`
       },
@@ -511,7 +511,7 @@ export default class DownloadAttempt extends BaseComponent {
       }
     })
     const lastRow = notReached ? [{ ...notReached, classes: [notReached.classes, MUTED_TITLE] }] : []
-    return List.render({ id: `${attempt.id}-steps`, slots: { items: [...rows, ...lastRow] } })
+    return ListController.render({ id: `${attempt.id}-steps`, slots: { items: [...rows, ...lastRow] } })
   }
 
   /** @type {boolean} whether it has connected, after which a change of state is news */

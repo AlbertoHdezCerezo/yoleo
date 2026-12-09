@@ -1,10 +1,10 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import DocumentThumbnail from '../common/document_thumbnail_controller.js'
-import Heading from '../common/heading_controller.js'
-import ListItemDescription from '../common/list_item_description_controller.js'
-import ProgressBar from '../common/progress_bar_controller.js'
+import { DocumentThumbnailController } from '../common/document_thumbnail_controller.js'
+import { HeadingController } from '../common/heading_controller.js'
+import { ListItemDescriptionController } from '../common/list_item_description_controller.js'
+import { ProgressBarController } from '../common/progress_bar_controller.js'
 import StateLabel from '../common/state_label.js'
-import Text from '../common/text_controller.js'
+import { TextController } from '../common/text_controller.js'
 
 /** The states of a download under way, the only ones the side panel pins. */
 const UNDER_WAY = ['reading', 'sending', 'paused', 'interrupted']
@@ -43,7 +43,7 @@ const UNDER_WAY = ['reading', 'sending', 'paused', 'interrupted']
  *   }
  * })
  */
-export default class CurrentDownloadCard extends BaseComponent {
+export class CurrentDownloadCardController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:gap-4 tw:text-ink')
@@ -56,7 +56,7 @@ export default class CurrentDownloadCard extends BaseComponent {
     this.rendersOne('state', { required: true })
     this.rendersOne('stateFacts', { required: true })
     // the caller gives its value and its name; the card sets its size, paused and valueText
-    this.rendersOne('progress', { component: ProgressBar, required: true })
+    this.rendersOne('progress', { component: ProgressBarController, required: true })
 
     this.validates('progressTextCannotBeEmpty')
   }
@@ -80,12 +80,12 @@ export default class CurrentDownloadCard extends BaseComponent {
   static template () {
     const { title, link, state, stateFacts } = this.slots
     return html`
-      ${DocumentThumbnail.render({ size: 'small', values: { format: this.format } })}
+      ${DocumentThumbnailController.render({ size: 'small', values: { format: this.format } })}
       <div class="tw:flex-1 tw:min-w-0 tw:flex tw:flex-col tw:gap-1.5">
-        ${Heading.render({ tag: 'h2', size: 'xsmall', classes: 'tw:truncate', slots: { default: title } })}
-        ${ListItemDescription.render({ slots: { icon: { values: { name: 'link' } }, default: link } })}
-        ${ListItemDescription.render(StateLabel.forDownload(this.state).descriptionWith({ word: state, facts: stateFacts }))}
-        ${CurrentDownloadCard.barFor(this)}
+        ${HeadingController.render({ tag: 'h2', size: 'xsmall', classes: 'tw:truncate', slots: { default: title } })}
+        ${ListItemDescriptionController.render({ slots: { icon: { values: { name: 'link' } }, default: link } })}
+        ${ListItemDescriptionController.render(StateLabel.forDownload(this.state).descriptionWith({ word: state, facts: stateFacts }))}
+        ${CurrentDownloadCardController.barFor(this)}
       </div>`
   }
 
@@ -102,7 +102,7 @@ export default class CurrentDownloadCard extends BaseComponent {
         <span></span>
         <div class="tw:flex tw:items-center tw:gap-3">
           ${card.slots.progress.render({ size: 'small', paused: card.state === 'paused', values: { valueText: card.progressText } })}
-          ${Text.render({
+          ${TextController.render({
             font: 'ui',
             size: 'small',
             tone: 'muted',

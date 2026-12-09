@@ -17,7 +17,7 @@ import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/
  *   slots: { options: [{ values: { value: 'en', lang: 'en' }, slots: { default: 'English' } }, …] }
  * })
  */
-export default class SelectOption extends BaseComponent {
+export class SelectOptionController extends BaseComponent {
   static {
     this.defaultTag('option', { allowed: ['option'] })
     this.value('value', StimulusValueTypes.String)

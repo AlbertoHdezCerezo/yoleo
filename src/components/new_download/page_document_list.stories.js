@@ -3,7 +3,7 @@ import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { DocumentLink } from '../../lib/link_scraper/document_link.js'
 import { PickerFolder } from '../common/folder_picker_controller.js'
-import PageDocumentList from './page_document_list_controller.js'
+import { PageDocumentListController } from './page_document_list_controller.js'
 
 export default { title: 'NewDownload/PageDocumentList', parameters: { layout: 'fullscreen' } }
 
@@ -99,9 +99,9 @@ const manager = content => box('tw:w-[480px]', content)
  * @param {string} [options.currentUrl]
  * @returns {object[]} the rows, as a view builds them
  */
-const documents = ({ links = LINKS, expandedUrl, currentUrl } = {}) => PageDocumentList.documentsFor(links, { expandedUrl, currentUrl })
+const documents = ({ links = LINKS, expandedUrl, currentUrl } = {}) => PageDocumentListController.documentsFor(links, { expandedUrl, currentUrl })
 
-const found = (options = {}) => PageDocumentList.render({
+const found = (options = {}) => PageDocumentListController.render({
   status: 'found',
   values: { title: ON_THIS_PAGE },
   slots: { documents: documents() },
@@ -125,7 +125,7 @@ export const Overview = {
   }, appearances(overview)))
 }
 
-export const Playground = playground(PageDocumentList, {
+export const Playground = playground(PageDocumentListController, {
   args: {
     status: 'found',
     title: ON_THIS_PAGE,
@@ -142,12 +142,12 @@ export const Statuses = {
       'there are none: 0 when the page has no documents, no number when it can’t be read. The note is a status ' +
       'region, so the wait and the answer are announced.'
   }, appearances(() => column(
-    example('Fn23 · looking', popup(PageDocumentList.render({ status: 'looking', values: { title: ON_THIS_PAGE }, slots: { note: LOOKING } }))),
+    example('Fn23 · looking', popup(PageDocumentListController.render({ status: 'looking', values: { title: ON_THIS_PAGE }, slots: { note: LOOKING } }))),
     example('Fn01 · found', popup(found())),
-    example('Fn24 · none found', popup(PageDocumentList.render({
+    example('Fn24 · none found', popup(PageDocumentListController.render({
       status: 'none', values: { title: ON_THIS_PAGE }, slots: { noteIcon: FILE_ICON, note: NONE_FOUND }
     }))),
-    example('Fn25 · the page can’t be read', popup(PageDocumentList.render({
+    example('Fn25 · the page can’t be read', popup(PageDocumentListController.render({
       status: 'unavailable', values: { title: ON_THIS_PAGE }, slots: { noteIcon: NO_ACCESS_ICON, note: CANT_READ }
     })))))))
 }
@@ -212,10 +212,10 @@ export const SidePanelAndManager = {
       example('Mx01 · the tab you came from', manager(found({
         surface: 'manager', values: { title: 'On arxiv.org', caption: CAME_FROM }, slots: { documents: documents({ currentUrl: OPENED }) }
       }))),
-      example('Mx24 · opened directly', manager(PageDocumentList.render({
+      example('Mx24 · opened directly', manager(PageDocumentListController.render({
         surface: 'manager', status: 'unavailable', values: { title: 'On a page' }, slots: { noteIcon: FILE_ICON, note: OPENED_DIRECTLY }
       }))),
-      example('Mx25 · the tab moved on', manager(PageDocumentList.render({
+      example('Mx25 · the tab moved on', manager(PageDocumentListController.render({
         surface: 'manager', status: 'unavailable', values: { title: 'On arxiv.org', caption: CAME_FROM }, slots: { noteIcon: NO_ACCESS_ICON, note: MOVED_ON }
       })))))))
 }

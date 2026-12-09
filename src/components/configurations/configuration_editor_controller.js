@@ -1,13 +1,13 @@
 import { BYTES_IN_A_MEGABYTE, SUPPORTED_FORMATS } from '../../app/models/download_configuration.js'
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
-import Button from '../common/button_controller.js'
-import CheckboxGroup from '../common/checkbox_group_controller.js'
-import FormControl, { FORM_CONTROL_LABEL_WIDTHS, FORM_CONTROL_LAYOUTS } from '../common/form_control_controller.js'
-import InlineMessage from '../common/inline_message_controller.js'
-import Text from '../common/text_controller.js'
-import TextInput from '../common/text_input_controller.js'
-import Toggle from '../common/toggle_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { CheckboxGroupController } from '../common/checkbox_group_controller.js'
+import { FormControlController, FORM_CONTROL_LABEL_WIDTHS, FORM_CONTROL_LAYOUTS } from '../common/form_control_controller.js'
+import { InlineMessageController } from '../common/inline_message_controller.js'
+import { TextController } from '../common/text_controller.js'
+import { TextInputController } from '../common/text_input_controller.js'
+import { ToggleController } from '../common/toggle_controller.js'
 
 /** The fields, then the buttons, 20px apart. */
 const FIELDS = 'tw:flex tw:min-w-0 tw:flex-col tw:gap-5'
@@ -134,7 +134,7 @@ const folderAt = (folders, path) => folders
  *   actions: { save: this.boundMethodToChildComponent('saveConfiguration') }
  * })
  */
-export default class ConfigurationEditor extends BaseComponent {
+export class ConfigurationEditorController extends BaseComponent {
   static {
     this.defaultTag('form', { allowed: ['form'] })
     this.classes('tw:flex tw:min-w-0 tw:flex-col tw:gap-5')
@@ -147,17 +147,17 @@ export default class ConfigurationEditor extends BaseComponent {
     this.value('formatsLabel', StimulusValueTypes.String, { default: '' })
     // set by the form itself: how often it was saved, so the fields count as touched
     this.value('submissions', StimulusValueTypes.Number)
-    this.rendersOne('site', { component: FormControl })
-    this.rendersOne('folder', { component: FormControl, required: true })
+    this.rendersOne('site', { component: FormControlController })
+    this.rendersOne('folder', { component: FormControlController, required: true })
     // completed by the template with the Size limit label, which names the switch
-    this.rendersOne('sizeLimit', { component: Toggle, required: true, completedInTemplate: true })
-    this.rendersOne('sizeLimitInput', { component: TextInput })
-    this.rendersOne('sizeLimitValidation', { component: InlineMessage })
+    this.rendersOne('sizeLimit', { component: ToggleController, required: true, completedInTemplate: true })
+    this.rendersOne('sizeLimitInput', { component: TextInputController })
+    this.rendersOne('sizeLimitValidation', { component: InlineMessageController })
     // completed by the template with the Formats label, which names the group
-    this.rendersOne('formats', { component: CheckboxGroup, required: true, completedInTemplate: true })
-    this.rendersOne('submit', { component: Button, required: true })
-    this.rendersOne('cancel', { component: Button, required: true })
-    this.rendersOne('delete', { component: Button })
+    this.rendersOne('formats', { component: CheckboxGroupController, required: true, completedInTemplate: true })
+    this.rendersOne('submit', { component: ButtonController, required: true })
+    this.rendersOne('cancel', { component: ButtonController, required: true })
+    this.rendersOne('delete', { component: ButtonController })
     this.actions({ save: 'submit' })
 
     this.validates('wordsMustBeGiven', 'siteNeedsItsSiteField', 'defaultHasNoSiteField', 'defaultHasNoDelete',
@@ -192,12 +192,12 @@ export default class ConfigurationEditor extends BaseComponent {
    * @throws {ArgumentError} when the configuration breaks a rule the words have no message for
    */
   static optionsFor (configuration, { words, draft = {}, folders }) {
-    const messages = ConfigurationEditor.#messagesFor(configuration, words.errors ?? {})
+    const messages = ConfigurationEditorController.#messagesFor(configuration, words.errors ?? {})
     const message = attribute => messages.has(attribute)
       ? { variant: 'danger', slots: { default: messages.get(attribute) } }
       : null
     const site = configuration.kind === 'site'
-    const sizeLimit = draft.sizeLimit ?? ConfigurationEditor.#megabytesIn(configuration.sizeLimit)
+    const sizeLimit = draft.sizeLimit ?? ConfigurationEditorController.#megabytesIn(configuration.sizeLimit)
     const sizeLimited = sizeLimit !== null
     const acceptedFormats = configuration.acceptedFormats ?? SUPPORTED_FORMATS
     // the model's draft: never saved, unlike the view's draft of what the user typed
@@ -283,7 +283,7 @@ export default class ConfigurationEditor extends BaseComponent {
   static #messagesFor (configuration, errorWords) {
     const edited = EDITED_ATTRIBUTES[configuration.kind] ?? []
     const shown = configuration.errors.filter(({ field }) => edited.includes(field))
-    ConfigurationEditor.#validateEveryRuleShownHasItsWords(shown, errorWords)
+    ConfigurationEditorController.#validateEveryRuleShownHasItsWords(shown, errorWords)
     // reversed, so the first error of each attribute is the one the Map keeps
     return new Map(shown.map(({ field, rule }) => [field, errorWords[rule]]).reverse())
   }
@@ -369,7 +369,7 @@ export default class ConfigurationEditor extends BaseComponent {
     const touched = this.submissions > 0
     // a field the view marks touched itself stays so until the form is saved
     const field = (slot, name) => slot.render({ id: `${this.id}-${name}`, layout: 'horizontal', labelWidth: 'wide', values: touched ? { touched } : {} })
-    const label = (id, words, classes = '') => Text.render({ id, font: 'ui', weight: 'semibold', size: 'small', tone: 'muted', classes, slots: { default: words } })
+    const label = (id, words, classes = '') => TextController.render({ id, font: 'ui', weight: 'semibold', size: 'small', tone: 'muted', classes, slots: { default: words } })
     const row = this.htmlTag('div', { classes: ROW, data: { layout: 'horizontal' } })
 
     const buttons = html`
@@ -380,7 +380,7 @@ export default class ConfigurationEditor extends BaseComponent {
       ${this.htmlTag('div', { classes: FIELDS }).render(html`
         ${this.slots.site ? field(this.slots.site, 'site') : nothing}
         ${field(this.slots.folder, 'folder')}
-        ${row.render(html`${label(sizeLimitLabelId, this.sizeLimitLabel)}${ConfigurationEditor.sizeLimitFor(this, sizeLimit)}`)}
+        ${row.render(html`${label(sizeLimitLabelId, this.sizeLimitLabel)}${ConfigurationEditorController.sizeLimitFor(this, sizeLimit)}`)}
         ${row.render(html`${label(formatsLabelId, this.formatsLabel, ON_THE_FIRST_LINE)}${formats}`)}`)}
       ${this.htmlTag('div', { classes: BUTTONS }).render(buttons)}`
   }
@@ -394,7 +394,7 @@ export default class ConfigurationEditor extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static sizeLimitFor (editor, sizeLimit) {
-    const words = (text) => Text.render({ font: 'ui', size: 'mediumSmall', tone: 'muted', slots: { default: text } })
+    const words = (text) => TextController.render({ font: 'ui', size: 'mediumSmall', tone: 'muted', slots: { default: text } })
     if (!editor.sizeLimited) return html`<div class=${SIZE_LIMIT}>${sizeLimit}${words(editor.noLimitText)}</div>`
 
     const messageId = `${editor.id}-size-limit-validation`

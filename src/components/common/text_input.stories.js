@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { html, nothing, render } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import TextInput from './text_input_controller.js'
+import { TextInputController } from './text_input_controller.js'
 
 export default { title: 'Common/TextInput', parameters: { layout: 'fullscreen' } }
 
@@ -24,18 +24,18 @@ const CLEAR = { values: { label: 'Clear the search' }, slots: { icon: { values: 
 /** A field as wide as the panels draw it, or as given. */
 const sized = (content, width = FIELD_WIDTH) => html`<div class=${width}>${content}</div>`
 
-const search = (args = {}) => sized(TextInput.render({
+const search = (args = {}) => sized(TextInputController.render({
   size: 'small',
   ...args,
   values: { type: 'search', label: SEARCH, placeholder: SEARCH, ...args.values },
   slots: { ...SEARCH_ICON, ...args.slots }
 }))
-const link = (args = {}) => sized(TextInput.render({
+const link = (args = {}) => sized(TextInputController.render({
   ...args,
   values: { type: 'url', label: 'Link to a PDF or EPUB', placeholder: LINK, ...args.values },
   slots: { ...LINK_ICON, ...args.slots }
 }))
-const site = (args = {}) => sized(TextInput.render({
+const site = (args = {}) => sized(TextInputController.render({
   ...args,
   values: { label: 'Site', placeholder: 'e.g. arxiv.org', ...args.values }
 }))
@@ -50,7 +50,7 @@ const name = ({ id, value = NAME, message }) => html`
   <div class=${`tw:flex tw:items-start tw:gap-3 ${NAME_WIDTH}`}>
     <label for=${id} class="tw:w-16 tw:shrink-0 tw:pt-1.5 tw:font-ui tw:text-sm tw:font-semibold tw:text-ink">Name</label>
     <div class="tw:flex tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-1">
-      ${TextInput.render({
+      ${TextInputController.render({
         variant: 'inPlace',
         invalid: Boolean(message),
         values: { inputId: id, value, describedby: message ? `${id}-message` : '' }
@@ -124,7 +124,7 @@ export const Overview = {
   play: ({ canvasElement }) => focus(canvasElement, 'focus-me')
 }
 
-export const Playground = playground(TextInput, {
+export const Playground = playground(TextInputController, {
   args: { label: SEARCH, placeholder: SEARCH },
   frame: component => sized(component)
 })
@@ -229,8 +229,8 @@ export const LongValue = {
     description: 'A value longer than the field is cut with … at rest; focused, it shows the text from the caret, ' +
       'and scrolls. Screen readers always read all of it.'
   }, column(
-    example('At rest', sized(TextInput.render({ variant: 'inPlace', values: { label: 'Name', value: LONG_NAME } }), LONG_WIDTH)),
-    example('Focused', sized(TextInput.render({ variant: 'inPlace', values: { label: 'Name', value: LONG_NAME, inputId: 'long-focused' } }), LONG_WIDTH)),
+    example('At rest', sized(TextInputController.render({ variant: 'inPlace', values: { label: 'Name', value: LONG_NAME } }), LONG_WIDTH)),
+    example('Focused', sized(TextInputController.render({ variant: 'inPlace', values: { label: 'Name', value: LONG_NAME, inputId: 'long-focused' } }), LONG_WIDTH)),
     example('At rest · search', search({ values: { value: LONG_NAME } }))))),
   play: ({ canvasElement }) => focus(canvasElement, 'long-focused')
 }

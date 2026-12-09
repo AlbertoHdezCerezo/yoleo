@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import TreeItem from './tree_item_controller.js'
+import { TreeItemController } from './tree_item_controller.js'
 
 /** How long, in ms, letters typed one after another add up to one name. */
 const TYPE_AHEAD_DELAY = 500
@@ -42,12 +42,12 @@ const ITEM = '[role="treeitem"]'
  *   }
  * })
  */
-export default class Tree extends BaseComponent {
+export class TreeController extends BaseComponent {
   static {
     this.defaultTag('ul', { allowed: ['ul'] })
     this.attribute({ role: 'tree' })
     this.classes('tw:m-0 tw:p-1 tw:list-none tw:bg-surface tw:border tw:border-edge tw:font-ui tw:text-sm')
-    this.rendersMany('items', { component: TreeItem, required: true })
+    this.rendersMany('items', { component: TreeItemController, required: true })
     this.value('loadingText', StimulusValueTypes.String, { default: '' })
     // what its live region says: set when an item starts loading or fails
     this.value('announcement', StimulusValueTypes.String, { default: '' })

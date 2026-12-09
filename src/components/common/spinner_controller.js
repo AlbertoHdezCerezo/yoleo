@@ -14,12 +14,12 @@ import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_f
  * when the wait starts rather than revealing one that is already there.
  *
  * @example
- * html`${Spinner.render()} <span>Reading the document…</span>`
+ * html`${SpinnerController.render()} <span>Reading the document…</span>`
  * Spinner.render({ size: 'large', values: { srText: 'Loading your documents' } })
  * Spinner.render({ size: 'small', classes: 'tw:absolute tw:-top-1 tw:-right-1.5' })   // on an icon's corner
  * Spinner.render({ delay: 'short' })   // appears only if the wait passes 300 ms
  */
-export default class Spinner extends BaseComponent {
+export class SpinnerController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     // A circle: the agreed exception to the square rule. Reduced motion

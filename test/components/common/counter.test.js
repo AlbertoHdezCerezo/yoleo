@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import Counter from '../../../src/components/common/counter_controller.js'
+import { CounterController } from '../../../src/components/common/counter_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -22,7 +22,7 @@ const errorFrom = (render) => {
 describe('Counter', () => {
   describe('.render', () => {
     test('renders a span with the default look and the count as its text', async () => {
-      const { element } = await mount(Counter, { values: { count: 4 } })
+      const { element } = await mount(CounterController, { values: { count: 4 } })
 
       expect(element.localName).toBe('span')
       expect(element.dataset.variant).toBe('default')
@@ -38,7 +38,7 @@ describe('Counter', () => {
       ['danger', ['tw:bg-danger', 'tw:text-danger-on', 'tw:border-danger']],
       ['inverse', ['tw:bg-on-ink', 'tw:text-ink', 'tw:border-on-ink']]
     ])('the %s variant swaps the fill, text and line, and only those', async (variant, look) => {
-      const { element } = await mount(Counter, { variant, values: { count: 4 } })
+      const { element } = await mount(CounterController, { variant, values: { count: 4 } })
 
       expect(element.dataset.variant).toBe(variant)
       expect([...element.classList]).toEqual(expect.arrayContaining([...look, ...MEDIUM_SIZE]))
@@ -46,7 +46,7 @@ describe('Counter', () => {
     })
 
     test('the small size swaps the size classes', async () => {
-      const { element } = await mount(Counter, { size: 'small', values: { count: 4 } })
+      const { element } = await mount(CounterController, { size: 'small', values: { count: 4 } })
 
       expect(element.dataset.size).toBe('small')
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:min-w-4', 'tw:h-4', 'tw:px-1', 'tw:text-[10px]', ...DEFAULT_LOOK]))
@@ -58,13 +58,13 @@ describe('Counter', () => {
       [99, '99'],
       [100, '99+']
     ])('a count of %i shows %s', async (count, shown) => {
-      const { element } = await mount(Counter, { values: { count } })
+      const { element } = await mount(CounterController, { values: { count } })
 
       expect(element.textContent).toBe(shown)
     })
 
     test('with srText, hides the number from screen readers and gives them the words', async () => {
-      const { element } = await mount(Counter, { values: { count: 120, srText: '120 unread' } })
+      const { element } = await mount(CounterController, { values: { count: 120, srText: '120 unread' } })
       const [number, words] = element.children
 
       expect(number.getAttribute('aria-hidden')).toBe('true')
@@ -74,7 +74,7 @@ describe('Counter', () => {
     })
 
     test('without srText, there is no hidden text', async () => {
-      const { element } = await mount(Counter, { values: { count: 4 } })
+      const { element } = await mount(CounterController, { values: { count: 4 } })
 
       expect(element.children).toHaveLength(0)
     })
@@ -84,20 +84,20 @@ describe('Counter', () => {
       ['negative', { count: -1 }],
       ['fractional', { count: 1.5 }]
     ])('a %s count is refused', (_, values) => {
-      const error = errorFrom(() => Counter.render({ values }))
+      const error = errorFrom(() => CounterController.render({ values }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--counter')
     })
 
     test('renders only as a span', () => {
-      expect(() => Counter.render({ tag: 'button', values: { count: 4 } })).toThrow(ArgumentError)
+      expect(() => CounterController.render({ tag: 'button', values: { count: 4 } })).toThrow(ArgumentError)
     })
   })
 
   describe('#countValue', () => {
     test('a new count renders again', async () => {
-      const { element, component } = await mount(Counter, { values: { count: 4 } })
+      const { element, component } = await mount(CounterController, { values: { count: 4 } })
 
       component.countValue = 120
       await nextTick()
@@ -106,7 +106,7 @@ describe('Counter', () => {
     })
 
     test('a negative count is reported, and the last count stays', async () => {
-      const { element, component } = await mount(Counter, { values: { count: 4 } })
+      const { element, component } = await mount(CounterController, { values: { count: 4 } })
       const reported = []
       component.application.handleError = (error) => reported.push(error)
 
@@ -120,7 +120,7 @@ describe('Counter', () => {
 
   describe('#srTextValue', () => {
     test('new words reach screen readers', async () => {
-      const { element, component } = await mount(Counter, { values: { count: 4, srText: '4 running' } })
+      const { element, component } = await mount(CounterController, { values: { count: 4, srText: '4 running' } })
 
       component.srTextValue = '5 running'
       await nextTick()
@@ -129,7 +129,7 @@ describe('Counter', () => {
     })
 
     test('clearing them shows the number to screen readers again', async () => {
-      const { element, component } = await mount(Counter, { values: { count: 4, srText: '4 running' } })
+      const { element, component } = await mount(CounterController, { values: { count: 4, srText: '4 running' } })
 
       component.srTextValue = ''
       await nextTick()

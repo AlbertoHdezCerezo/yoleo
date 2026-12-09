@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import CheckboxGroup from '../../../src/components/common/checkbox_group_controller.js'
+import { CheckboxGroupController } from '../../../src/components/common/checkbox_group_controller.js'
 import * as Common from '../../../src/components/common/index.js'
 import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -39,7 +39,7 @@ class SiteFormats extends BaseComponent {
   }
 
   static template () {
-    return CheckboxGroup.render({ ...GROUP, actions: { change: this.boundMethodToChildComponent('formatsChanged') } })
+    return CheckboxGroupController.render({ ...GROUP, actions: { change: this.boundMethodToChildComponent('formatsChanged') } })
   }
 
   formatsChanged ({ target }) {
@@ -73,7 +73,7 @@ describe('CheckboxGroup', () => {
 
   describe('.render', () => {
     test('renders a fieldset with the legend and a checkbox per box, in a column', async () => {
-      const { element } = await mount(CheckboxGroup, GROUP)
+      const { element } = await mount(CheckboxGroupController, GROUP)
 
       expect(element.localName).toBe('fieldset')
       expect(element.firstElementChild.localName).toBe('legend')
@@ -85,28 +85,28 @@ describe('CheckboxGroup', () => {
     })
 
     test('named by aria-labelledby, it needs no legend', async () => {
-      const { element } = await mount(CheckboxGroup, { aria: { labelledby: 'site-formats-label' }, slots: { checkboxes: FORMATS } })
+      const { element } = await mount(CheckboxGroupController, { aria: { labelledby: 'site-formats-label' }, slots: { checkboxes: FORMATS } })
 
       expect(element.getAttribute('aria-labelledby')).toBe('site-formats-label')
       expect(element.querySelector('legend')).toBeNull()
     })
 
     test('without a label or aria-labelledby, it is refused', () => {
-      const error = errorFrom(() => CheckboxGroup.render({ slots: { checkboxes: FORMATS } }))
+      const error = errorFrom(() => CheckboxGroupController.render({ slots: { checkboxes: FORMATS } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--checkbox-group')
     })
 
     test('without checkboxes, it is refused', () => {
-      const error = errorFrom(() => CheckboxGroup.render({ slots: { label: 'Formats' } }))
+      const error = errorFrom(() => CheckboxGroupController.render({ slots: { label: 'Formats' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--checkbox-group')
     })
 
     test('the caption and the validation message sit under the boxes and describe the fieldset', async () => {
-      const { element } = await mount(CheckboxGroup, {
+      const { element } = await mount(CheckboxGroupController, {
         slots: {
           ...GROUP.slots,
           caption: 'The formats YoLeo looks for on this site.',
@@ -122,14 +122,14 @@ describe('CheckboxGroup', () => {
     })
 
     test('horizontal, writes data-direction, which puts the boxes in a row', async () => {
-      const { element } = await mount(CheckboxGroup, { ...GROUP, direction: 'horizontal' })
+      const { element } = await mount(CheckboxGroupController, { ...GROUP, direction: 'horizontal' })
 
       expect(element.dataset.direction).toBe('horizontal')
       expect(labelsOf(element)[0].parentElement.classList).toContain(ROW)
     })
 
     test('inactive, makes every box inactive', async () => {
-      const { element } = await mount(CheckboxGroup, { ...GROUP, inactive: true })
+      const { element } = await mount(CheckboxGroupController, { ...GROUP, inactive: true })
 
       expect(element.dataset.inactive).toBe('true')
       expect(labelsOf(element).map(label => label.dataset.inactive)).toEqual(['true', 'true'])
@@ -137,7 +137,7 @@ describe('CheckboxGroup', () => {
     })
 
     test('active, leaves each box as the caller set it', async () => {
-      const { element } = await mount(CheckboxGroup, {
+      const { element } = await mount(CheckboxGroupController, {
         slots: { label: 'Formats', checkboxes: [box('pdf', 'PDF'), { ...box('epub', 'EPUB'), inactive: true }] }
       })
 
@@ -145,7 +145,7 @@ describe('CheckboxGroup', () => {
     })
 
     test('is exported by the Common index', () => {
-      expect(Common.CheckboxGroup).toBe(CheckboxGroup)
+      expect(Common.CheckboxGroup).toBe(CheckboxGroupController)
     })
   })
 
@@ -160,11 +160,11 @@ describe('CheckboxGroup', () => {
     })
 
     test('a box the user checked stays checked when the caller renders the group again', async () => {
-      const { element } = await mount(CheckboxGroup, GROUP)
+      const { element } = await mount(CheckboxGroupController, GROUP)
 
       inputsOf(element)[1].click()
       await nextTick()
-      render(CheckboxGroup.render(GROUP), element.parentElement)
+      render(CheckboxGroupController.render(GROUP), element.parentElement)
       await nextTick()
 
       expect(inputsOf(element).map(input => input.checked)).toEqual([true, true])

@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import Menu from '../../../src/components/common/menu_controller.js'
+import { MenuController } from '../../../src/components/common/menu_controller.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -52,7 +52,7 @@ const open = async (element) => {
 
 /** Mounts a menu and opens it from its trigger. */
 const mountOpen = async (args) => {
-  const mounted = await mount(Menu, args)
+  const mounted = await mount(MenuController, args)
   await open(mounted.element)
   return mounted
 }
@@ -71,7 +71,7 @@ class Header extends BaseComponent {
     const select = this.boundMethodToChildComponent('record')
     return html`
       <h2>${this.heading}</h2>
-      ${Menu.render({
+      ${MenuController.render({
         id: 'filter',
         slots: {
           button: FILTER,
@@ -87,7 +87,7 @@ class Header extends BaseComponent {
           }]
         }
       })}
-      ${Menu.render({
+      ${MenuController.render({
         id: 'actions',
         slots: {
           iconButton: MORE_ACTIONS,
@@ -149,24 +149,24 @@ describe('Menu', () => {
       ['neither a button nor an icon button', {}],
       ['both a button and an icon button', { button: FILTER, iconButton: MORE_ACTIONS }]
     ])('with %s raises an ArgumentError', (_, triggers) => {
-      const error = errorFrom(() => Menu.render({ slots: { ...triggers, groups: [ACTIONS] } }))
+      const error = errorFrom(() => MenuController.render({ slots: { ...triggers, groups: [ACTIONS] } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--menu')
     })
 
     test('without groups raises an ArgumentError', () => {
-      expect(() => Menu.render({ slots: { iconButton: MORE_ACTIONS, groups: [] } })).toThrow(ArgumentError)
+      expect(() => MenuController.render({ slots: { iconButton: MORE_ACTIONS, groups: [] } })).toThrow(ArgumentError)
     })
 
     test('refuses an unknown align', () => {
-      expect(() => Menu.render({ values: { align: 'center' }, slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })).toThrow(ArgumentError)
+      expect(() => MenuController.render({ values: { align: 'center' }, slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })).toThrow(ArgumentError)
     })
   })
 
   describe('.render', () => {
     test('an icon button trigger opens a menu popover named by the button\'s label tooltip', async () => {
-      const { element } = await mount(Menu, { id: 'row-menu', slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
+      const { element } = await mount(MenuController, { id: 'row-menu', slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
       const trigger = triggerOf(element)
       const list = listOf(element)
 
@@ -184,7 +184,7 @@ describe('Menu', () => {
     })
 
     test('a button trigger gets its chevron and names the menu with its words, keeping the caller\'s options', async () => {
-      const { element } = await mount(Menu, { slots: { button: { ...FILTER, values: { count: 1 } }, groups: [ACTIONS] } })
+      const { element } = await mount(MenuController, { slots: { button: { ...FILTER, values: { count: 1 } }, groups: [ACTIONS] } })
       const trigger = triggerOf(element)
 
       expect(trigger.getAttribute('data-controller')).toBe('yo-common--button')
@@ -196,14 +196,14 @@ describe('Menu', () => {
     })
 
     test('draws a divider between two groups, never before the first', async () => {
-      const { element } = await mount(Menu, { slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS, MORE, ACTIONS] } })
+      const { element } = await mount(MenuController, { slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS, MORE, ACTIONS] } })
       const children = [...listOf(element).children]
 
       expect(children.map(child => child.localName)).toEqual(['div', 'hr', 'div', 'hr', 'div'])
     })
 
     test('the list declares resize and scroll actions on the window, scroll in the capture phase, running followAnchor()', async () => {
-      const { element } = await mount(Menu, { slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
+      const { element } = await mount(MenuController, { slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
       const actions = listOf(element).dataset.action.split(' ')
 
       expect(actions).toEqual(expect.arrayContaining([
@@ -243,7 +243,7 @@ describe('Menu', () => {
     })
 
     test('an inactive trigger does not open', async () => {
-      const { element } = await mount(Menu, { slots: { iconButton: { ...MORE_ACTIONS, inactive: true }, groups: [ACTIONS] } })
+      const { element } = await mount(MenuController, { slots: { iconButton: { ...MORE_ACTIONS, inactive: true }, groups: [ACTIONS] } })
       await open(element)
 
       expect(isOpen(element)).toBe(false)
@@ -257,7 +257,7 @@ describe('Menu', () => {
       ['ArrowDown', 'Open in Documents'],
       ['ArrowUp', 'Rename']
     ])('%s on the trigger opens the menu on the %s item', async (key, label) => {
-      const { element } = await mount(Menu, fourItems)
+      const { element } = await mount(MenuController, fourItems)
       press(triggerOf(element), key)
       await nextTick()
 
@@ -334,7 +334,7 @@ describe('Menu', () => {
       render(html`
       <ul><li class="tw:relative">
         <button type="button" class="tw:absolute tw:inset-0">Attention is all you need</button>
-        <span class="tw:relative">${Menu.render({ slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })}</span>
+        <span class="tw:relative">${MenuController.render({ slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })}</span>
       </li></ul>`, container)
       await application.start()
       const element = container.querySelector('[data-controller="yo-common--menu"]')
@@ -395,7 +395,7 @@ describe('Menu', () => {
 
   describe('#placeFloating', () => {
     test('while closed, leaves the list alone', async () => {
-      const { element, component } = await mount(Menu, { slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
+      const { element, component } = await mount(MenuController, { slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
       component.placeFloating()
 
       expect(listOf(element).hasAttribute('style')).toBe(false)
@@ -405,7 +405,7 @@ describe('Menu', () => {
       ['start', { left: 100 }],
       ['end', { left: 340 - 240 }]
     ])('open, places the list below its trigger, aligned to its %s', async (align, { left }) => {
-      const { element } = await mount(Menu, { values: { align }, slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
+      const { element } = await mount(MenuController, { values: { align }, slots: { iconButton: MORE_ACTIONS, groups: [ACTIONS] } })
       triggerOf(element).getBoundingClientRect = () => ({ top: 50, bottom: 80, left: 100, right: 340, width: 240, height: 30 })
       listOf(element).getBoundingClientRect = () => ({ width: 240, height: 100 })
       await open(element)
@@ -415,7 +415,7 @@ describe('Menu', () => {
     })
 
     test('opens above its trigger when there is no room below, and stays 8px inside the window', async () => {
-      const { element } = await mount(Menu, { values: { align: 'end' }, slots: { button: FILTER, groups: [ACTIONS] } })
+      const { element } = await mount(MenuController, { values: { align: 'end' }, slots: { button: FILTER, groups: [ACTIONS] } })
       triggerOf(element).getBoundingClientRect = () => ({ top: 540, bottom: 570, left: 10, right: 90, width: 80, height: 30 })
       listOf(element).getBoundingClientRect = () => ({ width: 240, height: 100 })
       await open(element)

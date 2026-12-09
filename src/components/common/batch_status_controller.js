@@ -1,10 +1,10 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import IconButton from './icon_button_controller.js'
-import ListItemDescription from './list_item_description_controller.js'
-import ProgressBar from './progress_bar_controller.js'
+import { IconButtonController } from './icon_button_controller.js'
+import { ListItemDescriptionController } from './list_item_description_controller.js'
+import { ProgressBarController } from './progress_bar_controller.js'
 import { FLOATING_BOX_CLASSES, FLOATING_LAYER_CLASSES } from './selection_panel_controller.js'
-import Spinner from './spinner_controller.js'
-import Text from './text_controller.js'
+import { SpinnerController } from './spinner_controller.js'
+import { TextController } from './text_controller.js'
 
 // The box's room and spacing by phase, behind the element's data-done: at least 288px while running, the width it
 // is given up to 400px when done.
@@ -59,7 +59,7 @@ const OUTCOME_BAR_HEIGHT = { 'tw:h-1': false, 'tw:h-1.5': true }
  *   actions: { dismiss: this.boundMethodToChildComponent('closeBatchStatus') }
  * })
  */
-export default class BatchStatus extends BaseComponent {
+export class BatchStatusController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     // the layer, as SelectionPanel's, with room at the sides for the box that fills it when done
@@ -75,7 +75,7 @@ export default class BatchStatus extends BaseComponent {
     this.value('failed', StimulusValueTypes.Number)
     this.value('closeLabel', StimulusValueTypes.String)
 
-    this.rendersMany('outcomes', { component: ListItemDescription })
+    this.rendersMany('outcomes', { component: ListItemDescriptionController })
     this.actions({ dismiss: 'yo-common--batch-status:dismiss' })
 
     this.validates('titleCannotBeEmpty', 'runningNeedsCompletedAndTotal', 'doneNeedsCountsAndCloseLabel', 'doneNeedsAnOutcomeLine')
@@ -167,7 +167,7 @@ function given (values, names) {
  *   moving through the box doesn't hear it twice
  */
 function titleOf (status) {
-  return Text.render({ font: 'ui', size: 'mediumSmall', weight: 'semibold', aria: { hidden: true }, slots: { default: status.title } })
+  return TextController.render({ font: 'ui', size: 'mediumSmall', weight: 'semibold', aria: { hidden: true }, slots: { default: status.title } })
 }
 
 /**
@@ -179,7 +179,7 @@ function titleOf (status) {
  */
 function runningRows (status) {
   const percent = status.percentText
-    ? Text.render({
+    ? TextController.render({
       font: 'ui',
       size: 'small',
       tone: 'muted',
@@ -190,8 +190,8 @@ function runningRows (status) {
     })
     : nothing
   return html`
-    <div class="tw:flex tw:items-center tw:gap-2">${Spinner.render()}${titleOf(status)}${percent}</div>
-    ${ProgressBar.render({
+    <div class="tw:flex tw:items-center tw:gap-2">${SpinnerController.render()}${titleOf(status)}${percent}</div>
+    ${ProgressBarController.render({
       size: 'small',
       values: { value: status.completed, max: status.total, label: status.title, valueText: status.percentText }
     })}`
@@ -214,7 +214,7 @@ function doneRows (status) {
   return html`
     <div class="tw:flex tw:items-center tw:gap-2">
       ${titleOf(status)}
-      ${IconButton.render({
+      ${IconButtonController.render({
         variant: 'invisible',
         size: 'small',
         classes: { 'tw:ml-auto': true },
@@ -223,7 +223,7 @@ function doneRows (status) {
         actions: { press: status.boundMethodToChildComponent('requestDismiss') }
       })}
     </div>
-    ${ProgressBar.render({
+    ${ProgressBarController.render({
       size: 'small',
       aria: { hidden: true },
       classes: OUTCOME_BAR_HEIGHT,

@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import SidePanelPinnedArea from '../../../src/components/layout/side_panel_pinned_area_controller.js'
+import { SidePanelPinnedAreaController } from '../../../src/components/layout/side_panel_pinned_area_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -40,7 +40,7 @@ class Downloads extends BaseComponent {
   }
 
   static template () {
-    return SidePanelPinnedArea.render({
+    return SidePanelPinnedAreaController.render({
       slots: {
         ...SELECTED.slots,
         close: { ...CLOSE, actions: { press: this.boundMethodToChildComponent('closeDetails') } }
@@ -83,7 +83,7 @@ describe('SidePanelPinnedArea', () => {
 
   describe('.render', () => {
     test('renders a raised section named by its eyebrow, with the content after the eyebrow\'s row', async () => {
-      const { element } = await mount(SidePanelPinnedArea, NOW)
+      const { element } = await mount(SidePanelPinnedAreaController, NOW)
 
       expect(element.localName).toBe('section')
       expect([...element.classList]).toEqual(expect.arrayContaining(LOOK))
@@ -95,15 +95,15 @@ describe('SidePanelPinnedArea', () => {
     })
 
     test('names the eyebrow from the caller\'s id', async () => {
-      const { element } = await mount(SidePanelPinnedArea, { ...NOW, id: 'current-download' })
+      const { element } = await mount(SidePanelPinnedAreaController, { ...NOW, id: 'current-download' })
 
       expect(element.getAttribute('aria-labelledby')).toBe('current-download-eyebrow')
       expect(eyebrowOf(element).id).toBe('current-download-eyebrow')
     })
 
     test('keeps the eyebrow\'s row as high as the Close button, with or without it', async () => {
-      const { element: withClose } = await mount(SidePanelPinnedArea, SELECTED)
-      const { element: withoutClose } = await mount(SidePanelPinnedArea, NOW)
+      const { element: withClose } = await mount(SidePanelPinnedAreaController, SELECTED)
+      const { element: withoutClose } = await mount(SidePanelPinnedAreaController, NOW)
 
       expect(closeButtonOf(withClose).classList).toContain('tw:h-7.5')
       expect(eyebrowRowOf(withoutClose).classList).toContain('tw:min-h-7.5')
@@ -111,7 +111,7 @@ describe('SidePanelPinnedArea', () => {
     })
 
     test('close renders an invisible small IconButton with the x icon at the end of the eyebrow\'s row', async () => {
-      const { element } = await mount(SidePanelPinnedArea, SELECTED)
+      const { element } = await mount(SidePanelPinnedAreaController, SELECTED)
       const button = closeButtonOf(element)
 
       expect(eyebrowRowOf(element).lastElementChild).toBe(button)
@@ -137,7 +137,7 @@ describe('SidePanelPinnedArea', () => {
       ['a tag other than section', () => ({ ...NOW, tag: 'div' })]
     ])('refuses %s', (_, argsFor) => {
       const args = argsFor()
-      const error = errorFrom(() => SidePanelPinnedArea.render(args))
+      const error = errorFrom(() => SidePanelPinnedAreaController.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
     })

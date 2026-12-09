@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import Heading from '../../../src/components/common/heading_controller.js'
+import { HeadingController } from '../../../src/components/common/heading_controller.js'
 import * as Common from '../../../src/components/common/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -17,7 +17,7 @@ const SIZE_CLASSES = {
 describe('Heading', () => {
   describe('.render', () => {
     test('renders an h2 in the content font with the medium size', async () => {
-      const { element } = await mount(Heading, { slots: { default: 'Downloads' } })
+      const { element } = await mount(HeadingController, { slots: { default: 'Downloads' } })
 
       expect(element.localName).toBe('h2')
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:m-0', 'tw:font-content', 'tw:text-ink', ...SIZE_CLASSES.medium]))
@@ -26,14 +26,14 @@ describe('Heading', () => {
     })
 
     test.each(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])('renders the %s level with any size', async (tag) => {
-      const { element } = await mount(Heading, { tag, size: 'xsmall', slots: { default: 'Downloads' } })
+      const { element } = await mount(HeadingController, { tag, size: 'xsmall', slots: { default: 'Downloads' } })
 
       expect(element.localName).toBe(tag)
       expect(element.dataset.size).toBe('xsmall')
     })
 
     test.each(Object.keys(SIZE_CLASSES))('the %s size adds only its own classes', async (size) => {
-      const { element } = await mount(Heading, { size, slots: { default: 'Downloads' } })
+      const { element } = await mount(HeadingController, { size, slots: { default: 'Downloads' } })
       const othersOnly = Object.entries(SIZE_CLASSES)
         .filter(([other]) => other !== size)
         .flatMap(([, classes]) => classes)
@@ -44,13 +44,13 @@ describe('Heading', () => {
     })
 
     test('places a template in the default slot', async () => {
-      const { element } = await mount(Heading, { tag: 'h1', slots: { default: Common.Eyebrow.render({ slots: { default: 'Step 2 of 4' } }) } })
+      const { element } = await mount(HeadingController, { tag: 'h1', slots: { default: Common.Eyebrow.render({ slots: { default: 'Step 2 of 4' } }) } })
 
       expect(element.querySelector('[data-controller="yo-common--eyebrow"]').textContent).toBe('Step 2 of 4')
     })
 
     test('with a leading visual, places a decorative icon before the title', async () => {
-      const { element } = await mount(Heading, { slots: { default: 'Papers', leadingVisual: { values: { name: 'folder' } } } })
+      const { element } = await mount(HeadingController, { slots: { default: 'Papers', leadingVisual: { values: { name: 'folder' } } } })
       const [icon, title] = element.children
 
       expect(icon.dataset.controller).toBe('yo-common--icon')
@@ -61,7 +61,7 @@ describe('Heading', () => {
     })
 
     test('with a trailing visual, places the icon after the title', async () => {
-      const { element } = await mount(Heading, { slots: { default: 'arxiv.org', trailingVisual: { values: { name: 'external' } } } })
+      const { element } = await mount(HeadingController, { slots: { default: 'arxiv.org', trailingVisual: { values: { name: 'external' } } } })
       const [title, icon] = element.children
 
       expect(title.textContent).toBe('arxiv.org')
@@ -69,7 +69,7 @@ describe('Heading', () => {
     })
 
     test('without a visual, places the title alone', async () => {
-      const { element } = await mount(Heading, { slots: { default: 'Downloads' } })
+      const { element } = await mount(HeadingController, { slots: { default: 'Downloads' } })
 
       expect(element.children).toHaveLength(0)
     })
@@ -78,18 +78,18 @@ describe('Heading', () => {
       ['text', 'folder'],
       ['an icon name outside the set', { values: { name: 'rocket' } }]
     ])('refuses %s as a visual', async (_, leadingVisual) => {
-      await expect(mount(Heading, { slots: { default: 'Papers', leadingVisual } })).rejects.toThrow(ArgumentError)
+      await expect(mount(HeadingController, { slots: { default: 'Papers', leadingVisual } })).rejects.toThrow(ArgumentError)
     })
 
     test.each(['div', 'p'])('refuses the %s tag', async (tag) => {
-      const rendering = mount(Heading, { tag, slots: { default: 'Downloads' } })
+      const rendering = mount(HeadingController, { tag, slots: { default: 'Downloads' } })
 
       await expect(rendering).rejects.toThrow(ArgumentError)
       await expect(rendering).rejects.toHaveProperty('component', 'yo-common--heading')
     })
 
     test('refuses a missing default slot', async () => {
-      await expect(mount(Heading)).rejects.toThrow(ArgumentError)
+      await expect(mount(HeadingController)).rejects.toThrow(ArgumentError)
     })
   })
 })

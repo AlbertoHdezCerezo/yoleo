@@ -4,7 +4,7 @@
 import { render } from 'lit-html'
 import { Attempt } from '../../../src/app/models/attempt.js'
 import { Download } from '../../../src/app/models/download.js'
-import DownloadDetail from '../../../src/components/downloads/download_detail_controller.js'
+import { DownloadDetailController } from '../../../src/components/downloads/download_detail_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 import { FakeResizeObserver } from '../../support/resize_observer.js'
@@ -66,7 +66,7 @@ beforeAll(() => {
 describe('DownloadDetail', () => {
   describe('.render', () => {
     test('renders the document\'s heading: the thumbnail, the title as h2, the state line and the link', async () => {
-      const { element } = await mount(DownloadDetail, detail())
+      const { element } = await mount(DownloadDetailController, detail())
       const thumbnail = element.querySelector('[data-component="common--document-thumbnail"]')
 
       expect(thumbnail.dataset.size).toBe('medium')
@@ -86,7 +86,7 @@ describe('DownloadDetail', () => {
       ['failed', 'danger', 'no-access'],
       ['onYourRemarkable', 'success', 'check']
     ])('a %s download has a %s state line led by the %s icon, as StateLabel says, which wraps', async (state, tone, icon) => {
-      const { element } = await mount(DownloadDetail, detail({ values: { state } }))
+      const { element } = await mount(DownloadDetailController, detail({ values: { state } }))
 
       expect(stateLineOf(element).dataset.wrap).toBe('true')
       expect(stateLineOf(element).dataset.tone).toBe(tone)
@@ -94,7 +94,7 @@ describe('DownloadDetail', () => {
     })
 
     test('renders the details as a small DescriptionList', async () => {
-      const { element } = await mount(DownloadDetail, detail())
+      const { element } = await mount(DownloadDetailController, detail())
       const list = element.querySelector('dl')
 
       expect(list.dataset.size).toBe('small')
@@ -102,7 +102,7 @@ describe('DownloadDetail', () => {
     })
 
     test('renders one tab, named by its words and counting the attempts, in a tab list with its name', async () => {
-      const { element } = await mount(DownloadDetail, detail({ slots: { attempts: attempts(3) } }))
+      const { element } = await mount(DownloadDetailController, detail({ slots: { attempts: attempts(3) } }))
 
       expect(element.querySelectorAll('[role="tab"]')).toHaveLength(1)
       expect(element.querySelector('[role="tablist"]').getAttribute('aria-label')).toBe('Download')
@@ -111,7 +111,7 @@ describe('DownloadDetail', () => {
     })
 
     test('renders a card per attempt, newest first, with h3 headings and only the newest open', async () => {
-      const { element } = await mount(DownloadDetail, detail({ slots: { attempts: attempts(3) } }))
+      const { element } = await mount(DownloadDetailController, detail({ slots: { attempts: attempts(3) } }))
 
       expect(headingsOf(element)).toEqual(['Attempt 3', 'Attempt 2', 'Attempt 1'])
       expect(openOf(element)).toEqual(['true', 'false', 'false'])
@@ -121,20 +121,20 @@ describe('DownloadDetail', () => {
       const [newest, older] = attempts(2)
       const closed = { ...newest, values: { ...newest.values, open: false } }
       const opened = { ...older, values: { ...older.values, open: true } }
-      const { element } = await mount(DownloadDetail, detail({ slots: { attempts: [closed, opened] } }))
+      const { element } = await mount(DownloadDetailController, detail({ slots: { attempts: [closed, opened] } }))
 
       expect(openOf(element)).toEqual(['true', 'false'])
     })
 
     test('shows four attempts with no button', async () => {
-      const { element } = await mount(DownloadDetail, detail({ slots: { attempts: attempts(4) } }))
+      const { element } = await mount(DownloadDetailController, detail({ slots: { attempts: attempts(4) } }))
 
       expect(cardsOf(element)).toHaveLength(4)
       expect(showOlderOf(element)).toBeUndefined()
     })
 
     test('past four attempts, shows the newest four and the button, and counts them all', async () => {
-      const { element } = await mount(DownloadDetail, detail({
+      const { element } = await mount(DownloadDetailController, detail({
         values: { showOlderLabel: 'Show 2 older attempts' },
         slots: { attempts: attempts(6) }
       }))
@@ -145,7 +145,7 @@ describe('DownloadDetail', () => {
     })
 
     test('with no attempts, counts 0 and shows the blank slate, bordered, with an h3', async () => {
-      const { element } = await mount(DownloadDetail, detail({ values: { state: 'queued' }, slots: { attempts: [], empty: EMPTY } }))
+      const { element } = await mount(DownloadDetailController, detail({ values: { state: 'queued' }, slots: { attempts: [], empty: EMPTY } }))
       const blankslate = element.querySelector('[role="tabpanel"] [data-component="common--blankslate"]')
 
       expect(tabOf(element).textContent).toContain('0')
@@ -155,10 +155,10 @@ describe('DownloadDetail', () => {
     })
 
     test('keeps each card when a newer attempt pushes it past the fourth, hidden', async () => {
-      const { element } = await mount(DownloadDetail, detail({ values: { showOlderLabel: 'Show 1 older attempt' }, slots: { attempts: attempts(4) } }))
+      const { element } = await mount(DownloadDetailController, detail({ values: { showOlderLabel: 'Show 1 older attempt' }, slots: { attempts: attempts(4) } }))
       const oldest = cardsOf(element)[3]
 
-      render(DownloadDetail.render(detail({ values: { showOlderLabel: 'Show 1 older attempt' }, slots: { attempts: attempts(5) } })), element.parentElement)
+      render(DownloadDetailController.render(detail({ values: { showOlderLabel: 'Show 1 older attempt' }, slots: { attempts: attempts(5) } })), element.parentElement)
       await nextTick()
 
       expect(allCardsOf(element)[4]).toBe(oldest)
@@ -166,10 +166,10 @@ describe('DownloadDetail', () => {
     })
 
     test('keeps each card when the parent renders again with a newer attempt', async () => {
-      const { element } = await mount(DownloadDetail, detail())
+      const { element } = await mount(DownloadDetailController, detail())
       const card = cardsOf(element)[0]
 
-      render(DownloadDetail.render(detail({ slots: { attempts: attempts(3) } })), element.parentElement)
+      render(DownloadDetailController.render(detail({ slots: { attempts: attempts(3) } })), element.parentElement)
       await nextTick()
 
       expect(cardsOf(element)[1]).toBe(card)
@@ -186,14 +186,14 @@ describe('DownloadDetail', () => {
     ])('is refused when %s', (_, changes) => {
       const args = detail(changes)
 
-      expect(errorFrom(() => DownloadDetail.render(args))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadDetailController.render(args))).toBeInstanceOf(ArgumentError)
     })
 
     test.each(['title', 'state', 'stateFacts', 'link', 'details'])('is refused without its %s', (name) => {
       const args = detail()
       const { [name]: _, ...slots } = args.slots
 
-      expect(errorFrom(() => DownloadDetail.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadDetailController.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
     })
   })
 
@@ -262,7 +262,7 @@ describe('DownloadDetail', () => {
     })
     const queued = number => failed(number, { state: 'queued', failure: null, finishedAt: null, steps: [] })
 
-    const mountOf = async (model, attempts) => mount(DownloadDetail, DownloadDetail.optionsFor(model, attempts, { id: 'pane', words: WORDS }))
+    const mountOf = async (model, attempts) => mount(DownloadDetailController, DownloadDetailController.optionsFor(model, attempts, { id: 'pane', words: WORDS }))
     const detailsOf = element => [...element.querySelectorAll(':scope > dl > div')].map(item => [item.querySelector('dt').textContent.trim(), item.querySelector('dd').textContent.trim()])
 
     test('heads the pane with the download\'s name, state and link', async () => {
@@ -337,7 +337,7 @@ describe('DownloadDetail', () => {
     const many = () => detail({ values: { showOlderLabel: 'Show 2 older attempts' }, slots: { attempts: attempts(6) } })
 
     test('pressing the button shows every older attempt, folded, and removes the button', async () => {
-      const { element } = await mount(DownloadDetail, many())
+      const { element } = await mount(DownloadDetailController, many())
 
       showOlderOf(element).click()
       await nextTick()
@@ -348,7 +348,7 @@ describe('DownloadDetail', () => {
     })
 
     test('moves the focus to the fold row of the first card it showed', async () => {
-      const { element } = await mount(DownloadDetail, many())
+      const { element } = await mount(DownloadDetailController, many())
 
       showOlderOf(element).focus()
       showOlderOf(element).click()
@@ -358,11 +358,11 @@ describe('DownloadDetail', () => {
     })
 
     test('the parent rendering again keeps the older attempts shown', async () => {
-      const { element } = await mount(DownloadDetail, many())
+      const { element } = await mount(DownloadDetailController, many())
 
       showOlderOf(element).click()
       await nextTick()
-      render(DownloadDetail.render(many()), element.parentElement)
+      render(DownloadDetailController.render(many()), element.parentElement)
       await nextTick()
 
       expect(cardsOf(element)).toHaveLength(6)

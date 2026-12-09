@@ -1,6 +1,6 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from './button_controller.js'
-import Text from './text_controller.js'
+import { ButtonController } from './button_controller.js'
+import { TextController } from './text_controller.js'
 
 /**
  * The thin strip on top of every list, under its search: how many rows the
@@ -36,7 +36,7 @@ import Text from './text_controller.js'
  * // Notices: the count alone
  * ListCountBar.render({ values: { countLabel: '1 of 12 notices' } })
  */
-export default class ListCountBar extends BaseComponent {
+export class ListCountBarController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:h-9 tw:shrink-0 tw:px-8 tw:flex tw:items-center tw:gap-2 tw:border-b tw:border-line tw:font-ui tw:text-ink')
@@ -93,7 +93,7 @@ export default class ListCountBar extends BaseComponent {
    */
   static template () {
     const button = this.selectLabel
-      ? Button.render({
+      ? ButtonController.render({
         id: `${this.id}-button`,
         variant: 'invisible',
         size: 'small',
@@ -103,7 +103,7 @@ export default class ListCountBar extends BaseComponent {
       })
       : nothing
     return html`
-      ${Text.render({ font: 'ui', size: 'mediumSmall', tone: 'muted', tabular: true, slots: { default: this.countLabel } })}
+      ${TextController.render({ font: 'ui', size: 'mediumSmall', tone: 'muted', tabular: true, slots: { default: this.countLabel } })}
       ${button}`
   }
 

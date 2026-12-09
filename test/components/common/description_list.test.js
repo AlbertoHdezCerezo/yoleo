@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { html, render } from 'lit-html'
-import DescriptionList from '../../../src/components/common/description_list_controller.js'
+import { DescriptionListController } from '../../../src/components/common/description_list_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -33,7 +33,7 @@ const rowsOf = (element) => [...element.children].map(row => ({
 describe('DescriptionList', () => {
   describe('.render', () => {
     test('renders a dl with one row per item, in order, each with its term and value', async () => {
-      const { element } = await mount(DescriptionList, { slots: { items: ITEMS } })
+      const { element } = await mount(DescriptionListController, { slots: { items: ITEMS } })
 
       expect(element.localName).toBe('dl')
       expect(element.classList).toContain('tw:group/dl')
@@ -46,7 +46,7 @@ describe('DescriptionList', () => {
     })
 
     test('by default lays out medium columns, not divided', async () => {
-      const { element } = await mount(DescriptionList, { slots: { items: ITEMS } })
+      const { element } = await mount(DescriptionListController, { slots: { items: ITEMS } })
 
       expect(element.dataset).toMatchObject({ layout: 'columns', size: 'medium', divided: 'false' })
       expect([...element.classList]).toEqual(expect.arrayContaining([COLUMNS, 'tw:gap-x-4', 'tw:gap-y-1.5']))
@@ -54,7 +54,7 @@ describe('DescriptionList', () => {
     })
 
     test('stacked puts the rows in one column and widens the row gap', async () => {
-      const { element } = await mount(DescriptionList, { layout: 'stacked', slots: { items: ITEMS } })
+      const { element } = await mount(DescriptionListController, { layout: 'stacked', slots: { items: ITEMS } })
 
       expect(element.dataset.layout).toBe('stacked')
       expect([...element.classList]).toEqual(expect.arrayContaining(STACKED))
@@ -62,7 +62,7 @@ describe('DescriptionList', () => {
     })
 
     test('small swaps the row gap', async () => {
-      const { element } = await mount(DescriptionList, { size: 'small', slots: { items: ITEMS } })
+      const { element } = await mount(DescriptionListController, { size: 'small', slots: { items: ITEMS } })
 
       expect(element.dataset.size).toBe('small')
       expect(element.classList).toContain('tw:gap-y-1')
@@ -70,7 +70,7 @@ describe('DescriptionList', () => {
     })
 
     test('divided drops the row gap, the rows carrying their own padding', async () => {
-      const { element } = await mount(DescriptionList, { divided: true, slots: { items: ITEMS } })
+      const { element } = await mount(DescriptionListController, { divided: true, slots: { items: ITEMS } })
 
       expect(element.dataset.divided).toBe('true')
       expect(element.classList).toContain('tw:data-[divided=true]:gap-y-0')
@@ -78,7 +78,7 @@ describe('DescriptionList', () => {
 
     test('a value can be a template, rendered inside its dd', async () => {
       const value = html`<strong>Downloaded</strong>`
-      const { element } = await mount(DescriptionList, { slots: { items: [{ slots: { term: 'State', default: value } }] } })
+      const { element } = await mount(DescriptionListController, { slots: { items: [{ slots: { term: 'State', default: value } }] } })
 
       expect(element.querySelector('dd > strong').textContent).toBe('Downloaded')
     })
@@ -87,7 +87,7 @@ describe('DescriptionList', () => {
       ['missing', {}],
       ['empty', { items: [] }]
     ])('%s items are refused', (_, slots) => {
-      const error = errorFrom(() => DescriptionList.render({ slots }))
+      const error = errorFrom(() => DescriptionListController.render({ slots }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--description-list')
@@ -97,20 +97,20 @@ describe('DescriptionList', () => {
       ['plain text', 'Name'],
       ['options of another kind', { label: 'Name' }]
     ])('items given as %s are refused by the item', (_, item) => {
-      const error = errorFrom(() => DescriptionList.render({ slots: { items: [item] } }))
+      const error = errorFrom(() => DescriptionListController.render({ slots: { items: [item] } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--description-list-item')
     })
 
     test('renders only as a dl', () => {
-      expect(() => DescriptionList.render({ tag: 'div', slots: { items: ITEMS } })).toThrow(ArgumentError)
+      expect(() => DescriptionListController.render({ tag: 'div', slots: { items: ITEMS } })).toThrow(ArgumentError)
     })
 
     test('new items render the rows again', async () => {
-      const { element } = await mount(DescriptionList, { slots: { items: ITEMS } })
+      const { element } = await mount(DescriptionListController, { slots: { items: ITEMS } })
 
-      render(DescriptionList.render({ slots: { items: [ITEMS[1], { slots: { term: 'Started', default: '4 Dec 2026' } }] } }), element.parentElement)
+      render(DescriptionListController.render({ slots: { items: [ITEMS[1], { slots: { term: 'Started', default: '4 Dec 2026' } }] } }), element.parentElement)
 
       expect(rowsOf(element)).toEqual([
         { tag: 'div', term: 'Folder', value: '/YoLeo' },

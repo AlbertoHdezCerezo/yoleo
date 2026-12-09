@@ -1,6 +1,6 @@
-import ProgressBar from '../common/progress_bar_controller.js'
+import { ProgressBarController } from '../common/progress_bar_controller.js'
 import StateLabel from '../common/state_label.js'
-import Text from '../common/text_controller.js'
+import { TextController } from '../common/text_controller.js'
 import { html } from '../../lib/ui_framework/index.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
 
@@ -198,12 +198,12 @@ export default class DownloadRow {
   #barWith ({ title, progress, progressText }) {
     return html`
       <div class="tw:flex tw:items-center tw:gap-3">
-        ${ProgressBar.render({
+        ${ProgressBarController.render({
           size: 'small',
           paused: this.#thirdLine === THIRD_LINES.pausedBar,
           values: { value: progress, label: title, valueText: progressText }
         })}
-        ${Text.render({
+        ${TextController.render({
           size: 'small',
           tone: 'muted',
           tabular: true,

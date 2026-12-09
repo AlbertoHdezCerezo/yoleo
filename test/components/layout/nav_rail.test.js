@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import NavRail from '../../../src/components/layout/nav_rail_controller.js'
+import { NavRailController } from '../../../src/components/layout/nav_rail_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -50,7 +50,7 @@ class Popup extends BaseComponent {
   }
 
   static template () {
-    return html`${NavRail.render({ ...RAIL, actions: { openProfile: this.boundMethodToChildComponent('openProfile') } })}`
+    return html`${NavRailController.render({ ...RAIL, actions: { openProfile: this.boundMethodToChildComponent('openProfile') } })}`
   }
 
   openProfile () {
@@ -87,14 +87,14 @@ describe('NavRail', () => {
 
   describe('.render', () => {
     test('renders a nav named by its label', async () => {
-      const { element } = await mount(NavRail, RAIL)
+      const { element } = await mount(NavRailController, RAIL)
 
       expect(element.localName).toBe('nav')
       expect(element.getAttribute('aria-label')).toBe('YoLeo')
     })
 
     test('places the profile button, the items in order, and the cloud status last', async () => {
-      const { element } = await mount(NavRail, RAIL)
+      const { element } = await mount(NavRailController, RAIL)
       const items = componentsOf(element, 'layout--nav-rail-item')
       const cloudStatus = element.querySelector('[data-controller="yo-layout--cloud-status-indicator"]')
 
@@ -106,7 +106,7 @@ describe('NavRail', () => {
     })
 
     test('the profile button holds the 36px avatar and is named by profileLabel, shown in its tooltip, then the initials', async () => {
-      const { element } = await mount(NavRail, RAIL)
+      const { element } = await mount(NavRailController, RAIL)
       const button = profileButtonOf(element)
       const avatar = componentsOf(button, 'common--avatar')[0]
       const [bubble, initials] = labelsOf(button)
@@ -124,21 +124,21 @@ describe('NavRail', () => {
     })
 
     test('without a label, raises an ArgumentError', () => {
-      const error = errorFrom(() => NavRail.render({ ...RAIL, values: { profileLabel: 'Profile and preferences' } }))
+      const error = errorFrom(() => NavRailController.render({ ...RAIL, values: { profileLabel: 'Profile and preferences' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--nav-rail')
     })
 
     test('without a profileLabel, raises an ArgumentError', () => {
-      const error = errorFrom(() => NavRail.render({ ...RAIL, values: { label: 'YoLeo' } }))
+      const error = errorFrom(() => NavRailController.render({ ...RAIL, values: { label: 'YoLeo' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--nav-rail')
     })
 
     test.each(['avatar', 'items', 'cloudStatus'])('without the %s slot, raises an ArgumentError', (slot) => {
-      const error = errorFrom(() => NavRail.render(withoutSlot(slot)))
+      const error = errorFrom(() => NavRailController.render(withoutSlot(slot)))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--nav-rail')

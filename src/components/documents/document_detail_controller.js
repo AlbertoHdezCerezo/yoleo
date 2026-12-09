@@ -1,15 +1,15 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from '../common/button_controller.js'
-import DescriptionList from '../common/description_list_controller.js'
-import DocumentThumbnail from '../common/document_thumbnail_controller.js'
-import Heading from '../common/heading_controller.js'
-import ListItemDescription from '../common/list_item_description_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { DescriptionListController } from '../common/description_list_controller.js'
+import { DocumentThumbnailController } from '../common/document_thumbnail_controller.js'
+import { HeadingController } from '../common/heading_controller.js'
+import { ListItemDescriptionController } from '../common/list_item_description_controller.js'
 import StateLabel from '../common/state_label.js'
 
-/** The DocumentThumbnail size each surface shows, as its scale says (#203). */
+/** The DocumentThumbnailController size each surface shows, as its scale says (#203). */
 const THUMBNAIL_SIZES = { popup: 'medium', sidePanel: 'medium', manager: 'large' }
 
-/** The title's Heading size on each surface: the boards' 17px and 22px, in the library's sizes. */
+/** The title's HeadingController size on each surface: the boards' 17px and 22px, in the library's sizes. */
 const TITLE_SIZES = { popup: 'xsmall', sidePanel: 'xsmall', manager: 'small' }
 
 /**
@@ -54,7 +54,7 @@ const TITLE_SIZES = { popup: 'xsmall', sidePanel: 'xsmall', manager: 'small' }
  *   }
  * })
  */
-export default class DocumentDetail extends BaseComponent {
+export class DocumentDetailController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:flex-col tw:gap-5 tw:min-w-0 tw:text-ink')
@@ -66,8 +66,8 @@ export default class DocumentDetail extends BaseComponent {
     // the state's word, then the facts after it, if any
     this.rendersOne('state', { required: true })
     this.rendersOne('stateFacts')
-    this.rendersMany('buttons', { component: Button })
-    this.rendersOne('details', { component: DescriptionList, required: true })
+    this.rendersMany('buttons', { component: ButtonController })
+    this.rendersOne('details', { component: DescriptionListController, required: true })
   }
 
   /**
@@ -78,8 +78,8 @@ export default class DocumentDetail extends BaseComponent {
    */
   static template () {
     return html`
-      ${DocumentDetail.headingFor(this)}
-      ${DocumentDetail.buttonsFor(this)}
+      ${DocumentDetailController.headingFor(this)}
+      ${DocumentDetailController.buttonsFor(this)}
       ${this.slots.details.render({ size: 'small' })}`
   }
 
@@ -93,10 +93,10 @@ export default class DocumentDetail extends BaseComponent {
     const { title, state, stateFacts } = detail.slots
     return html`
       <div class="tw:flex tw:gap-4">
-        ${DocumentThumbnail.render({ size: THUMBNAIL_SIZES[detail.surface], values: { format: detail.format } })}
+        ${DocumentThumbnailController.render({ size: THUMBNAIL_SIZES[detail.surface], values: { format: detail.format } })}
         <div class="tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0">
-          ${Heading.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title } })}
-          ${ListItemDescription.render({ ...StateLabel.forDocument(detail.state).descriptionWith({ word: state, facts: stateFacts }), wrap: true })}
+          ${HeadingController.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title } })}
+          ${ListItemDescriptionController.render({ ...StateLabel.forDocument(detail.state).descriptionWith({ word: state, facts: stateFacts }), wrap: true })}
         </div>
       </div>`
   }

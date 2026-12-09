@@ -3,7 +3,7 @@
  */
 import { render } from 'lit-html'
 import { Attempt } from '../../../src/app/models/attempt.js'
-import DownloadAttempt from '../../../src/components/downloads/download_attempt_controller.js'
+import { DownloadAttemptController } from '../../../src/components/downloads/download_attempt_controller.js'
 import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -57,7 +57,7 @@ const liveRegionOf = element => element.querySelector(':scope > [aria-live="poli
 
 /** What the parent renders next: the same container, with new arguments. */
 const rerender = async (element, args) => {
-  render(DownloadAttempt.render(args), element.parentElement)
+  render(DownloadAttemptController.render(args), element.parentElement)
   await nextTick()
 }
 
@@ -68,7 +68,7 @@ beforeAll(() => {
 describe('DownloadAttempt', () => {
   describe('.render', () => {
     test('renders an article named by its heading, with its state, time and summary', async () => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
       const heading = element.querySelector('h3')
 
       expect(element.localName).toBe('article')
@@ -88,7 +88,7 @@ describe('DownloadAttempt', () => {
       ['failed', 'danger', 'true', 'no-access'],
       ['onYourRemarkable', 'success', 'true', 'check']
     ])('a %s attempt has a %s Label, solid %s, led by the %s icon, as StateLabel says', async (state, variant, solid, icon) => {
-      const { element } = await mount(DownloadAttempt, attempt({ values: { state } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ values: { state } }))
       const label = labelOf(element)
 
       expect(label.dataset.variant).toBe(variant)
@@ -97,14 +97,14 @@ describe('DownloadAttempt', () => {
     })
 
     test('renders the heading at the level given', async () => {
-      const { element } = await mount(DownloadAttempt, attempt({ values: { headingTag: 'h4' } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ values: { headingTag: 'h4' } }))
 
       expect(element.querySelector('h4').textContent.trim()).toBe('Attempt 1')
     })
 
     test('renders the details as a small DescriptionList in the header', async () => {
       const details = { slots: { items: [{ slots: { term: 'Folder', default: '/YoLeo' } }] } }
-      const { element } = await mount(DownloadAttempt, attempt({ slots: { details } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ slots: { details } }))
       const list = element.querySelector('header dl')
 
       expect(list.dataset.size).toBe('small')
@@ -113,7 +113,7 @@ describe('DownloadAttempt', () => {
 
     test('renders the progress with its words beside it, which the bar also says', async () => {
       const progress = { values: { value: 38, label: 'Attempt 1' } }
-      const { element } = await mount(DownloadAttempt, attempt({ values: { progressText: '38% · step 2 of 4' }, slots: { progress } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ values: { progressText: '38% · step 2 of 4' }, slots: { progress } }))
       const bar = element.querySelector('header [role="progressbar"]')
 
       expect(bar.getAttribute('aria-valuenow')).toBe('38')
@@ -125,13 +125,13 @@ describe('DownloadAttempt', () => {
 
     test('draws a paused attempt\'s bar paused', async () => {
       const progress = { values: { value: 45, label: 'Attempt 1' } }
-      const { element } = await mount(DownloadAttempt, attempt({ values: { state: 'paused', progressText: '45%' }, slots: { progress } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ values: { state: 'paused', progressText: '45%' }, slots: { progress } }))
 
       expect(element.querySelector('[role="progressbar"]').dataset.paused).toBe('true')
     })
 
     test('when open, the fold row hides the steps it controls', async () => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
       const button = foldRowOf(element)
 
       expect(button.getAttribute('aria-expanded')).toBe('true')
@@ -140,7 +140,7 @@ describe('DownloadAttempt', () => {
     })
 
     test('when folded, the fold row shows the steps, and there are none', async () => {
-      const { element } = await mount(DownloadAttempt, attempt({ values: { open: false } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ values: { open: false } }))
       const button = foldRowOf(element)
 
       expect(button.getAttribute('aria-expanded')).toBe('false')
@@ -150,14 +150,14 @@ describe('DownloadAttempt', () => {
     })
 
     test('the last step reached starts expanded with its extra, the others folded without it', async () => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
 
       expect(expandedOf(element)).toEqual(['false', 'true'])
       expect(extrasOf(element)).toEqual([null, 'download log'])
     })
 
     test('the not-reached row comes last, and does not open', async () => {
-      const { element } = await mount(DownloadAttempt, attempt({ slots: { notReached: NOT_REACHED } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ slots: { notReached: NOT_REACHED } }))
       const rows = rowsOf(element)
 
       expect(rows).toHaveLength(3)
@@ -166,7 +166,7 @@ describe('DownloadAttempt', () => {
     })
 
     test('is silent when it appears in a state other than reading or sending', async () => {
-      const { element } = await mount(DownloadAttempt, attempt({ values: { state: 'failed' }, slots: { state: 'Failed' } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ values: { state: 'failed' }, slots: { state: 'Failed' } }))
 
       expect(liveRegionOf(element).textContent.trim()).toBe('')
     })
@@ -179,7 +179,7 @@ describe('DownloadAttempt', () => {
       ['the state is not one of an attempt\'s', { values: { state: 'queued' } }]
     ])('is refused when %s', (_, changes) => {
       const args = attempt()
-      const error = errorFrom(() => DownloadAttempt.render({
+      const error = errorFrom(() => DownloadAttemptController.render({
         ...args,
         values: { ...args.values, ...changes.values },
         slots: { ...args.slots, ...changes.slots }
@@ -189,7 +189,7 @@ describe('DownloadAttempt', () => {
     })
 
     test('takes no steps when it shows the stages not reached', async () => {
-      const { element } = await mount(DownloadAttempt, attempt({ slots: { steps: [], notReached: NOT_REACHED } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ slots: { steps: [], notReached: NOT_REACHED } }))
 
       expect(rowsOf(element)).toHaveLength(1)
     })
@@ -198,7 +198,7 @@ describe('DownloadAttempt', () => {
       const args = attempt()
       const { [name]: _, ...slots } = args.slots
 
-      expect(errorFrom(() => DownloadAttempt.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadAttemptController.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
     })
   })
 
@@ -242,10 +242,10 @@ describe('DownloadAttempt', () => {
       ...values
     })
 
-    const optionsOf = (values) => DownloadAttempt.optionsFor(model(values), { words: WORDS })
+    const optionsOf = (values) => DownloadAttemptController.optionsFor(model(values), { words: WORDS })
     const mountOf = async (values) => {
       const options = optionsOf(values)
-      return mount(DownloadAttempt, { ...options, values: { ...options.values, open: true } })
+      return mount(DownloadAttemptController, { ...options, values: { ...options.values, open: true } })
     }
     const detailsOf = element => [...element.querySelectorAll('header dl > div')].map(item => [item.querySelector('dt').textContent.trim(), item.querySelector('dd').textContent.trim()])
     const stepTitlesOf = element => rowsOf(element).map(row => row.querySelector('[data-component="common--list-item-title"]').textContent.trim())
@@ -430,7 +430,7 @@ describe('DownloadAttempt', () => {
 
   describe('#toggle', () => {
     test('pressing the fold row folds the steps, and pressing it again shows them', async () => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
 
       foldRowOf(element).click()
       await nextTick()
@@ -444,7 +444,7 @@ describe('DownloadAttempt', () => {
     })
 
     test('the parent rendering again keeps the user\'s choice', async () => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
 
       foldRowOf(element).click()
       await nextTick()
@@ -456,7 +456,7 @@ describe('DownloadAttempt', () => {
 
   describe('#toggleStep', () => {
     test('pressing a step expands it, and pressing it again folds it', async () => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
 
       stepButtonOf(rowsOf(element)[0]).click()
       await nextTick()
@@ -469,7 +469,7 @@ describe('DownloadAttempt', () => {
     })
 
     test('pressing the last step reached folds it', async () => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
 
       stepButtonOf(rowsOf(element)[1]).click()
       await nextTick()
@@ -479,7 +479,7 @@ describe('DownloadAttempt', () => {
     })
 
     test('folding and showing the steps again starts them over', async () => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
 
       stepButtonOf(rowsOf(element)[0]).click()
       stepButtonOf(rowsOf(element)[1]).click()
@@ -495,7 +495,7 @@ describe('DownloadAttempt', () => {
 
   describe('#connect', () => {
     test('an attempt that appears reading announces that it started', async () => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
       await nextTick()
 
       expect(liveRegionOf(element).textContent.trim()).toBe('Attempt 1: Downloading')
@@ -509,7 +509,7 @@ describe('DownloadAttempt', () => {
       ['sending', 'Sending'],
       ['onYourRemarkable', 'On your reMarkable']
     ])('announces once the attempt is %s', async (state, words) => {
-      const { element } = await mount(DownloadAttempt, attempt({ values: { state: 'interrupted' }, slots: { state: 'Interrupted' } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ values: { state: 'interrupted' }, slots: { state: 'Interrupted' } }))
 
       await rerender(element, attempt({ values: { state }, slots: { state: words } }))
 
@@ -517,7 +517,7 @@ describe('DownloadAttempt', () => {
     })
 
     test('announces a paused attempt that starts reading again', async () => {
-      const { element } = await mount(DownloadAttempt, attempt({ values: { state: 'paused' }, slots: { state: 'Paused' } }))
+      const { element } = await mount(DownloadAttemptController, attempt({ values: { state: 'paused' }, slots: { state: 'Paused' } }))
 
       await rerender(element, attempt())
       await nextTick()
@@ -529,7 +529,7 @@ describe('DownloadAttempt', () => {
       ['interrupted', 'Interrupted'],
       ['cancelled', 'Cancelled']
     ])('says nothing once the attempt is %s', async (state, words) => {
-      const { element } = await mount(DownloadAttempt, attempt())
+      const { element } = await mount(DownloadAttemptController, attempt())
 
       await rerender(element, attempt({ values: { state }, slots: { state: words } }))
 

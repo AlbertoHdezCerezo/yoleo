@@ -1,7 +1,7 @@
 import { html } from 'lit-html'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import List from '../common/list_controller.js'
-import ListCountBar from '../common/list_count_bar_controller.js'
+import { ListController } from '../common/list_controller.js'
+import { ListCountBarController } from '../common/list_count_bar_controller.js'
 import NoticeRow from './notice_row.js'
 
 // No Playground: NoticeRow is not a component, only the options it gives a ListItem.
@@ -121,8 +121,8 @@ const list = (label, items, { width = 'tw:w-[440px]', total = items.length } = {
   const countLabel = items.length === total ? `${total} ${notices}` : `${items.length} of ${total} ${notices}`
   return html`
     <div class="${width} tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">
-      ${ListCountBar.render({ values: { countLabel } })}
-      ${List.render({ aria: { label }, slots: { items } })}
+      ${ListCountBarController.render({ values: { countLabel } })}
+      ${ListController.render({ aria: { label }, slots: { items } })}
     </div>`
 }
 

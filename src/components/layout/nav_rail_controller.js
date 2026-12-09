@@ -1,10 +1,10 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Avatar from '../common/avatar_controller.js'
-import Button, { BUTTON_SIZES } from '../common/button_controller.js'
-import CloudStatusIndicator from './cloud_status_indicator_controller.js'
-import NavRailItem from './nav_rail_item_controller.js'
+import { AvatarController } from '../common/avatar_controller.js'
+import { ButtonController, BUTTON_SIZES } from '../common/button_controller.js'
+import { CloudStatusIndicatorController } from './cloud_status_indicator_controller.js'
+import { NavRailItemController } from './nav_rail_item_controller.js'
 
-/** The profile Button is a square the rail's width, like the items: its whole medium size gives way. */
+/** The profile ButtonController is a square the rail's width, like the items: its whole medium size gives way. */
 const RAIL_BUTTON = { [BUTTON_SIZES.medium]: false, 'tw:shrink-0 tw:w-full tw:h-14': true }
 
 /**
@@ -33,7 +33,7 @@ const RAIL_BUTTON = { [BUTTON_SIZES.medium]: false, 'tw:shrink-0 tw:w-full tw:h-
  *   }
  * })
  */
-export default class NavRail extends BaseComponent {
+export class NavRailController extends BaseComponent {
   static {
     this.defaultTag('nav', { allowed: ['nav'] })
     this.classes('tw:shrink-0 tw:w-14 tw:flex tw:flex-col tw:items-center tw:bg-surface tw:border-r tw:border-line')
@@ -41,9 +41,9 @@ export default class NavRail extends BaseComponent {
     this.value('label', StimulusValueTypes.String, { default: '' })
     this.value('profileLabel', StimulusValueTypes.String, { default: '' })
 
-    this.rendersOne('avatar', { component: Avatar, required: true })
-    this.rendersMany('items', { component: NavRailItem, required: true })
-    this.rendersOne('cloudStatus', { component: CloudStatusIndicator, required: true })
+    this.rendersOne('avatar', { component: AvatarController, required: true })
+    this.rendersMany('items', { component: NavRailItemController, required: true })
+    this.rendersOne('cloudStatus', { component: CloudStatusIndicatorController, required: true })
 
     this.aria({ label: ({ label }) => label })
     this.actions({ openProfile: 'yo-layout--nav-rail:open-profile' })
@@ -80,7 +80,7 @@ export default class NavRail extends BaseComponent {
   static template () {
     const { items, cloudStatus } = this.slots
     return html`
-      ${NavRail.profileButton(this)}
+      ${NavRailController.profileButton(this)}
       <span class="tw:shrink-0 tw:w-7 tw:h-px tw:bg-line" aria-hidden="true"></span>
       ${items}
       ${cloudStatus.render({ placement: 'rail', classes: 'tw:mt-auto' })}`
@@ -99,7 +99,7 @@ export default class NavRail extends BaseComponent {
   static profileButton (renderArguments) {
     const buttonId = `${renderArguments.id}-profile`
     const avatarId = `${renderArguments.id}-avatar`
-    return Button.render({
+    return ButtonController.render({
       id: buttonId,
       variant: 'invisible',
       classes: RAIL_BUTTON,

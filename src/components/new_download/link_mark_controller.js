@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button, { BUTTON_SIZES } from '../common/button_controller.js'
+import { ButtonController, BUTTON_SIZES } from '../common/button_controller.js'
 
 /**
  * Button's look the mark replaces: its default size, its interface font, its
@@ -82,7 +82,7 @@ const MARK_LETTER = 'Y'
  *   actions: { open: this.boundMethodToChildComponent('openCard') }
  * })
  */
-export default class LinkMark extends BaseComponent {
+export class LinkMarkController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     // An empty inline box in the page's own font, so its top is the top of the line's text: the button floats from it.
@@ -108,7 +108,7 @@ export default class LinkMark extends BaseComponent {
 
   static template () {
     // The "Y" repeats nothing the name says, so screen readers skip it.
-    return Button.render({
+    return ButtonController.render({
       id: `${this.id}-button`,
       variant: 'primary',
       classes: [BUTTON_LOOK_REPLACED, MARK_AT_REST, MARK_AWAKE],

@@ -5,8 +5,8 @@ import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import { Account } from '../../../src/app/models/account.js'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
-import DescriptionList from '../../../src/components/common/description_list_controller.js'
-import SetupWizardCard from '../../../src/components/pairing/setup_wizard_card_controller.js'
+import { DescriptionListController } from '../../../src/components/common/description_list_controller.js'
+import { SetupWizardCardController } from '../../../src/components/pairing/setup_wizard_card_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -69,7 +69,7 @@ class WizardView extends BaseComponent {
   }
 
   static template () {
-    return html`${SetupWizardCard.render({
+    return html`${SetupWizardCardController.render({
       id: 'wizard',
       busy: this.busy,
       slots: { ...SLOTS, secondaryAction: SECONDARY },
@@ -114,7 +114,7 @@ describe('SetupWizardCard', () => {
 
   describe('.render', () => {
     test('renders a 520px form holding a spacious Card, a section named by its h1', async () => {
-      const { element } = await mount(SetupWizardCard, card())
+      const { element } = await mount(SetupWizardCardController, card())
       const section = cardOf(element)
 
       expect(element.localName).toBe('form')
@@ -129,7 +129,7 @@ describe('SetupWizardCard', () => {
     })
 
     test('the heading is a medium Heading the view can move focus to', async () => {
-      const { element } = await mount(SetupWizardCard, card())
+      const { element } = await mount(SetupWizardCardController, card())
       const heading = headingOf(element)
 
       expect(heading.dataset.component).toBe('common--heading')
@@ -138,7 +138,7 @@ describe('SetupWizardCard', () => {
     })
 
     test('places SetupSteps above the parts, and the parts in order: heading, description, panel, content, banner', async () => {
-      const { element } = await mount(SetupWizardCard, card(EVERY_SLOT))
+      const { element } = await mount(SetupWizardCardController, card(EVERY_SLOT))
       const body = headingOf(element).parentElement
       const [steps, parts] = body.parentElement.children
 
@@ -149,14 +149,14 @@ describe('SetupWizardCard', () => {
     })
 
     test('leaves out each optional part that isn\'t given', async () => {
-      const { element } = await mount(SetupWizardCard, card())
+      const { element } = await mount(SetupWizardCardController, card())
 
       expect([...headingOf(element).parentElement.children]).toEqual([headingOf(element)])
       expect(linkOf(element)).toBeNull()
     })
 
     test('the description is a muted paragraph', async () => {
-      const { element } = await mount(SetupWizardCard, card({ description: DESCRIPTION }))
+      const { element } = await mount(SetupWizardCardController, card({ description: DESCRIPTION }))
       const description = headingOf(element).nextElementSibling
 
       expect(description.localName).toBe('p')
@@ -165,7 +165,7 @@ describe('SetupWizardCard', () => {
     })
 
     test('the connection is a green section named by its title, with a decorative badge and the details in columns', async () => {
-      const { element } = await mount(SetupWizardCard, card({ connection: CONNECTION }))
+      const { element } = await mount(SetupWizardCardController, card({ connection: CONNECTION }))
       const panel = panelOf(element)
       const title = element.querySelector('#wizard-connection-title')
       const badge = title.previousElementSibling
@@ -182,13 +182,13 @@ describe('SetupWizardCard', () => {
     })
 
     test('the banner is announced: a danger one is an alert', async () => {
-      const { element } = await mount(SetupWizardCard, card({ banner: BANNER }))
+      const { element } = await mount(SetupWizardCardController, card({ banner: BANNER }))
 
       expect(bannerOf(element).getAttribute('role')).toBe('alert')
     })
 
     test('the footer puts the muted link, in the interface font, at its start and the primary submit button at its end', async () => {
-      const { element } = await mount(SetupWizardCard, card({ secondaryAction: SECONDARY }))
+      const { element } = await mount(SetupWizardCardController, card({ secondaryAction: SECONDARY }))
       const [text, button] = linkOf(element).parentElement.parentElement.children
 
       expect(text.firstElementChild).toBe(linkOf(element))
@@ -202,13 +202,13 @@ describe('SetupWizardCard', () => {
     })
 
     test('without a link, the primary action sits alone in the footer', async () => {
-      const { element } = await mount(SetupWizardCard, card())
+      const { element } = await mount(SetupWizardCardController, card())
 
       expect([...submitOf(element).parentElement.children]).toEqual([submitOf(element)])
     })
 
     test('busy makes the primary action loading and hides the link', async () => {
-      const { element } = await mount(SetupWizardCard, card({ secondaryAction: SECONDARY }, { busy: true }))
+      const { element } = await mount(SetupWizardCardController, card({ secondaryAction: SECONDARY }, { busy: true }))
 
       expect(submitOf(element).dataset.loading).toBe('true')
       expect(submitOf(element).getAttribute('aria-disabled')).toBe('true')
@@ -220,14 +220,14 @@ describe('SetupWizardCard', () => {
       ['heading', { heading: null }],
       ['primary action', { primaryAction: null }]
     ])('without its %s, it is refused', (_, slots) => {
-      const error = errorFrom(() => SetupWizardCard.render(card(slots)))
+      const error = errorFrom(() => SetupWizardCardController.render(card(slots)))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-pairing--setup-wizard-card')
     })
 
     test('a connection without its title is refused (connectionNeedsATitle)', () => {
-      const error = errorFrom(() => SetupWizardCard.render(card({ connection: CONNECTION }, { values: {} })))
+      const error = errorFrom(() => SetupWizardCardController.render(card({ connection: CONNECTION }, { values: {} })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-pairing--setup-wizard-card')
@@ -256,7 +256,7 @@ describe('SetupWizardCard', () => {
 
   describe('.connectionFor', () => {
     test('gives the date it was connected, formatted, in a time element', async () => {
-      const { element } = await mount(DescriptionList, SetupWizardCard.connectionFor(account(), { words: WORDS, dateFormat: DATE_FORMAT }))
+      const { element } = await mount(DescriptionListController, SetupWizardCardController.connectionFor(account(), { words: WORDS, dateFormat: DATE_FORMAT }))
       const [row] = element.children
       const time = row.querySelector('dd time')
 
@@ -267,8 +267,8 @@ describe('SetupWizardCard', () => {
     })
 
     test('adds where documents go when the default configuration is given', async () => {
-      const options = SetupWizardCard.connectionFor(account(), { words: WORDS, dateFormat: DATE_FORMAT, configuration })
-      const { element } = await mount(DescriptionList, options)
+      const options = SetupWizardCardController.connectionFor(account(), { words: WORDS, dateFormat: DATE_FORMAT, configuration })
+      const { element } = await mount(DescriptionListController, options)
       const [, folder] = element.children
 
       expect(element.children).toHaveLength(2)
@@ -277,15 +277,15 @@ describe('SetupWizardCard', () => {
     })
 
     test('shows nothing else about the account, never its cloud id (SE-5)', async () => {
-      const { element } = await mount(SetupWizardCard, card({
-        connection: SetupWizardCard.connectionFor(account(), { words: WORDS, dateFormat: DATE_FORMAT, configuration })
+      const { element } = await mount(SetupWizardCardController, card({
+        connection: SetupWizardCardController.connectionFor(account(), { words: WORDS, dateFormat: DATE_FORMAT, configuration })
       }))
 
       expect(element.outerHTML).not.toContain(CLOUD_ACCOUNT_ID)
     })
 
     test.each(['accessLost', 'disconnected'])('an account %s raises an ArgumentError naming it by its id', status => {
-      const error = errorFrom(() => SetupWizardCard.connectionFor(account({ status }), { words: WORDS, dateFormat: DATE_FORMAT }))
+      const error = errorFrom(() => SetupWizardCardController.connectionFor(account({ status }), { words: WORDS, dateFormat: DATE_FORMAT }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.accountId).toBe('account-fixture')

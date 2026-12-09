@@ -1,9 +1,9 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button, { BUTTON_SIZES } from '../common/button_controller.js'
-import Icon from '../common/icon_controller.js'
-import Spinner from '../common/spinner_controller.js'
+import { ButtonController, BUTTON_SIZES } from '../common/button_controller.js'
+import { IconController } from '../common/icon_controller.js'
+import { SpinnerController } from '../common/spinner_controller.js'
 
-/** The states; while checking, a small Spinner shows in place of the dot. */
+/** The states; while checking, a small SpinnerController shows in place of the dot. */
 const STATES = ['connected', 'checking', 'notConnected', 'noAccess']
 
 /** The dot's colour in each state that has one, which forced colours replace with CanvasText. */
@@ -61,7 +61,7 @@ const ICON_SIZE_BY_PLACEMENT = { rail: 'large', topBar: 'medium' }
  *   actions: { check: this.boundMethodToChildComponent('checkConnection') }
  * })
  */
-export default class CloudStatusIndicator extends BaseComponent {
+export class CloudStatusIndicatorController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     this.classes('tw:inline-flex')
@@ -95,13 +95,13 @@ export default class CloudStatusIndicator extends BaseComponent {
    */
   static template () {
     const buttonId = `${this.id}-button`
-    return Button.render({
+    return ButtonController.render({
       id: buttonId,
       variant: 'invisible',
       classes: FILLING_BUTTON,
       aria: { labelledby: `${buttonId}-tooltip-bubble`, describedby: null },
       slots: {
-        default: CloudStatusIndicator.tabletWithMark(this),
+        default: CloudStatusIndicatorController.tabletWithMark(this),
         tooltip: {
           values: { type: 'label', direction: TOOLTIP_DIRECTION_BY_PLACEMENT[this.placement] },
           slots: { default: this.label }
@@ -125,8 +125,8 @@ export default class CloudStatusIndicator extends BaseComponent {
   static tabletWithMark ({ state, placement }) {
     return html`
       <span class="tw:relative tw:inline-flex">
-        ${Icon.render({ size: ICON_SIZE_BY_PLACEMENT[placement], classes: 'tw:not-forced-colors:text-ink-muted', values: { name: 'tablet' } })}
-        ${state === 'checking' ? CloudStatusIndicator.spinner() : CloudStatusIndicator.dot(state)}
+        ${IconController.render({ size: ICON_SIZE_BY_PLACEMENT[placement], classes: 'tw:not-forced-colors:text-ink-muted', values: { name: 'tablet' } })}
+        ${state === 'checking' ? CloudStatusIndicatorController.spinner() : CloudStatusIndicatorController.dot(state)}
       </span>`
   }
 
@@ -157,7 +157,7 @@ export default class CloudStatusIndicator extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static spinner () {
-    return Spinner.render({
+    return SpinnerController.render({
       size: 'small',
       classes: `${CORNER} tw:text-ink-muted tw:outline-2 tw:not-forced-colors:outline-surface
                 tw:not-forced-colors:group-hover:group-not-active:outline-sunk tw:not-forced-colors:group-active:outline-track

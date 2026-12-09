@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import TreeItem from '../../../src/components/common/tree_item_controller.js'
+import { TreeItemController } from '../../../src/components/common/tree_item_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -55,7 +55,7 @@ describe('TreeItem', () => {
 
   describe('.render', () => {
     test('renders a treeitem li, not chosen, with its level, position and set size, and no look attributes', async () => {
-      const { element } = await mount(TreeItem, item('folder-papers', 'Papers'))
+      const { element } = await mount(TreeItemController, item('folder-papers', 'Papers'))
 
       expect(element.localName).toBe('li')
       expect(element.getAttribute('role')).toBe('treeitem')
@@ -68,7 +68,7 @@ describe('TreeItem', () => {
     })
 
     test('chosen, has aria-selected true', async () => {
-      const { element } = await mount(TreeItem, item('folder-papers', 'Papers', { selected: true }))
+      const { element } = await mount(TreeItemController, item('folder-papers', 'Papers', { selected: true }))
 
       expect(element.getAttribute('aria-selected')).toBe('true')
     })
@@ -78,13 +78,13 @@ describe('TreeItem', () => {
       ['with children, closed, has aria-expanded false', { hasChildren: true }, 'false'],
       ['with children, open, has aria-expanded true', { hasChildren: true, expanded: true }, 'true']
     ])('%s', async (_, values, expanded) => {
-      const { element } = await mount(TreeItem, item('folder-books', 'Books', values))
+      const { element } = await mount(TreeItemController, item('folder-books', 'Books', values))
 
       expect(element.getAttribute('aria-expanded')).toBe(expanded)
     })
 
     test('renders one TreeItemRow with its choice, level, children and state, and is named by the row\'s label', async () => {
-      const { element } = await mount(TreeItem, books({ selected: true, expanded: true, level: 3 }))
+      const { element } = await mount(TreeItemController, books({ selected: true, expanded: true, level: 3 }))
       const row = rowOf(element)
 
       expect(row.dataset.selected).toBe('true')
@@ -96,7 +96,7 @@ describe('TreeItem', () => {
     })
 
     test('gives its icon the row\'s colours', async () => {
-      const { element } = await mount(TreeItem, item('folder-papers', 'Papers'))
+      const { element } = await mount(TreeItemController, item('folder-papers', 'Papers'))
       const icon = rowOf(element).querySelector(':scope > svg')
 
       expect(icon.getAttribute('data-yo-common--icon-name-value')).toBe('folder')
@@ -104,14 +104,14 @@ describe('TreeItem', () => {
     })
 
     test('closed, does not render its children', async () => {
-      const { element } = await mount(TreeItem, books({}, { items: children }))
+      const { element } = await mount(TreeItemController, books({}, { items: children }))
 
       expect(groupOf(element)).toBeNull()
       expect(element.textContent).not.toContain('Novels')
     })
 
     test('open, renders a group named by its label, of TreeItems with the level, position and set size it hands down', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true, level: 2, loadingText: 'Loading folders' }, { items: children }))
+      const { element } = await mount(TreeItemController, books({ expanded: true, level: 2, loadingText: 'Loading folders' }, { items: children }))
       const [novels, poems] = childrenOf(element)
 
       expect(groupOf(element).getAttribute('aria-labelledby')).toBe('folder-books-label')
@@ -122,13 +122,13 @@ describe('TreeItem', () => {
     })
 
     test('open with nothing to show yet, renders no group', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true }))
+      const { element } = await mount(TreeItemController, books({ expanded: true }))
 
       expect(groupOf(element)).toBeNull()
     })
 
     test('open and loading, shows one row with a spinner and the loading text, in a busy group', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true, loading: true, loadingText: 'Loading folders' }))
+      const { element } = await mount(TreeItemController, books({ expanded: true, loading: true, loadingText: 'Loading folders' }))
       const [row] = childrenOf(element)
 
       expect(groupOf(element).getAttribute('aria-busy')).toBe('true')
@@ -140,7 +140,7 @@ describe('TreeItem', () => {
     })
 
     test('open with an error, shows one row with the no-access icon and the sentence', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true }, { error: 'The folders could not be read.' }))
+      const { element } = await mount(TreeItemController, books({ expanded: true }, { error: 'The folders could not be read.' }))
       const [row] = childrenOf(element)
 
       expect(groupOf(element).hasAttribute('aria-busy')).toBe(false)
@@ -151,7 +151,7 @@ describe('TreeItem', () => {
     })
 
     test('refuses children without hasChildren', () => {
-      const error = errorFrom(() => TreeItem.render(item('folder-books', 'Books', {}, { items: children })))
+      const error = errorFrom(() => TreeItemController.render(item('folder-books', 'Books', {}, { items: children })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--tree-item')
@@ -161,7 +161,7 @@ describe('TreeItem', () => {
       ['a missing id', { slots: { default: 'Books' } }],
       ['a missing name', { id: 'folder-books' }]
     ])('refuses %s', (_, args) => {
-      const error = errorFrom(() => TreeItem.render(args))
+      const error = errorFrom(() => TreeItemController.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--tree-item')
@@ -172,14 +172,14 @@ describe('TreeItem', () => {
       ['outside the set', { values: { name: 'banana' } }],
       ['given options that are not an Icon\'s', { values: { title: 'Books' } }]
     ])('refuses an icon %s', (_, icon) => {
-      const error = errorFrom(() => TreeItem.render(item('folder-books', 'Books', {}, { icon })))
+      const error = errorFrom(() => TreeItemController.render(item('folder-books', 'Books', {}, { icon })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--icon')
     })
 
     test('with a cut name, shows it in full in a tooltip when the item gets keyboard focus', async () => {
-      const { element } = await mount(TreeItem, item('folder-papers', 'Attention Is All You Need and the papers that followed it'))
+      const { element } = await mount(TreeItemController, item('folder-papers', 'Attention Is All You Need and the papers that followed it'))
       // jsdom has no layout: the name, rendered again inside the tooltip, is 300px wide in 120px
       Object.defineProperty(window.HTMLSpanElement.prototype, 'scrollWidth', { configurable: true, get: () => 300 })
       Object.defineProperty(window.HTMLSpanElement.prototype, 'clientWidth', { configurable: true, get: () => 120 })
@@ -196,7 +196,7 @@ describe('TreeItem', () => {
 
   describe('#choose', () => {
     test('a click on its row dispatches select with its id', async () => {
-      const { element } = await mount(TreeItem, books())
+      const { element } = await mount(TreeItemController, books())
       listenTo(element)
 
       rowOf(element).lastElementChild.click()
@@ -205,7 +205,7 @@ describe('TreeItem', () => {
     })
 
     test('a click on a child\'s row chooses the child, never the item', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true }, { items: children }))
+      const { element } = await mount(TreeItemController, books({ expanded: true }, { items: children }))
       listenTo(element)
 
       rowOf(childrenOf(element)[1]).click()
@@ -218,7 +218,7 @@ describe('TreeItem', () => {
 
   describe('#toggle', () => {
     test('a click on the chevron opens the item and dispatches expand, without choosing it', async () => {
-      const { element } = await mount(TreeItem, books({}, { items: children }))
+      const { element } = await mount(TreeItemController, books({}, { items: children }))
       listenTo(element)
 
       chevronOf(element).dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
@@ -230,7 +230,7 @@ describe('TreeItem', () => {
     })
 
     test('a click on the chevron of an open item closes it and dispatches collapse', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true }, { items: children }))
+      const { element } = await mount(TreeItemController, books({ expanded: true }, { items: children }))
       listenTo(element)
 
       chevronOf(element).dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
@@ -242,7 +242,7 @@ describe('TreeItem', () => {
     })
 
     test('a click on a child\'s chevron opens the child, never closes the item', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true }, { items: children }))
+      const { element } = await mount(TreeItemController, books({ expanded: true }, { items: children }))
       listenTo(element)
 
       chevronOf(childrenOf(element)[0]).dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
@@ -255,7 +255,7 @@ describe('TreeItem', () => {
 
   describe('#navigate', () => {
     test('Right on a closed item with children opens it and dispatches expand; focus stays', async () => {
-      const { element } = await mount(TreeItem, books({}, { items: children }))
+      const { element } = await mount(TreeItemController, books({}, { items: children }))
       listenTo(element)
       element.focus()
 
@@ -268,7 +268,7 @@ describe('TreeItem', () => {
     })
 
     test('Right on an open item moves focus to its first child', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true }, { items: children }))
+      const { element } = await mount(TreeItemController, books({ expanded: true }, { items: children }))
       element.focus()
 
       press(element, 'ArrowRight')
@@ -277,7 +277,7 @@ describe('TreeItem', () => {
     })
 
     test('Right on an item without children does nothing', async () => {
-      const { element } = await mount(TreeItem, item('folder-papers', 'Papers'))
+      const { element } = await mount(TreeItemController, item('folder-papers', 'Papers'))
       listenTo(element)
       element.focus()
 
@@ -290,7 +290,7 @@ describe('TreeItem', () => {
     })
 
     test('Left on an open item closes it and dispatches collapse', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true }, { items: children }))
+      const { element } = await mount(TreeItemController, books({ expanded: true }, { items: children }))
       listenTo(element)
       element.focus()
 
@@ -305,7 +305,7 @@ describe('TreeItem', () => {
       ['a child without children', 1],
       ['a closed child', 0]
     ])('Left on %s moves focus to the item', async (_, index) => {
-      const { element } = await mount(TreeItem, books({ expanded: true }, { items: children }))
+      const { element } = await mount(TreeItemController, books({ expanded: true }, { items: children }))
       const child = childrenOf(element)[index]
       child.focus()
 
@@ -317,7 +317,7 @@ describe('TreeItem', () => {
     })
 
     test('Left on its loading row moves focus to the item', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true, loading: true }))
+      const { element } = await mount(TreeItemController, books({ expanded: true, loading: true }))
       const [row] = childrenOf(element)
       row.focus()
 
@@ -327,7 +327,7 @@ describe('TreeItem', () => {
     })
 
     test('Left on a top-level item without children does nothing', async () => {
-      const { element } = await mount(TreeItem, item('folder-papers', 'Papers'))
+      const { element } = await mount(TreeItemController, item('folder-papers', 'Papers'))
       element.focus()
 
       press(element, 'ArrowLeft')
@@ -336,7 +336,7 @@ describe('TreeItem', () => {
     })
 
     test('Enter dispatches select with its id', async () => {
-      const { element } = await mount(TreeItem, books())
+      const { element } = await mount(TreeItemController, books())
       listenTo(element)
       element.focus()
 
@@ -346,7 +346,7 @@ describe('TreeItem', () => {
     })
 
     test('a key on a child is the child\'s alone', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true }, { items: children }))
+      const { element } = await mount(TreeItemController, books({ expanded: true }, { items: children }))
       listenTo(element)
       const poems = childrenOf(element)[1]
 
@@ -361,7 +361,7 @@ describe('TreeItem', () => {
 
   describe('#loadingValue', () => {
     test('when its children start loading while open, asks the tree to announce the loading row', async () => {
-      const { element, component } = await mount(TreeItem, books({ expanded: true, loadingText: 'Loading folders' }))
+      const { element, component } = await mount(TreeItemController, books({ expanded: true, loadingText: 'Loading folders' }))
       listenTo(element)
 
       component.loadingValue = true
@@ -371,7 +371,7 @@ describe('TreeItem', () => {
     })
 
     test('a loading row already there when it connects is not announced', async () => {
-      const { element } = await mount(TreeItem, books({ expanded: true, loading: true, loadingText: 'Loading folders' }))
+      const { element } = await mount(TreeItemController, books({ expanded: true, loading: true, loadingText: 'Loading folders' }))
       listenTo(element)
       await nextTick()
 

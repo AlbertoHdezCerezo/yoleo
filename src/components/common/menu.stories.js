@@ -2,7 +2,7 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import Menu from './menu_controller.js'
+import { MenuController } from './menu_controller.js'
 
 export default { title: 'Common/Menu', parameters: { layout: 'fullscreen' } }
 
@@ -58,7 +58,7 @@ const choiceMenu = ({ groups, selected, trigger, align = 'start' }) => {
   const container = document.createElement('div')
   container.className = 'tw:contents'
   const state = new Set(selected)
-  const draw = () => render(Menu.render({
+  const draw = () => render(MenuController.render({
     values: { align },
     slots: {
       ...trigger(state),
@@ -109,8 +109,8 @@ const filterMenu = (align = 'start') => choiceMenu({
     }
   })
 })
-const actionsMenu = () => Menu.render({ slots: { button: { size: 'small', slots: { default: 'Actions' } }, groups: ROW_ACTIONS } })
-const rowMenu = (groups = ROW_ACTIONS) => Menu.render({ values: { align: 'end' }, slots: { iconButton: moreActions, groups } })
+const actionsMenu = () => MenuController.render({ slots: { button: { size: 'small', slots: { default: 'Actions' } }, groups: ROW_ACTIONS } })
+const rowMenu = (groups = ROW_ACTIONS) => MenuController.render({ values: { align: 'end' }, slots: { iconButton: moreActions, groups } })
 
 // Room under a trigger for its open menu, so it covers no other example.
 const roomBelow = content => html`<div class="tw:pb-72">${content}</div>`
@@ -138,7 +138,7 @@ export const Overview = {
 }
 
 // `open` is the popover's own state, which the menu sets when it opens and closes: not a setting to try.
-export const Playground = playground(Menu, {
+export const Playground = playground(MenuController, {
   args: { slots: { iconButton: moreActions, groups: ROW_ACTIONS } },
   argTypes: { open: { table: { disable: true } } }
 })
@@ -177,7 +177,7 @@ export const WithDescriptions = {
     title: 'With descriptions',
     description: 'A second line under the label says more. An inactive item stays reachable with the arrows and ' +
       'says why in its description.'
-  }, appearances(() => examples(example('Descriptions · one inactive', roomBelow(Menu.render({
+  }, appearances(() => examples(example('Descriptions · one inactive', roomBelow(MenuController.render({
     slots: { button: { size: 'small', slots: { default: 'Open' } }, groups: WITH_DESCRIPTIONS }
   }))))))),
   play: openFirstMenu
@@ -251,7 +251,7 @@ export const BatchActions = {
     <div class="tw:flex tw:min-h-[calc(100vh-180px)] tw:flex-col tw:justify-end">
       <div class="tw:flex tw:items-center tw:justify-between tw:w-full tw:max-w-[480px] tw:px-3 tw:py-2 tw:bg-ink tw:text-on-ink">
         <span class="tw:text-sm tw:font-semibold">3 selected</span>
-        ${Menu.render({ values: { align: 'end' }, slots: { button: { size: 'small', slots: { default: 'Actions' } }, groups: BATCH_ACTIONS } })}
+        ${MenuController.render({ values: { align: 'end' }, slots: { button: { size: 'small', slots: { default: 'Actions' } }, groups: BATCH_ACTIONS } })}
       </div>
     </div>`)),
   play: openFirstMenu
@@ -302,7 +302,7 @@ export const Dark = {
     title: 'Dark',
     description: 'Every kind of menu on a dark page. Colours are theme tokens, so the menu follows the ' +
       'appearance. The actions menu shows open.'
-  }, group('Kinds', kinds()), group('With descriptions', examples(example('Descriptions · one inactive', roomBelow(Menu.render({
+  }, group('Kinds', kinds()), group('With descriptions', examples(example('Descriptions · one inactive', roomBelow(MenuController.render({
     slots: { button: { size: 'small', slots: { default: 'Open' } }, groups: WITH_DESCRIPTIONS }
   }))))))),
   play: openFirstMenu

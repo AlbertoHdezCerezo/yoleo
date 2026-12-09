@@ -1,8 +1,8 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import Eyebrow from '../common/eyebrow_controller.js'
-import DocumentPreview from './document_preview_controller.js'
+import { EyebrowController } from '../common/eyebrow_controller.js'
+import { DocumentPreviewController } from './document_preview_controller.js'
 
 export default { title: 'NewDownload/DocumentPreview', parameters: { layout: 'fullscreen' } }
 
@@ -18,8 +18,8 @@ const DETAILS = {
   }
 }
 
-const read = (size, values = VALUES) => DocumentPreview.render({ size, values, slots: size === 'large' ? { details: DETAILS } : {} })
-const reading = size => DocumentPreview.render({ size, reading: true, values: { readingLabel: READING_LABEL } })
+const read = (size, values = VALUES) => DocumentPreviewController.render({ size, values, slots: size === 'large' ? { details: DETAILS } : {} })
+const reading = size => DocumentPreviewController.render({ size, reading: true, values: { readingLabel: READING_LABEL } })
 
 /**
  * Content at a surface's width, never wider than a narrow canvas. Width
@@ -52,7 +52,7 @@ const panel = (width, padding, preview) => box(width, html`
 // Mx04: the Manager's New download pane, the preview under the pane's eyebrow.
 const managerPane = preview => box('tw:w-[720px]', html`
   <div class="tw:flex tw:flex-col tw:gap-7 tw:border tw:border-line tw:bg-page tw:px-10 tw:pt-6 tw:pb-8">
-    ${Eyebrow.render({ slots: { default: 'Paste a link' } })}
+    ${EyebrowController.render({ slots: { default: 'Paste a link' } })}
     ${preview}
     ${fields()}
   </div>`)
@@ -87,7 +87,7 @@ export const Overview = {
   }, appearances(overview)))
 }
 
-export const Playground = playground(DocumentPreview, {
+export const Playground = playground(DocumentPreviewController, {
   args: { ...VALUES, readingLabel: READING_LABEL },
   frame: component => box('tw:w-[416px]', component)
 })

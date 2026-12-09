@@ -2,7 +2,7 @@ import { Attempt } from '../../app/models/attempt.js'
 import { AttemptState } from '../../app/models/attempt_states.js'
 import { Download } from '../../app/models/download.js'
 import { DownloadConfiguration } from '../../app/models/download_configuration.js'
-import DownloadAttempt from './download_attempt_controller.js'
+import { DownloadAttemptController } from './download_attempt_controller.js'
 
 /**
  * The design A′ boards ("Every status") for the Downloads stories, as the
@@ -397,6 +397,6 @@ export const DETAIL_WORDS = {
  * @returns {object} DownloadAttempt options
  */
 export const attemptOptions = (model, open = true) => {
-  const options = DownloadAttempt.optionsFor(model, { words: ATTEMPT_WORDS })
+  const options = DownloadAttemptController.optionsFor(model, { words: ATTEMPT_WORDS })
   return { ...options, values: { ...options.values, open } }
 }

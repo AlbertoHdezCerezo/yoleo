@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import DownloadOutcome from '../../../src/components/new_download/download_outcome_controller.js'
+import { DownloadOutcomeController } from '../../../src/components/new_download/download_outcome_controller.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -43,7 +43,7 @@ class NewDownloadView extends BaseComponent {
   }
 
   static template () {
-    return html`${DownloadOutcome.render({
+    return html`${DownloadOutcomeController.render({
       slots: {
         ...SLOTS,
         follow: { slots: { default: 'Follow it in YoLeo' }, actions: { press: this.boundMethodToChildComponent('followDownload') } }
@@ -80,7 +80,7 @@ afterEach(() => {
 describe('DownloadOutcome', () => {
   describe('.render', () => {
     test('renders a status region with the badge row, the details, the sentence and the follow button, in that order', async () => {
-      const { element } = await mount(DownloadOutcome, { slots: SLOTS })
+      const { element } = await mount(DownloadOutcomeController, { slots: SLOTS })
       const [badgeRow, details, sentence, follow] = childrenOf(element)
 
       expect(element.localName).toBe('div')
@@ -94,7 +94,7 @@ describe('DownloadOutcome', () => {
     })
 
     test('the badge is a hidden check, next to the title in success', async () => {
-      const { element } = await mount(DownloadOutcome, { slots: SLOTS })
+      const { element } = await mount(DownloadOutcomeController, { slots: SLOTS })
       const [badge, title] = childrenOf(element.firstElementChild)
 
       expect(badge.getAttribute('aria-hidden')).toBe('true')
@@ -105,7 +105,7 @@ describe('DownloadOutcome', () => {
     })
 
     test('the details are a small DescriptionList with the boards\' term column', async () => {
-      const { element } = await mount(DownloadOutcome, { slots: SLOTS })
+      const { element } = await mount(DownloadOutcomeController, { slots: SLOTS })
       const details = componentOf(element, 'description-list')
 
       expect(details.dataset).toMatchObject({ size: 'small', layout: 'columns' })
@@ -114,7 +114,7 @@ describe('DownloadOutcome', () => {
     })
 
     test('the follow button is a block default Button with an arrow before its label, whatever the caller passes', async () => {
-      const { element } = await mount(DownloadOutcome, {
+      const { element } = await mount(DownloadOutcomeController, {
         slots: { ...SLOTS, follow: { variant: 'primary', block: false, slots: { default: 'Follow it in YoLeo' } } }
       })
       const follow = componentOf(element, 'button')
@@ -125,14 +125,14 @@ describe('DownloadOutcome', () => {
     })
 
     test.each(Object.entries(GAPS))('spacing %s writes its data attribute and gap', async (spacing, gap) => {
-      const { element } = await mount(DownloadOutcome, { spacing, slots: SLOTS })
+      const { element } = await mount(DownloadOutcomeController, { spacing, slots: SLOTS })
 
       expect(element.dataset.spacing).toBe(spacing)
       expect(element.classList).toContain(gap)
     })
 
     test('is roomy by default', async () => {
-      const { element } = await mount(DownloadOutcome, { slots: SLOTS })
+      const { element } = await mount(DownloadOutcomeController, { slots: SLOTS })
 
       expect(element.dataset.spacing).toBe('roomy')
       expect(element.classList).toContain(GAPS.roomy)
@@ -142,7 +142,7 @@ describe('DownloadOutcome', () => {
     test.each(Object.keys(SLOTS))('without the %s slot it raises an ArgumentError', (slot) => {
       const slots = Object.fromEntries(Object.entries(SLOTS).filter(([name]) => name !== slot))
 
-      expect(errorFrom(() => DownloadOutcome.render({ slots }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DownloadOutcomeController.render({ slots }))).toBeInstanceOf(ArgumentError)
     })
 
     test('a press on the follow button runs the caller\'s method', async () => {

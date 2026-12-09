@@ -1,23 +1,23 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import Counter from './counter_controller.js'
-import Eyebrow from './eyebrow_controller.js'
-import Heading from './heading_controller.js'
+import { CounterController } from './counter_controller.js'
+import { EyebrowController } from './eyebrow_controller.js'
+import { HeadingController } from './heading_controller.js'
 
 export default { title: 'Common/Eyebrow', parameters: { layout: 'fullscreen' } }
 
 // As on Cp01: the eyebrow names the section from inside its heading, a count at the end.
 const inASectionHeading = () => html`
   <h3 class="tw:m-0 tw:flex tw:items-center tw:gap-2 tw:w-64">
-    ${Eyebrow.render({ slots: { default: 'Sites' } })}
-    ${Counter.render({ classes: 'tw:ml-auto', values: { count: 4 } })}
+    ${EyebrowController.render({ slots: { default: 'Sites' } })}
+    ${CounterController.render({ classes: 'tw:ml-auto', values: { count: 4 } })}
   </h3>`
 
-const aboveAHeading = () => Heading.render({
+const aboveAHeading = () => HeadingController.render({
   tag: 'h3',
   size: 'large',
-  slots: { default: html`${Eyebrow.render({ classes: 'tw:block tw:mb-2', slots: { default: 'Step 2 of 4 · Pairing code' } })} Connect YoLeo to your reMarkable` }
+  slots: { default: html`${EyebrowController.render({ classes: 'tw:block tw:mb-2', slots: { default: 'Step 2 of 4 · Pairing code' } })} Connect YoLeo to your reMarkable` }
 })
 
 const uses = () => examples(
@@ -32,7 +32,7 @@ export const Overview = {
     }, appearances(uses)))
 }
 
-export const Playground = playground(Eyebrow, { args: { slots: { default: 'On this page' } } })
+export const Playground = playground(EyebrowController, { args: { slots: { default: 'On this page' } } })
 
 export const InASectionHeading = {
   render: () => showcase(
@@ -53,5 +53,5 @@ export const AboveAHeading = {
 export const AsAParagraph = {
   render: () => showcase(
     section({ title: 'As a paragraph', description: 'A label on its own line that names nothing in the outline.' },
-      example('tag: p', Eyebrow.render({ tag: 'p', slots: { default: 'Site configurations' } }))))
+      example('tag: p', EyebrowController.render({ tag: 'p', slots: { default: 'Site configurations' } }))))
 }

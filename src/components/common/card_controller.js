@@ -1,5 +1,5 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Heading from './heading_controller.js'
+import { HeadingController } from './heading_controller.js'
 
 /**
  * @param {Record<string, unknown> | undefined} aria the caller's ARIA attributes
@@ -35,7 +35,7 @@ const namedByTheCaller = (aria) => Boolean(aria?.label || aria?.labelledby)
  *   slots: { heading: 'Stored data', headerTrailing: Counter.render({ values: { count: 3 } }), default: html`…` }
  * })
  */
-export default class Card extends BaseComponent {
+export class CardController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div', 'section', 'article', 'li'] })
     this.classes('tw:flex tw:flex-col tw:bg-surface tw:text-ink tw:border tw:border-line')
@@ -86,7 +86,7 @@ export default class Card extends BaseComponent {
       classes: 'tw:flex tw:items-start tw:justify-between tw:gap-4 tw:px-(--yo-card-pad) tw:pt-(--yo-card-pad) tw:pb-(--yo-card-gap)'
     })
     const heading = this.slots.heading &&
-      Heading.render({ id: `${this.id}-heading`, tag: this.headingTag, size: 'xsmall', slots: { default: this.slots.heading } })
+      HeadingController.render({ id: `${this.id}-heading`, tag: this.headingTag, size: 'xsmall', slots: { default: this.slots.heading } })
     // The body has its top padding only as the first section, when there is no header.
     const body = this.htmlTag('div', {
       classes: 'tw:flex tw:flex-col tw:gap-(--yo-card-gap) tw:px-(--yo-card-pad) tw:pb-(--yo-card-pad) tw:first:pt-(--yo-card-pad)'

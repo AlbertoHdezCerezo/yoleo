@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import DocumentDetail from '../../../src/components/documents/document_detail_controller.js'
+import { DocumentDetailController } from '../../../src/components/documents/document_detail_controller.js'
 import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -49,7 +49,7 @@ class Documents extends BaseComponent {
   }
 
   static template () {
-    return DocumentDetail.render(detail({
+    return DocumentDetailController.render(detail({
       slots: { buttons: [{ slots: { default: 'Rename', leadingVisual: icon('pencil') }, actions: { press: this.boundMethodToChildComponent('askToRename') } }] }
     }))
   }
@@ -88,7 +88,7 @@ afterEach(() => {
 describe('DocumentDetail', () => {
   describe('.render', () => {
     test('renders the thumbnail, the title as h2, the state line and the details, in that order', async () => {
-      const { element } = await mount(DocumentDetail, detail())
+      const { element } = await mount(DocumentDetailController, detail())
       const title = element.querySelector('h2')
 
       expect(thumbnailOf(element).getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('PDF')
@@ -101,7 +101,7 @@ describe('DocumentDetail', () => {
     })
 
     test('says the state\'s facts after its word, when given', async () => {
-      const { element } = await mount(DocumentDetail, detail({ values: { state: 'nearing50Days' }, slots: { state: 'Nearing 50 days', stateFacts: '4 days left' } }))
+      const { element } = await mount(DocumentDetailController, detail({ values: { state: 'nearing50Days' }, slots: { state: 'Nearing 50 days', stateFacts: '4 days left' } }))
 
       expect(stateLineOf(element).textContent.replace(/\s+/g, ' ').trim()).toBe('Nearing 50 days · 4 days left')
     })
@@ -112,7 +112,7 @@ describe('DocumentDetail', () => {
       ['gone', 'danger', 'no-access'],
       ['untraceable', 'muted', 'question']
     ])('a document %s has a %s state line led by the %s icon, as StateLabel says, which wraps', async (state, tone, name) => {
-      const { element } = await mount(DocumentDetail, detail({ values: { state } }))
+      const { element } = await mount(DocumentDetailController, detail({ values: { state } }))
 
       expect(stateLineOf(element).dataset.wrap).toBe('true')
       expect(stateLineOf(element).dataset.tone).toBe(tone)
@@ -124,7 +124,7 @@ describe('DocumentDetail', () => {
       ['sidePanel', 'sidePanel', 'medium', 'xsmall'],
       ['manager', 'manager', 'large', 'small']
     ])('on the %s surface, writes data-surface="%s" and draws a %s thumbnail and an %s title', async (surface, written, thumbnail, title) => {
-      const { element } = await mount(DocumentDetail, detail({ surface }))
+      const { element } = await mount(DocumentDetailController, detail({ surface }))
 
       expect(element.dataset.surface).toBe(written)
       expect(thumbnailOf(element).dataset.size).toBe(thumbnail)
@@ -132,7 +132,7 @@ describe('DocumentDetail', () => {
     })
 
     test('renders the buttons small, in the caller\'s order and variants, Source a link', async () => {
-      const { element } = await mount(DocumentDetail, detail())
+      const { element } = await mount(DocumentDetailController, detail())
 
       expect(buttonsOf(element).map(button => button.textContent.trim())).toEqual(['Rename', 'Source', 'Trash'])
       expect(buttonsOf(element).map(button => button.dataset.size)).toEqual(['small', 'small', 'small'])
@@ -150,14 +150,14 @@ describe('DocumentDetail', () => {
     })
 
     test('without buttons, draws no row for them', async () => {
-      const { element } = await mount(DocumentDetail, detail({ slots: { buttons: [] } }))
+      const { element } = await mount(DocumentDetailController, detail({ slots: { buttons: [] } }))
 
       expect(element.children).toHaveLength(2)
       expect(buttonsOf(element)).toHaveLength(0)
     })
 
     test('renders the details as a small DescriptionList', async () => {
-      const { element } = await mount(DocumentDetail, detail())
+      const { element } = await mount(DocumentDetailController, detail())
       const list = element.querySelector('dl')
 
       expect(list.dataset.size).toBe('small')
@@ -165,25 +165,25 @@ describe('DocumentDetail', () => {
     })
 
     test('renders no history line: the heading, the buttons and the details only', async () => {
-      const { element } = await mount(DocumentDetail, detail())
+      const { element } = await mount(DocumentDetailController, detail())
 
       expect([...element.children].map(child => child.localName)).toEqual(['div', 'div', 'dl'])
       expect(element.querySelectorAll('p')).toHaveLength(0)
     })
 
     test('is refused when the state is not one of a document\'s', () => {
-      expect(errorFrom(() => DocumentDetail.render(detail({ values: { state: 'failed' } })))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DocumentDetailController.render(detail({ values: { state: 'failed' } })))).toBeInstanceOf(ArgumentError)
     })
 
     test('is refused on a surface it does not know', () => {
-      expect(errorFrom(() => DocumentDetail.render(detail({ surface: 'widget' })))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DocumentDetailController.render(detail({ surface: 'widget' })))).toBeInstanceOf(ArgumentError)
     })
 
     test.each(['title', 'state', 'details'])('is refused without its %s', (name) => {
       const args = detail()
       const { [name]: _, ...slots } = args.slots
 
-      expect(errorFrom(() => DocumentDetail.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DocumentDetailController.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
     })
   })
 })

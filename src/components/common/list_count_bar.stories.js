@@ -1,9 +1,9 @@
 import { html, render } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import List from './list_controller.js'
-import ListCountBar from './list_count_bar_controller.js'
-import SearchFilterBar from './search_filter_bar_controller.js'
+import { ListController } from './list_controller.js'
+import { ListCountBarController } from './list_count_bar_controller.js'
+import { SearchFilterBarController } from './search_filter_bar_controller.js'
 
 export default { title: 'Common/ListCountBar', parameters: { layout: 'fullscreen' } }
 
@@ -60,9 +60,9 @@ const listView = ({ noun, rows, total = rows.length, query = '', selects = true,
   const container = document.createElement('div')
   container.className = `${width} tw:bg-page tw:border tw:border-line`
   const draw = () => render(html`
-    ${SearchFilterBar.render({ values: { searchLabel: `Search ${noun}`, query } })}
-    ${ListCountBar.render({ selecting, values: { countLabel: countOf(rows.length, total, noun), ...(selects && LABELS) } })}
-    ${List.render({
+    ${SearchFilterBarController.render({ values: { searchLabel: `Search ${noun}`, query } })}
+    ${ListCountBarController.render({ selecting, values: { countLabel: countOf(rows.length, total, noun), ...(selects && LABELS) } })}
+    ${ListController.render({
       aria: { label: noun },
       selecting,
       slots: { items: rows.map(title => ({ values: { selectLabel: `Select ${title}` }, slots: { default: title } })) }
@@ -93,7 +93,7 @@ export const Overview = {
       example('Selecting · Downloads', listView({ ...AREAS.downloads, selecting: true, width: HALF }))))))
 }
 
-export const Playground = playground(ListCountBar, {
+export const Playground = playground(ListCountBarController, {
   args: { countLabel: '5 downloads', ...LABELS },
   frame: bar => html`<div class="${POPUP} tw:bg-page tw:border tw:border-line">${bar}</div>`
 })

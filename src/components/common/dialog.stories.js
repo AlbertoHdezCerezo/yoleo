@@ -2,12 +2,12 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import Button from './button_controller.js'
-import Dialog from './dialog_controller.js'
-import Icon from './icon_controller.js'
-import ProgressBar from './progress_bar_controller.js'
-import Text from './text_controller.js'
-import Tree from './tree_controller.js'
+import { ButtonController } from './button_controller.js'
+import { DialogController } from './dialog_controller.js'
+import { IconController } from './icon_controller.js'
+import { ProgressBarController } from './progress_bar_controller.js'
+import { TextController } from './text_controller.js'
+import { TreeController } from './tree_controller.js'
 
 // Tree's exception, for the folder pickers (see tree.stories.js): an open item is named by its label only, as the APG
 // tree view asks, which axe's label-content-name-mismatch reads as a name that leaves out its children's text.
@@ -64,7 +64,7 @@ const folderItem = (id, folder, selected) => ({
 const folderPicker = (id, selected) => html`
   <div class="tw:flex tw:flex-col tw:gap-2">
     <span id=${`${id}-folders`} class="tw:font-ui tw:text-sm tw:font-semibold">Folder on your reMarkable</span>
-    ${Tree.render({ aria: { labelledby: `${id}-folders` }, slots: { items: FOLDERS.map(folder => folderItem(`${id}-folder`, folder, selected)) } })}
+    ${TreeController.render({ aria: { labelledby: `${id}-folders` }, slots: { items: FOLDERS.map(folder => folderItem(`${id}-folder`, folder, selected)) } })}
   </div>`
 
 const RESULTS = [
@@ -75,18 +75,18 @@ const RESULTS = [
 
 // A batch's progress, with its per-item results, and a live region inside the dialog that announces it (R2).
 const batchProgress = () => html`
-  ${ProgressBar.render({
+  ${ProgressBarController.render({
     values: { value: 2, max: 3, label: 'Moving 3 documents', valueText: '1 moved, 1 failed, 1 to go' },
     slots: { segments: [{ variant: 'success', values: { value: 1 } }, { variant: 'danger', values: { value: 1 } }] }
   })}
-  ${Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', attributes: { role: 'status' }, slots: { default: '1 moved, 1 failed, 1 to go' } })}
+  ${TextController.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', attributes: { role: 'status' }, slots: { default: '1 moved, 1 failed, 1 to go' } })}
   <ul class="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-3 tw:p-0">
     ${RESULTS.map(({ title, icon, tone, result }) => html`
       <li class="tw:flex tw:items-start tw:gap-2">
-        ${Icon.render({ classes: 'tw:mt-0.5 tw:shrink-0', values: { name: icon } })}
+        ${IconController.render({ classes: 'tw:mt-0.5 tw:shrink-0', values: { name: icon } })}
         <span class="tw:flex tw:min-w-0 tw:flex-col">
-          ${Text.render({ weight: 'medium', slots: { default: title } })}
-          ${Text.render({ font: 'ui', size: 'small', tone, slots: { default: result } })}
+          ${TextController.render({ weight: 'medium', slots: { default: title } })}
+          ${TextController.render({ font: 'ui', size: 'small', tone, slots: { default: result } })}
         </span>
       </li>`)}
   </ul>`
@@ -103,7 +103,7 @@ const dialogView = ({ id, trigger, dialog }) => {
   const container = document.createElement('div')
   const state = { open: false, selected: 'papers' }
   const draw = () => render(html`
-    ${Button.render({ id: `${id}-trigger`, slots: { default: trigger } })}
+    ${ButtonController.render({ id: `${id}-trigger`, slots: { default: trigger } })}
     ${dialog(state)}`, container)
   const set = (changes) => {
     Object.assign(state, changes)
@@ -130,7 +130,7 @@ const openTheDialog = async ({ canvasElement }) => {
   await waitFor(() => expect(canvasElement.querySelector('dialog').open).toBe(true))
 }
 
-const renameDialog = ({ id, size = 'small', closeLabel = '' }) => ({ open }) => Dialog.render({
+const renameDialog = ({ id, size = 'small', closeLabel = '' }) => ({ open }) => DialogController.render({
   id,
   size,
   values: { open, closeLabel },
@@ -142,7 +142,7 @@ const renameDialog = ({ id, size = 'small', closeLabel = '' }) => ({ open }) => 
   }
 })
 
-const moveDialog = (id) => ({ open, selected }) => Dialog.render({
+const moveDialog = (id) => ({ open, selected }) => DialogController.render({
   id,
   size: 'small',
   values: { open },
@@ -154,7 +154,7 @@ const moveDialog = (id) => ({ open, selected }) => Dialog.render({
   }
 })
 
-const batchFolderDialog = (id) => ({ open, selected }) => Dialog.render({
+const batchFolderDialog = (id) => ({ open, selected }) => DialogController.render({
   id,
   size: 'small',
   values: { open },
@@ -166,7 +166,7 @@ const batchFolderDialog = (id) => ({ open, selected }) => Dialog.render({
   }
 })
 
-const batchProgressDialog = (id) => ({ open }) => Dialog.render({
+const batchProgressDialog = (id) => ({ open }) => DialogController.render({
   id,
   size: 'large',
   values: { open, closeLabel: 'Close' },
@@ -190,7 +190,7 @@ const batchProgressDialog = (id) => ({ open }) => Dialog.render({
 const inPlace = (label, options) => html`
   <figure class="tw:m-0 tw:flex tw:flex-col tw:gap-2">
     <div class="tw:flex tw:justify-center tw:bg-backdrop tw:p-4">
-      ${Dialog.render({ ...options, classes: { 'tw:relative': true, 'tw:max-w-[calc(100vw-32px)]': false, 'tw:max-w-full': true } })}
+      ${DialogController.render({ ...options, classes: { 'tw:relative': true, 'tw:max-w-[calc(100vw-32px)]': false, 'tw:max-w-full': true } })}
     </div>
     <figcaption class="tw:text-xs tw:text-ink-muted">${label}</figcaption>
   </figure>`
@@ -239,7 +239,7 @@ export const Overview = {
 }
 
 export const Playground = {
-  ...playground(Dialog, {
+  ...playground(DialogController, {
     args: {
       open: true,
       slots: {
@@ -294,7 +294,7 @@ export const MoveToAFolder = {
   name: 'Move to a folder',
   render: () => showcase(section({
     title: 'Move to a folder · Op13',
-    description: 'The folder picker, a Tree, fills the body: focus lands on the chosen folder, and arrows move between ' +
+    description: 'The folder picker, a TreeController, fills the body: focus lands on the chosen folder, and arrows move between ' +
       'folders. "Move here" moves the document to the chosen one.'
   }, examples(example('Move a document', dialogView({ id: 'move', trigger: 'Move…', dialog: moveDialog('move') }))))),
   play: openTheDialog
@@ -337,14 +337,14 @@ export const Keyboard = {
   }
 }
 
-const longDialog = ({ open }) => Dialog.render({
+const longDialog = ({ open }) => DialogController.render({
   id: 'long',
   values: { open },
   slots: {
     heading: 'Sites that send to your reMarkable',
     subtitle: `${MANY_SITES.length} sites, each with its own folder.`,
     default: html`<ul class="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-2 tw:p-0">
-      ${MANY_SITES.map(site => html`<li>${Text.render({ slots: { default: site } })}</li>`)}
+      ${MANY_SITES.map(site => html`<li>${TextController.render({ slots: { default: site } })}</li>`)}
     </ul>`,
     buttons: [acting('Close')]
   }

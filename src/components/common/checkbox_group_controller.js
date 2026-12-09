@@ -1,7 +1,7 @@
 import { BaseComponent, html, nothing } from '../../lib/ui_framework/index.js'
-import Checkbox from './checkbox_controller.js'
-import InlineMessage from './inline_message_controller.js'
-import Text from './text_controller.js'
+import { CheckboxController } from './checkbox_controller.js'
+import { InlineMessageController } from './inline_message_controller.js'
+import { TextController } from './text_controller.js'
 
 /**
  * A set of checkboxes that answer one question: a `<fieldset>` with a
@@ -26,7 +26,7 @@ import Text from './text_controller.js'
  *   actions: { change: this.boundMethodToChildComponent('formatsChanged') }   // event.target is the box that changed
  * })
  */
-export default class CheckboxGroup extends BaseComponent {
+export class CheckboxGroupController extends BaseComponent {
   static {
     this.defaultTag('fieldset', { allowed: ['fieldset'] })
     this.classes('tw:m-0 tw:p-0 tw:border-0 tw:min-w-0 tw:flex tw:flex-col tw:gap-1.5')
@@ -35,8 +35,8 @@ export default class CheckboxGroup extends BaseComponent {
     this.variants('inactive', { false: '', true: '' }, { default: false })
     this.rendersOne('label')
     this.rendersOne('caption')
-    this.rendersOne('validation', { component: InlineMessage })
-    this.rendersMany('checkboxes', { component: Checkbox, required: true })
+    this.rendersOne('validation', { component: InlineMessageController })
+    this.rendersMany('checkboxes', { component: CheckboxController, required: true })
     // the caption's and the message's ids, built from the element's id: the caller's or the generated one
     this.aria({
       describedby: ({ id, slots }) => [slots.caption && `${id}-caption`, slots.validation && `${id}-validation`]
@@ -73,12 +73,12 @@ export default class CheckboxGroup extends BaseComponent {
         'tw:[[data-direction=horizontal]>&]:flex-wrap tw:[[data-direction=horizontal]>&]:gap-3'
     })
     const caption = this.slots.caption &&
-      Text.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption } })
+      TextController.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption } })
     // An inactive group makes every box inactive; otherwise each box keeps its own. lit reuses the boxes by
     // position and a box keeps the state the user gave it, so a caller must not reorder or filter them.
     const checkboxes = this.slots.checkboxes.map(checkbox => (this.inactive ? checkbox.render({ inactive: true }) : checkbox))
     return html`
-      ${legend ? legend.render(Text.render({ font: 'ui', weight: 'semibold', slots: { default: this.slots.label } })) : nothing}
+      ${legend ? legend.render(TextController.render({ font: 'ui', weight: 'semibold', slots: { default: this.slots.label } })) : nothing}
       ${boxes.render(checkboxes)}
       ${caption || nothing}
       ${this.slots.validation?.render({ id: `${this.id}-validation` }) ?? nothing}`

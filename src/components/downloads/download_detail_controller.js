@@ -1,15 +1,15 @@
 import { AttemptState } from '../../app/models/attempt_states.js'
 import { BaseComponent, html, nothing, repeat, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Blankslate from '../common/blankslate_controller.js'
-import Button from '../common/button_controller.js'
-import DescriptionList from '../common/description_list_controller.js'
-import DocumentThumbnail from '../common/document_thumbnail_controller.js'
-import Heading from '../common/heading_controller.js'
-import ListItemDescription from '../common/list_item_description_controller.js'
+import { BlankslateController } from '../common/blankslate_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { DescriptionListController } from '../common/description_list_controller.js'
+import { DocumentThumbnailController } from '../common/document_thumbnail_controller.js'
+import { HeadingController } from '../common/heading_controller.js'
+import { ListItemDescriptionController } from '../common/list_item_description_controller.js'
 import StateLabel from '../common/state_label.js'
-import Text from '../common/text_controller.js'
-import UnderlineNav from '../common/underline_nav_controller.js'
-import DownloadAttempt from './download_attempt_controller.js'
+import { TextController } from '../common/text_controller.js'
+import { UnderlineNavController } from '../common/underline_nav_controller.js'
+import { DownloadAttemptController } from './download_attempt_controller.js'
 
 /** How many attempts show before "Show N older attempts". */
 const SHOWN_ATTEMPTS = 4
@@ -95,7 +95,7 @@ const SHOWN_ATTEMPTS = 4
  *   }
  * })
  */
-export default class DownloadDetail extends BaseComponent {
+export class DownloadDetailController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:flex-col tw:gap-6 tw:min-w-0 tw:text-ink')
@@ -112,10 +112,10 @@ export default class DownloadDetail extends BaseComponent {
     this.rendersOne('state', { required: true })
     this.rendersOne('stateFacts', { required: true })
     this.rendersOne('link', { required: true })
-    this.rendersOne('details', { component: DescriptionList, required: true })
+    this.rendersOne('details', { component: DescriptionListController, required: true })
     // DownloadAttempt options rather than a typed slot: the pane keys the cards by their id, which a typed slot hides.
     this.rendersMany('attempts')
-    this.rendersOne('empty', { component: Blankslate })
+    this.rendersOne('empty', { component: BlankslateController })
 
     this.validates('tabsMustHaveTheirWords', 'attemptsMustHaveTheirIds', 'noAttemptsMustSaySo', 'olderAttemptsMustHaveTheirButton')
   }
@@ -172,7 +172,7 @@ export default class DownloadDetail extends BaseComponent {
             ].filter(Boolean)
           }
         },
-        attempts: started.map(attempt => ({ ...DownloadAttempt.optionsFor(attempt, { words: words.attempt }), id: `${id}-attempt-${attempt.number}` })),
+        attempts: started.map(attempt => ({ ...DownloadAttemptController.optionsFor(attempt, { words: words.attempt }), id: `${id}-attempt-${attempt.number}` })),
         empty: started.length === 0
           ? { slots: { visual: { values: { name: 'clock' } }, heading: words.empty.heading, description: words.empty.description } }
           : null
@@ -228,12 +228,12 @@ export default class DownloadDetail extends BaseComponent {
    */
   static template () {
     return html`
-      ${DownloadDetail.headingFor(this)}
+      ${DownloadDetailController.headingFor(this)}
       ${this.slots.details.render({ size: 'small' })}
-      ${UnderlineNav.render({
+      ${UnderlineNavController.render({
         id: `${this.id}-nav`,
         values: { label: this.navLabel },
-        slots: { tabs: DownloadDetail.tabsFor(this), panels: DownloadDetail.panelsFor(this) }
+        slots: { tabs: DownloadDetailController.tabsFor(this), panels: DownloadDetailController.panelsFor(this) }
       })}`
   }
 
@@ -247,11 +247,11 @@ export default class DownloadDetail extends BaseComponent {
     const { title, state, stateFacts, link } = detail.slots
     return html`
       <div class="tw:flex tw:gap-4">
-        ${DocumentThumbnail.render({ size: 'medium', classes: 'tw:shrink-0', values: { format: detail.format } })}
+        ${DocumentThumbnailController.render({ size: 'medium', classes: 'tw:shrink-0', values: { format: detail.format } })}
         <div class="tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0">
-          ${Heading.render({ tag: 'h2', size: 'small', slots: { default: title } })}
-          ${ListItemDescription.render({ ...StateLabel.forDownload(detail.state).descriptionWith({ word: state, facts: stateFacts }), wrap: true })}
-          ${Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', classes: 'tw:wrap-anywhere', slots: { default: link } })}
+          ${HeadingController.render({ tag: 'h2', size: 'small', slots: { default: title } })}
+          ${ListItemDescriptionController.render({ ...StateLabel.forDownload(detail.state).descriptionWith({ word: state, facts: stateFacts }), wrap: true })}
+          ${TextController.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', classes: 'tw:wrap-anywhere', slots: { default: link } })}
         </div>
       </div>`
   }
@@ -273,7 +273,7 @@ export default class DownloadDetail extends BaseComponent {
    * @returns {object[]}
    */
   static panelsFor (detail) {
-    return [{ slots: { default: DownloadDetail.attemptsFor(detail) } }]
+    return [{ slots: { default: DownloadDetailController.attemptsFor(detail) } }]
   }
 
   /**
@@ -290,14 +290,14 @@ export default class DownloadDetail extends BaseComponent {
     const folded = attempts.length > SHOWN_ATTEMPTS && !detail.showingOlder
     // One keyed list, the older cards hidden rather than left out, so a card keeps its element when a newer attempt
     // pushes it past the fourth.
-    const cards = repeat(attempts, attempt => attempt.id, (attempt, index) => DownloadAttempt.render({
+    const cards = repeat(attempts, attempt => attempt.id, (attempt, index) => DownloadAttemptController.render({
       ...attempt,
       values: { ...attempt.values, open: index === 0, headingTag: 'h3' },
       attributes: { ...attempt.attributes, hidden: folded && index >= SHOWN_ATTEMPTS }
     }))
     const column = detail.htmlTag('div', { classes: 'tw:flex tw:flex-col tw:gap-6', stimulus: [detail.stimulus.target('attempts')] })
     const showOlder = folded
-      ? Button.render({
+      ? ButtonController.render({
         variant: 'invisible',
         size: 'small',
         classes: 'tw:self-start',

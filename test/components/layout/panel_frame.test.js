@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import PanelFrame from '../../../src/components/layout/panel_frame_controller.js'
+import { PanelFrameController } from '../../../src/components/layout/panel_frame_controller.js'
 import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -41,7 +41,7 @@ const contentOf = element => mainOf(element).lastElementChild
 describe('PanelFrame', () => {
   describe('.render', () => {
     test('renders a div that fills its parent, with the rail and main side by side, then the footer', async () => {
-      const { element } = await mount(PanelFrame, { slots: SLOTS })
+      const { element } = await mount(PanelFrameController, { slots: SLOTS })
       const [row, footer] = element.children
 
       expect(element.localName).toBe('div')
@@ -56,7 +56,7 @@ describe('PanelFrame', () => {
     })
 
     test('main holds the small header, with its h1, then the content, which scrolls', async () => {
-      const { element } = await mount(PanelFrame, { slots: SLOTS })
+      const { element } = await mount(PanelFrameController, { slots: SLOTS })
       const main = mainOf(element)
       const [header, content] = main.children
 
@@ -70,13 +70,13 @@ describe('PanelFrame', () => {
     })
 
     test('makes the header small, whatever size the caller passes', async () => {
-      const { element } = await mount(PanelFrame, { slots: { ...SLOTS, header: { ...HEADER, size: 'large' } } })
+      const { element } = await mount(PanelFrameController, { slots: { ...SLOTS, header: { ...HEADER, size: 'large' } } })
 
       expect(componentOf(element, 'layout--area-header').dataset.size).toBe('small')
     })
 
     test('only the content scrolls', async () => {
-      const { element } = await mount(PanelFrame, { slots: SLOTS })
+      const { element } = await mount(PanelFrameController, { slots: SLOTS })
       const scrollers = [...element.querySelectorAll('*')].filter(child => child.classList.contains('tw:overflow-y-auto'))
 
       expect(scrollers).toEqual([contentOf(element)])
@@ -87,14 +87,14 @@ describe('PanelFrame', () => {
       ['the popup', { surface: 'popup' }, 'popup'],
       ['the side panel', { surface: 'sidePanel' }, 'sidePanel']
     ])('%s: writes its surface and passes it on to the footer', async (_, args, surface) => {
-      const { element } = await mount(PanelFrame, { ...args, slots: SLOTS })
+      const { element } = await mount(PanelFrameController, { ...args, slots: SLOTS })
 
       expect(element.dataset.surface).toBe(surface)
       expect(componentOf(element, 'layout--app-footer').dataset.surface).toBe(surface)
     })
 
     test('the footer shows the caller\'s version and words', async () => {
-      const { element } = await mount(PanelFrame, { slots: SLOTS })
+      const { element } = await mount(PanelFrameController, { slots: SLOTS })
       const footer = componentOf(element, 'layout--app-footer')
 
       expect(footer.textContent).toContain('0.1.0')
@@ -102,7 +102,7 @@ describe('PanelFrame', () => {
     })
 
     test('in the side panel, renders the pinned block after the header, above the content', async () => {
-      const { element } = await mount(PanelFrame, { surface: 'sidePanel', slots: { ...SLOTS, pinned: PINNED } })
+      const { element } = await mount(PanelFrameController, { surface: 'sidePanel', slots: { ...SLOTS, pinned: PINNED } })
       const [header, pinned, content] = mainOf(element).children
 
       expect(header.dataset.component).toBe('layout--area-header')
@@ -115,14 +115,14 @@ describe('PanelFrame', () => {
       ['left out', {}],
       ['empty', { pinned: null }]
     ])('in the side panel, with the pinned block %s, main holds only the header and the content', async (_, pinned) => {
-      const { element } = await mount(PanelFrame, { surface: 'sidePanel', slots: { ...SLOTS, ...pinned } })
+      const { element } = await mount(PanelFrameController, { surface: 'sidePanel', slots: { ...SLOTS, ...pinned } })
 
       expect(mainOf(element).children).toHaveLength(2)
       expect(componentOf(element, 'layout--side-panel-pinned-area')).toBeNull()
     })
 
     test('renders the banner flush, at the top of the content, before the area\'s own', async () => {
-      const { element } = await mount(PanelFrame, { slots: { ...SLOTS, banner: BANNER } })
+      const { element } = await mount(PanelFrameController, { slots: { ...SLOTS, banner: BANNER } })
       const content = contentOf(element)
       const [banner, list] = content.children
 
@@ -134,7 +134,7 @@ describe('PanelFrame', () => {
     })
 
     test('in the side panel, renders the banner under the pinned block', async () => {
-      const { element } = await mount(PanelFrame, { surface: 'sidePanel', slots: { ...SLOTS, pinned: PINNED, banner: BANNER } })
+      const { element } = await mount(PanelFrameController, { surface: 'sidePanel', slots: { ...SLOTS, pinned: PINNED, banner: BANNER } })
       const [, pinned, content] = mainOf(element).children
 
       expect(pinned.dataset.component).toBe('layout--side-panel-pinned-area')
@@ -145,7 +145,7 @@ describe('PanelFrame', () => {
       ['left out', {}],
       ['empty', { banner: null }]
     ])('with the banner %s, the content holds only the area\'s own', async (_, banner) => {
-      const { element } = await mount(PanelFrame, { slots: { ...SLOTS, ...banner } })
+      const { element } = await mount(PanelFrameController, { slots: { ...SLOTS, ...banner } })
 
       expect(componentOf(element, 'common--banner')).toBeNull()
       expect(contentOf(element).children).toHaveLength(1)
@@ -155,7 +155,7 @@ describe('PanelFrame', () => {
       ['by default', {}],
       ['in the popup', { surface: 'popup' }]
     ])('refuses a pinned block %s', (_, args) => {
-      const error = errorFrom(() => PanelFrame.render({ ...args, slots: { ...SLOTS, pinned: PINNED } }))
+      const error = errorFrom(() => PanelFrameController.render({ ...args, slots: { ...SLOTS, pinned: PINNED } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--panel-frame')
@@ -168,21 +168,21 @@ describe('PanelFrame', () => {
       ['a missing footer', 'footer']
     ])('refuses %s', (_, slot) => {
       const { [slot]: _missing, ...slots } = SLOTS
-      const error = errorFrom(() => PanelFrame.render({ slots }))
+      const error = errorFrom(() => PanelFrameController.render({ slots }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--panel-frame')
     })
 
     test('refuses a tag other than div', () => {
-      const error = errorFrom(() => PanelFrame.render({ tag: 'section', slots: SLOTS }))
+      const error = errorFrom(() => PanelFrameController.render({ tag: 'section', slots: SLOTS }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--panel-frame')
     })
 
     test('refuses a header its AreaHeader refuses', () => {
-      const error = errorFrom(() => PanelFrame.render({ slots: { ...SLOTS, header: { slots: {} } } }))
+      const error = errorFrom(() => PanelFrameController.render({ slots: { ...SLOTS, header: { slots: {} } } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--area-header')

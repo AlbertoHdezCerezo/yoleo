@@ -2,8 +2,8 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import Button from './button_controller.js'
-import Toast from './toast_controller.js'
+import { ButtonController } from './button_controller.js'
+import { ToastController } from './toast_controller.js'
 
 export default { title: 'Common/Toast', parameters: { layout: 'fullscreen' } }
 
@@ -38,7 +38,7 @@ const AREA = 'tw:relative tw:w-120 tw:max-w-[calc(100vw-5.75rem)] tw:md:max-w-[c
 const area = toast => html`<div class="${AREA} tw:h-24">${toast}</div>`
 
 // Toasts that stay, so a page of examples keeps showing them.
-const staying = (variant, message) => Toast.render({ variant, values: { message, duration: 'none', dismissLabel: DISMISS } })
+const staying = (variant, message) => ToastController.render({ variant, values: { message, duration: 'none', dismissLabel: DISMISS } })
 
 const variants = () => column(...VARIANTS.map(([variant, label, message]) => example(label, area(staying(variant, message)))))
 
@@ -59,10 +59,10 @@ const sender = ({ press, toast, shown = false, content = '', height = 'tw:min-h-
   const container = document.createElement('div')
   container.className = 'tw:flex tw:w-full tw:flex-col tw:items-start tw:gap-3'
   const draw = message => render(html`
-    <div class="tw:contents" @click=${() => draw(toast.values.message)}>${Button.render({ slots: { default: press } })}</div>
+    <div class="tw:contents" @click=${() => draw(toast.values.message)}>${ButtonController.render({ slots: { default: press } })}</div>
     <div class="${AREA} ${height}" @yo-common--toast:hide=${() => draw('')}>
       ${content}
-      ${Toast.render({ ...toast, values: { ...toast.values, message } })}
+      ${ToastController.render({ ...toast, values: { ...toast.values, message } })}
     </div>`, container)
   draw(shown ? toast.values.message : '')
   return container
@@ -103,7 +103,7 @@ export const Overview = {
       area(staying('danger', RENAME_FAILED)))))}`)))
 }
 
-export const Playground = playground(Toast, {
+export const Playground = playground(ToastController, {
   args: { message: SAVED, dismissLabel: DISMISS },
   frame: component => area(component)
 })

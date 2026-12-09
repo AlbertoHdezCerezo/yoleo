@@ -1,8 +1,8 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import Button from '../common/button_controller.js'
-import DescriptionList from '../common/description_list_controller.js'
-import Icon from '../common/icon_controller.js'
-import Text from '../common/text_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { DescriptionListController } from '../common/description_list_controller.js'
+import { IconController } from '../common/icon_controller.js'
+import { TextController } from '../common/text_controller.js'
 
 /**
  * The 4rem term column the boards draw, in place of DescriptionList's own: prefixed, so it wins over the
@@ -10,7 +10,7 @@ import Text from '../common/text_controller.js'
  */
 const TERM_COLUMN = 'tw:data-[layout=columns]:grid-cols-[4rem_minmax(0,1fr)]'
 
-/** The follow button's look, whatever the caller passes: a block default Button with an arrow before its label. */
+/** The follow button's look, whatever the caller passes: a block default ButtonController with an arrow before its label. */
 const FOLLOW_OPTIONS = { variant: 'default', block: true, slots: { leadingVisual: { values: { name: 'arrow-right' } } } }
 
 /**
@@ -46,16 +46,16 @@ const FOLLOW_OPTIONS = { variant: 'default', block: true, slots: { leadingVisual
  * // the widget's card (Wx14): tighter, and its own sentence
  * DownloadOutcome.render({ spacing: 'compact', slots: { …, default: 'You can keep reading: YoLeo carries on and tells you when it’s on your reMarkable.' } })
  */
-export default class DownloadOutcome extends BaseComponent {
+export class DownloadOutcomeController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.attribute({ role: 'status' })
     this.classes('tw:flex tw:flex-col tw:min-w-0')
     this.variants('spacing', { roomy: 'tw:gap-7', compact: 'tw:gap-4' }, { default: 'roomy' })
     this.rendersOne('title', { required: true })
-    this.rendersOne('details', { component: DescriptionList, required: true })
+    this.rendersOne('details', { component: DescriptionListController, required: true })
     this.rendersOne('default', { required: true })
-    this.rendersOne('follow', { component: Button, required: true })
+    this.rendersOne('follow', { component: ButtonController, required: true })
   }
 
   /**
@@ -72,11 +72,11 @@ export default class DownloadOutcome extends BaseComponent {
     })
     return html`
       <div class="tw:flex tw:items-center tw:gap-3">
-        ${badge.render(Icon.render({ values: { name: 'check' } }))}
-        ${Text.render({ font: 'ui', weight: 'semibold', tone: 'success', slots: { default: this.slots.title } })}
+        ${badge.render(IconController.render({ values: { name: 'check' } }))}
+        ${TextController.render({ font: 'ui', weight: 'semibold', tone: 'success', slots: { default: this.slots.title } })}
       </div>
       ${this.slots.details.render({ size: 'small', classes: TERM_COLUMN })}
-      ${Text.render({ tag: 'p', font: 'ui', size: 'mediumSmall', tone: 'muted', slots: { default: this.slots.default } })}
+      ${TextController.render({ tag: 'p', font: 'ui', size: 'mediumSmall', tone: 'muted', slots: { default: this.slots.default } })}
       ${this.slots.follow.render(FOLLOW_OPTIONS)}`
   }
 }

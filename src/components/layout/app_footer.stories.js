@@ -1,7 +1,7 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import AppFooter from './app_footer_controller.js'
+import { AppFooterController } from './app_footer_controller.js'
 
 export default { title: 'Layout/AppFooter', parameters: { layout: 'fullscreen' } }
 
@@ -19,7 +19,7 @@ const SURFACES = [
   { surface: 'manager', label: 'Manager · 1280px · 16px sides', width: 'tw:w-320' }
 ]
 
-const footer = (surface) => AppFooter.render({ surface, values: { version: VERSION }, slots: { default: DISCLAIMER } })
+const footer = (surface) => AppFooterController.render({ surface, values: { version: VERSION }, slots: { default: DISCLAIMER } })
 
 const atWidth = (width, fits, content) => html`<div class="${width} ${fits}">${content}</div>`
 
@@ -33,7 +33,7 @@ export const Overview = {
     }, appearances(() => surfaces(FITS_A_PANEL))))
 }
 
-export const Playground = playground(AppFooter, {
+export const Playground = playground(AppFooterController, {
   args: { version: VERSION, slots: { default: DISCLAIMER } },
   frame: (appFooter) => atWidth('tw:w-120', FITS_THE_PAGE, appFooter)
 })

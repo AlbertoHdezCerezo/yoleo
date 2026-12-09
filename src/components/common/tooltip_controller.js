@@ -31,7 +31,7 @@ const DIRECTIONS = {
 /** Where a tooltip can open, from its trigger. */
 export const TOOLTIP_DIRECTIONS = Object.keys(DIRECTIONS)
 
-/** @type {Tooltip | undefined} the one tooltip open on the page */
+/** @type {TooltipController | undefined} the one tooltip open on the page */
 let openTooltip
 
 /**
@@ -59,7 +59,7 @@ let openTooltip
  *   slots: { trigger: html`<a href=${policyUrl} target="_blank">Privacy policy</a>`, default: 'Opens in a new tab' }
  * })
  */
-export default class Tooltip extends BaseComponent {
+export class TooltipController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     this.classes('tw:contents')

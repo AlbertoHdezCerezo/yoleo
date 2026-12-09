@@ -1,16 +1,16 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from '../common/button_controller.js'
-import CheckboxGroup from '../common/checkbox_group_controller.js'
-import FormControl from '../common/form_control_controller.js'
-import InlineMessage from '../common/inline_message_controller.js'
-import DocumentPreview from './document_preview_controller.js'
-import DownloadChecks from './download_checks_controller.js'
-import DownloadOutcome from './download_outcome_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { CheckboxGroupController } from '../common/checkbox_group_controller.js'
+import { FormControlController } from '../common/form_control_controller.js'
+import { InlineMessageController } from '../common/inline_message_controller.js'
+import { DocumentPreviewController } from './document_preview_controller.js'
+import { DownloadChecksController } from './download_checks_controller.js'
+import { DownloadOutcomeController } from './download_outcome_controller.js'
 
-/** The DocumentPreview size each surface shows (#212). */
+/** The DocumentPreviewController size each surface shows (#212). */
 const PREVIEW_SIZES = { popup: 'medium', sidePanel: 'medium', manager: 'large', widget: 'small' }
 
-/** The DownloadOutcome spacing each surface uses (#209): 16px between parts in the widget, as in the form. */
+/** The DownloadOutcomeController spacing each surface uses (#209): 16px between parts in the widget, as in the form. */
 const OUTCOME_SPACINGS = { popup: 'roomy', sidePanel: 'roomy', manager: 'roomy', widget: 'compact' }
 
 /** The phases that show the fields and the button. */
@@ -75,7 +75,7 @@ const SUBMIT = 'tw:[[data-surface=popup]>*>&]:mt-1 tw:[[data-surface=sidePanel]>
  *   actions: { send: this.boundMethodToChildComponent('startDownload') }
  * })
  */
-export default class DownloadForm extends BaseComponent {
+export class DownloadFormController extends BaseComponent {
   /** @type {boolean} whether Stimulus has connected it: before that, value callbacks report the starting values */
   #connected = false
 
@@ -88,15 +88,15 @@ export default class DownloadForm extends BaseComponent {
     this.variants('blocked', { false: '', true: '' }, { default: false })
     // set by the form itself: how often it was sent since the link was read, so the fields count as touched
     this.value('submissions', StimulusValueTypes.Number)
-    this.rendersOne('preview', { component: DocumentPreview, required: true })
-    this.rendersOne('name', { component: FormControl })
-    this.rendersOne('folder', { component: FormControl })
+    this.rendersOne('preview', { component: DocumentPreviewController, required: true })
+    this.rendersOne('name', { component: FormControlController })
+    this.rendersOne('folder', { component: FormControlController })
     // completed by the template with the Folder field's label, which names the group
-    this.rendersOne('flags', { component: CheckboxGroup, completedInTemplate: true })
-    this.rendersOne('checks', { component: DownloadChecks })
-    this.rendersOne('note', { component: InlineMessage })
-    this.rendersOne('submit', { component: Button })
-    this.rendersOne('outcome', { component: DownloadOutcome })
+    this.rendersOne('flags', { component: CheckboxGroupController, completedInTemplate: true })
+    this.rendersOne('checks', { component: DownloadChecksController })
+    this.rendersOne('note', { component: InlineMessageController })
+    this.rendersOne('submit', { component: ButtonController })
+    this.rendersOne('outcome', { component: DownloadOutcomeController })
     this.aria({ labelledby: ({ id, phase }) => (FORM_PHASES.includes(phase) ? `${id}-preview-title` : null) })
     this.actions({ send: 'submit' })
 

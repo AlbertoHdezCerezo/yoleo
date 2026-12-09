@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import Toggle from '../../../src/components/common/toggle_controller.js'
+import { ToggleController } from '../../../src/components/common/toggle_controller.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -52,7 +52,7 @@ class Preferences extends BaseComponent {
   static template () {
     return html`
       <span id="restart-label">Restart interrupted downloads</span>
-      ${Toggle.render({
+      ${ToggleController.render({
         inactive: this.locked,
         values: { checked: this.restart, onText: 'On', offText: 'Off' },
         ...LABELLED,
@@ -92,7 +92,7 @@ describe('Toggle', () => {
 
   describe('.render', () => {
     test('renders an off switch: a button with role switch, named by the caller\'s label', async () => {
-      const { element } = await mount(Toggle, LABELLED)
+      const { element } = await mount(ToggleController, LABELLED)
 
       expect(element.localName).toBe('button')
       expect(element.getAttribute('type')).toBe('button')
@@ -105,7 +105,7 @@ describe('Toggle', () => {
     })
 
     test('holds a track with a knob inside, each with its fixed classes', async () => {
-      const { element } = await mount(Toggle, LABELLED)
+      const { element } = await mount(ToggleController, LABELLED)
 
       expect(element.children).toHaveLength(1)
       expect([...trackOf(element).classList]).toEqual(expect.arrayContaining([
@@ -122,7 +122,7 @@ describe('Toggle', () => {
     })
 
     test('checked, says so with aria-checked', async () => {
-      const { element } = await mount(Toggle, { ...LABELLED, values: { checked: true } })
+      const { element } = await mount(ToggleController, { ...LABELLED, values: { checked: true } })
 
       expect(element.getAttribute('aria-checked')).toBe('true')
     })
@@ -131,21 +131,21 @@ describe('Toggle', () => {
       [false, 'Off'],
       [true, 'On']
     ])('checked %s shows "%s" before the track, hidden from screen readers', async (checked, words) => {
-      const { element } = await mount(Toggle, { ...LABELLED, values: { checked, onText: 'On', offText: 'Off' } })
+      const { element } = await mount(ToggleController, { ...LABELLED, values: { checked, onText: 'On', offText: 'Off' } })
 
       expect(element.firstElementChild).toBe(wordsOf(element))
       expect(wordsOf(element).textContent).toBe(words)
     })
 
     test('shows no words when the caller gives none', async () => {
-      const { element } = await mount(Toggle, LABELLED)
+      const { element } = await mount(ToggleController, LABELLED)
 
       expect(wordsOf(element)).toBeNull()
       expect(element.textContent.trim()).toBe('')
     })
 
     test('inactive, writes its look and aria-disabled, never disabled, and stays focusable', async () => {
-      const { element } = await mount(Toggle, { ...LABELLED, inactive: true })
+      const { element } = await mount(ToggleController, { ...LABELLED, inactive: true })
       element.focus()
 
       expect(element.dataset.inactive).toBe('true')
@@ -156,7 +156,7 @@ describe('Toggle', () => {
     })
 
     test('without aria-labelledby, it is refused', () => {
-      const error = errorFrom(() => Toggle.render())
+      const error = errorFrom(() => ToggleController.render())
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--toggle')
@@ -166,25 +166,25 @@ describe('Toggle', () => {
       ['only onText', { onText: 'On' }],
       ['only offText', { offText: 'Off' }]
     ])('with %s, it is refused', (_, values) => {
-      const error = errorFrom(() => Toggle.render({ ...LABELLED, values }))
+      const error = errorFrom(() => ToggleController.render({ ...LABELLED, values }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--toggle')
     })
 
     test('renders only as a button', () => {
-      expect(() => Toggle.render({ ...LABELLED, tag: 'span' })).toThrow(ArgumentError)
+      expect(() => ToggleController.render({ ...LABELLED, tag: 'span' })).toThrow(ArgumentError)
     })
 
     test('the caller rendering it again with a new checked moves it, there and back', async () => {
-      const { element } = await mount(Toggle, LABELLED)
+      const { element } = await mount(ToggleController, LABELLED)
       const container = element.parentElement
 
-      render(Toggle.render({ ...LABELLED, values: { checked: true } }), container)
+      render(ToggleController.render({ ...LABELLED, values: { checked: true } }), container)
       await nextTick()
       expect(element.getAttribute('aria-checked')).toBe('true')
 
-      render(Toggle.render({ ...LABELLED, values: { checked: false } }), container)
+      render(ToggleController.render({ ...LABELLED, values: { checked: false } }), container)
       await nextTick()
       expect(element.getAttribute('aria-checked')).toBe('false')
     })
@@ -192,7 +192,7 @@ describe('Toggle', () => {
 
   describe('#press', () => {
     test('dispatches change asking for the other state, and leaves checked as it is', async () => {
-      const { element, component } = await mount(Toggle, { ...LABELLED, values: { checked: true } })
+      const { element, component } = await mount(ToggleController, { ...LABELLED, values: { checked: true } })
 
       element.click()
       await nextTick()
@@ -203,7 +203,7 @@ describe('Toggle', () => {
     })
 
     test('inactive, dispatches nothing', async () => {
-      const { element } = await mount(Toggle, { ...LABELLED, inactive: true })
+      const { element } = await mount(ToggleController, { ...LABELLED, inactive: true })
 
       element.click()
       await nextTick()

@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import MenuItem from '../../../src/components/common/menu_item_controller.js'
+import { MenuItemController } from '../../../src/components/common/menu_item_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -33,14 +33,14 @@ describe('MenuItem', () => {
 
   describe('constructor', () => {
     test('an inactive item without a description says nothing about why, and raises an ArgumentError', () => {
-      const error = errorFrom(() => MenuItem.render({ inactive: true, ...SEND_AGAIN }))
+      const error = errorFrom(() => MenuItemController.render({ inactive: true, ...SEND_AGAIN }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--menu-item')
     })
 
     test.each(['single', 'multiple'])('a %s choice with a leading visual raises an ArgumentError', (selection) => {
-      const error = errorFrom(() => MenuItem.render({
+      const error = errorFrom(() => MenuItemController.render({
         values: { selection },
         slots: { default: 'Failed', leadingVisual: { values: { name: 'alert' } } }
       }))
@@ -52,7 +52,7 @@ describe('MenuItem', () => {
 
   describe('.render', () => {
     test('renders a menuitem button out of the Tab order, with its label', async () => {
-      const { element } = await mount(MenuItem, SEND_AGAIN)
+      const { element } = await mount(MenuItemController, SEND_AGAIN)
 
       expect(element.localName).toBe('button')
       expect(element.getAttribute('type')).toBe('button')
@@ -65,14 +65,14 @@ describe('MenuItem', () => {
     })
 
     test('writes data-variant="default" data-inactive="false" and the default look', async () => {
-      const { element } = await mount(MenuItem, SEND_AGAIN)
+      const { element } = await mount(MenuItemController, SEND_AGAIN)
 
       expect({ ...element.dataset }).toEqual(expect.objectContaining({ variant: 'default', inactive: 'false' }))
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:text-ink', 'tw:focus:bg-sunk', 'tw:not-focus:hover:bg-sunk']))
     })
 
     test('the danger variant writes data-variant="danger" and the danger look', async () => {
-      const { element } = await mount(MenuItem, { variant: 'danger', slots: { default: 'Remove from the list…' } })
+      const { element } = await mount(MenuItemController, { variant: 'danger', slots: { default: 'Remove from the list…' } })
 
       expect(element.dataset.variant).toBe('danger')
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:text-danger', 'tw:focus:bg-danger-tint', 'tw:not-focus:hover:bg-danger-tint']))
@@ -80,7 +80,7 @@ describe('MenuItem', () => {
     })
 
     test('inactive writes data-inactive="true", its look and aria-disabled, and stays focusable', async () => {
-      const { element } = await mount(MenuItem, {
+      const { element } = await mount(MenuItemController, {
         inactive: true,
         slots: { default: 'Send all 3 failed', description: 'Select them in the list first' }
       })
@@ -93,7 +93,7 @@ describe('MenuItem', () => {
     })
 
     test('a description sits under the label', async () => {
-      const { element } = await mount(MenuItem, { slots: { default: 'Open in Documents', description: 'Opens the preview first' } })
+      const { element } = await mount(MenuItemController, { slots: { default: 'Open in Documents', description: 'Opens the preview first' } })
       const description = labelOf(element).nextElementSibling
 
       expect(description.textContent).toBe('Opens the preview first')
@@ -101,7 +101,7 @@ describe('MenuItem', () => {
     })
 
     test('a trailing count sits at the right, in tabular figures', async () => {
-      const { element } = await mount(MenuItem, { slots: { default: 'Failed', trailingText: '1,180' } })
+      const { element } = await mount(MenuItemController, { slots: { default: 'Failed', trailingText: '1,180' } })
       const trailing = element.lastElementChild
 
       expect(trailing.textContent).toBe('1,180')
@@ -109,7 +109,7 @@ describe('MenuItem', () => {
     })
 
     test('a leading visual comes first, lined up with the label', async () => {
-      const { element } = await mount(MenuItem, { slots: { default: 'Send again', leadingVisual: { values: { name: 'retry' } } } })
+      const { element } = await mount(MenuItemController, { slots: { default: 'Send again', leadingVisual: { values: { name: 'retry' } } } })
 
       expect(element.firstElementChild).toBe(iconOf(element))
       expect(iconOf(element).getAttribute('data-yo-common--icon-name-value')).toBe('retry')
@@ -117,7 +117,7 @@ describe('MenuItem', () => {
     })
 
     test.each([[true, 'true'], [false, 'false']])('a single choice is a menuitemradio with a check shown by aria-checked (selected: %s)', async (selected, checked) => {
-      const { element } = await mount(MenuItem, { values: { selection: 'single', selected }, slots: { default: 'Any time' } })
+      const { element } = await mount(MenuItemController, { values: { selection: 'single', selected }, slots: { default: 'Any time' } })
 
       expect(element.getAttribute('role')).toBe('menuitemradio')
       expect(element.getAttribute('aria-checked')).toBe(checked)
@@ -126,7 +126,7 @@ describe('MenuItem', () => {
     })
 
     test.each([[true, 'true'], [false, 'false']])('a multiple choice is a menuitemcheckbox with a drawn checkbox (selected: %s)', async (selected, checked) => {
-      const { element } = await mount(MenuItem, { values: { selection: 'multiple', selected }, slots: { default: 'Failed' } })
+      const { element } = await mount(MenuItemController, { values: { selection: 'multiple', selected }, slots: { default: 'Failed' } })
       const box = element.firstElementChild
 
       expect(element.getAttribute('role')).toBe('menuitemcheckbox')
@@ -140,7 +140,7 @@ describe('MenuItem', () => {
 
   describe('#select', () => {
     const clickAndListen = async (args) => {
-      const { element } = await mount(MenuItem, args)
+      const { element } = await mount(MenuItemController, args)
       const closes = []
       element.addEventListener('yo-common--menu-item:close', () => closes.push(true))
       const click = new window.MouseEvent('click', { bubbles: true, cancelable: true })

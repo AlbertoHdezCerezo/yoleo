@@ -1,10 +1,10 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import CodeInput from './code_input_controller.js'
-import FolderPicker from './folder_picker_controller.js'
-import InlineMessage from './inline_message_controller.js'
-import Select from './select_controller.js'
-import Text from './text_controller.js'
-import TextInput from './text_input_controller.js'
+import { CodeInputController } from './code_input_controller.js'
+import { FolderPickerController } from './folder_picker_controller.js'
+import { InlineMessageController } from './inline_message_controller.js'
+import { SelectController } from './select_controller.js'
+import { TextController } from './text_controller.js'
+import { TextInputController } from './text_input_controller.js'
 
 // FormControl's grid, exported so ConfigurationEditor's rows of its own line their labels up with its fields.
 
@@ -84,7 +84,7 @@ const REQUIRED_MARK = html`<span class="tw:text-danger" aria-hidden="true"> *</s
  *   }
  * })
  */
-export default class FormControl extends BaseComponent {
+export class FormControlController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.variants('layout', FORM_CONTROL_LAYOUTS, { default: 'vertical' })
@@ -96,12 +96,12 @@ export default class FormControl extends BaseComponent {
     this.value('touched', StimulusValueTypes.Boolean)
     this.rendersOne('label', { required: true })
     // completed by the template with the input's id the label points at, which the control's own rule needs
-    this.rendersOne('textInput', { component: TextInput, completedInTemplate: true })
-    this.rendersOne('select', { component: Select, completedInTemplate: true })
-    this.rendersOne('codeInput', { component: CodeInput, completedInTemplate: true })
-    this.rendersOne('folderPicker', { component: FolderPicker, completedInTemplate: true })
+    this.rendersOne('textInput', { component: TextInputController, completedInTemplate: true })
+    this.rendersOne('select', { component: SelectController, completedInTemplate: true })
+    this.rendersOne('codeInput', { component: CodeInputController, completedInTemplate: true })
+    this.rendersOne('folderPicker', { component: FolderPickerController, completedInTemplate: true })
     this.rendersOne('caption')
-    this.rendersOne('validation', { component: InlineMessage })
+    this.rendersOne('validation', { component: InlineMessageController })
     this.actions({ change: 'change' })
 
     this.validates('mustHaveExactlyOneControl')
@@ -137,7 +137,7 @@ export default class FormControl extends BaseComponent {
 
     // a flex label, so the Text's line alone sets its height: small and muted beside the field, or above it
     const label = this.htmlTag('label', { id: labelId, attributes: { for: inputId }, classes: horizontal ? 'tw:flex' : 'tw:flex tw:self-start' })
-    const labelText = Text.render({
+    const labelText = TextController.render({
       font: 'ui',
       weight: 'semibold',
       size: horizontal ? 'small' : 'medium',
@@ -148,7 +148,7 @@ export default class FormControl extends BaseComponent {
     const values = { inputId, describedby, required: this.required, ...(this.slots.folderPicker ? { labelledby: labelId } : {}) }
     const under = horizontal ? 'tw:col-start-2' : 'tw:self-start'
     const caption = this.slots.caption &&
-      Text.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', classes: under, slots: { default: this.slots.caption } })
+      TextController.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', classes: under, slots: { default: this.slots.caption } })
     return html`
       ${label.render(labelText)}
       ${control.render({ inactive: this.inactive, invalid: this.invalid && Boolean(message), values })}

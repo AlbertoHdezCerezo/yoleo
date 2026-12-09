@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import SegmentedControlOption from '../../../src/components/common/segmented_control_option_controller.js'
+import { SegmentedControlOptionController } from '../../../src/components/common/segmented_control_option_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -41,7 +41,7 @@ describe('SegmentedControlOption', () => {
 
   describe('.render', () => {
     test('renders an li holding a button with its label', async () => {
-      const { element } = await mount(SegmentedControlOption, LIGHT)
+      const { element } = await mount(SegmentedControlOptionController, LIGHT)
       const button = element.firstElementChild
 
       expect(element.localName).toBe('li')
@@ -57,13 +57,13 @@ describe('SegmentedControlOption', () => {
       ['another value', 'dark', 'false'],
       ['its own value', 'light', 'true']
     ])('with %s chosen, its button is aria-current="%s"', async (_, selected, current) => {
-      const { element } = await mount(SegmentedControlOption, { ...LIGHT, values: { value: 'light', selected } })
+      const { element } = await mount(SegmentedControlOptionController, { ...LIGHT, values: { value: 'light', selected } })
 
       expect(element.firstElementChild.getAttribute('aria-current')).toBe(current)
     })
 
     test('an icon slot renders a hidden Icon before the label', async () => {
-      const { element } = await mount(SegmentedControlOption, { ...LIGHT, slots: { default: 'List', icon: { values: { name: 'list' } } } })
+      const { element } = await mount(SegmentedControlOptionController, { ...LIGHT, slots: { default: 'List', icon: { values: { name: 'list' } } } })
       const [icon, label] = element.firstElementChild.children
 
       expect(icon.dataset.component).toBe('common--icon')
@@ -75,7 +75,7 @@ describe('SegmentedControlOption', () => {
       ['no value', { slots: { default: 'Light' } }],
       ['no label', { values: { value: 'light' } }]
     ])('with %s, it is refused', (_, args) => {
-      const error = errorFrom(() => SegmentedControlOption.render(args))
+      const error = errorFrom(() => SegmentedControlOptionController.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--segmented-control-option')
@@ -86,7 +86,7 @@ describe('SegmentedControlOption', () => {
       ['a name outside the set', { values: { name: 'sun' } }],
       ['another component\'s options', { variant: 'primary', slots: { default: 'List' } }]
     ])('with an icon of %s, the Icon refuses it', (_, icon) => {
-      const error = errorFrom(() => SegmentedControlOption.render({ ...LIGHT, slots: { ...LIGHT.slots, icon } }))
+      const error = errorFrom(() => SegmentedControlOptionController.render({ ...LIGHT, slots: { ...LIGHT.slots, icon } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--icon')
@@ -95,7 +95,7 @@ describe('SegmentedControlOption', () => {
 
   describe('#requestChoose', () => {
     test('a click on an option not chosen dispatches choose with its value', async () => {
-      const { element } = await mount(SegmentedControlOption, { ...LIGHT, values: { value: 'light', selected: 'dark' } })
+      const { element } = await mount(SegmentedControlOptionController, { ...LIGHT, values: { value: 'light', selected: 'dark' } })
 
       element.firstElementChild.click()
       await nextTick()
@@ -104,7 +104,7 @@ describe('SegmentedControlOption', () => {
     })
 
     test('a click on the chosen option dispatches nothing', async () => {
-      const { element } = await mount(SegmentedControlOption, { ...LIGHT, values: { value: 'light', selected: 'light' } })
+      const { element } = await mount(SegmentedControlOptionController, { ...LIGHT, values: { value: 'light', selected: 'light' } })
 
       element.firstElementChild.click()
       await nextTick()

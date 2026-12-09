@@ -22,7 +22,7 @@ import { BaseComponent } from '../../lib/ui_framework/index.js'
  * Text.render({ size: 'large', truncate: 'twoLines', slots: { default: download.title } })
  * Text.render({ tabular: true, slots: { default: formatSize(bytes) } })
  */
-export default class Text extends BaseComponent {
+export class TextController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span', 'p', 'div'] })
     this.classes('tw:m-0')

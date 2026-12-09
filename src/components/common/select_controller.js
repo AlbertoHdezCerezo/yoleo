@@ -1,7 +1,7 @@
 import { html } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import SelectOption from './select_option_controller.js'
-import TextInput, { BOX, SIZE, STATES } from './text_input_controller.js'
+import { IconController } from './icon_controller.js'
+import { SelectOptionController } from './select_option_controller.js'
+import { TextInputController, BOX, SIZE, STATES } from './text_input_controller.js'
 
 /**
  * The browser's own `<select>`, drawn like a TextInput: the ink edge, the
@@ -29,9 +29,9 @@ import TextInput, { BOX, SIZE, STATES } from './text_input_controller.js'
  *   actions: { change: this.boundMethodToChildComponent('applyLanguage') }
  * })
  */
-export default class Select extends TextInput {
+export class SelectController extends TextInputController {
   static {
-    this.rendersMany('options', { component: SelectOption, required: true })
+    this.rendersMany('options', { component: SelectOptionController, required: true })
 
     this.validates('mustHaveAtLeastTwoOptions', 'cannotTakeTextInputOnlyOptions')
   }
@@ -78,7 +78,7 @@ export default class Select extends TextInput {
     // The options are fixed for the life of a select, so lit reusing their elements by position is fine.
     return html`
       ${select.render(this.slots.options.map(option => option.render({ values: { chosen: this.value } })))}
-      ${Icon.render({
+      ${IconController.render({
         values: { name: 'chevron-down' },
         classes: 'tw:absolute tw:right-3 tw:pointer-events-none tw:text-ink-muted tw:group-data-[inactive=true]/text-input:text-hint'
       })}`

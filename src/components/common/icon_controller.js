@@ -14,7 +14,7 @@ import { icons } from './icons.js'
  * Icon.render({ size: 'small', values: { name: 'check' } })     // 12px, inside small labels
  * Icon.render({ size: 'large', values: { name: 'list' } })      // 20px, on the navigation rail
  */
-export default class Icon extends BaseComponent {
+export class IconController extends BaseComponent {
   static {
     this.defaultTag('svg', { allowed: ['svg'] })
     this.attribute({

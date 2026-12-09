@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Text from '../common/text_controller.js'
+import { TextController } from '../common/text_controller.js'
 
 // The product's name, the only words the footer writes itself.
 const WORDMARK = 'YoLeo'
@@ -21,7 +21,7 @@ const WORDMARK = 'YoLeo'
  *   slots: { default: 'Not an official reMarkable product' }
  * })
  */
-export default class AppFooter extends BaseComponent {
+export class AppFooterController extends BaseComponent {
   static {
     this.defaultTag('footer', { allowed: ['footer'] })
     this.classes('tw:h-9 tw:flex tw:items-center tw:gap-2 tw:bg-ink tw:text-on-ink tw:font-ui tw:text-[11px]')
@@ -33,7 +33,7 @@ export default class AppFooter extends BaseComponent {
 
   static template () {
     return html`
-      ${Text.render({ size: 'small', weight: 'semibold', classes: { 'tw:text-ink': false }, slots: { default: WORDMARK } })}
+      ${TextController.render({ size: 'small', weight: 'semibold', classes: { 'tw:text-ink': false }, slots: { default: WORDMARK } })}
       <span>${this.version}</span>
       <span class="tw:ml-auto tw:text-right">${this.slots.default}</span>`
   }

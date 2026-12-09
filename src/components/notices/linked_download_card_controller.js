@@ -1,9 +1,9 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Card from '../common/card_controller.js'
-import DocumentThumbnail from '../common/document_thumbnail_controller.js'
-import ListItemDescription from '../common/list_item_description_controller.js'
+import { CardController } from '../common/card_controller.js'
+import { DocumentThumbnailController } from '../common/document_thumbnail_controller.js'
+import { ListItemDescriptionController } from '../common/list_item_description_controller.js'
 import StateLabel from '../common/state_label.js'
-import Text from '../common/text_controller.js'
+import { TextController } from '../common/text_controller.js'
 
 /**
  * The small card inside a notice's details that shows the download the
@@ -31,7 +31,7 @@ import Text from '../common/text_controller.js'
  *   }
  * })
  */
-export default class LinkedDownloadCard extends BaseComponent {
+export class LinkedDownloadCardController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     // No box of its own: the Card is the box.
@@ -55,15 +55,15 @@ export default class LinkedDownloadCard extends BaseComponent {
    */
   static template () {
     const { title, link, state, stateFacts } = this.slots
-    return Card.render({
+    return CardController.render({
       slots: {
         default: html`
           <div class="tw:flex tw:gap-3">
-            ${DocumentThumbnail.render({ size: 'xsmall', values: { format: this.format } })}
+            ${DocumentThumbnailController.render({ size: 'xsmall', values: { format: this.format } })}
             <div class="tw:flex-1 tw:min-w-0 tw:flex tw:flex-col tw:gap-1.5">
-              ${Text.render({ size: 'large', truncate: 'oneLine', slots: { default: title } })}
-              ${ListItemDescription.render({ slots: { icon: { values: { name: 'link' } }, default: link } })}
-              ${ListItemDescription.render(StateLabel.forDownload(this.state).descriptionWith({ word: state, facts: stateFacts }))}
+              ${TextController.render({ size: 'large', truncate: 'oneLine', slots: { default: title } })}
+              ${ListItemDescriptionController.render({ slots: { icon: { values: { name: 'link' } }, default: link } })}
+              ${ListItemDescriptionController.render(StateLabel.forDownload(this.state).descriptionWith({ word: state, facts: stateFacts }))}
             </div>
           </div>`
       }

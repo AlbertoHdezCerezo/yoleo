@@ -1,12 +1,12 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import Button from '../common/button_controller.js'
-import List from '../common/list_controller.js'
-import ProgressBar from '../common/progress_bar_controller.js'
-import SearchFilterBar from '../common/search_filter_bar_controller.js'
-import Text from '../common/text_controller.js'
-import PanelFrame from './panel_frame_controller.js'
+import { ButtonController } from '../common/button_controller.js'
+import { ListController } from '../common/list_controller.js'
+import { ProgressBarController } from '../common/progress_bar_controller.js'
+import { SearchFilterBarController } from '../common/search_filter_bar_controller.js'
+import { TextController } from '../common/text_controller.js'
+import { PanelFrameController } from './panel_frame_controller.js'
 
 export default { title: 'Layout/PanelFrame', parameters: { layout: 'fullscreen' } }
 
@@ -73,7 +73,7 @@ const HEADERS = {
   }
 }
 
-const list = (label, rows) => List.render({ aria: { label }, slots: { items: rows.map(title => ({ slots: { default: title } })) } })
+const list = (label, rows) => ListController.render({ aria: { label }, slots: { items: rows.map(title => ({ slots: { default: title } })) } })
 
 // Enough rows to overflow even the side panel's 900px, so the content can be scrolled under the header and the pinned block.
 const DOWNLOADS = ['Annual report 2025', 'Quarterly letter, Q3', 'Field notes on reading', 'Attention Is All You Need',
@@ -89,12 +89,12 @@ const DOWNLOADS = ['Annual report 2025', 'Quarterly letter, Q3', 'Field notes on
 const CONTENTS = {
   newDownload: () => html`
     <div class="tw:flex tw:flex-col tw:gap-4 tw:px-8 tw:py-6">
-      ${Text.render({ size: 'large', weight: 'semibold', slots: { default: 'Attention Is All You Need' } })}
-      ${Text.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: 'PDF · 2.2 MB · 15 pages · arxiv.org' } })}
-      ${Button.render({ variant: 'primary', block: true, slots: { default: 'Download to reMarkable', leadingVisual: { values: { name: 'download' } } } })}
+      ${TextController.render({ size: 'large', weight: 'semibold', slots: { default: 'Attention Is All You Need' } })}
+      ${TextController.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: 'PDF · 2.2 MB · 15 pages · arxiv.org' } })}
+      ${ButtonController.render({ variant: 'primary', block: true, slots: { default: 'Download to reMarkable', leadingVisual: { values: { name: 'download' } } } })}
     </div>`,
   downloads: () => html`
-    ${SearchFilterBar.render({
+    ${SearchFilterBarController.render({
       values: { searchLabel: 'Search downloads', filterLabel: 'Filter', clearLabel: 'Clear filters' },
       slots: { menu: menu('Failed', 'Finished') }
     })}
@@ -112,9 +112,9 @@ const CURRENT_DOWNLOAD = {
     eyebrow: 'Now',
     default: html`
       <div class="tw:flex tw:flex-col tw:gap-2">
-        ${Text.render({ size: 'large', weight: 'semibold', slots: { default: 'Annual report 2025' } })}
-        ${Text.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: 'Sending · 3.1 of 4.8 MB' } })}
-        ${ProgressBar.render({ size: 'small', values: { value: 64, label: 'Sending' } })}
+        ${TextController.render({ size: 'large', weight: 'semibold', slots: { default: 'Annual report 2025' } })}
+        ${TextController.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: 'Sending · 3.1 of 4.8 MB' } })}
+        ${ProgressBarController.render({ size: 'small', values: { value: 64, label: 'Sending' } })}
       </div>`
   }
 }
@@ -161,7 +161,7 @@ const frameOptions = ({ name, area = 'downloads', surface = 'popup', pinned, con
  */
 const surface = (frame, size) => html`<div class="${size} tw:border tw:border-line">${frame}</div>`
 
-const frame = (options, size = SIZES[options.surface ?? 'popup']) => surface(PanelFrame.render(frameOptions(options)), size)
+const frame = (options, size = SIZES[options.surface ?? 'popup']) => surface(PanelFrameController.render(frameOptions(options)), size)
 
 export const Overview = {
   parameters: SEVERAL_FRAMES,
@@ -181,7 +181,7 @@ export const Overview = {
 
 const PLAYGROUND = frameOptions({ name: 'YoLeo' })
 
-export const Playground = playground(PanelFrame, {
+export const Playground = playground(PanelFrameController, {
   args: { slots: PLAYGROUND.slots },
   frame: (component, { surface: surfaceName }) => surface(component, SIZES[surfaceName])
 })

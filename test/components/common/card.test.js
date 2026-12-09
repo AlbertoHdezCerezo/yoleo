@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { html } from 'lit-html'
-import Card from '../../../src/components/common/card_controller.js'
+import { CardController } from '../../../src/components/common/card_controller.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -33,7 +33,7 @@ const errorFrom = (render) => {
 describe('Card', () => {
   describe('.render', () => {
     test('renders a div with the base classes and the body, without header or footer', async () => {
-      const { element } = await mount(Card, { slots: { default: BODY_TEXT } })
+      const { element } = await mount(CardController, { slots: { default: BODY_TEXT } })
 
       expect(element.localName).toBe('div')
       expect([...element.classList]).toEqual(expect.arrayContaining([...BASE, ...PADDINGS.normal]))
@@ -47,13 +47,13 @@ describe('Card', () => {
     })
 
     test('has no shadow: a container is not clickable', async () => {
-      const { element } = await mount(Card, { slots: { default: BODY_TEXT } })
+      const { element } = await mount(CardController, { slots: { default: BODY_TEXT } })
 
       expect([...element.classList].filter(name => name.includes('shadow'))).toEqual([])
     })
 
     test('the heading opens a header with an h3 Heading of size xsmall', async () => {
-      const { element } = await mount(Card, { slots: { heading: 'Stored data', default: BODY_TEXT } })
+      const { element } = await mount(CardController, { slots: { heading: 'Stored data', default: BODY_TEXT } })
       const [header, body] = element.children
       const heading = header.firstElementChild
 
@@ -67,13 +67,13 @@ describe('Card', () => {
     })
 
     test('headingTag sets the heading level', async () => {
-      const { element } = await mount(Card, { values: { headingTag: 'h2' }, slots: { heading: 'Stored data', default: BODY_TEXT } })
+      const { element } = await mount(CardController, { values: { headingTag: 'h2' }, slots: { heading: 'Stored data', default: BODY_TEXT } })
 
       expect(element.querySelector('[data-component="common--heading"]').localName).toBe('h2')
     })
 
     test('headerTrailing sits in the header after the heading', async () => {
-      const { element } = await mount(Card, {
+      const { element } = await mount(CardController, {
         slots: { heading: 'Sites', headerTrailing: html`<span class="trailing">4</span>`, default: BODY_TEXT }
       })
       const [heading, trailing] = element.firstElementChild.children
@@ -83,7 +83,7 @@ describe('Card', () => {
     })
 
     test('the footer sits after the body, over a gray line', async () => {
-      const { element } = await mount(Card, { slots: { default: BODY_TEXT, footer: html`<button type="button">Back</button>` } })
+      const { element } = await mount(CardController, { slots: { default: BODY_TEXT, footer: html`<button type="button">Back</button>` } })
       const [body, footer] = element.children
 
       expect(body.textContent).toBe(BODY_TEXT)
@@ -92,7 +92,7 @@ describe('Card', () => {
     })
 
     test.each(Object.keys(PADDINGS))('the %s padding writes data-padding and its two spacing properties', async (padding) => {
-      const { element } = await mount(Card, { padding, slots: { default: BODY_TEXT } })
+      const { element } = await mount(CardController, { padding, slots: { default: BODY_TEXT } })
       const others = Object.entries(PADDINGS).filter(([other]) => other !== padding).flatMap(([, classes]) => classes)
 
       expect(element.dataset.padding).toBe(padding)
@@ -101,20 +101,20 @@ describe('Card', () => {
     })
 
     test('rule adds the 2px ink top edge', async () => {
-      const { element } = await mount(Card, { rule: true, slots: { default: BODY_TEXT } })
+      const { element } = await mount(CardController, { rule: true, slots: { default: BODY_TEXT } })
 
       expect(element.dataset.rule).toBe('true')
       expect([...element.classList]).toEqual(expect.arrayContaining([...BASE, ...RULE]))
     })
 
     test('without rule, there is no top edge', async () => {
-      const { element } = await mount(Card, { slots: { default: BODY_TEXT } })
+      const { element } = await mount(CardController, { slots: { default: BODY_TEXT } })
 
       RULE.forEach(name => expect(element.classList).not.toContain(name))
     })
 
     test('a section with a heading is named by it, from the generated id', async () => {
-      const { element } = await mount(Card, { tag: 'section', slots: { heading: 'Stored data', default: BODY_TEXT } })
+      const { element } = await mount(CardController, { tag: 'section', slots: { heading: 'Stored data', default: BODY_TEXT } })
       const heading = element.querySelector('h3')
 
       expect(element.localName).toBe('section')
@@ -124,14 +124,14 @@ describe('Card', () => {
     })
 
     test('a section with a heading is named by it, from the caller\'s id', async () => {
-      const { element } = await mount(Card, { tag: 'section', id: 'stored-data', slots: { heading: 'Stored data', default: BODY_TEXT } })
+      const { element } = await mount(CardController, { tag: 'section', id: 'stored-data', slots: { heading: 'Stored data', default: BODY_TEXT } })
 
       expect(element.querySelector('h3').id).toBe('stored-data-heading')
       expect(element.getAttribute('aria-labelledby')).toBe('stored-data-heading')
     })
 
     test('the caller\'s aria-labelledby replaces the heading\'s', async () => {
-      const { element } = await mount(Card, {
+      const { element } = await mount(CardController, {
         tag: 'section',
         aria: { labelledby: 'setup-step-heading' },
         slots: { heading: 'Stored data', default: BODY_TEXT }
@@ -141,7 +141,7 @@ describe('Card', () => {
     })
 
     test('the caller\'s aria-label replaces the heading\'s name', async () => {
-      const { element } = await mount(Card, {
+      const { element } = await mount(CardController, {
         tag: 'section',
         aria: { label: 'Your stored data' },
         slots: { heading: 'Stored data', default: BODY_TEXT }
@@ -152,13 +152,13 @@ describe('Card', () => {
     })
 
     test('a card that is not a section is not named by its heading', async () => {
-      const { element } = await mount(Card, { slots: { heading: 'Stored data', default: BODY_TEXT } })
+      const { element } = await mount(CardController, { slots: { heading: 'Stored data', default: BODY_TEXT } })
 
       expect(element.hasAttribute('aria-labelledby')).toBe(false)
     })
 
     test.each(['article', 'li'])('renders as %s', async (tag) => {
-      const { element } = await mount(Card, { tag, slots: { default: BODY_TEXT } })
+      const { element } = await mount(CardController, { tag, slots: { default: BODY_TEXT } })
 
       expect(element.localName).toBe(tag)
     })
@@ -172,7 +172,7 @@ describe('Card', () => {
       ['tag button', { tag: 'button', slots: { default: BODY_TEXT } }],
       ['tag span', { tag: 'span', slots: { default: BODY_TEXT } }]
     ])('refuses %s', (_, args) => {
-      const error = errorFrom(() => Card.render(args))
+      const error = errorFrom(() => CardController.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--card')
@@ -182,7 +182,7 @@ describe('Card', () => {
       ['aria-label', { label: 'Stored data' }],
       ['aria-labelledby', { labelledby: 'setup-step-heading' }]
     ])('accepts a section named by the caller\'s %s', (_, aria) => {
-      expect(() => Card.render({ tag: 'section', aria, slots: { default: BODY_TEXT } })).not.toThrow()
+      expect(() => CardController.render({ tag: 'section', aria, slots: { default: BODY_TEXT } })).not.toThrow()
     })
   })
 })

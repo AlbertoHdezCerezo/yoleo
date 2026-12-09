@@ -1,6 +1,6 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import Tooltip from './tooltip_controller.js'
+import { IconController } from './icon_controller.js'
+import { TooltipController } from './tooltip_controller.js'
 
 /** The deepest indent: rows deeper than this keep it. */
 export const DEEPEST_LEVEL = 8
@@ -29,7 +29,7 @@ export const ROW_ICON = 'tw:text-ink-muted tw:group-data-[selected=true]:text-on
  *   actions: { choose: this.boundMethodToChildComponent('choose'), toggle: this.boundMethodToChildComponent('toggle') }
  * })
  */
-export default class TreeItemRow extends BaseComponent {
+export class TreeItemRowController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     // The indent: 8px, then 24px per level, as on the sheet (pl-2, pl-8, pl-14), from the level the live row sets.
@@ -63,7 +63,7 @@ export default class TreeItemRow extends BaseComponent {
       stimulus: this.hasChildren ? [this.stimulus.action('click', 'requestToggle')] : []
     })
     const chevron = this.hasChildren
-      ? Icon.render({ classes: ROW_ICON, values: { name: this.expanded ? 'chevron-down' : 'chevron-right' } })
+      ? IconController.render({ classes: ROW_ICON, values: { name: this.expanded ? 'chevron-down' : 'chevron-right' } })
       : html`<span class="tw:size-4"></span>`
     const label = this.htmlTag('span', {
       id: this.labelId || null,
@@ -73,7 +73,7 @@ export default class TreeItemRow extends BaseComponent {
     // In a template of its own: the plain label and the tooltip are both spans built the same way, so lit would
     // otherwise reuse the label's element for the tooltip instead of replacing it.
     const name = this.truncated
-      ? html`${Tooltip.render({
+      ? html`${TooltipController.render({
         id: `${this.id}-name`,
         values: { delay: 'medium' },
         slots: { trigger: label, default: this.slots.default }

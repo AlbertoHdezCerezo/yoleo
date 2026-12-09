@@ -1,7 +1,7 @@
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import Blankslate from './blankslate_controller.js'
+import { BlankslateController } from './blankslate_controller.js'
 
 export default { title: 'Common/Blankslate', parameters: { layout: 'fullscreen' } }
 
@@ -59,12 +59,12 @@ const NEW_DOWNLOAD = {
 const kinds = (headingTag) => {
   const values = { headingTag }
   return {
-    empty: (options = {}) => Blankslate.render({ border: true, values, ...options, slots: EMPTY }),
-    noResults: (options = {}) => Blankslate.render({ border: true, values, ...options, slots: NO_RESULTS }),
-    error: (options = {}) => Blankslate.render({ variant: 'danger', border: true, values, ...options, slots: ERROR }),
-    narrow: (options = {}) => Blankslate.render({ size: 'narrow', border: true, values, ...options, slots: NARROW }),
-    pane: (options = {}) => Blankslate.render({ size: 'spacious', values, ...options, slots: PANE }),
-    newDownload: (options = {}) => Blankslate.render({ size: 'spacious', values, ...options, slots: NEW_DOWNLOAD })
+    empty: (options = {}) => BlankslateController.render({ border: true, values, ...options, slots: EMPTY }),
+    noResults: (options = {}) => BlankslateController.render({ border: true, values, ...options, slots: NO_RESULTS }),
+    error: (options = {}) => BlankslateController.render({ variant: 'danger', border: true, values, ...options, slots: ERROR }),
+    narrow: (options = {}) => BlankslateController.render({ size: 'narrow', border: true, values, ...options, slots: NARROW }),
+    pane: (options = {}) => BlankslateController.render({ size: 'spacious', values, ...options, slots: PANE }),
+    newDownload: (options = {}) => BlankslateController.render({ size: 'spacious', values, ...options, slots: NEW_DOWNLOAD })
   }
 }
 
@@ -105,7 +105,7 @@ export const Overview = {
   }, appearances(overview)))
 }
 
-export const Playground = playground(Blankslate, {
+export const Playground = playground(BlankslateController, {
   args: { slots: EMPTY },
   frame: (blankslate) => place(blankslate)
 })
@@ -120,7 +120,7 @@ export const Empty = {
         'action starts the first one. As on Dp09.'
     }, examples(
       example('Dp09 · icon, description and a primary action', place(empty())),
-      example('Without an action · the description says what to do', place(Blankslate.render({
+      example('Without an action · the description says what to do', place(BlankslateController.render({
         border: true,
         values: { headingTag: 'h3' },
         slots: EMPTY_WITHOUT_ACTION
@@ -162,7 +162,7 @@ export const Narrow = {
         'as on the sheet; an icon and an action still fit.'
     }, examples(
       example('Narrow · in a 320px panel', panel(narrow())),
-      example('Narrow · with an icon and an action', panel(Blankslate.render({
+      example('Narrow · with an icon and an action', panel(BlankslateController.render({
         size: 'narrow',
         border: true,
         values: { headingTag: 'h3' },
@@ -192,8 +192,8 @@ export const WithBorder = {
       description: 'A dashed border sets the blank slate apart inside a list area that has other content around it. ' +
         'None when it fills a view.'
     }, examples(
-      example('Border', place(Blankslate.render({ border: true, values, slots: NO_RESULTS }))),
-      example('No border, the default', place(Blankslate.render({ values, slots: NO_RESULTS }))))))
+      example('Border', place(BlankslateController.render({ border: true, values, slots: NO_RESULTS }))),
+      example('No border, the default', place(BlankslateController.render({ values, slots: NO_RESULTS }))))))
   }
 }
 

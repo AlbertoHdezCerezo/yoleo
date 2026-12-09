@@ -1,10 +1,11 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button, {
+import {
+  ButtonController,
   BUTTON_CLASSES, BUTTON_INACTIVE, BUTTON_LOADING, BUTTON_SIZES, BUTTON_VARIANTS, stopUnavailablePress, TOOLTIP_CURSOR
 } from './button_controller.js'
-import Icon from './icon_controller.js'
-import Spinner from './spinner_controller.js'
-import Tooltip, { TOOLTIP_DIRECTIONS } from './tooltip_controller.js'
+import { IconController } from './icon_controller.js'
+import { SpinnerController } from './spinner_controller.js'
+import { TooltipController, TOOLTIP_DIRECTIONS } from './tooltip_controller.js'
 
 /**
  * A square button with one icon and no visible text, in every variant and
@@ -32,7 +33,7 @@ import Tooltip, { TOOLTIP_DIRECTIONS } from './tooltip_controller.js'
  *   slots: { icon: { values: { name: 'retry' } }, tooltip: 'Starts a new attempt from the beginning' }
  * })
  */
-export default class IconButton extends BaseComponent {
+export class IconButtonController extends BaseComponent {
   static {
     this.defaultTag('button', { allowed: ['button', 'a'] })
     this.attribute({ type: ({ tag }) => (tag === 'button' ? 'button' : null) })
@@ -58,8 +59,8 @@ export default class IconButton extends BaseComponent {
     this.value('tooltipDirection', StimulusValueTypes.String, { default: 's', in: TOOLTIP_DIRECTIONS })
     this.value('loadingAnnouncement', StimulusValueTypes.String, { default: '' })
 
-    this.rendersOne('icon', { component: Icon, required: true })
-    this.rendersOne('tooltip', { component: Tooltip })
+    this.rendersOne('icon', { component: IconController, required: true })
+    this.rendersOne('tooltip', { component: TooltipController })
 
     // The name is the label tooltip's bubble; with a `tooltip` slot, the label, and that tooltip describes it.
     this.aria({
@@ -88,7 +89,7 @@ export default class IconButton extends BaseComponent {
    * @returns {boolean} Button's rule
    */
   static linkMustHaveAnHref (renderArguments) {
-    return Button.linkMustHaveAnHref(renderArguments)
+    return ButtonController.linkMustHaveAnHref(renderArguments)
   }
 
   /**
@@ -96,7 +97,7 @@ export default class IconButton extends BaseComponent {
    * @returns {boolean} Button's rule
    */
   static linkCannotBeInactiveOrLoading (renderArguments) {
-    return Button.linkCannotBeInactiveOrLoading(renderArguments)
+    return ButtonController.linkCannotBeInactiveOrLoading(renderArguments)
   }
 
   /**
@@ -104,15 +105,15 @@ export default class IconButton extends BaseComponent {
    * @returns {boolean} Button's rule
    */
   static inactiveCannotBeLoading (renderArguments) {
-    return Button.inactiveCannotBeLoading(renderArguments)
+    return ButtonController.inactiveCannotBeLoading(renderArguments)
   }
 
   // The live region is always there, empty at rest, so screen readers announce the words when loading starts.
   static template () {
     return html`
-      ${this.loading ? Spinner.render() : this.slots.icon}
+      ${this.loading ? SpinnerController.render() : this.slots.icon}
       <span class="tw:sr-only" aria-live="polite">${this.loading ? this.loadingAnnouncement : nothing}</span>
-      ${IconButton.tooltipFor(this)}`
+      ${IconButtonController.tooltipFor(this)}`
   }
 
   /**
@@ -126,7 +127,7 @@ export default class IconButton extends BaseComponent {
     const options = { id: `${id}-tooltip`, classes: TOOLTIP_CURSOR }
     return slots.tooltip
       ? slots.tooltip.render({ ...options, values: { type: 'description', direction: tooltipDirection } })
-      : Tooltip.render({ ...options, values: { type: 'label', direction: tooltipDirection }, slots: { default: label } })
+      : TooltipController.render({ ...options, values: { type: 'label', direction: tooltipDirection }, slots: { default: label } })
   }
 
   /**

@@ -1,7 +1,7 @@
 import { keyed } from 'lit-html/directives/keyed.js'
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import Text from './text_controller.js'
+import { IconController } from './icon_controller.js'
+import { TextController } from './text_controller.js'
 
 /** What takes the place of the middle folders a shortened path drops. */
 const ELLIPSIS = '…'
@@ -51,7 +51,7 @@ const ELLIPSIS = '…'
  *   ${ListItemDescription.render({ path: true, slots: { icon: { values: { name: 'folder' } }, default: '/YoLeo/Papers to read/2026' } })}
  * </div>`
  */
-export default class ListItemDescription extends BaseComponent {
+export class ListItemDescriptionController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:grid tw:items-center tw:min-h-[18px]')
@@ -75,7 +75,7 @@ export default class ListItemDescription extends BaseComponent {
     this.value('shortenedPath', StimulusValueTypes.String, { default: '' })
     this.target('shortenedPath')
     this.target('wholePath')
-    this.rendersOne('icon', { component: Icon })
+    this.rendersOne('icon', { component: IconController })
     this.rendersOne('state')
     // the text: left out of a line whose state word says it all
     this.rendersOne('default')
@@ -125,16 +125,16 @@ export default class ListItemDescription extends BaseComponent {
   static template () {
     const separator = this.slots.default == null ? nothing : ' · '
     const state = this.slots.state
-      ? html`${Text.render({ size: 'small', tone: this.tone === 'ink' ? 'default' : this.tone, slots: { default: this.slots.state } })}${separator}`
+      ? html`${TextController.render({ size: 'small', tone: this.tone === 'ink' ? 'default' : this.tone, slots: { default: this.slots.state } })}${separator}`
       : nothing
     return html`
       ${this.iconColumn ? html`<span class="tw:flex">${this.slots.icon ?? nothing}</span>` : nothing}
-      ${Text.render({
+      ${TextController.render({
         size: 'small',
         tone: 'muted',
         tabular: true,
         truncate: this.wrap ? 'none' : 'oneLine',
-        slots: { default: html`${state}${this.path ? ListItemDescription.pathFor(this) : this.slots.default}` }
+        slots: { default: html`${state}${this.path ? ListItemDescriptionController.pathFor(this) : this.slots.default}` }
       })}`
   }
 

@@ -13,7 +13,7 @@ const CAP = 99
  * Counter.render({ values: { count: sites.length } })
  * Counter.render({ variant: 'primary', size: 'small', values: { count: 4, srText: '4 running' } })
  */
-export default class Counter extends BaseComponent {
+export class CounterController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span'] })
     this.classes('tw:inline-flex tw:items-center tw:justify-center tw:border ' +

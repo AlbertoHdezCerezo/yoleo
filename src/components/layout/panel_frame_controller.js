@@ -1,9 +1,9 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import Banner from '../common/banner_controller.js'
-import AppFooter from './app_footer_controller.js'
-import AreaHeader from './area_header_controller.js'
-import NavRail from './nav_rail_controller.js'
-import SidePanelPinnedArea from './side_panel_pinned_area_controller.js'
+import { BannerController } from '../common/banner_controller.js'
+import { AppFooterController } from './app_footer_controller.js'
+import { AreaHeaderController } from './area_header_controller.js'
+import { NavRailController } from './nav_rail_controller.js'
+import { SidePanelPinnedAreaController } from './side_panel_pinned_area_controller.js'
 
 /**
  * The shell every area renders in, in the popup and in the side panel: the
@@ -34,19 +34,19 @@ import SidePanelPinnedArea from './side_panel_pinned_area_controller.js'
  *   }
  * })
  */
-export default class PanelFrame extends BaseComponent {
+export class PanelFrameController extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:h-full tw:flex tw:flex-col tw:bg-page tw:text-ink tw:font-ui')
     // The two surfaces draw the same shell; the browser sets their size, and AppFooter its padding.
     this.variants('surface', { popup: '', sidePanel: '' }, { default: 'popup' })
 
-    this.rendersOne('rail', { component: NavRail, required: true })
-    this.rendersOne('header', { component: AreaHeader, required: true })
-    this.rendersOne('pinned', { component: SidePanelPinnedArea })
-    this.rendersOne('banner', { component: Banner })
+    this.rendersOne('rail', { component: NavRailController, required: true })
+    this.rendersOne('header', { component: AreaHeaderController, required: true })
+    this.rendersOne('pinned', { component: SidePanelPinnedAreaController })
+    this.rendersOne('banner', { component: BannerController })
     this.rendersOne('default', { required: true })
-    this.rendersOne('footer', { component: AppFooter, required: true })
+    this.rendersOne('footer', { component: AppFooterController, required: true })
 
     this.validates('pinnedOnlyInTheSidePanel')
   }

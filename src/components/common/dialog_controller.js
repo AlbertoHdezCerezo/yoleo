@@ -1,8 +1,8 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button from './button_controller.js'
-import Heading from './heading_controller.js'
-import IconButton from './icon_button_controller.js'
-import Text from './text_controller.js'
+import { ButtonController } from './button_controller.js'
+import { HeadingController } from './heading_controller.js'
+import { IconButtonController } from './icon_button_controller.js'
+import { TextController } from './text_controller.js'
 import { FOCUSABLE } from './tooltip_controller.js'
 
 /**
@@ -40,7 +40,7 @@ import { FOCUSABLE } from './tooltip_controller.js'
  *   actions: { close: this.boundMethodToChildComponent('stopRenaming') }
  * })
  */
-export default class Dialog extends BaseComponent {
+export class DialogController extends BaseComponent {
   static {
     this.defaultTag('dialog', { allowed: ['dialog'] })
     // The browser hides a closed dialog with display: none; `open:` keeps flex for the open one only.
@@ -53,7 +53,7 @@ export default class Dialog extends BaseComponent {
     this.rendersOne('heading', { required: true })
     this.rendersOne('subtitle')
     this.rendersOne('default')
-    this.rendersMany('buttons', { component: Button, required: true })
+    this.rendersMany('buttons', { component: ButtonController, required: true })
     this.target('body')
     this.target('footer')
     // Named by its heading and described by its subtitle, both built from the element's id.
@@ -97,13 +97,13 @@ export default class Dialog extends BaseComponent {
     return html`
       <div class="tw:flex tw:items-start tw:justify-between tw:gap-4 tw:px-6 tw:pt-5 tw:pb-3 tw:border-t-2 tw:border-edge">
         <div class="tw:flex tw:flex-col tw:gap-1 tw:min-w-0">
-          ${Heading.render({ tag: 'h2', size: 'small', id: `${this.id}-heading`, classes: 'tw:wrap-break-word', slots: { default: this.slots.heading } })}
+          ${HeadingController.render({ tag: 'h2', size: 'small', id: `${this.id}-heading`, classes: 'tw:wrap-break-word', slots: { default: this.slots.heading } })}
           ${this.slots.subtitle
-            ? Text.render({ tag: 'p', size: 'small', tone: 'muted', id: `${this.id}-subtitle`, slots: { default: this.slots.subtitle } })
+            ? TextController.render({ tag: 'p', size: 'small', tone: 'muted', id: `${this.id}-subtitle`, slots: { default: this.slots.subtitle } })
             : nothing}
         </div>
         ${this.closeLabel
-          ? IconButton.render({
+          ? IconButtonController.render({
             variant: 'invisible',
             size: 'small',
             values: { label: this.closeLabel },

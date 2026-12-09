@@ -1,6 +1,6 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
-import Tooltip from './tooltip_controller.js'
+import { IconController } from './icon_controller.js'
+import { TooltipController } from './tooltip_controller.js'
 
 /**
  * The tooltip with a link's address. It belongs to the link, its closest focusable ancestor, which points
@@ -9,7 +9,7 @@ import Tooltip from './tooltip_controller.js'
  * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
  * @returns {import('lit-html').TemplateResult}
  */
-const addressTooltip = ({ id, attributes }) => Tooltip.render({
+const addressTooltip = ({ id, attributes }) => TooltipController.render({
   id: `${id}-url`,
   classes: 'tw:wrap-anywhere',
   values: { delay: 'medium' },
@@ -42,7 +42,7 @@ const addressTooltip = ({ id, attributes }) => Tooltip.render({
  * Link.render({ attributes: { href: download.url }, values: { urlTooltip: true }, slots: { default: 'the original link' } })
  * Link.render({ variant: 'action', attributes: { href: managerUrl }, slots: { default: 'Open Manager', trailingVisual: { values: { name: 'arrow-right' } } } })
  */
-export default class Link extends BaseComponent {
+export class LinkController extends BaseComponent {
   static {
     this.defaultTag('a', { allowed: ['a'] })
     this.classes('tw:cursor-pointer tw:decoration-1 tw:underline-offset-3 tw:hover:decoration-2 ' +
@@ -64,8 +64,8 @@ export default class Link extends BaseComponent {
     })
     this.aria({ describedby: ({ id, urlTooltip }) => (urlTooltip ? `${id}-url-bubble` : null) })
     this.rendersOne('default', { required: true })
-    this.rendersOne('leadingVisual', { component: Icon })
-    this.rendersOne('trailingVisual', { component: Icon })
+    this.rendersOne('leadingVisual', { component: IconController })
+    this.rendersOne('trailingVisual', { component: IconController })
     this.actions({ follow: 'click' })
 
     this.validates('linkMustHaveAnHref', 'externalLinkMustHaveAHint', 'onlyActionLinksCanHaveVisuals')

@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
+import { IconController } from './icon_controller.js'
 
 /**
  * A short line with an icon, next to what it is about: under a field for
@@ -21,7 +21,7 @@ import Icon from './icon_controller.js'
  * // after Connect failed: focus is on the button, so the message is announced
  * InlineMessage.render({ variant: 'danger', id: 'code-message', values: { announce: true }, slots: { default: reason } })
  */
-export default class InlineMessage extends BaseComponent {
+export class InlineMessageController extends BaseComponent {
   static {
     this.defaultTag('span', { allowed: ['span', 'p'] })
     this.classes('tw:m-0 tw:inline-flex tw:items-start tw:gap-1.5 tw:font-ui tw:text-xs tw:leading-4 tw:font-semibold')
@@ -47,7 +47,7 @@ export default class InlineMessage extends BaseComponent {
   static template () {
     const icon = { default: 'info', success: 'check', attention: 'alert', danger: 'no-access' }[this.variant]
     return html`
-      ${Icon.render({ values: { name: icon }, classes: { 'tw:size-4': false, 'tw:size-3.5': true, 'tw:mt-px': true } })}
+      ${IconController.render({ values: { name: icon }, classes: { 'tw:size-4': false, 'tw:size-3.5': true, 'tw:mt-px': true } })}
       <span>${this.slots.default}</span>`
   }
 }

@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import NoticeDetail from '../../../src/components/notices/notice_detail_controller.js'
+import { NoticeDetailController } from '../../../src/components/notices/notice_detail_controller.js'
 import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -57,7 +57,7 @@ class Notices extends BaseComponent {
   }
 
   static template () {
-    return NoticeDetail.render(detail({
+    return NoticeDetailController.render(detail({
       slots: { buttons: [{ slots: { default: 'Remove', leadingVisual: icon('trash') }, actions: { press: this.boundMethodToChildComponent('remove') } }] }
     }))
   }
@@ -92,7 +92,7 @@ afterEach(() => {
 describe('NoticeDetail', () => {
   describe('.render', () => {
     test('renders the title as h2, the kind line with the time, the message, the buttons and the download, in that order', async () => {
-      const { element } = await mount(NoticeDetail, detail())
+      const { element } = await mount(NoticeDetailController, detail())
       const title = element.querySelector('h2')
 
       expect(title.textContent.trim()).toBe('Couldn’t send “Quarterly letter, Q3”')
@@ -112,7 +112,7 @@ describe('NoticeDetail', () => {
       ['nearing50Days', 'attention', 'alert'],
       ['accessWithdrawn', 'danger', 'no-access']
     ])('a %s notice has a %s kind line led by the %s icon, as StateLabel says, which wraps', async (kind, tone, name) => {
-      const { element } = await mount(NoticeDetail, detail({ values: { kind } }))
+      const { element } = await mount(NoticeDetailController, detail({ values: { kind } }))
 
       expect(kindLineOf(element).dataset.wrap).toBe('true')
       expect(kindLineOf(element).dataset.tone).toBe(tone)
@@ -120,7 +120,7 @@ describe('NoticeDetail', () => {
     })
 
     test('renders the message as a paragraph in the interface font', async () => {
-      const { element } = await mount(NoticeDetail, detail())
+      const { element } = await mount(NoticeDetailController, detail())
 
       expect(messageOf(element).dataset.font).toBe('ui')
       expect(messageOf(element).dataset.size).toBe('medium')
@@ -131,20 +131,20 @@ describe('NoticeDetail', () => {
       ['sidePanel', 'sidePanel', 'xsmall'],
       ['manager', 'manager', 'small']
     ])('on the %s surface, writes data-surface="%s" and draws an %s title', async (surface, written, size) => {
-      const { element } = await mount(NoticeDetail, detail({ surface }))
+      const { element } = await mount(NoticeDetailController, detail({ surface }))
 
       expect(element.dataset.surface).toBe(written)
       expect(element.querySelector('h2').dataset.size).toBe(size)
     })
 
     test('in the Manager, keeps the pane at most 640px wide', async () => {
-      const { element } = await mount(NoticeDetail, detail({ surface: 'manager' }))
+      const { element } = await mount(NoticeDetailController, detail({ surface: 'manager' }))
 
       expect(element.classList).toContain('tw:max-w-160')
     })
 
     test('renders the buttons small, in the caller\'s order and variants', async () => {
-      const { element } = await mount(NoticeDetail, detail())
+      const { element } = await mount(NoticeDetailController, detail())
 
       expect(buttonsOf(element).map(button => button.textContent.trim())).toEqual(['Open the download', 'Try again', 'Remove'])
       expect(buttonsOf(element).map(button => button.dataset.size)).toEqual(['small', 'small', 'small'])
@@ -160,14 +160,14 @@ describe('NoticeDetail', () => {
     })
 
     test('without buttons, draws no row for them', async () => {
-      const { element } = await mount(NoticeDetail, detail({ slots: { buttons: [] } }))
+      const { element } = await mount(NoticeDetailController, detail({ slots: { buttons: [] } }))
 
       expect(element.children).toHaveLength(3)
       expect(buttonsOf(element)).toHaveLength(0)
     })
 
     test('with a linked download, renders its label as an eyebrow in an h3, then the card', async () => {
-      const { element } = await mount(NoticeDetail, detail())
+      const { element } = await mount(NoticeDetailController, detail())
       const heading = element.querySelector('h3')
 
       expect(heading.textContent.trim()).toBe('The download')
@@ -177,7 +177,7 @@ describe('NoticeDetail', () => {
     })
 
     test('without a linked download, renders neither the label nor the card', async () => {
-      const { element } = await mount(NoticeDetail, detail({ values: { kind: 'connection', linkedDownloadLabel: '' }, slots: { linkedDownload: undefined } }))
+      const { element } = await mount(NoticeDetailController, detail({ values: { kind: 'connection', linkedDownloadLabel: '' }, slots: { linkedDownload: undefined } }))
 
       expect(element.querySelector('h3')).toBeNull()
       expect(cardOf(element)).toBeNull()
@@ -185,22 +185,22 @@ describe('NoticeDetail', () => {
     })
 
     test('is refused when the kind is not one of a notice\'s', () => {
-      expect(errorFrom(() => NoticeDetail.render(detail({ values: { kind: 'failure' } })))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => NoticeDetailController.render(detail({ values: { kind: 'failure' } })))).toBeInstanceOf(ArgumentError)
     })
 
     test('is refused on a surface it does not know', () => {
-      expect(errorFrom(() => NoticeDetail.render(detail({ surface: 'widget' })))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => NoticeDetailController.render(detail({ surface: 'widget' })))).toBeInstanceOf(ArgumentError)
     })
 
     test.each(['title', 'kind', 'time', 'message'])('is refused without its %s', (name) => {
       const args = detail()
       const { [name]: _, ...slots } = args.slots
 
-      expect(errorFrom(() => NoticeDetail.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => NoticeDetailController.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
     })
 
     test('is refused with a linked download but no label for it', () => {
-      expect(errorFrom(() => NoticeDetail.render(detail({ values: { linkedDownloadLabel: '' } })))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => NoticeDetailController.render(detail({ values: { linkedDownloadLabel: '' } })))).toBeInstanceOf(ArgumentError)
     })
   })
 })

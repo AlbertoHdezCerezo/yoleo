@@ -2,10 +2,10 @@ import { html } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, group, section, showcase } from '../../../.storybook/showcase.js'
-import Button from './button_controller.js'
-import List from './list_controller.js'
-import ProgressBar from './progress_bar_controller.js'
-import Text from './text_controller.js'
+import { ButtonController } from './button_controller.js'
+import { ListController } from './list_controller.js'
+import { ProgressBarController } from './progress_bar_controller.js'
+import { TextController } from './text_controller.js'
 
 export default { title: 'Common/List', parameters: { layout: 'fullscreen' } }
 
@@ -28,8 +28,8 @@ const rowMenu = id => ({
 /** A running download's progress, with its percentage, as on Dp01. */
 const progress = value => html`
   <div class="tw:flex tw:items-center tw:gap-2.5">
-    ${ProgressBar.render({ size: 'small', values: { value, label: 'Sending' } })}
-    ${Text.render({ size: 'small', tone: 'muted', tabular: true, slots: { default: `${value}%` } })}
+    ${ProgressBarController.render({ size: 'small', values: { value, label: 'Sending' } })}
+    ${TextController.render({ size: 'small', tone: 'muted', tabular: true, slots: { default: `${value}%` } })}
   </div>`
 
 /** A document's cover: a picture of its first page, here a plain paper card. */
@@ -94,7 +94,7 @@ const notices = prefix => [
   slots: {
     default: title,
     descriptions: [line('bell', kind), line(null, what, { wrap: true })],
-    extra: Button.render({ size: 'small', slots: { default: fix } }),
+    extra: ButtonController.render({ size: 'small', slots: { default: fix } }),
     trailingActions: unread ? [action('Mark as read', 'check')] : [],
     trailingMenu: rowMenu(`${prefix}-${key}`)
   }
@@ -116,7 +116,7 @@ const configurations = prefix => [
 
 /** A list as a view places it: named, on the page colour, as wide as the popup at most. */
 const list = (label, items, options = {}) => html`
-  <div class="tw:max-w-[440px] tw:border-t tw:border-line">${List.render({ ...options, aria: { label }, slots: { items } })}</div>`
+  <div class="tw:max-w-[440px] tw:border-t tw:border-line">${ListController.render({ ...options, aria: { label }, slots: { items } })}</div>`
 
 /** One list per story, in light and dark side by side. */
 const story = ({ title, description }, content) => ({ render: () => showcase(section({ title, description }, appearances(content))) })
@@ -135,7 +135,7 @@ export const Overview = {
     ${group('Loading', list('Downloads', [], { values: { busy: true } }))}`)))
 }
 
-export const Playground = playground(List, {
+export const Playground = playground(ListController, {
   args: { aria: { label: 'Downloads' }, slots: { items: downloads('playground', { selectable: true }) } },
   frame: component => html`<div class="tw:w-[440px] tw:max-w-full tw:border-t tw:border-line">${component}</div>`
 })
@@ -206,7 +206,7 @@ export const LongTexts = {
       'readers hear them in full, and so does the row once opened. A cut title shows in full in a tooltip on hover, ' +
       'and in a row that opens also on keyboard focus of its title; the download\'s shows open.'
   }, html`
-    <div class="tw:max-w-[320px] tw:border-t tw:border-line">${List.render({
+    <div class="tw:max-w-[320px] tw:border-t tw:border-line">${ListController.render({
       aria: { label: 'Downloads' },
       slots: {
         items: [

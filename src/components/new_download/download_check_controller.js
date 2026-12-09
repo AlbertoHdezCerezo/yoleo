@@ -1,6 +1,6 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import Icon from '../common/icon_controller.js'
-import Text from '../common/text_controller.js'
+import { IconController } from '../common/icon_controller.js'
+import { TextController } from '../common/text_controller.js'
 
 /** Each tone's icon: the tone's colour is never the only cue, so its shape changes too. */
 const ICONS = { attention: 'alert', danger: 'no-access' }
@@ -16,7 +16,7 @@ const ICONS = { attention: 'alert', danger: 'no-access' }
  * // through DownloadChecks' checks slot (Fn13)
  * { tone: 'danger', slots: { title: 'Couldn’t read the document', default: 'The website answered “not found” (404). Check the link, or try again later.' } }
  */
-export default class DownloadCheck extends BaseComponent {
+export class DownloadCheckController extends BaseComponent {
   static {
     this.defaultTag('li', { allowed: ['li'] })
     this.classes('tw:flex tw:gap-2.5 tw:px-3 tw:py-2.5')
@@ -41,15 +41,15 @@ export default class DownloadCheck extends BaseComponent {
    */
   static template () {
     return html`
-      ${Icon.render({ values: { name: ICONS[this.tone] }, classes: { 'tw:mt-0.5': true } })}
+      ${IconController.render({ values: { name: ICONS[this.tone] }, classes: { 'tw:mt-0.5': true } })}
       <span class="tw:flex tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-0.5 tw:wrap-break-word">
-        ${Text.render({
+        ${TextController.render({
           font: 'ui',
           size: 'mediumSmall',
           weight: 'semibold',
           slots: { default: this.slots.title }
         })}
-        ${Text.render({
+        ${TextController.render({
           font: 'ui',
           size: 'small',
           tone: 'muted',

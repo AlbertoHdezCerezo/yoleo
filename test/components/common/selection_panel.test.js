@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import SelectionPanel from '../../../src/components/common/selection_panel_controller.js'
+import { SelectionPanelController } from '../../../src/components/common/selection_panel_controller.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -71,7 +71,7 @@ class Downloads extends BaseComponent {
   static template () {
     return html`
       <button type="button" id="downloads-count-button">Select</button>
-      ${SelectionPanel.render(panel({ selecting: this.selecting, count: this.selected, countLabel: `${this.selected} selected` }, {
+      ${SelectionPanelController.render(panel({ selecting: this.selecting, count: this.selected, countLabel: `${this.selected} selected` }, {
         actions: {
           selectAll: this.boundMethodToChildComponent('selectAll'),
           clear: this.boundMethodToChildComponent('clearSelection'),
@@ -129,41 +129,41 @@ describe('SelectionPanel', () => {
 
   describe('constructor', () => {
     test.each(Object.keys(LABELS))('without %s raises an ArgumentError', (name) => {
-      const error = errorFrom(() => SelectionPanel.render(panel({ [name]: undefined })))
+      const error = errorFrom(() => SelectionPanelController.render(panel({ [name]: undefined })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--selection-panel')
     })
 
     test('without a menu raises an ArgumentError', () => {
-      const error = errorFrom(() => SelectionPanel.render(panel({}, { slots: {} })))
+      const error = errorFrom(() => SelectionPanelController.render(panel({}, { slots: {} })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--selection-panel')
     })
 
     test('with a menu of no groups raises the Menu\'s ArgumentError, though the panel adds its trigger', () => {
-      const error = errorFrom(() => SelectionPanel.render(panel({}, { slots: { menu: { slots: { groups: [] } } } })))
+      const error = errorFrom(() => SelectionPanelController.render(panel({}, { slots: { menu: { slots: { groups: [] } } } })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--menu')
     })
 
     test('selecting with no count label raises an ArgumentError, even with nothing selected', () => {
-      const error = errorFrom(() => SelectionPanel.render(panel({ count: 0, countLabel: '' })))
+      const error = errorFrom(() => SelectionPanelController.render(panel({ count: 0, countLabel: '' })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--selection-panel')
     })
 
     test('out of select mode needs no count label', () => {
-      expect(() => SelectionPanel.render(panel({ selecting: false, count: 0, countLabel: '' }))).not.toThrow()
+      expect(() => SelectionPanelController.render(panel({ selecting: false, count: 0, countLabel: '' }))).not.toThrow()
     })
   })
 
   describe('.render', () => {
     test('is a layer at the bottom of the list area holding a toolbar named by label, with select all, the count, Cancel and Actions', async () => {
-      const { element } = await mount(SelectionPanel, panel())
+      const { element } = await mount(SelectionPanelController, panel())
       const toolbar = toolbarOf(element)
 
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:absolute', 'tw:inset-x-0', 'tw:bottom-5', 'tw:pointer-events-none']))
@@ -177,7 +177,7 @@ describe('SelectionPanel', () => {
     })
 
     test('the Actions button is a small primary menu button, with the chevron, opening the menu at its right edge', async () => {
-      const { element } = await mount(SelectionPanel, panel())
+      const { element } = await mount(SelectionPanelController, panel())
       const actions = actionsOf()
 
       expect(actions.textContent.trim()).toBe('Actions')
@@ -196,7 +196,7 @@ describe('SelectionPanel', () => {
     })
 
     test('with nothing selected, Actions is inactive, described by the hint, and its menu doesn\'t open', async () => {
-      const { element } = await mount(SelectionPanel, panel({ count: 0, countLabel: '0 selected' }))
+      const { element } = await mount(SelectionPanelController, panel({ count: 0, countLabel: '0 selected' }))
       const actions = actionsOf()
 
       expect(actions.dataset.inactive).toBe('true')
@@ -211,7 +211,7 @@ describe('SelectionPanel', () => {
 
     test('replaces the caller\'s own trigger, align and id on the menu with its own', async () => {
       const menu = { id: 'mine', values: { align: 'start' }, slots: { ...MENU.slots, button: { slots: { default: 'Mine' } } } }
-      await mount(SelectionPanel, panel({}, { slots: { menu } }))
+      await mount(SelectionPanelController, panel({}, { slots: { menu } }))
 
       expect(actionsOf().textContent.trim()).toBe('Actions')
       expect(actionsOf().dataset.variant).toBe('primary')
@@ -220,7 +220,7 @@ describe('SelectionPanel', () => {
     })
 
     test('out of select mode hides the toolbar and keeps empty status regions', async () => {
-      const { element } = await mount(SelectionPanel, panel({ selecting: false, count: 0, countLabel: '' }))
+      const { element } = await mount(SelectionPanelController, panel({ selecting: false, count: 0, countLabel: '' }))
 
       expect(toolbarOf(element).dataset.shown).toBe('false')
       expect(toolbarOf(element).classList).toContain('tw:data-[shown=false]:hidden')
@@ -229,14 +229,14 @@ describe('SelectionPanel', () => {
     })
 
     test('in select mode with nothing selected, shows the toolbar and says select mode started, with the count', async () => {
-      const { element } = await mount(SelectionPanel, panel({ count: 0, countLabel: '0 selected' }))
+      const { element } = await mount(SelectionPanelController, panel({ count: 0, countLabel: '0 selected' }))
 
       expect(toolbarOf(element).dataset.shown).toBe('true')
       expect(statusOf(element).textContent).toBe('Selecting downloads. 0 selected')
     })
 
     test('with rows selected shows the toolbar and says the count in the status region, outside the toolbar', async () => {
-      const { element } = await mount(SelectionPanel, panel())
+      const { element } = await mount(SelectionPanelController, panel())
 
       expect(toolbarOf(element).dataset.shown).toBe('true')
       expect(toolbarOf(element).classList).toContain('tw:data-[shown=true]:inline-flex')
@@ -250,7 +250,7 @@ describe('SelectionPanel', () => {
       ['some rows', 2, false, true],
       ['every row', 5, true, false]
     ])('with %s selected, select all is checked %s and indeterminate %s', async (_, count, checked, indeterminate) => {
-      await mount(SelectionPanel, panel({ count, countLabel: `${count} selected` }))
+      await mount(SelectionPanelController, panel({ count, countLabel: `${count} selected` }))
 
       expect(selectAllOf().checked).toBe(checked)
       expect(selectAllOf().indeterminate).toBe(indeterminate)
@@ -297,7 +297,7 @@ describe('SelectionPanel', () => {
 
   describe('#connect', () => {
     test('makes select all the only Tab stop', async () => {
-      await mount(SelectionPanel, panel())
+      await mount(SelectionPanelController, panel())
 
       expect([selectAllOf(), cancelOf(), actionsOf()].map(control => control.tabIndex)).toEqual([0, -1, -1])
     })
@@ -312,7 +312,7 @@ describe('SelectionPanel', () => {
       ['End', 'selectAll', 'End', 'actions'],
       ['Home', 'actions', 'Home', 'selectAll']
     ])('%s moves the focus and the Tab stop', async (_, from, key, to) => {
-      await mount(SelectionPanel, panel())
+      await mount(SelectionPanelController, panel())
       const controls = { selectAll: selectAllOf(), cancel: cancelOf(), actions: actionsOf() }
       controls[from].focus()
 
@@ -323,7 +323,7 @@ describe('SelectionPanel', () => {
     })
 
     test.each(['altKey', 'ctrlKey', 'metaKey'])('leaves an arrow with %s alone', async (modifier) => {
-      await mount(SelectionPanel, panel())
+      await mount(SelectionPanelController, panel())
       selectAllOf().focus()
 
       selectAllOf().dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', [modifier]: true, bubbles: true, cancelable: true }))
@@ -333,7 +333,7 @@ describe('SelectionPanel', () => {
     })
 
     test('leaves the keys inside the open menu to the menu', async () => {
-      const { element } = await mount(SelectionPanel, panel())
+      const { element } = await mount(SelectionPanelController, panel())
       actionsOf().click()
       await nextTick()
       const item = element.querySelector('[role="menu"] [role^="menuitem"]')
@@ -347,7 +347,7 @@ describe('SelectionPanel', () => {
 
   describe('#trackFocus', () => {
     test('makes the control that takes the focus the Tab stop', async () => {
-      await mount(SelectionPanel, panel())
+      await mount(SelectionPanelController, panel())
 
       cancelOf().focus()
 
@@ -396,7 +396,7 @@ describe('SelectionPanel', () => {
     })
 
     test('says nothing when the panel first connects', async () => {
-      const { element } = await mount(SelectionPanel, panel({ selecting: false, count: 0, countLabel: '' }))
+      const { element } = await mount(SelectionPanelController, panel({ selecting: false, count: 0, countLabel: '' }))
 
       expect(cancelledOf(element).textContent).toBe('')
     })

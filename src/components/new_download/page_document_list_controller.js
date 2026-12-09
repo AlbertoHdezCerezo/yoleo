@@ -1,13 +1,13 @@
 import { DocumentUrl } from '../../lib/link_scraper/document_url.js'
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import Button, { BUTTON_SIZES } from '../common/button_controller.js'
-import Counter from '../common/counter_controller.js'
-import Eyebrow from '../common/eyebrow_controller.js'
-import Icon from '../common/icon_controller.js'
-import List from '../common/list_controller.js'
-import Spinner from '../common/spinner_controller.js'
-import Text from '../common/text_controller.js'
-import DownloadForm from './download_form_controller.js'
+import { ButtonController, BUTTON_SIZES } from '../common/button_controller.js'
+import { CounterController } from '../common/counter_controller.js'
+import { EyebrowController } from '../common/eyebrow_controller.js'
+import { IconController } from '../common/icon_controller.js'
+import { ListController } from '../common/list_controller.js'
+import { SpinnerController } from '../common/spinner_controller.js'
+import { TextController } from '../common/text_controller.js'
+import { DownloadFormController } from './download_form_controller.js'
 
 /**
  * The collapsible heading is an invisible Button across the section: its medium size, border, nowrap, tight line,
@@ -61,7 +61,7 @@ const HEADING_BUTTON = {
  *       expandedUrl: this.openUrl,
  *       open: this.boundMethodToChildComponent('openDocument')   // event.target.dataset.url
  *     }),
- *     form: { … DownloadForm options, for the open row }
+ *     form: { … DownloadFormController options, for the open row }
  *   }
  * })
  *
@@ -73,7 +73,7 @@ const HEADING_BUTTON = {
  *   slots: { note: 'Looking for documents on this page…' }
  * })
  */
-export default class PageDocumentList extends BaseComponent {
+export class PageDocumentListController extends BaseComponent {
   static {
     this.defaultTag('section', { allowed: ['section'] })
     // no look of their own: they choose the parts
@@ -86,9 +86,9 @@ export default class PageDocumentList extends BaseComponent {
     this.value('caption', StimulusValueTypes.String, { default: '' })
     // ListItem options, completed by the template and handed to List, which takes options rather than rendered rows
     this.rendersMany('documents')
-    this.rendersOne('form', { component: DownloadForm })
+    this.rendersOne('form', { component: DownloadFormController })
     this.rendersOne('note')
-    this.rendersOne('noteIcon', { component: Icon })
+    this.rendersOne('noteIcon', { component: IconController })
     this.aria({ labelledby: ({ id }) => `${id}-heading` })
 
     this.validates('titleMustBeGiven', 'foundNeedsDocuments', 'otherStatusesNeedANote', 'onlyThePopupOpensRowsInPlace', 'formNeedsAnOpenRow')
@@ -179,9 +179,9 @@ export default class PageDocumentList extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const content = this.status === 'found' ? PageDocumentList.rowsFor(this) : PageDocumentList.noteFor(this)
+    const content = this.status === 'found' ? PageDocumentListController.rowsFor(this) : PageDocumentListController.noteFor(this)
     return html`
-      ${PageDocumentList.headerFor(this)}
+      ${PageDocumentListController.headerFor(this)}
       <div id="${this.id}-content" ?hidden=${this.collapsible && !this.expanded}>${content}</div>`
   }
 
@@ -193,11 +193,11 @@ export default class PageDocumentList extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static headerFor (list) {
-    const count = PageDocumentList.countOf(list)
-    const counter = count === undefined ? nothing : Counter.render({ classes: 'tw:ml-auto', values: { count } })
-    const words = html`${Eyebrow.render({ slots: { default: list.title } })} ${counter}`
+    const count = PageDocumentListController.countOf(list)
+    const counter = count === undefined ? nothing : CounterController.render({ classes: 'tw:ml-auto', values: { count } })
+    const words = html`${EyebrowController.render({ slots: { default: list.title } })} ${counter}`
     const caption = list.caption
-      ? Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', slots: { default: list.caption } })
+      ? TextController.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', slots: { default: list.caption } })
       : nothing
     if (!list.collapsible) {
       return html`
@@ -206,7 +206,7 @@ export default class PageDocumentList extends BaseComponent {
           ${caption}
         </div>`
     }
-    const button = Button.render({
+    const button = ButtonController.render({
       variant: 'invisible',
       block: true,
       alignContent: 'start',
@@ -260,7 +260,7 @@ export default class PageDocumentList extends BaseComponent {
         }
       }
     })
-    return List.render({ id: `${list.id}-documents`, classes: 'tw:border-t tw:border-line', slots: { items } })
+    return ListController.render({ id: `${list.id}-documents`, classes: 'tw:border-t tw:border-line', slots: { items } })
   }
 
   /**
@@ -272,11 +272,11 @@ export default class PageDocumentList extends BaseComponent {
    */
   static noteFor (list) {
     const visual = list.status === 'looking'
-      ? Spinner.render({ classes: 'tw:mt-0.5' })
+      ? SpinnerController.render({ classes: 'tw:mt-0.5' })
       : list.slots.noteIcon?.render({ classes: 'tw:mt-0.5' }) ?? nothing
     return html`
       <div role="status" class="tw:px-8 tw:pb-6 tw:flex tw:items-start tw:gap-3 tw:text-ink-muted">
-        ${visual}${Text.render({ font: 'ui', size: 'mediumSmall', tone: 'muted', classes: 'tw:flex-1', slots: { default: list.slots.note } })}
+        ${visual}${TextController.render({ font: 'ui', size: 'mediumSmall', tone: 'muted', classes: 'tw:flex-1', slots: { default: list.slots.note } })}
       </div>`
   }
 

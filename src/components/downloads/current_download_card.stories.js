@@ -1,12 +1,12 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import DocumentThumbnail from '../common/document_thumbnail_controller.js'
-import List from '../common/list_controller.js'
+import { DocumentThumbnailController } from '../common/document_thumbnail_controller.js'
+import { ListController } from '../common/list_controller.js'
 import StateLabel from '../common/state_label.js'
-import AreaHeader from '../layout/area_header_controller.js'
-import SidePanelPinnedArea from '../layout/side_panel_pinned_area_controller.js'
-import CurrentDownloadCard from './current_download_card_controller.js'
+import { AreaHeaderController } from '../layout/area_header_controller.js'
+import { SidePanelPinnedAreaController } from '../layout/side_panel_pinned_area_controller.js'
+import { CurrentDownloadCardController } from './current_download_card_controller.js'
 
 export default { title: 'Downloads/CurrentDownloadCard', parameters: { layout: 'fullscreen' } }
 
@@ -96,8 +96,8 @@ const cardOptions = ({ state, word, title, link, format, done, size, percent }) 
  * @param {string} eyebrow the area's eyebrow: "Now", or "Interrupted" (Ds16)
  * @returns {import('lit-html').TemplateResult}
  */
-const pinned = (download, eyebrow = 'Now') => SidePanelPinnedArea.render({
-  slots: { eyebrow, default: CurrentDownloadCard.render(cardOptions(download)) }
+const pinned = (download, eyebrow = 'Now') => SidePanelPinnedAreaController.render({
+  slots: { eyebrow, default: CurrentDownloadCardController.render(cardOptions(download)) }
 })
 
 /**
@@ -117,7 +117,7 @@ const panel = (content, width = WIDTH) => html`<div class="${width} tw:border tw
 const row = ({ state, word, title, link, format, facts }) => ({
   slots: {
     default: title,
-    thumbnail: DocumentThumbnail.render({ size: 'xsmall', values: { format } }),
+    thumbnail: DocumentThumbnailController.render({ size: 'xsmall', values: { format } }),
     descriptions: [
       { slots: { icon: { values: { name: 'link' } }, default: link } },
       StateLabel.forDownload(state).descriptionWith({ word, facts })
@@ -150,7 +150,7 @@ export const Overview = {
   ))))
 }
 
-export const Playground = playground(CurrentDownloadCard, {
+export const Playground = playground(CurrentDownloadCardController, {
   args: {
     state: 'sending',
     format: 'PDF',
@@ -195,9 +195,9 @@ export const InTheSidePanel = {
       'download’s row, whose buttons the card leaves out.'
   }, example('Downloads · “Now” (Ds01)', html`
     <div class="${WIDTH} tw:flex tw:flex-col tw:border tw:border-line tw:bg-page">
-      ${AreaHeader.render({ slots: { title: 'Downloads', buttons: [{ variant: 'invisible', slots: { default: 'Select' } }] } })}
+      ${AreaHeaderController.render({ slots: { title: 'Downloads', buttons: [{ variant: 'invisible', slots: { default: 'Select' } }] } })}
       ${pinned(DOWNLOADS.sending)}
-      ${List.render({
+      ${ListController.render({
         aria: { label: 'Downloads' },
         slots: {
           items: [

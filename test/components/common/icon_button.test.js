@@ -4,7 +4,7 @@
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import * as Common from '../../../src/components/common/index.js'
-import IconButton from '../../../src/components/common/icon_button_controller.js'
+import { IconButtonController } from '../../../src/components/common/icon_button_controller.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -54,7 +54,7 @@ class Row extends BaseComponent {
   }
 
   static template () {
-    return html`${IconButton.render({
+    return html`${IconButtonController.render({
       ...PAUSE,
       variant: 'invisible',
       size: 'small',
@@ -99,7 +99,7 @@ describe('IconButton', () => {
 
   describe('.render', () => {
     test('renders a square button of type button with the icon centred, hidden from screen readers, and no text of its own', async () => {
-      const { element } = await mount(IconButton, PAUSE)
+      const { element } = await mount(IconButtonController, PAUSE)
 
       expect(element.localName).toBe('button')
       expect(element.getAttribute('type')).toBe('button')
@@ -111,7 +111,7 @@ describe('IconButton', () => {
     })
 
     test('is named by a label tooltip inside it, whose bubble shows the label, from the caller\'s id', async () => {
-      const { element } = await mount(IconButton, { ...PAUSE, id: 'pause-paper' })
+      const { element } = await mount(IconButtonController, { ...PAUSE, id: 'pause-paper' })
 
       expect(tooltipOf(element).id).toBe('pause-paper-tooltip')
       expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-type-value')).toBe('label')
@@ -124,7 +124,7 @@ describe('IconButton', () => {
     })
 
     test('without an id, points at the bubble from the generated id', async () => {
-      const { element } = await mount(IconButton, PAUSE)
+      const { element } = await mount(IconButtonController, PAUSE)
 
       expect(element.id).toMatch(/^yo-common--icon-button-\d+$/)
       expect(element.getAttribute('aria-labelledby')).toBe(`${element.id}-tooltip-bubble`)
@@ -132,7 +132,7 @@ describe('IconButton', () => {
     })
 
     test('with a tooltip, is named by its label and described by the tooltip, which shows the description', async () => {
-      const { element } = await mount(IconButton, {
+      const { element } = await mount(IconButtonController, {
         id: 'retry-paper',
         values: { label: 'Try again' },
         slots: { icon: { values: { name: 'retry' } }, tooltip: 'Starts a new attempt from the beginning' }
@@ -150,29 +150,29 @@ describe('IconButton', () => {
       ['the label tooltip', {}],
       ['a description tooltip', { slots: { ...PAUSE.slots, tooltip: 'Stops after this page' } }]
     ])('opens %s in the tooltip direction, south by default', async (_, args) => {
-      const { element: south } = await mount(IconButton, { ...PAUSE, ...args })
-      const { element: north } = await mount(IconButton, { ...PAUSE, ...args, values: { ...PAUSE.values, tooltipDirection: 'n' } })
+      const { element: south } = await mount(IconButtonController, { ...PAUSE, ...args })
+      const { element: north } = await mount(IconButtonController, { ...PAUSE, ...args, values: { ...PAUSE.values, tooltipDirection: 'n' } })
 
       expect(tooltipOf(south).getAttribute('data-yo-common--tooltip-direction-value')).toBe('s')
       expect(tooltipOf(north).getAttribute('data-yo-common--tooltip-direction-value')).toBe('n')
     })
 
     test.each(Object.keys(SQUARE_LOOK))('the %s size is a square with no horizontal padding', async (size) => {
-      const { element } = await mount(IconButton, { ...PAUSE, size })
+      const { element } = await mount(IconButtonController, { ...PAUSE, size })
 
       expect(element.dataset.size).toBe(size)
       expect([...element.classList]).toEqual(expect.arrayContaining(SQUARE_LOOK[size]))
     })
 
     test.each(Object.keys(VARIANT_LOOK))('the %s variant adds Button\'s classes for it', async (variant) => {
-      const { element } = await mount(IconButton, { ...PAUSE, variant })
+      const { element } = await mount(IconButtonController, { ...PAUSE, variant })
 
       expect(element.dataset.variant).toBe(variant)
       expect([...element.classList]).toEqual(expect.arrayContaining(VARIANT_LOOK[variant]))
     })
 
     test('passes the caller\'s ARIA for a menu it opens', async () => {
-      const { element } = await mount(IconButton, {
+      const { element } = await mount(IconButtonController, {
         values: { label: 'More actions' },
         slots: { icon: { values: { name: 'more' } } },
         aria: { haspopup: 'menu', expanded: false }
@@ -183,7 +183,7 @@ describe('IconButton', () => {
     })
 
     test('tag a with an href renders a link with no type', async () => {
-      const { element } = await mount(IconButton, {
+      const { element } = await mount(IconButtonController, {
         ...PAUSE,
         tag: 'a',
         values: { label: 'Open in Documents' },
@@ -197,7 +197,7 @@ describe('IconButton', () => {
     })
 
     test('its label tooltip opens on keyboard focus', async () => {
-      const { element } = await mount(IconButton, PAUSE)
+      const { element } = await mount(IconButtonController, PAUSE)
 
       element.focus()
 
@@ -205,7 +205,7 @@ describe('IconButton', () => {
     })
 
     test('inactive, writes aria-disabled, never disabled, and stays focusable', async () => {
-      const { element } = await mount(IconButton, { ...PAUSE, inactive: true })
+      const { element } = await mount(IconButtonController, { ...PAUSE, inactive: true })
       element.focus()
 
       expect(element.classList).toContain('tw:data-[inactive=true]:bg-page')
@@ -215,7 +215,7 @@ describe('IconButton', () => {
     })
 
     test('loading, shows the spinner in place of the icon, keeps its name and announces the words', async () => {
-      const { element } = await mount(IconButton, { ...PAUSE, loading: true, values: { ...PAUSE.values, loadingAnnouncement: 'Pausing' } })
+      const { element } = await mount(IconButtonController, { ...PAUSE, loading: true, values: { ...PAUSE.values, loadingAnnouncement: 'Pausing' } })
 
       expect(element.firstElementChild.dataset.controller).toBe('yo-common--spinner')
       expect(iconOf(element)).toBeNull()
@@ -232,7 +232,7 @@ describe('IconButton', () => {
     ])('refuses %s as the icon', (_, iconFor) => {
       const icon = iconFor()
 
-      expect(() => IconButton.render({ ...PAUSE, slots: { icon } })).toThrow(ArgumentError)
+      expect(() => IconButtonController.render({ ...PAUSE, slots: { icon } })).toThrow(ArgumentError)
     })
 
     test.each([
@@ -251,14 +251,14 @@ describe('IconButton', () => {
       ['inactive and loading', () => ({ ...PAUSE, inactive: true, loading: true })]
     ])('refuses %s', (_, argsFor) => {
       const args = argsFor()
-      const error = errorFrom(() => IconButton.render(args))
+      const error = errorFrom(() => IconButtonController.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--icon-button')
     })
 
     test('is exported by the common index', () => {
-      expect(Common.IconButton).toBe(IconButton)
+      expect(Common.IconButton).toBe(IconButtonController)
     })
   })
 

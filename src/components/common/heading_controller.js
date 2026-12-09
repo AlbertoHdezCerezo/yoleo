@@ -1,5 +1,5 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import Icon from './icon_controller.js'
+import { IconController } from './icon_controller.js'
 
 /**
  * A title in the content font (Literata). The caller chooses the level
@@ -26,7 +26,7 @@ import Icon from './icon_controller.js'
  *   slots: { default: html`${Eyebrow.render({ classes: 'tw:block tw:mb-2', slots: { default: 'Step 2 of 4' } })}Connect YoLeo to your reMarkable` }
  * })
  */
-export default class Heading extends BaseComponent {
+export class HeadingController extends BaseComponent {
   static {
     this.defaultTag('h2', { allowed: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] })
     // with an icon beside it, the title and its icons sit in a row
@@ -41,8 +41,8 @@ export default class Heading extends BaseComponent {
       xsmall: 'tw:text-base tw:leading-[22px] tw:font-semibold tw:[&>svg]:size-4 tw:[&>svg]:mt-0.75'
     }, { default: 'medium' })
     this.rendersOne('default', { required: true })
-    this.rendersOne('leadingVisual', { component: Icon })
-    this.rendersOne('trailingVisual', { component: Icon })
+    this.rendersOne('leadingVisual', { component: IconController })
+    this.rendersOne('trailingVisual', { component: IconController })
   }
 
   static template () {

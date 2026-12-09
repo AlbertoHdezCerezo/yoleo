@@ -1,5 +1,8 @@
 import { MessagingError } from './errors.js'
 
+/** Who broadcasts: only the background does. */
+const BACKGROUND = 'background'
+
 /**
  * The background's side of a broadcast: it sends an event (a download
  * changed) to every open YoLeo page, where each `MessageClient#subscribe`
@@ -24,6 +27,11 @@ export class EventBroadcaster {
   constructor ({ runtime, logger }) {
     this.#runtime = runtime
     this.#logger = logger
+  }
+
+  /** @returns {import('../events/base_event.js').EventSender} the background, the sender of the events it publishes */
+  get sender () {
+    return BACKGROUND
   }
 
   /**

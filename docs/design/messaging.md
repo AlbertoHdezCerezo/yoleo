@@ -12,7 +12,7 @@ src/lib/messaging/
   index.js               re-exports MessageClient, EventRouter, EventBroadcaster and MessagingError
   message_client.js      MessageClient: send, subscribe, publish (page side)
   event_router.js        EventRouter: handle, listen (background)
-  event_broadcaster.js   EventBroadcaster: publish (background)
+  event_broadcaster.js   EventBroadcaster: publish, sender (background)
   sender.js              Sender: whether a message comes from YoLeo, and from which of its pages
   errors.js              MessagingError
 ```
@@ -66,7 +66,7 @@ await broadcaster.publish(new DownloadChanged({ id, status }, { sender: 'backgro
 const unsubscribe = client.subscribe(DownloadChanged, (event) => { … })   // event: a DownloadChanged
 ```
 
-**`EventBroadcaster#publish(event)`** validates the event and sends it to every open page. An invalid event, or one with a `replyTo` (a reply is never broadcast), raises a `MessagingError`: a bug in the publisher. It resolves once the browser has taken the event; with no page open the browser rejects the send, which is normal: it is logged at debug level and `publish` still resolves.
+**`EventBroadcaster#publish(event)`** validates the event and sends it to every open page. An invalid event, or one with a `replyTo` (a reply is never broadcast), raises a `MessagingError`: a bug in the publisher. It resolves once the browser has taken the event; with no page open the browser rejects the send, which is normal: it is logged at debug level and `publish` still resolves. Its `sender` is `'background'`: the background hands the broadcaster to `BaseModel.usePublisher`, which publishes the models' events through it ([models.md](models.md#events)).
 
 **`MessageClient#subscribe(Event, handler)`** calls `handler` with each event of `Event`'s the page receives, rebuilt with `fromMessage` and validated, and returns the function that ends the subscription. A view ends its subscriptions, made through its page's application context, when its component disconnects. Messages of other names, replies (`replyTo` set), events that do not validate and messages from outside YoLeo are ignored.
 

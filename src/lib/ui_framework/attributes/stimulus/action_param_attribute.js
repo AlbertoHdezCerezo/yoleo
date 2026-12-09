@@ -7,10 +7,10 @@ import { DataAttribute } from '../data_attribute.js'
  * param definition.
  *
  * @example
- * new StimulusActionParam('yo-downloads--list', 'id', 'd-42')
+ * new StimulusActionParamAttribute('yo-downloads--list', 'id', 'd-42')
  * // data-yo-downloads--list-id-param="d-42"
  */
-export class StimulusActionParam extends DataAttribute {
+export class StimulusActionParamAttribute extends DataAttribute {
   /** @type {string} */
   #value
 

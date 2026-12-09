@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 import { html, render } from 'lit-html'
-import { AttributeError } from '../../../../../src/lib/ui_framework/errors.js'
-import { setProperties } from '../../../../../src/lib/ui_framework/html/lit_directives/properties_directive.js'
+import { AttributeError } from '../../../../../../src/lib/ui_framework/errors.js'
+import { setProperties } from '../../../../../../src/lib/ui_framework/html/lit/directives/properties_directive.js'
 
 describe('setProperties', () => {
   let container

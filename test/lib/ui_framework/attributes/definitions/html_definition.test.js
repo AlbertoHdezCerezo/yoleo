@@ -1,5 +1,5 @@
 import { AttributeError } from '../../../../../src/lib/ui_framework/errors.js'
-import { BaseHtmlDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/html_definitions.js'
+import { BaseHtmlDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/html_definition.js'
 
 const definition = name => BaseHtmlDefinition.for(name)
 const lookingUp = name => () => definition(name)

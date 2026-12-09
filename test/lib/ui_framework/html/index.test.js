@@ -5,9 +5,9 @@ import { render } from 'lit-html'
 import * as Html from '../../../../src/lib/ui_framework/html/index.js'
 import { ClassList } from '../../../../src/lib/ui_framework/html/class_list.js'
 import { HtmlTag } from '../../../../src/lib/ui_framework/html/html_tag.js'
-import * as LitDirectives from '../../../../src/lib/ui_framework/html/lit_directives/index.js'
-import { setAttributes } from '../../../../src/lib/ui_framework/html/lit_directives/attributes_directive.js'
-import { setProperties } from '../../../../src/lib/ui_framework/html/lit_directives/properties_directive.js'
+import * as LitDirectives from '../../../../src/lib/ui_framework/html/lit/directives/index.js'
+import { setAttributes } from '../../../../src/lib/ui_framework/html/lit/directives/attributes_directive.js'
+import { setProperties } from '../../../../src/lib/ui_framework/html/lit/directives/properties_directive.js'
 
 describe('Html namespace', () => {
   test('exposes the HTML layer under short names', () => {

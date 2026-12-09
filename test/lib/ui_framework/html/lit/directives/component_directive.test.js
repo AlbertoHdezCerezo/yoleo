@@ -2,10 +2,10 @@
  * @jest-environment jsdom
  */
 import { html, nothing, render } from 'lit-html'
-import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
-import { componentDirectiveOf } from '../../../../src/lib/ui_framework/component/directive.js'
-import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
-import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
+import { BaseComponent } from '../../../../../../src/lib/ui_framework/component/base_component.js'
+import { componentDirectiveOf } from '../../../../../../src/lib/ui_framework/html/lit/directives/component_directive.js'
+import { ArgumentError } from '../../../../../../src/lib/ui_framework/errors.js'
+import { StimulusValueTypes } from '../../../../../../src/lib/ui_framework/index.js'
 
 class Options extends BaseComponent {
   static {

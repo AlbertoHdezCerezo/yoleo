@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { html, render } from 'lit-html'
-import { setAttributes, writeChangedAttributes } from '../../../../../src/lib/ui_framework/html/lit_directives/attributes_directive.js'
+import { setAttributes, writeChangedAttributes } from '../../../../../../src/lib/ui_framework/html/lit/directives/attributes_directive.js'
 
 describe('setAttributes', () => {
   let container

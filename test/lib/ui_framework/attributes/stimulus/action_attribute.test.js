@@ -1,10 +1,10 @@
 import { AttributeError } from '../../../../../src/lib/ui_framework/errors.js'
 import { AttributeList } from '../../../../../src/lib/ui_framework/attributes/attribute_list.js'
-import { StimulusAction } from '../../../../../src/lib/ui_framework/attributes/stimulus/action.js'
+import { StimulusActionAttribute } from '../../../../../src/lib/ui_framework/attributes/stimulus/action_attribute.js'
 
-const action = (descriptor) => new StimulusAction({ event: 'click', identifier: 'yo-ui--button', method: 'press', ...descriptor })
+const action = (descriptor) => new StimulusActionAttribute({ event: 'click', identifier: 'yo-ui--button', method: 'press', ...descriptor })
 
-describe('StimulusAction', () => {
+describe('StimulusActionAttribute', () => {
   describe('constructor', () => {
     test('checks the identifier', () => {
       expect(() => action({ identifier: 'Yo_UI-button' })).toThrow(AttributeError)

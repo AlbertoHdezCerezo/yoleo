@@ -1,5 +1,5 @@
 import { AttributeError } from '../../../../../../src/lib/ui_framework/errors.js'
-import { StimulusValueTypes } from '../../../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_definitions.js'
+import { StimulusValueTypes } from '../../../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_types.js'
 
 const NAME = 'data-yo-ui--x-thing-value'
 

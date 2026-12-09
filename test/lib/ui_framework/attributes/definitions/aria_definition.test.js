@@ -1,6 +1,6 @@
 import ariaQuery from 'aria-query'
 import { AttributeError } from '../../../../../src/lib/ui_framework/errors.js'
-import { BaseAriaDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/aria_definitions.js'
+import { BaseAriaDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/aria_definition.js'
 
 const anAttributeError = (fields) => expect.objectContaining({ name: 'AttributeError', ...fields })
 

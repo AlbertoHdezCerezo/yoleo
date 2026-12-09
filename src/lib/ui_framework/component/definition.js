@@ -46,7 +46,7 @@ const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimul
  *
  * @typedef {object} ValueDeclaration
  * @property {string} name
- * @property {import('../attributes/definitions/stimulus/value_definitions.js').StimulusValueType} type
+ * @property {import('../attributes/definitions/stimulus/value_types.js').StimulusValueType} type
  * @property {unknown} default
  * @property {unknown[]} [allowed] the only values accepted, when given
  */

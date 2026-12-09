@@ -4,12 +4,12 @@ import { AttributeList } from '../../../../src/lib/ui_framework/attributes/attri
 import { DataAttribute } from '../../../../src/lib/ui_framework/attributes/data_attribute.js'
 import { HtmlAttribute } from '../../../../src/lib/ui_framework/attributes/html_attribute.js'
 import * as Stimulus from '../../../../src/lib/ui_framework/attributes/stimulus/index.js'
-import { StimulusAction } from '../../../../src/lib/ui_framework/attributes/stimulus/action.js'
-import { StimulusController } from '../../../../src/lib/ui_framework/attributes/stimulus/controller.js'
-import { StimulusActionParam } from '../../../../src/lib/ui_framework/attributes/stimulus/action_param.js'
-import { StimulusTarget } from '../../../../src/lib/ui_framework/attributes/stimulus/target.js'
-import { StimulusValue } from '../../../../src/lib/ui_framework/attributes/stimulus/value.js'
-import { StimulusValueTypes } from '../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_definitions.js'
+import { StimulusActionAttribute } from '../../../../src/lib/ui_framework/attributes/stimulus/action_attribute.js'
+import { StimulusControllerAttribute } from '../../../../src/lib/ui_framework/attributes/stimulus/controller_attribute.js'
+import { StimulusActionParamAttribute } from '../../../../src/lib/ui_framework/attributes/stimulus/action_param_attribute.js'
+import { StimulusTargetAttribute } from '../../../../src/lib/ui_framework/attributes/stimulus/target_attribute.js'
+import { StimulusValueAttribute } from '../../../../src/lib/ui_framework/attributes/stimulus/value_attribute.js'
+import { StimulusValueTypes } from '../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_types.js'
 
 describe('Attributes namespace', () => {
   test('exposes the attribute classes under short names', () => {
@@ -24,11 +24,11 @@ describe('Attributes namespace', () => {
 
   test('exposes the Stimulus attributes under Stimulus', () => {
     expect({ ...Attributes.Stimulus }).toEqual({
-      Action: StimulusAction,
-      Controller: StimulusController,
-      ActionParam: StimulusActionParam,
-      Target: StimulusTarget,
-      Value: StimulusValue,
+      Action: StimulusActionAttribute,
+      Controller: StimulusControllerAttribute,
+      ActionParam: StimulusActionParamAttribute,
+      Target: StimulusTargetAttribute,
+      Value: StimulusValueAttribute,
       ValueTypes: StimulusValueTypes
     })
   })

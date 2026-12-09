@@ -7,10 +7,10 @@ import { DataAttribute } from '../data_attribute.js'
  * live in the controller definition.
  *
  * @example
- * new StimulusController('yo-ui--button')
+ * new StimulusControllerAttribute('yo-ui--button')
  * // data-controller="yo-ui--button"
  */
-export class StimulusController extends DataAttribute {
+export class StimulusControllerAttribute extends DataAttribute {
   /** @type {string} */
   #identifier
 

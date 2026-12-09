@@ -1,6 +1,6 @@
 import { noChange } from 'lit-html'
 import { Directive, directive } from 'lit-html/directive.js'
-import { AttributeError } from '../../errors.js'
+import { AttributeError } from '../../../errors.js'
 
 /**
  * Element directive that sets JS properties on the element it is placed on,

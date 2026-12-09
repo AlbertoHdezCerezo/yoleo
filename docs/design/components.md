@@ -8,11 +8,11 @@ It covers the declarations and their validation, a component's own validations, 
 
 ```
 attributes/  one attribute of an element: HTML, ARIA, data, Stimulus (#29, #30)
-html/        one element: HtmlTag, ClassList and the lit-html directives (#29)
+html/        one element: HtmlTag, ClassList and the lit-html directives, all in lit/directives/ (#29)
 component/   components (#31)
 ```
 
-A layer uses only the layers below it.
+A layer uses only the layers below it, with one exception: `html/lit/directives/component_directive.js`, the directive that writes a component's element and writes it again when it changes, builds that element from `component/`. It sits with the other lit-html directives so that every directive is in one place.
 
 `component/` separates what a component **declares** from how it **renders**:
 
@@ -24,7 +24,6 @@ variant_definition.js                         one variant: its keys, their class
 render_arguments.js                           ComponentRenderArguments: a caller's render() arguments, validated against the definition; a template's `this`
 slots.js                                      slotsFor(): the slots a template reads, typed ones rendered as their component
 html_tag.js                                   componentHtmlTagFor(): a component's HtmlTag, built in layers from its definition and arguments
-directive.js                                  the directive that writes a component's element, and writes it again when it changes
 stimulus_attributes.js                        ComponentStimulusAttributes: this.stimulus, a template's Stimulus attributes
 base_component.js                             BaseComponent: render() for a parent's template, and the live controller
 ```

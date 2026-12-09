@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 import { nothing } from 'lit-html'
 import { HtmlTag } from '../html/html_tag.js'
-import { componentDirective, componentDirectiveOf } from './directive.js'
+import { componentDirective, componentDirectiveOf } from '../html/lit/directives/component_directive.js'
 import { componentHtmlTagFor } from './html_tag.js'
 import { ComponentRenderArguments } from './render_arguments.js'
 import { ComponentDefinitionDsl } from './mixins/component_definition_dsl.js'
@@ -39,7 +39,7 @@ export class BaseComponent extends Controller {
    *
    * The element is written by a directive that keeps it up to date: when the
    * parent renders again with new arguments, and when one of the component's
-   * values changes (see directive.js).
+   * values changes (see ../html/lit/directives/component_directive.js).
    *
    * @param {import('./render_arguments.js').PassedRenderArguments} [passed]
    * @returns {import('lit-html').TemplateResult}

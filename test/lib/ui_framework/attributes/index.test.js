@@ -9,7 +9,7 @@ import { StimulusControllerAttribute } from '../../../../src/lib/ui_framework/at
 import { StimulusActionParamAttribute } from '../../../../src/lib/ui_framework/attributes/stimulus/action_param_attribute.js'
 import { StimulusTargetAttribute } from '../../../../src/lib/ui_framework/attributes/stimulus/target_attribute.js'
 import { StimulusValueAttribute } from '../../../../src/lib/ui_framework/attributes/stimulus/value_attribute.js'
-import { StimulusValueTypes } from '../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_types.js'
+import { StimulusValueTypes } from '../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_types/index.js'
 
 describe('Attributes namespace', () => {
   test('exposes the attribute classes under short names', () => {

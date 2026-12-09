@@ -1,6 +1,6 @@
 import { IncompatibleValueError, describe } from '../../../errors.js'
 import { BaseStimulusDefinition } from './base_stimulus_definition.js'
-import { StimulusValueTypes } from './value_types.js'
+import { StimulusValueTypes } from './value_types/index.js'
 
 const readsAsJSON = (text) => {
   try {
@@ -29,7 +29,7 @@ class StimulusActionParamDefinition extends BaseStimulusDefinition {
   }
 
   #validateReadsBack (value) {
-    if (Object.values(StimulusValueTypes).some((type) => type.isOfType(value))) return
+    if (Object.values(StimulusValueTypes).some((type) => type.matches(value))) return
     throw new IncompatibleValueError({
       message: `expects a string, number, boolean, array or plain object, got ${describe(value)}`,
       value

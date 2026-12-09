@@ -1,6 +1,6 @@
 import { AttributeError } from '../../../../../src/lib/ui_framework/errors.js'
 import { AttributeList } from '../../../../../src/lib/ui_framework/attributes/attribute_list.js'
-import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_types.js'
+import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/attributes/definitions/stimulus/value_types/index.js'
 import { StimulusValueAttribute } from '../../../../../src/lib/ui_framework/attributes/stimulus/value_attribute.js'
 
 const busy = (value = false) => new StimulusValueAttribute('yo-ui--button', 'busy', value, StimulusValueTypes.Boolean)

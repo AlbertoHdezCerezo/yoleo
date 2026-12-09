@@ -48,7 +48,7 @@ export class VariantDefinition {
     return this.#default
   }
 
-  /** @returns {import('../attributes/definitions/stimulus/value_types.js').StimulusValueType} Boolean for a yes/no variant, String otherwise */
+  /** @returns {import('../attributes/definitions/stimulus/value_types/index.js').StimulusValueType} Boolean for a yes/no variant, String otherwise */
   get type () {
     return this.#isYesNo ? ValueTypes.Boolean : ValueTypes.String
   }

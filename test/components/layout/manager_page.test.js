@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { ManagerPageController } from '../../../src/components/layout/manager_page_controller.js'
+import { ManagerPageComponent } from '../../../src/components/layout/manager_page_component.js'
 import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -51,7 +51,7 @@ const componentIn = (element, identifier) => element.querySelector(`[data-compon
 describe('ManagerPage', () => {
   describe('.render', () => {
     test('renders a div that fills its parent\'s height as a column on the page colour', async () => {
-      const { element } = await mount(ManagerPageController, AREA)
+      const { element } = await mount(ManagerPageComponent, AREA)
 
       expect(element.localName).toBe('div')
       expect(element.dataset.component).toBe('layout--manager-page')
@@ -61,7 +61,7 @@ describe('ManagerPage', () => {
 
     describe('in an area', () => {
       test('renders the TopBar, the centred column holding main, and the footer, in that order', async () => {
-        const { element } = await mount(ManagerPageController, AREA)
+        const { element } = await mount(ManagerPageComponent, AREA)
         const [topBar, holder, footer] = element.children
 
         expect(element.children).toHaveLength(3)
@@ -76,7 +76,7 @@ describe('ManagerPage', () => {
       })
 
       test('main holds the large header, then the content in a holder that fills the height left', async () => {
-        const { element } = await mount(ManagerPageController, AREA)
+        const { element } = await mount(ManagerPageComponent, AREA)
         const main = element.querySelector('main')
         const [header, contentHolder] = main.children
 
@@ -89,25 +89,25 @@ describe('ManagerPage', () => {
       })
 
       test('the header is large whatever size the caller passes', async () => {
-        const { element } = await mount(ManagerPageController, withSlots(AREA, { header: { ...HEADER, size: 'small' } }))
+        const { element } = await mount(ManagerPageComponent, withSlots(AREA, { header: { ...HEADER, size: 'small' } }))
 
         expect(componentIn(element, 'layout--area-header').dataset.size).toBe('large')
       })
 
       test('the header\'s title is the page\'s only h1', async () => {
-        const { element } = await mount(ManagerPageController, withSlots(AREA, { banner: BANNER }))
+        const { element } = await mount(ManagerPageComponent, withSlots(AREA, { banner: BANNER }))
 
         expect([...element.querySelectorAll('h1')].map(heading => heading.textContent)).toEqual(['Downloads'])
       })
 
       test('the banner is flush whatever the caller passes', async () => {
-        const { element } = await mount(ManagerPageController, withSlots(AREA, { banner: { ...BANNER, flush: false } }))
+        const { element } = await mount(ManagerPageComponent, withSlots(AREA, { banner: { ...BANNER, flush: false } }))
 
         expect(componentIn(element, 'common--banner').dataset.flush).toBe('true')
       })
 
       test('renders a banner flush between the header and the content', async () => {
-        const { element } = await mount(ManagerPageController, withSlots(AREA, { banner: BANNER }))
+        const { element } = await mount(ManagerPageComponent, withSlots(AREA, { banner: BANNER }))
         const [header, banner, contentHolder] = element.querySelector('main').children
 
         expect(header.dataset.component).toBe('layout--area-header')
@@ -122,7 +122,7 @@ describe('ManagerPage', () => {
         ['no banner', {}],
         ['an empty banner', { banner: null }]
       ])('with %s, main holds only the header and the content', async (_, slots) => {
-        const { element } = await mount(ManagerPageController, withSlots(AREA, slots))
+        const { element } = await mount(ManagerPageComponent, withSlots(AREA, slots))
 
         expect(element.querySelector('main').children).toHaveLength(2)
         expect(componentIn(element, 'common--banner')).toBeNull()
@@ -131,7 +131,7 @@ describe('ManagerPage', () => {
 
     describe('in set-up', () => {
       test('renders the TopBar, main with the content centred on the sunk background, and the footer', async () => {
-        const { element } = await mount(ManagerPageController, SETUP)
+        const { element } = await mount(ManagerPageComponent, SETUP)
         const [topBar, main, footer] = element.children
 
         expect(element.dataset.mode).toBe('setup')
@@ -146,7 +146,7 @@ describe('ManagerPage', () => {
       })
 
       test('has no area header: the card\'s heading is the page\'s only h1', async () => {
-        const { element } = await mount(ManagerPageController, SETUP)
+        const { element } = await mount(ManagerPageComponent, SETUP)
 
         expect(componentIn(element, 'layout--area-header')).toBeNull()
         expect([...element.querySelectorAll('h1')].map(heading => heading.textContent)).toEqual(['Connect YoLeo to your reMarkable'])
@@ -157,7 +157,7 @@ describe('ManagerPage', () => {
       ['an area', AREA],
       ['set-up', SETUP]
     ])('in %s, has one navigation, one main and one footer', async (_, args) => {
-      const { element } = await mount(ManagerPageController, args)
+      const { element } = await mount(ManagerPageComponent, args)
 
       expect(element.querySelectorAll('nav')).toHaveLength(1)
       expect(element.querySelectorAll('main')).toHaveLength(1)
@@ -168,7 +168,7 @@ describe('ManagerPage', () => {
       ['an area', AREA],
       ['set-up', SETUP]
     ])('in %s, renders the footer on the Manager surface, whatever the caller passes', async (_, args) => {
-      const { element } = await mount(ManagerPageController, withSlots(args, { footer: { ...FOOTER, surface: 'popup' } }))
+      const { element } = await mount(ManagerPageComponent, withSlots(args, { footer: { ...FOOTER, surface: 'popup' } }))
       const footer = componentIn(element, 'layout--app-footer')
 
       expect(footer.dataset.surface).toBe('manager')
@@ -188,14 +188,14 @@ describe('ManagerPage', () => {
       ['a mode it does not have', { ...AREA, mode: 'popup' }],
       ['a tag other than div', { ...AREA, tag: 'main' }]
     ])('refuses %s', (_, args) => {
-      const error = errorFrom(() => ManagerPageController.render(args))
+      const error = errorFrom(() => ManagerPageComponent.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--manager-page')
     })
 
     test('refuses a header without a title, through AreaHeader', () => {
-      const error = errorFrom(() => ManagerPageController.render(withSlots(AREA, { header: { slots: {} } })))
+      const error = errorFrom(() => ManagerPageComponent.render(withSlots(AREA, { header: { slots: {} } })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--area-header')

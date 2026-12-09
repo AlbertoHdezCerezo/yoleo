@@ -1,8 +1,8 @@
 import { html } from 'lit-html'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import { ListController } from '../common/list_controller.js'
-import { ListCountBarController } from '../common/list_count_bar_controller.js'
-import { SelectionPanelController } from '../common/selection_panel_controller.js'
+import { ListComponent } from '../common/list_component.js'
+import { ListCountBarComponent } from '../common/list_count_bar_component.js'
+import { SelectionPanelComponent } from '../common/selection_panel_component.js'
 import DownloadRow from './download_row.js'
 
 // No Playground: DownloadRow is not a component, only the options it gives a ListItem.
@@ -166,14 +166,14 @@ const list = (items, { prefix = 'downloads', width = 'tw:w-[440px]', selecting =
   const count = items.filter(item => item.selected).length
   return html`
     <div class="${width} tw:relative tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line ${selecting ? 'tw:pb-18' : ''}">
-      ${ListCountBarController.render({
+      ${ListCountBarComponent.render({
         id: `${prefix}-count`,
         selecting,
         values: { countLabel: items.length === 1 ? '1 download' : `${items.length} downloads`, selectLabel: 'Select', cancelLabel: 'Cancel' }
       })}
-      ${ListController.render({ aria: { label: 'Downloads' }, selecting, slots: { items } })}
+      ${ListComponent.render({ aria: { label: 'Downloads' }, selecting, slots: { items } })}
       ${selecting
-        ? SelectionPanelController.render({
+        ? SelectionPanelComponent.render({
           id: `${prefix}-panel`,
           values: {
             selecting,

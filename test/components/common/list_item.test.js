@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { ListItemController } from '../../../src/components/common/list_item_controller.js'
+import { ListItemComponent } from '../../../src/components/common/list_item_component.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -133,21 +133,21 @@ describe('ListItem', () => {
       ['a missing title', {}],
       ['a div', { tag: 'div', slots: { default: TITLE } }]
     ])('refuses %s', (_, args) => {
-      const error = errorFrom(() => ListItemController.render(args))
+      const error = errorFrom(() => ListItemComponent.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item')
     })
 
     test('refuses descriptions that are not ListItemDescription options', () => {
-      const error = errorFrom(() => ListItemController.render({ slots: { default: TITLE, descriptions: [{ values: { level: 2 } }] } }))
+      const error = errorFrom(() => ListItemComponent.render({ slots: { default: TITLE, descriptions: [{ values: { level: 2 } }] } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-item-description')
     })
 
     test('refuses a trailing menu that is not Menu options', () => {
-      const error = errorFrom(() => ListItemController.render({ slots: { default: TITLE, trailingMenu: { values: { label: 'More' } } } }))
+      const error = errorFrom(() => ListItemComponent.render({ slots: { default: TITLE, trailingMenu: { values: { label: 'More' } } } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--menu')
@@ -156,7 +156,7 @@ describe('ListItem', () => {
 
   describe('.render', () => {
     test('renders an li on the page colour, neither selected nor current, with a line under it', async () => {
-      const { element } = await mount(ListItemController, ROW)
+      const { element } = await mount(ListItemComponent, ROW)
 
       expect(element.localName).toBe('li')
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:group/item', 'tw:relative', 'tw:border-b', 'tw:border-line']))
@@ -166,7 +166,7 @@ describe('ListItem', () => {
     })
 
     test('the title is a large ListItemTitle, with the row\'s id and no title attribute', async () => {
-      const { element } = await mount(ListItemController, ROW)
+      const { element } = await mount(ListItemComponent, ROW)
 
       expect(titleOf(element).id).toBe('download-7-title')
       expect(titleOf(element).dataset).toEqual(expect.objectContaining({ controller: 'yo-common--list-item-title', size: 'large', weight: 'normal' }))
@@ -176,7 +176,7 @@ describe('ListItem', () => {
     })
 
     test('centres the leading and trailing visuals on the title\'s first line', async () => {
-      const { element } = await mount(ListItemController, {
+      const { element } = await mount(ListItemComponent, {
         ...ROW,
         slots: { ...ROW.slots, leadingVisual: { values: { name: 'globe' } }, trailingVisual: { values: { name: 'chevron-right' } } }
       })
@@ -188,14 +188,14 @@ describe('ListItem', () => {
     })
 
     test('prominent, sits on white', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, prominent: true })
+      const { element } = await mount(ListItemComponent, { ...ROW, prominent: true })
 
       expect(element.dataset.prominent).toBe('true')
       expect(element.classList).toContain('tw:bg-surface')
     })
 
     test('selected, gets the sunk fill unless current, and its checkbox is ticked', async () => {
-      const { element } = await mount(ListItemController, { ...SELECTING, selected: true })
+      const { element } = await mount(ListItemComponent, { ...SELECTING, selected: true })
 
       expect(element.dataset.selected).toBe('true')
       expect(element.classList).toContain('tw:data-[selected=true]:not-data-[current=true]:bg-sunk')
@@ -203,7 +203,7 @@ describe('ListItem', () => {
     })
 
     test('current, gets the sunk fill, aria-current and the ink bar', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, current: true })
+      const { element } = await mount(ListItemComponent, { ...ROW, current: true })
 
       expect(element.dataset.current).toBe('true')
       expect(element.classList).toContain('tw:data-[current=true]:bg-sunk')
@@ -213,7 +213,7 @@ describe('ListItem', () => {
     })
 
     test('dimmed, dims the title\'s line only: not the descriptions, the extra, the cover or the visuals', async () => {
-      const { element } = await mount(ListItemController, {
+      const { element } = await mount(ListItemComponent, {
         ...SELECTABLE,
         dimmed: true,
         slots: {
@@ -240,13 +240,13 @@ describe('ListItem', () => {
     })
 
     test('dimmed in select mode, leaves the checkbox as it is', async () => {
-      const { element } = await mount(ListItemController, { ...SELECTING, dimmed: true })
+      const { element } = await mount(ListItemComponent, { ...SELECTING, dimmed: true })
 
       expect(checkboxOf(element).closest('[class*="opacity-70"]')).toBeNull()
     })
 
     test('dimmed, combines with selected and current', async () => {
-      const { element } = await mount(ListItemController, { ...SELECTING, dimmed: true, selected: true, current: true })
+      const { element } = await mount(ListItemComponent, { ...SELECTING, dimmed: true, selected: true, current: true })
 
       expect(element.dataset).toEqual(expect.objectContaining({ dimmed: 'true', selected: 'true', current: 'true' }))
       expect(element.classList).toContain('tw:data-[current=true]:bg-sunk')
@@ -255,7 +255,7 @@ describe('ListItem', () => {
     })
 
     test('with a marker, draws the square, puts its word before the title for screen readers and bolds the title', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, values: { marker: 'Unread' } })
+      const { element } = await mount(ListItemComponent, { ...ROW, values: { marker: 'Unread' } })
 
       expect(element.firstElementChild.classList).toContain('tw:size-2')
       expect(element.firstElementChild.getAttribute('aria-hidden')).toBe('true')
@@ -265,13 +265,13 @@ describe('ListItem', () => {
     })
 
     test('out of select mode, has no checkbox, even with a select label', async () => {
-      const { element } = await mount(ListItemController, SELECTABLE)
+      const { element } = await mount(ListItemComponent, SELECTABLE)
 
       expect(checkboxOf(element)).toBeNull()
     })
 
     test('in select mode, holds a checkbox named by the select label, its label stretched over the row', async () => {
-      const { element } = await mount(ListItemController, SELECTING)
+      const { element } = await mount(ListItemComponent, SELECTING)
       const holder = checkboxOf(element).parentElement
 
       expect(checkboxOf(element).dataset.labelVisuallyHidden).toBe('true')
@@ -284,7 +284,7 @@ describe('ListItem', () => {
     })
 
     test('in select mode, drops the trailing actions, the menu, the title button and the open panel', async () => {
-      const { element } = await mount(ListItemController, {
+      const { element } = await mount(ListItemComponent, {
         ...SELECTING,
         values: { ...SELECTING.values, interactive: true, expandable: true, expanded: true },
         slots: { ...ROW.slots, trailingActions: [PAUSE], trailingMenu: MENU, panel: html`<form>Name</form>` }
@@ -298,7 +298,7 @@ describe('ListItem', () => {
     })
 
     test('renders a ListItemDescription per description, in order, under the title\'s line', async () => {
-      const { element } = await mount(ListItemController, {
+      const { element } = await mount(ListItemComponent, {
         ...ROW,
         slots: { ...ROW.slots, descriptions: [{ slots: { icon: { values: { name: 'link' } }, default: 'arxiv.org/abs/2401' } }, 'PDF · 4.8 MB'] }
       })
@@ -310,7 +310,7 @@ describe('ListItem', () => {
     })
 
     test('places the extra under the lines, in their text column, above the row', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, slots: { ...ROW.slots, descriptions: ['PDF'], extra: html`<button>Open</button>` } })
+      const { element } = await mount(ListItemComponent, { ...ROW, slots: { ...ROW.slots, descriptions: ['PDF'], extra: html`<button>Open</button>` } })
       const extra = element.querySelector('button').parentElement
 
       expect(extra.className).toBe('tw:relative tw:z-10')
@@ -319,7 +319,7 @@ describe('ListItem', () => {
     })
 
     test('places the leading and trailing visuals, muted, around the main column', async () => {
-      const { element } = await mount(ListItemController, {
+      const { element } = await mount(ListItemComponent, {
         ...ROW,
         slots: { ...ROW.slots, leadingVisual: { values: { name: 'globe' } }, trailingVisual: { values: { name: 'chevron-right' } } }
       })
@@ -331,7 +331,7 @@ describe('ListItem', () => {
     })
 
     test('a thumbnail gives the row a little more room', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, slots: { ...ROW.slots, thumbnail: html`<img alt="">` } })
+      const { element } = await mount(ListItemComponent, { ...ROW, slots: { ...ROW.slots, thumbnail: html`<img alt="">` } })
       const row = element.querySelector('img').closest('.tw\\:px-8')
 
       expect(row.className).toBe('tw:relative tw:flex tw:gap-4 tw:px-8 tw:py-5')
@@ -339,20 +339,20 @@ describe('ListItem', () => {
     })
 
     test('without a thumbnail, has the usual room', async () => {
-      const { element } = await mount(ListItemController, ROW)
+      const { element } = await mount(ListItemComponent, ROW)
 
       expect(titleOf(element).closest('.tw\\:px-8').className).toBe('tw:relative tw:flex tw:gap-3 tw:px-8 tw:py-4')
     })
 
     test('trailing actions are invisible small icon buttons, described by the title', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, slots: { ...ROW.slots, trailingActions: [{ ...PAUSE, variant: 'primary', size: 'large' }, CANCEL] } })
+      const { element } = await mount(ListItemComponent, { ...ROW, slots: { ...ROW.slots, trailingActions: [{ ...PAUSE, variant: 'primary', size: 'large' }, CANCEL] } })
 
       expect(iconButtonsOf(element).map(button => [button.dataset.variant, button.dataset.size])).toEqual([['invisible', 'small'], ['invisible', 'small']])
       expect(iconButtonsOf(element).map(button => button.getAttribute('aria-describedby'))).toEqual(['download-7-title', 'download-7-title'])
     })
 
     test('places the caller\'s menu, its trigger in the trailing area, after a line when there are actions', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, slots: { ...ROW.slots, trailingActions: [PAUSE], trailingMenu: MENU } })
+      const { element } = await mount(ListItemComponent, { ...ROW, slots: { ...ROW.slots, trailingActions: [PAUSE], trailingMenu: MENU } })
       const trailing = trailingOf(element)
 
       expect(trailing.querySelector('[data-controller="yo-common--menu"] > [popovertarget]')).not.toBeNull()
@@ -360,19 +360,19 @@ describe('ListItem', () => {
     })
 
     test('a menu without actions has no line before it', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, slots: { ...ROW.slots, trailingMenu: MENU } })
+      const { element } = await mount(ListItemComponent, { ...ROW, slots: { ...ROW.slots, trailingMenu: MENU } })
 
       expect(trailingOf(element).querySelector('.tw\\:bg-line')).toBeNull()
     })
 
     test('actions without a menu have no line after them', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, slots: { ...ROW.slots, trailingActions: [PAUSE] } })
+      const { element } = await mount(ListItemComponent, { ...ROW, slots: { ...ROW.slots, trailingActions: [PAUSE] } })
 
       expect(trailingOf(element).querySelector('.tw\\:bg-line')).toBeNull()
     })
 
     test('interactive, the title is a button stretched over the row', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, values: { interactive: true } })
+      const { element } = await mount(ListItemComponent, { ...ROW, values: { interactive: true } })
 
       expect(titleButtonOf(element).getAttribute('type')).toBe('button')
       expect(titleButtonOf(element).contains(titleOf(element))).toBe(true)
@@ -381,13 +381,13 @@ describe('ListItem', () => {
     })
 
     test.each([false, true])('expandable, the title button says whether it is expanded: %s', async (expanded) => {
-      const { element } = await mount(ListItemController, { ...ROW, values: { interactive: true, expandable: true, expanded } })
+      const { element } = await mount(ListItemComponent, { ...ROW, values: { interactive: true, expandable: true, expanded } })
 
       expect(titleButtonOf(element).getAttribute('aria-expanded')).toBe(String(expanded))
     })
 
     test('expanded with a panel, renders it after the row, across it, and the title button controls it', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, values: { interactive: true, expandable: true, expanded: true }, slots: { ...ROW.slots, panel: html`<form>Name</form>` } })
+      const { element } = await mount(ListItemComponent, { ...ROW, values: { interactive: true, expandable: true, expanded: true }, slots: { ...ROW.slots, panel: html`<form>Name</form>` } })
       const holder = element.querySelector('form').parentElement
 
       expect(holder.id).toBe('download-7-panel')
@@ -398,14 +398,14 @@ describe('ListItem', () => {
     })
 
     test('the title button\'s stretch stops at the row, so it leaves the panel alone', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, values: { interactive: true, expandable: true, expanded: true }, slots: { ...ROW.slots, panel: html`<form>Name</form>` } })
+      const { element } = await mount(ListItemComponent, { ...ROW, values: { interactive: true, expandable: true, expanded: true }, slots: { ...ROW.slots, panel: html`<form>Name</form>` } })
 
       expect(titleButtonOf(element).closest('.tw\\:relative.tw\\:px-8')).not.toBeNull()
       expect(titleButtonOf(element).closest('.tw\\:relative.tw\\:px-8').contains(element.querySelector('form'))).toBe(false)
     })
 
     test('collapsed with a panel, renders no panel and no aria-controls', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, values: { interactive: true, expandable: true }, slots: { ...ROW.slots, panel: html`<form>Name</form>` } })
+      const { element } = await mount(ListItemComponent, { ...ROW, values: { interactive: true, expandable: true }, slots: { ...ROW.slots, panel: html`<form>Name</form>` } })
 
       expect(element.querySelector('form')).toBeNull()
       expect(element.querySelector('#download-7-panel')).toBeNull()
@@ -413,14 +413,14 @@ describe('ListItem', () => {
     })
 
     test('expanded without a panel, has no aria-controls', async () => {
-      const { element } = await mount(ListItemController, { ...ROW, values: { interactive: true, expandable: true, expanded: true } })
+      const { element } = await mount(ListItemComponent, { ...ROW, values: { interactive: true, expandable: true, expanded: true } })
 
       expect(element.querySelector('#download-7-panel')).toBeNull()
       expect(titleButtonOf(element).hasAttribute('aria-controls')).toBe(false)
     })
 
     test('not interactive, the title is no button', async () => {
-      const { element } = await mount(ListItemController, ROW)
+      const { element } = await mount(ListItemComponent, ROW)
 
       expect(titleButtonOf(element)).toBeNull()
     })

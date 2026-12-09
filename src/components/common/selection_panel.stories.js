@@ -2,9 +2,9 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { ListController } from './list_controller.js'
-import { ListCountBarController } from './list_count_bar_controller.js'
-import { SelectionPanelController } from './selection_panel_controller.js'
+import { ListComponent } from './list_component.js'
+import { ListCountBarComponent } from './list_count_bar_component.js'
+import { SelectionPanelComponent } from './selection_panel_component.js'
 
 export default { title: 'Common/SelectionPanel', parameters: { layout: 'fullscreen' } }
 
@@ -80,13 +80,13 @@ const listArea = ({
   const one = noun.replace(/s$/, '')
   const draw = () => render(html`
     <div class="tw:relative tw:flex tw:flex-col ${size} tw:overflow-hidden tw:bg-page tw:border tw:border-line">
-      ${ListCountBarController.render({
+      ${ListCountBarComponent.render({
         id: `${prefix}-count`,
         selecting,
         values: { countLabel: `${rows.length} ${noun}`, selectLabel: 'Select', cancelLabel: 'Cancel' }
       })}
       <div class="tw:flex-1 tw:overflow-auto ${selecting ? 'tw:pb-18' : ''}">
-        ${ListController.render({
+        ${ListComponent.render({
           aria: { label: noun },
           selecting,
           slots: {
@@ -99,7 +99,7 @@ const listArea = ({
           }
         })}
       </div>
-      ${SelectionPanelController.render({
+      ${SelectionPanelComponent.render({
         id: `${prefix}-panel`,
         values: {
           ...LABELS,
@@ -178,7 +178,7 @@ export const Overview = {
   }
 }
 
-export const Playground = playground(SelectionPanelController, {
+export const Playground = playground(SelectionPanelComponent, {
   args: {
     ...LABELS,
     selecting: true,
@@ -194,7 +194,7 @@ export const Playground = playground(SelectionPanelController, {
   // the layer is absolute: it needs a list area to sit at the bottom of
   frame: component => html`
     <div class="tw:relative ${MANAGER} tw:h-48 tw:bg-page tw:border tw:border-line">
-      ${ListCountBarController.render({ id: 'playground-count', selecting: true, values: { countLabel: '5 downloads', selectLabel: 'Select', cancelLabel: 'Cancel' } })}
+      ${ListCountBarComponent.render({ id: 'playground-count', selecting: true, values: { countLabel: '5 downloads', selectLabel: 'Select', cancelLabel: 'Cancel' } })}
       ${component}
     </div>`
 })

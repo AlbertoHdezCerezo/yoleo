@@ -2,7 +2,7 @@ import { Attempt } from '../../app/models/attempt.js'
 import { AttemptState } from '../../app/models/attempt_states.js'
 import { Download } from '../../app/models/download.js'
 import { DownloadConfiguration } from '../../app/models/download_configuration.js'
-import { DownloadAttemptController } from './download_attempt_controller.js'
+import { DownloadAttemptComponent } from './download_attempt_component.js'
 
 /**
  * The design A′ boards ("Every status") for the Downloads stories, as the
@@ -309,7 +309,7 @@ const SUMMARY_VERBS = { reading: 'on', sending: 'on', paused: 'paused on', cance
 const configurationName = ({ kind, site, sizeLimit }) =>
   `${kind === 'default' ? 'Default' : site} · ${sizeLimit === null ? 'no limit' : `up to ${sizeLimit / MEGABYTE} MB`}`
 
-/** @type {import('./download_attempt_controller.js').DownloadAttemptWords} */
+/** @type {import('./download_attempt_component.js').DownloadAttemptWords} */
 export const ATTEMPT_WORDS = {
   heading: number => `Attempt ${number}`,
   states: {
@@ -365,7 +365,7 @@ export const ATTEMPT_WORDS = {
   }
 }
 
-/** @type {import('./download_detail_controller.js').DownloadDetailWords} */
+/** @type {import('./download_detail_component.js').DownloadDetailWords} */
 export const DETAIL_WORDS = {
   nav: 'Download',
   attempts: 'Attempts',
@@ -397,6 +397,6 @@ export const DETAIL_WORDS = {
  * @returns {object} DownloadAttempt options
  */
 export const attemptOptions = (model, open = true) => {
-  const options = DownloadAttemptController.optionsFor(model, { words: ATTEMPT_WORDS })
+  const options = DownloadAttemptComponent.optionsFor(model, { words: ATTEMPT_WORDS })
   return { ...options, values: { ...options.values, open } }
 }

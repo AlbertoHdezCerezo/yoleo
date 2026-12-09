@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { html, nothing, render } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import { SelectController } from './select_controller.js'
+import { SelectComponent } from './select_component.js'
 
 export default { title: 'Common/Select', parameters: { layout: 'fullscreen' } }
 
@@ -16,8 +16,8 @@ const FIELD_WIDTH = 'tw:w-[min(20rem,calc(100vw-7rem))]'
 /** A field as wide as the set-up card draws it. */
 const sized = content => html`<div class=${FIELD_WIDTH}>${content}</div>`
 
-/** The Language select, named by its own label; `values` and the variants as SelectController takes them. */
-const language = (args = {}) => sized(SelectController.render({
+/** The Language select, named by its own label; `values` and the variants as SelectComponent takes them. */
+const language = (args = {}) => sized(SelectComponent.render({
   ...args,
   values: { label: 'Language', value: 'en', ...args.values },
   slots: { options: OPTIONS }
@@ -36,7 +36,7 @@ const languageStep = (id) => {
   container.className = `tw:flex tw:flex-col tw:gap-1.5 ${FIELD_WIDTH}`
   const draw = value => render(html`
     <label for=${id} class="tw:font-ui tw:text-sm tw:font-semibold tw:text-ink">Language</label>
-    ${SelectController.render({ values: { inputId: id, value, describedby: `${id}-caption` }, slots: { options: OPTIONS } })}
+    ${SelectComponent.render({ values: { inputId: id, value, describedby: `${id}-caption` }, slots: { options: OPTIONS } })}
     <p id=${`${id}-caption`} class="tw:m-0 tw:font-ui tw:text-xs tw:text-ink-muted">Applies at once.</p>
     <p class="tw:m-0 tw:font-ui tw:text-xs tw:text-ink-muted" data-applied>Applied: ${NAMES[value]}</p>`, container)
   container.addEventListener('change', ({ target }) => draw(target.value))
@@ -74,7 +74,7 @@ export const Overview = {
   play: ({ canvasElement }) => focus(canvasElement, 'focus-me')
 }
 
-export const Playground = playground(SelectController, {
+export const Playground = playground(SelectComponent, {
   args: { label: 'Language', value: 'en', slots: { options: OPTIONS } },
   // TextInput's options a select refuses, hidden
   argTypes: {

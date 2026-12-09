@@ -16,11 +16,11 @@ const BASE_CLASS_PREFIX = 'base_'
  * first asked.
  *
  * @example
- * const folder = new NamespaceFolder({ path: '/…/surfaces/manager', suffix: '_controller.js' })
+ * const folder = new NamespaceFolder({ path: '/…/surfaces/manager', suffix: '_component.js' })
  * folder.generateExportIndex()
- * // surfaces/manager/index.js:          export { LayoutController as Layout } from './layout_controller.js'
+ * // surfaces/manager/index.js:          export { LayoutComponent as Layout } from './layout_component.js'
  * //                                     export * as Sections from './sections/index.js'
- * // surfaces/manager/sections/index.js: export { DownloadsSectionController as DownloadsSection } from './downloads_section_controller.js'
+ * // surfaces/manager/sections/index.js: export { DownloadsSectionComponent as DownloadsSection } from './downloads_section_component.js'
  */
 export class NamespaceFolder {
   /** @type {string} */
@@ -35,7 +35,7 @@ export class NamespaceFolder {
   /**
    * @param {object} options
    * @param {string} options.path its absolute path
-   * @param {string} options.suffix what the name of every entry file ends with (`_controller.js`)
+   * @param {string} options.suffix what the name of every entry file ends with (`_component.js`)
    */
   constructor ({ path, suffix }) {
     this.#path = path
@@ -109,7 +109,7 @@ export class NamespaceFolder {
    * Writes its index.js and every nested namespace folder's, depth first.
    *
    * @throws {RegistryError} when two of the files and folders an index exports share a name
-   *   (`forms_controller.js` next to `forms/`); the indexes written before it stay
+   *   (`forms_component.js` next to `forms/`); the indexes written before it stay
    */
   generateExportIndex () {
     this.validateUniqueNames()

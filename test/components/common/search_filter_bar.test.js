@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { SearchFilterBarController } from '../../../src/components/common/search_filter_bar_controller.js'
+import { SearchFilterBarComponent } from '../../../src/components/common/search_filter_bar_component.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -44,7 +44,7 @@ class Filters extends BaseComponent {
   }
 
   static template () {
-    return html`${SearchFilterBarController.render({
+    return html`${SearchFilterBarComponent.render({
       values: LABELS,
       slots: {
         menu: this.withMenu ? MENU : undefined,
@@ -110,7 +110,7 @@ describe('SearchFilterBar', () => {
 
   describe('.render', () => {
     test('renders a div with the bar\'s padding and rule, and a small search field named by searchLabel with query', async () => {
-      const { element } = await mount(SearchFilterBarController, { values: { searchLabel: 'Search downloads', query: 'quarterly' } })
+      const { element } = await mount(SearchFilterBarComponent, { values: { searchLabel: 'Search downloads', query: 'quarterly' } })
       const [field] = componentsIn(element, 'text-input')
       const input = searchFieldOf(element)
 
@@ -126,7 +126,7 @@ describe('SearchFilterBar', () => {
     })
 
     test('without menu and tokens, renders the search field alone', async () => {
-      const { element } = await mount(SearchFilterBarController, { values: { searchLabel: 'Search sites' } })
+      const { element } = await mount(SearchFilterBarComponent, { values: { searchLabel: 'Search sites' } })
 
       expect(filterButtonOf(element)).toBeNull()
       expect(componentsIn(element, 'menu')).toEqual([])
@@ -135,7 +135,7 @@ describe('SearchFilterBar', () => {
     })
 
     test('with menu, renders the Filter button as the menu\'s trigger, after the search field', async () => {
-      const { element } = await mount(SearchFilterBarController, { values: LABELS, slots: { menu: MENU } })
+      const { element } = await mount(SearchFilterBarComponent, { values: LABELS, slots: { menu: MENU } })
       const [menu] = componentsIn(element, 'menu')
       const button = filterButtonOf(element)
       const list = element.querySelector('[role="menu"]')
@@ -151,7 +151,7 @@ describe('SearchFilterBar', () => {
     })
 
     test('the Filter button counts the tokens', async () => {
-      const { element } = await mount(SearchFilterBarController, {
+      const { element } = await mount(SearchFilterBarComponent, {
         values: LABELS,
         slots: { menu: MENU, tokens: [token('Failed'), token('/YoLeo/Papers')] }
       })
@@ -160,7 +160,7 @@ describe('SearchFilterBar', () => {
     })
 
     test('renders one small removable Label per token in a list, in order, then "Clear filters"', async () => {
-      const { element } = await mount(SearchFilterBarController, {
+      const { element } = await mount(SearchFilterBarComponent, {
         values: LABELS,
         slots: { menu: MENU, tokens: [token('Failed'), token('/YoLeo/Papers')] }
       })
@@ -179,28 +179,28 @@ describe('SearchFilterBar', () => {
     })
 
     test('without tokens, renders no tokens row', async () => {
-      const { element } = await mount(SearchFilterBarController, { values: LABELS, slots: { menu: MENU } })
+      const { element } = await mount(SearchFilterBarComponent, { values: LABELS, slots: { menu: MENU } })
 
       expect(element.querySelector('ul')).toBeNull()
       expect(clearButtonOf(element)).toBeUndefined()
     })
 
     test('menu without filterLabel raises an ArgumentError', () => {
-      const error = errorFrom(() => SearchFilterBarController.render({ values: { ...LABELS, filterLabel: '' }, slots: { menu: MENU } }))
+      const error = errorFrom(() => SearchFilterBarComponent.render({ values: { ...LABELS, filterLabel: '' }, slots: { menu: MENU } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--search-filter-bar')
     })
 
     test('tokens without clearLabel raise an ArgumentError', () => {
-      const error = errorFrom(() => SearchFilterBarController.render({ values: { ...LABELS, clearLabel: '' }, slots: { tokens: [token('Failed')] } }))
+      const error = errorFrom(() => SearchFilterBarComponent.render({ values: { ...LABELS, clearLabel: '' }, slots: { tokens: [token('Failed')] } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--search-filter-bar')
     })
 
     test('without searchLabel raises an ArgumentError', () => {
-      const error = errorFrom(() => SearchFilterBarController.render({ values: { query: 'quarterly' } }))
+      const error = errorFrom(() => SearchFilterBarComponent.render({ values: { query: 'quarterly' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--search-filter-bar')

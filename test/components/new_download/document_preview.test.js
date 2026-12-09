@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { DocumentPreviewController } from '../../../src/components/new_download/document_preview_controller.js'
+import { DocumentPreviewComponent } from '../../../src/components/new_download/document_preview_component.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -33,7 +33,7 @@ const columnOf = element => element.children[1]
 describe('DocumentPreview', () => {
   describe('.render', () => {
     test('renders the thumbnail, then the title, the facts joined with " · " and the site, in that order', async () => {
-      const { element } = await mount(DocumentPreviewController, { values: VALUES })
+      const { element } = await mount(DocumentPreviewComponent, { values: VALUES })
       const [thumbnail, column] = element.children
       const [title, facts, site] = column.children
 
@@ -46,14 +46,14 @@ describe('DocumentPreview', () => {
     })
 
     test.each(THUMBNAIL_SIZES)('size %s shows the %s thumbnail', async (size, thumbnailSize) => {
-      const { element } = await mount(DocumentPreviewController, { size, values: VALUES })
+      const { element } = await mount(DocumentPreviewComponent, { size, values: VALUES })
 
       expect(element.dataset.size).toBe(size)
       expect(componentOf(element, 'document-thumbnail').dataset.size).toBe(thumbnailSize)
     })
 
     test('the title is clamped to two lines, with the whole title in its title attribute', async () => {
-      const { element } = await mount(DocumentPreviewController, { values: VALUES })
+      const { element } = await mount(DocumentPreviewComponent, { values: VALUES })
       const title = columnOf(element).firstElementChild
 
       expect(title.classList).toContain('tw:line-clamp-2')
@@ -61,25 +61,25 @@ describe('DocumentPreview', () => {
     })
 
     test('the title\'s id is built from the preview\'s, so a form can be named by it', async () => {
-      await mount(DocumentPreviewController, { id: 'preview', values: VALUES })
+      await mount(DocumentPreviewComponent, { id: 'preview', values: VALUES })
 
       expect(document.getElementById('preview-title').textContent).toBe(TITLE)
     })
 
     test('with a format, the thumbnail shows the format tile', async () => {
-      const { element } = await mount(DocumentPreviewController, { values: { ...VALUES, format: 'EPUB' } })
+      const { element } = await mount(DocumentPreviewComponent, { values: { ...VALUES, format: 'EPUB' } })
 
       expect(componentOf(element, 'document-thumbnail').textContent.trim()).toBe('EPUB')
     })
 
     test('without facts or a site, only the title is shown', async () => {
-      const { element } = await mount(DocumentPreviewController, { values: { title: TITLE } })
+      const { element } = await mount(DocumentPreviewComponent, { values: { title: TITLE } })
 
       expect(columnOf(element).children).toHaveLength(1)
     })
 
     test('the details are a small DescriptionList after the site, whatever size the caller passes', async () => {
-      const { element } = await mount(DocumentPreviewController, {
+      const { element } = await mount(DocumentPreviewComponent, {
         size: 'large',
         values: VALUES,
         slots: { details: { ...DETAILS, size: 'medium' } }
@@ -92,7 +92,7 @@ describe('DocumentPreview', () => {
     })
 
     test('reading renders the loading thumbnail, three skeleton lines and a status with the label, and no title', async () => {
-      const { element } = await mount(DocumentPreviewController, { reading: true, values: { readingLabel: READING_LABEL } })
+      const { element } = await mount(DocumentPreviewComponent, { reading: true, values: { readingLabel: READING_LABEL } })
       const status = element.querySelector('[role="status"]')
 
       expect(element.dataset.reading).toBe('true')
@@ -104,7 +104,7 @@ describe('DocumentPreview', () => {
     })
 
     test.each(THUMBNAIL_SIZES)('reading at size %s keeps the %s thumbnail', async (size, thumbnailSize) => {
-      const { element } = await mount(DocumentPreviewController, { size, reading: true, values: { readingLabel: READING_LABEL } })
+      const { element } = await mount(DocumentPreviewComponent, { size, reading: true, values: { readingLabel: READING_LABEL } })
 
       expect(componentOf(element, 'document-thumbnail').dataset.size).toBe(thumbnailSize)
     })
@@ -114,7 +114,7 @@ describe('DocumentPreview', () => {
       ['reading with a blank reading label', { reading: true, values: { readingLabel: ' ' } }],
       ['read without a title', { values: { facts: VALUES.facts, site: VALUES.site } }]
     ])('%s raises an ArgumentError', (_, args) => {
-      expect(errorFrom(() => DocumentPreviewController.render(args))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => DocumentPreviewComponent.render(args))).toBeInstanceOf(ArgumentError)
     })
   })
 })

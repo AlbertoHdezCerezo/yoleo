@@ -1,4 +1,4 @@
-import { DocumentThumbnailController } from '../common/document_thumbnail_controller.js'
+import { DocumentThumbnailComponent } from '../common/document_thumbnail_component.js'
 import StateLabel from '../common/state_label.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
 
@@ -154,7 +154,7 @@ export default class DocumentRow {
       values: { selectLabel, interactive: true },
       slots: {
         default: title,
-        thumbnail: DocumentThumbnailController.render({ size: 'small', values: { format } }),
+        thumbnail: DocumentThumbnailComponent.render({ size: 'small', values: { format } }),
         descriptions: [
           ...(this.#onTheRemarkable ? [{ path: true, slots: { icon: { values: { name: 'folder' } }, default: folder } }] : []),
           { slots: { icon: { values: { name: 'file' } }, default: facts } },

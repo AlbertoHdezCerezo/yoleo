@@ -2,9 +2,9 @@ import { expect, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { CardController } from '../common/card_controller.js'
-import { LinkController } from '../common/link_controller.js'
-import { PairingCodeBlockController } from './pairing_code_block_controller.js'
+import { CardComponent } from '../common/card_component.js'
+import { LinkComponent } from '../common/link_component.js'
+import { PairingCodeBlockComponent } from './pairing_code_block_component.js'
 
 export default { title: 'Pairing/PairingCodeBlock', parameters: { layout: 'fullscreen' } }
 
@@ -19,9 +19,9 @@ const OTHER_LINES = [
   'Enter the eight characters below. The code works once and expires soon.'
 ]
 
-/** @returns {unknown[]} the three lines of PairP3, the first with a LinkController of its own each time */
+/** @returns {unknown[]} the three lines of PairP3, the first with a LinkComponent of its own each time */
 const instructions = () => [
-  html`On a computer, sign in to your reMarkable account at ${LinkController.render({
+  html`On a computer, sign in to your reMarkable account at ${LinkComponent.render({
     attributes: { href: 'https://my.remarkable.com' },
     values: { external: true, externalHint: '(opens in a new tab)' },
     slots: { default: 'my.remarkable.com' }
@@ -48,13 +48,13 @@ const code = ({ connecting = false, failure = null } = {}) => ({
 })
 
 /** The block on a card of up to 520px with the wizard's padding, so it reads as on the boards and narrows with the pane. */
-const card = content => CardController.render({ padding: 'spacious', classes: 'tw:max-w-130', slots: { default: content } })
+const card = content => CardComponent.render({ padding: 'spacious', classes: 'tw:max-w-130', slots: { default: content } })
 
 /**
  * @param {string} id the block's id: its code's input is `<id>-code-input`
  * @param {{ connecting?: boolean, failure?: string | null }} [state]
  */
-const block = (id, state) => card(PairingCodeBlockController.render({ id, slots: { instructions: instructions(), code: code(state) } }))
+const block = (id, state) => card(PairingCodeBlockComponent.render({ id, slots: { instructions: instructions(), code: code(state) } }))
 
 /**
  * Fills the codes as if they were pasted: a template can't hold a code, so
@@ -82,7 +82,7 @@ export const Overview = {
   play: ({ canvasElement }) => fill(canvasElement, { 'overview-light': HALF_CODE, 'overview-dark': HALF_CODE })
 }
 
-export const Playground = playground(PairingCodeBlockController, {
+export const Playground = playground(PairingCodeBlockComponent, {
   // plain words in every line, so the Controls panel can edit them; the stories above show the line with its Link
   args: {
     slots: {

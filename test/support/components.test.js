@@ -1,12 +1,12 @@
 /**
  * @jest-environment jsdom
  */
-import { IconController } from '../../src/components/common/icon_controller.js'
+import { IconComponent } from '../../src/components/common/icon_component.js'
 import { mount } from './components.js'
 
 describe('mount', () => {
   test('renders the component in the document as a parent places it', async () => {
-    const { element } = await mount(IconController, { values: { name: 'download' } })
+    const { element } = await mount(IconComponent, { values: { name: 'download' } })
 
     expect(element.isConnected).toBe(true)
     expect(element.dataset.controller).toBe('yo-common--icon')
@@ -14,9 +14,9 @@ describe('mount', () => {
   })
 
   test('waits until the component has connected', async () => {
-    const { element, component } = await mount(IconController, { values: { name: 'download' } })
+    const { element, component } = await mount(IconComponent, { values: { name: 'download' } })
 
-    expect(component).toBeInstanceOf(IconController)
+    expect(component).toBeInstanceOf(IconComponent)
     expect(component.element).toBe(element)
   })
 

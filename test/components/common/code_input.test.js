@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { render } from 'lit-html'
-import { CodeInputController } from '../../../src/components/common/code_input_controller.js'
+import { CodeInputComponent } from '../../../src/components/common/code_input_component.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -65,7 +65,7 @@ const parts = (element) => ({
 describe('CodeInput', () => {
   describe('.render', () => {
     test('renders one text input for a one-time code, with no maxlength', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const inputs = element.querySelectorAll('input')
 
       expect(inputs).toHaveLength(1)
@@ -80,7 +80,7 @@ describe('CodeInput', () => {
     })
 
     test('draws eight hidden boxes, with a hidden separator after the fourth', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const [, ...drawn] = element.children
       const { boxes } = parts(element)
 
@@ -92,7 +92,7 @@ describe('CodeInput', () => {
     })
 
     test('renders a div in the group, with every state off', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
 
       expect(element.localName).toBe('div')
       expect(element.classList).toContain('tw:group/code-input')
@@ -100,7 +100,7 @@ describe('CodeInput', () => {
     })
 
     test('every box has the same classes, and its own state in data attributes', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { boxes } = parts(element)
 
       boxes.forEach(box => expect(box.className).toBe(boxes[0].className))
@@ -109,7 +109,7 @@ describe('CodeInput', () => {
     })
 
     test('inactive: the element says so, and the input is aria-disabled and readonly, not disabled', async () => {
-      const { element } = await mount(CodeInputController, { ...LABELLED, inactive: true })
+      const { element } = await mount(CodeInputComponent, { ...LABELLED, inactive: true })
       const { field } = parts(element)
 
       expect(element.dataset.inactive).toBe('true')
@@ -121,7 +121,7 @@ describe('CodeInput', () => {
     })
 
     test('invalid: the element says so, which turns every box red, and the input is aria-invalid', async () => {
-      const { element } = await mount(CodeInputController, { ...LABELLED, invalid: true })
+      const { element } = await mount(CodeInputComponent, { ...LABELLED, invalid: true })
       const { field, boxes } = parts(element)
 
       expect(element.dataset.invalid).toBe('true')
@@ -130,7 +130,7 @@ describe('CodeInput', () => {
     })
 
     test('without inactive or invalid, the input has neither ARIA state', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field } = parts(element)
 
       expect(field.hasAttribute('aria-invalid')).toBe(false)
@@ -138,7 +138,7 @@ describe('CodeInput', () => {
     })
 
     test('inputId, describedby, required and label reach the input', async () => {
-      const { element } = await mount(CodeInputController, {
+      const { element } = await mount(CodeInputComponent, {
         values: { inputId: 'pairing-code', describedby: 'pairing-code-caption', required: true, label: 'Pairing code' }
       })
       const { field } = parts(element)
@@ -150,28 +150,28 @@ describe('CodeInput', () => {
     })
 
     test('with an inputId and no label, it is named by a label elsewhere', async () => {
-      const { element } = await mount(CodeInputController, { values: { inputId: 'pairing-code' } })
+      const { element } = await mount(CodeInputComponent, { values: { inputId: 'pairing-code' } })
 
       expect(parts(element).field.hasAttribute('aria-label')).toBe(false)
     })
 
     test('with neither a label nor an inputId, it is refused', () => {
-      const error = errorFrom(() => CodeInputController.render())
+      const error = errorFrom(() => CodeInputComponent.render())
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--code-input')
     })
 
     test('renders only as a div', () => {
-      expect(() => CodeInputController.render({ ...LABELLED, tag: 'span' })).toThrow(ArgumentError)
+      expect(() => CodeInputComponent.render({ ...LABELLED, tag: 'span' })).toThrow(ArgumentError)
     })
 
     test('rendering again keeps the letters', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, letters } = parts(element)
       await type(field, 'ABCD')
 
-      render(CodeInputController.render({ ...LABELLED, inactive: true }), element.parentElement)
+      render(CodeInputComponent.render({ ...LABELLED, inactive: true }), element.parentElement)
       await nextTick()
 
       expect(element.dataset.inactive).toBe('true')
@@ -182,7 +182,7 @@ describe('CodeInput', () => {
 
   describe('#input', () => {
     test('typing fills the boxes in order and moves the active box on', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, letters, active } = parts(element)
 
       await type(field, 'a')
@@ -194,7 +194,7 @@ describe('CodeInput', () => {
     })
 
     test('drops spaces, hyphens and symbols, and keeps digits', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, letters, active } = parts(element)
 
       await type(field, 'A')
@@ -212,7 +212,7 @@ describe('CodeInput', () => {
       ['abcd-1234', 'abcd1234'],
       ['ABCD 1234 X', 'ABCD1234']
     ])('pasting %p fills every box with %p, and puts the caret at the end', async (pasted, code) => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, letters, active } = parts(element)
 
       await paste(field, pasted)
@@ -224,7 +224,7 @@ describe('CodeInput', () => {
     })
 
     test('pasting over a selection replaces it', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, letters } = parts(element)
       await paste(field, FAKE_CODE)
 
@@ -234,7 +234,7 @@ describe('CodeInput', () => {
     })
 
     test('whoever listens after it reads the clean code', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const read = []
       element.parentElement.addEventListener('input', event => read.push(event.target.value))
 
@@ -244,7 +244,7 @@ describe('CodeInput', () => {
     })
 
     test('Backspace empties the box before the caret, and Delete the one after', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, letters, active } = parts(element)
       await paste(field, FAKE_CODE)
       field.setSelectionRange(4, 4)
@@ -259,7 +259,7 @@ describe('CodeInput', () => {
     })
 
     test('in a full code, a letter typed inside it replaces the one after the caret', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, letters, active } = parts(element)
       await paste(field, FAKE_CODE)
       field.setSelectionRange(2, 2)
@@ -271,7 +271,7 @@ describe('CodeInput', () => {
     })
 
     test('in a full code, a letter typed at the end is dropped', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, letters } = parts(element)
       await paste(field, FAKE_CODE)
 
@@ -281,7 +281,7 @@ describe('CodeInput', () => {
     })
 
     test('the letters never reach an attribute or a value', async () => {
-      const { element, component } = await mount(CodeInputController, LABELLED)
+      const { element, component } = await mount(CodeInputComponent, LABELLED)
       const { field } = parts(element)
       await paste(field, FAKE_CODE)
       field.focus()
@@ -306,7 +306,7 @@ describe('CodeInput', () => {
       ['ArrowLeft', { altKey: true }, 0],
       ['ArrowRight', { metaKey: true }, 8]
     ])('%s %o puts the caret at %i', async (key, modifiers, caret) => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, active } = parts(element)
       await paste(field, FAKE_CODE)
       field.setSelectionRange(4, 4)
@@ -319,7 +319,7 @@ describe('CodeInput', () => {
     })
 
     test('the caret never goes past the last letter', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, active } = parts(element)
       await type(field, 'AB')
 
@@ -330,7 +330,7 @@ describe('CodeInput', () => {
     })
 
     test('an arrow on a selection collapses it to that side', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field } = parts(element)
       await paste(field, FAKE_CODE)
       field.setSelectionRange(2, 5)
@@ -341,7 +341,7 @@ describe('CodeInput', () => {
     })
 
     test('with Shift, the browser extends the selection', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field } = parts(element)
       const event = new window.KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true, cancelable: true })
 
@@ -353,7 +353,7 @@ describe('CodeInput', () => {
 
   describe('#follow', () => {
     test('a selection gives the boxes inside it the selected state', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, selected, active } = parts(element)
       await paste(field, FAKE_CODE)
 
@@ -368,7 +368,7 @@ describe('CodeInput', () => {
 
   describe('#pick', () => {
     test('pressing a filled box selects its letter, and focuses the input', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, boxes, selected, active } = parts(element)
       layOut(boxes)
       await paste(field, FAKE_CODE)
@@ -383,7 +383,7 @@ describe('CodeInput', () => {
     })
 
     test('pressing between two boxes picks the next one', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, boxes } = parts(element)
       layOut(boxes)
       await paste(field, FAKE_CODE)
@@ -398,7 +398,7 @@ describe('CodeInput', () => {
       ['an empty box', 6],
       ['past the last box', 9]
     ])('pressing %s puts the caret after the last letter', async (_, index) => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, boxes, selected, active } = parts(element)
       layOut(boxes)
       await type(field, 'AB')
@@ -411,7 +411,7 @@ describe('CodeInput', () => {
     })
 
     test('a right-click is left to the browser, for its menu with Paste', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field, boxes } = parts(element)
       layOut(boxes)
       await paste(field, FAKE_CODE)
@@ -423,7 +423,7 @@ describe('CodeInput', () => {
     })
 
     test('inactive, pressing a box changes nothing', async () => {
-      const { element } = await mount(CodeInputController, { ...LABELLED, inactive: true })
+      const { element } = await mount(CodeInputComponent, { ...LABELLED, inactive: true })
       const { field, boxes } = parts(element)
       layOut(boxes)
 
@@ -435,7 +435,7 @@ describe('CodeInput', () => {
 
   describe('#showFocus and #leave', () => {
     test('focusing the input shows the focus edge, and leaving it hides it', async () => {
-      const { element } = await mount(CodeInputController, LABELLED)
+      const { element } = await mount(CodeInputComponent, LABELLED)
       const { field } = parts(element)
 
       field.focus()

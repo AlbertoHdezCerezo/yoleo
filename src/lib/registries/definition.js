@@ -41,7 +41,7 @@ class DeclaredRoot {
  *
  * @example
  * const definition = new RegistryDefinition(ComponentsRegistry)
- * definition.declareSuffix('_controller.js')
+ * definition.declareSuffix('_component.js')
  * definition.declareRoot({ folder: 'app/components', namespace: null })
  * definition.declareRoot({ folder: 'lib/ui_framework/components', namespace: 'Ui' })
  */
@@ -62,7 +62,7 @@ export class RegistryDefinition extends BaseDefinition {
     return copy
   }
 
-  /** @param {string} suffix what the name of every entry file ends with (`_controller.js`) */
+  /** @param {string} suffix what the name of every entry file ends with (`_component.js`) */
   declareSuffix (suffix) {
     this.#suffix = suffix
   }

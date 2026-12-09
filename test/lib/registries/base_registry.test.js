@@ -18,7 +18,7 @@ afterEach(() => {
 
 class ComponentsRegistry extends BaseRegistry {
   static {
-    this.files('_controller.js')
+    this.files('_component.js')
     this.root('lib/ui', { namespace: 'Ui' })
     this.root('app/components')
   }
@@ -59,7 +59,7 @@ describe('BaseRegistry', () => {
 
   describe('#generateExportIndex', () => {
     test('writes the index of every root, the one without a namespace re-exporting the others', () => {
-      fixture.add('app/components/surfaces/manager/sections/downloads_section_controller.js', 'lib/ui/button_controller.js')
+      fixture.add('app/components/surfaces/manager/sections/downloads_section_component.js', 'lib/ui/button_component.js')
 
       new ComponentsRegistry({ source: fixture.path }).generateExportIndex()
 
@@ -67,8 +67,8 @@ describe('BaseRegistry', () => {
         "export * as Surfaces from './surfaces/index.js'\n" +
         "export * as Ui from '../../lib/ui/index.js'\n")
       expect(fixture.index('app/components/surfaces/manager/sections')).toBe(HEADER +
-        "export { DownloadsSectionController as DownloadsSection } from './downloads_section_controller.js'\n")
-      expect(fixture.index('lib/ui')).toBe(HEADER + "export { ButtonController as Button } from './button_controller.js'\n")
+        "export { DownloadsSectionComponent as DownloadsSection } from './downloads_section_component.js'\n")
+      expect(fixture.index('lib/ui')).toBe(HEADER + "export { ButtonComponent as Button } from './button_component.js'\n")
     })
 
     test('writes the index of a lone root with a namespace in it, as for a flat folder', () => {
@@ -90,7 +90,7 @@ describe('BaseRegistry', () => {
     test('refuses a registry whose declarations are wrong', () => {
       class TwoRootsRegistry extends BaseRegistry {
         static {
-          this.files('_controller.js')
+          this.files('_component.js')
           this.root('app')
           this.root('other')
         }
@@ -102,18 +102,18 @@ describe('BaseRegistry', () => {
 
   describe('#watch', () => {
     test('writes the indexes again when a file or a folder is added under any root', async () => {
-      fixture.add('app/components/common/icon_controller.js', 'lib/ui/button_controller.js')
+      fixture.add('app/components/common/icon_component.js', 'lib/ui/button_component.js')
       const registry = new ComponentsRegistry({ source: fixture.path })
       registry.generateExportIndex()
       const watchers = registry.watch({ onError: (error) => { throw error } })
 
       try {
-        await addUntil(['app/components/history/entry_controller.js'], () => fixture.index('app/components'), HEADER +
+        await addUntil(['app/components/history/entry_component.js'], () => fixture.index('app/components'), HEADER +
           "export * as Common from './common/index.js'\n" +
           "export * as History from './history/index.js'\n" +
           "export * as Ui from '../../lib/ui/index.js'\n")
-        await addUntil(['lib/ui/forms/field_controller.js'], () => fixture.index('lib/ui'), HEADER +
-          "export { ButtonController as Button } from './button_controller.js'\n" +
+        await addUntil(['lib/ui/forms/field_component.js'], () => fixture.index('lib/ui'), HEADER +
+          "export { ButtonComponent as Button } from './button_component.js'\n" +
           "export * as Forms from './forms/index.js'\n")
       } finally {
         watchers.forEach((watcher) => watcher.close())
@@ -121,17 +121,17 @@ describe('BaseRegistry', () => {
     })
 
     test('tells onError when the indexes can\'t be written, and writes them again once the name is fixed', async () => {
-      fixture.add('app/components/common/icon_controller.js', 'lib/ui/button_controller.js')
+      fixture.add('app/components/common/icon_component.js', 'lib/ui/button_component.js')
       const registry = new ComponentsRegistry({ source: fixture.path })
       registry.generateExportIndex()
       const errors = []
       const watchers = registry.watch({ onError: (error) => errors.push(error) })
 
       try {
-        await addUntil(['app/components/common/forms_controller.js', 'app/components/common/forms/field_controller.js'], () => errors.length > 0, true)
+        await addUntil(['app/components/common/forms_component.js', 'app/components/common/forms/field_component.js'], () => errors.length > 0, true)
         expect(errors[0]).toBeInstanceOf(RegistryError)
-        rmSync(join(fixture.path, 'app/components/common/forms_controller.js'))
-        await addUntil(['app/components/history/entry_controller.js'], () => fixture.index('app/components').includes('History'), true)
+        rmSync(join(fixture.path, 'app/components/common/forms_component.js'))
+        await addUntil(['app/components/history/entry_component.js'], () => fixture.index('app/components').includes('History'), true)
       } finally {
         watchers.forEach((watcher) => watcher.close())
       }

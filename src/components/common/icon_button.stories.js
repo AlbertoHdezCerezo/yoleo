@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { IconButtonController } from './icon_button_controller.js'
+import { IconButtonComponent } from './icon_button_component.js'
 
 export default { title: 'Common/IconButton', parameters: { layout: 'fullscreen' } }
 
@@ -27,7 +27,7 @@ const DIRECTIONS = [['s', 'South · the default'], ['n', 'North'], ['e', 'East']
 const DOCUMENTS_URL = 'https://example.com/documents'
 const PAUSING = 'Pausing the download'
 
-const iconButton = (label, name, args = {}) => IconButtonController.render({
+const iconButton = (label, name, args = {}) => IconButtonComponent.render({
   ...args,
   values: { label, ...args.values },
   slots: { icon: { values: { name } }, ...args.slots }
@@ -82,7 +82,7 @@ export const Overview = {
 }
 
 // A link needs an href, so the playground gives it one when the tag switches to `a`.
-const playgroundStory = playground(IconButtonController, {
+const playgroundStory = playground(IconButtonComponent, {
   args: { label: 'Pause', slots: { icon: { values: { name: 'pause' } } } }
 })
 export const Playground = {

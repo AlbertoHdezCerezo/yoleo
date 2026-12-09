@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import { PageDocumentListController } from '../../../src/components/new_download/page_document_list_controller.js'
+import { PageDocumentListComponent } from '../../../src/components/new_download/page_document_list_component.js'
 import { DocumentLink } from '../../../src/lib/link_scraper/document_link.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -59,28 +59,28 @@ describe('PageDocumentList', () => {
 
   describe('constructor', () => {
     test('refuses a list without a title', () => {
-      expect(errorFrom(() => PageDocumentListController.render({ status: 'found', slots: { documents: DOCUMENTS } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => PageDocumentListComponent.render({ status: 'found', slots: { documents: DOCUMENTS } }))).toBeInstanceOf(ArgumentError)
     })
 
     test('foundNeedsDocuments: refuses found without rows', () => {
-      expect(errorFrom(() => PageDocumentListController.render({ status: 'found', values: { title: TITLE } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => PageDocumentListComponent.render({ status: 'found', values: { title: TITLE } }))).toBeInstanceOf(ArgumentError)
     })
 
     test.each(['looking', 'none', 'unavailable'])('otherStatusesNeedANote: refuses %s without a note', status => {
-      expect(errorFrom(() => PageDocumentListController.render({ status, values: { title: TITLE } }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => PageDocumentListComponent.render({ status, values: { title: TITLE } }))).toBeInstanceOf(ArgumentError)
     })
 
     test.each(['sidePanel', 'manager'])('onlyThePopupOpensRowsInPlace: refuses a collapsible heading or a form in the %s', surface => {
-      expect(errorFrom(() => PageDocumentListController.render({
+      expect(errorFrom(() => PageDocumentListComponent.render({
         surface, collapsible: true, status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS }
       }))).toBeInstanceOf(ArgumentError)
-      expect(errorFrom(() => PageDocumentListController.render({
+      expect(errorFrom(() => PageDocumentListComponent.render({
         surface, status: 'found', values: { title: TITLE }, slots: { documents: [row('Attention Is All You Need', { expanded: true })], form: FORM }
       }))).toBeInstanceOf(ArgumentError)
     })
 
     test('formNeedsAnOpenRow: refuses a form with no open row', () => {
-      expect(errorFrom(() => PageDocumentListController.render({
+      expect(errorFrom(() => PageDocumentListComponent.render({
         status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS, form: FORM }
       }))).toBeInstanceOf(ArgumentError)
     })
@@ -88,7 +88,7 @@ describe('PageDocumentList', () => {
 
   describe('.render', () => {
     test('renders a section named by its h2 heading', async () => {
-      const { element } = await mount(PageDocumentListController, { status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
+      const { element } = await mount(PageDocumentListComponent, { status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
 
       expect(element.localName).toBe('section')
       expect(element.getAttribute('aria-labelledby')).toBe(headingOf(element).id)
@@ -96,7 +96,7 @@ describe('PageDocumentList', () => {
     })
 
     test('looking: shows a Spinner and the note in a status region, and no number', async () => {
-      const { element } = await mount(PageDocumentListController, { status: 'looking', values: { title: TITLE }, slots: { note: LOOKING } })
+      const { element } = await mount(PageDocumentListComponent, { status: 'looking', values: { title: TITLE }, slots: { note: LOOKING } })
 
       expect(statusOf(element).querySelector('[data-component="common--spinner"]')).not.toBeNull()
       expect(words(statusOf(element))).toBe(LOOKING)
@@ -105,7 +105,7 @@ describe('PageDocumentList', () => {
     })
 
     test('found: shows the rows and their number', async () => {
-      const { element } = await mount(PageDocumentListController, { status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
+      const { element } = await mount(PageDocumentListComponent, { status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
 
       expect(rowsOf(element).map(item => words(item))).toEqual([
         'Attention Is All You Need PDF · arxiv.org',
@@ -117,7 +117,7 @@ describe('PageDocumentList', () => {
     })
 
     test('none: shows the note with its icon, and 0', async () => {
-      const { element } = await mount(PageDocumentListController, {
+      const { element } = await mount(PageDocumentListComponent, {
         status: 'none',
         values: { title: TITLE },
         slots: { noteIcon: { values: { name: 'info' } }, note: NONE }
@@ -130,7 +130,7 @@ describe('PageDocumentList', () => {
     })
 
     test('unavailable: shows the note and no number', async () => {
-      const { element } = await mount(PageDocumentListController, {
+      const { element } = await mount(PageDocumentListComponent, {
         status: 'unavailable',
         values: { title: TITLE },
         slots: { noteIcon: { values: { name: 'no-access' } }, note: UNAVAILABLE }
@@ -141,7 +141,7 @@ describe('PageDocumentList', () => {
     })
 
     test('completes every row: interactive, with no leading icon and its description lined up with its title', async () => {
-      const { element } = await mount(PageDocumentListController, { status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
+      const { element } = await mount(PageDocumentListComponent, { status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
 
       rowsOf(element).forEach(item => {
         expect(titleButtonOf(item)).not.toBeNull()
@@ -151,7 +151,7 @@ describe('PageDocumentList', () => {
     })
 
     describe('in the popup', () => {
-      const popup = documents => mount(PageDocumentListController, {
+      const popup = documents => mount(PageDocumentListComponent, {
         status: 'found',
         values: { title: TITLE },
         slots: { documents, form: FORM }
@@ -189,7 +189,7 @@ describe('PageDocumentList', () => {
 
     describe.each(['sidePanel', 'manager'])('in the %s', surface => {
       test('rows are not expandable, and the current row says so and has no trailing chevron', async () => {
-        const { element } = await mount(PageDocumentListController, {
+        const { element } = await mount(PageDocumentListComponent, {
           surface,
           status: 'found',
           values: { title: TITLE },
@@ -205,7 +205,7 @@ describe('PageDocumentList', () => {
     })
 
     describe('collapsible', () => {
-      const collapsible = () => mount(PageDocumentListController, { collapsible: true, status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
+      const collapsible = () => mount(PageDocumentListComponent, { collapsible: true, status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
 
       test('renders the heading as a button inside the h2, pointing at the rows, which start hidden', async () => {
         const { element } = await collapsible()
@@ -219,7 +219,7 @@ describe('PageDocumentList', () => {
       })
 
       test('a list that is not collapsible shows its rows, with a plain heading', async () => {
-        const { element } = await mount(PageDocumentListController, { status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
+        const { element } = await mount(PageDocumentListComponent, { status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
 
         expect(headingOf(element).querySelector('button')).toBeNull()
         expect(document.getElementById(`${element.id}-content`).hidden).toBe(false)
@@ -227,7 +227,7 @@ describe('PageDocumentList', () => {
     })
 
     test('renders the caption under the heading', async () => {
-      const { element } = await mount(PageDocumentListController, {
+      const { element } = await mount(PageDocumentListComponent, {
         surface: 'manager',
         status: 'found',
         values: { title: 'On arxiv.org', caption: 'The tab you came from' },
@@ -240,7 +240,7 @@ describe('PageDocumentList', () => {
 
   describe('#toggle', () => {
     test('pressing the button shows the rows, and pressing it again hides them', async () => {
-      const { element, component } = await mount(PageDocumentListController, { collapsible: true, status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
+      const { element, component } = await mount(PageDocumentListComponent, { collapsible: true, status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS } })
       const button = () => headingOf(element).querySelector('button')
       const content = () => document.getElementById(button().getAttribute('aria-controls'))
 
@@ -262,7 +262,7 @@ describe('PageDocumentList', () => {
     const open = { identifier: 'yo-test--new-download', method: 'openDocument' }
 
     test('builds a row per link: its text, then the format and the host', () => {
-      const rows = PageDocumentListController.documentsFor([
+      const rows = PageDocumentListComponent.documentsFor([
         new DocumentLink({ url: 'https://arxiv.org/pdf/1706.03762', format: 'pdf', text: 'Attention Is All You Need' }),
         new DocumentLink({ url: 'https://www.example.com/books/novel.epub', format: 'epub', text: 'A novel' })
       ], { open })
@@ -278,7 +278,7 @@ describe('PageDocumentList', () => {
     })
 
     test('falls back to the file name in the URL when the text is blank', () => {
-      const rows = PageDocumentListController.documentsFor([
+      const rows = PageDocumentListComponent.documentsFor([
         { url: 'https://arxiv.org/papers/Attention%20paper.pdf', format: 'pdf', text: '  ' }
       ], { open })
 
@@ -291,17 +291,17 @@ describe('PageDocumentList', () => {
         { url: 'https://arxiv.org/b.pdf', format: 'pdf', text: 'B' }
       ]
 
-      expect(PageDocumentListController.documentsFor(links, { expandedUrl: 'https://arxiv.org/b.pdf', open })
+      expect(PageDocumentListComponent.documentsFor(links, { expandedUrl: 'https://arxiv.org/b.pdf', open })
         .map(({ values, current }) => [values.expanded, current])).toEqual([[false, false], [true, false]])
-      expect(PageDocumentListController.documentsFor(links, { currentUrl: 'https://arxiv.org/a.pdf', open })
+      expect(PageDocumentListComponent.documentsFor(links, { currentUrl: 'https://arxiv.org/a.pdf', open })
         .map(({ values, current }) => [values.expanded, current])).toEqual([[false, true], [false, false]])
     })
 
     test('its rows render in the list', async () => {
-      const documents = PageDocumentListController.documentsFor([
+      const documents = PageDocumentListComponent.documentsFor([
         new DocumentLink({ url: 'https://arxiv.org/pdf/1706.03762', format: 'pdf', text: 'Attention Is All You Need' }).toObject()
       ], { open })
-      const { element } = await mount(PageDocumentListController, { surface: 'sidePanel', status: 'found', values: { title: TITLE }, slots: { documents } })
+      const { element } = await mount(PageDocumentListComponent, { surface: 'sidePanel', status: 'found', values: { title: TITLE }, slots: { documents } })
 
       expect(words(rowsOf(element)[0])).toBe('Attention Is All You Need PDF · arxiv.org')
       expect(rowsOf(element)[0].dataset.url).toBe('https://arxiv.org/pdf/1706.03762')

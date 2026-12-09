@@ -1,11 +1,11 @@
 import { html, render } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import { EyebrowController } from '../common/eyebrow_controller.js'
-import { PickerFolder } from '../common/folder_picker_controller.js'
-import { LinkController } from '../common/link_controller.js'
-import { DownloadFormController } from './download_form_controller.js'
-import { WidgetCardController } from './widget_card_controller.js'
+import { EyebrowComponent } from '../common/eyebrow_component.js'
+import { PickerFolder } from '../common/folder_picker_component.js'
+import { LinkComponent } from '../common/link_component.js'
+import { DownloadFormComponent } from './download_form_component.js'
+import { WidgetCardComponent } from './widget_card_component.js'
 
 export default { title: 'NewDownload/DownloadForm', parameters: { layout: 'fullscreen' } }
 
@@ -86,7 +86,7 @@ const TOO_LARGE = {
   slots: {
     title: 'Larger than your limit for arxiv.org',
     get default () {
-      return html`48 MB; the limit is 20 MB. ${LinkController.render({ attributes: { href: '#configurations' }, slots: { default: 'Change it in Configurations' } })}`
+      return html`48 MB; the limit is 20 MB. ${LinkComponent.render({ attributes: { href: '#configurations' }, slots: { default: 'Change it in Configurations' } })}`
     }
   }
 }
@@ -136,7 +136,7 @@ const options = ({ slots = {}, ...variants } = {}) => ({
 // A view shows one form, so the names repeat only because these stories put several forms side by side.
 const SEVERAL_FORMS = { a11y: { config: { rules: [{ id: 'landmark-unique', enabled: false }] } } }
 
-const form = (args = {}) => DownloadFormController.render(options(args))
+const form = (args = {}) => DownloadFormComponent.render(options(args))
 
 /**
  * Content at a surface's width, never wider than a narrow canvas. Width
@@ -155,13 +155,13 @@ const sidePanel = content => box('tw:w-[344px]', html`<div class="tw:border tw:b
 // Mx04: the Manager's New download pane, the form under the pane's eyebrow.
 const managerPane = content => box('tw:w-[720px]', html`
   <div class="tw:flex tw:flex-col tw:gap-7 tw:border tw:border-line tw:bg-page tw:px-10 tw:pt-6 tw:pb-8">
-    ${EyebrowController.render({ slots: { default: 'Paste a link' } })}
+    ${EyebrowComponent.render({ slots: { default: 'Paste a link' } })}
     ${content}
   </div>`)
 
 // Wx05: the link widget's card, with the form in it; the card sets the form's widget surface.
 const WIDGET_CARD_MENU = { slots: { groups: [{ slots: { items: [{ slots: { default: 'Open YoLeo' } }] } }] } }
-const widgetCard = (args = {}) => WidgetCardController.render({
+const widgetCard = (args = {}) => WidgetCardComponent.render({
   values: { label: 'YoLeo', title: 'Send to reMarkable', menuLabel: 'More', closeLabel: 'Close' },
   slots: { menu: WIDGET_CARD_MENU, form: options({ ...args, surface: 'widget' }) }
 })
@@ -176,7 +176,7 @@ const widgetCard = (args = {}) => WidgetCardController.render({
 const tryIt = () => {
   const container = document.createElement('div')
   const state = { name: TITLE, phase: 'ready' }
-  const draw = () => render(popup(DownloadFormController.render(options({ phase: state.phase, slots: { name: nameField(state.name) } }))), container)
+  const draw = () => render(popup(DownloadFormComponent.render(options({ phase: state.phase, slots: { name: nameField(state.name) } }))), container)
   container.addEventListener('input', ({ target }) => {
     state.name = target.value
     draw()
@@ -205,7 +205,7 @@ export const Overview = {
     example('Ready · widget card (Wx05)', widgetCard())))))
 }
 
-export const Playground = playground(DownloadFormController, {
+export const Playground = playground(DownloadFormComponent, {
   args: options(),
   // the slots hold PickerFolders and getters, not data the Controls panel can edit; submissions is the form's own
   argTypes: { slots: { table: { disable: true } }, submissions: { table: { disable: true } } },

@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import { LinkedDownloadCardController } from '../../../src/components/notices/linked_download_card_controller.js'
+import { LinkedDownloadCardComponent } from '../../../src/components/notices/linked_download_card_component.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -42,20 +42,20 @@ describe('LinkedDownloadCard', () => {
 
   describe('constructor', () => {
     test('refuses a state downloads do not have', () => {
-      expect(errorFrom(() => LinkedDownloadCardController.render(card({ values: { state: 'sent' } })))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => LinkedDownloadCardComponent.render(card({ values: { state: 'sent' } })))).toBeInstanceOf(ArgumentError)
     })
 
     test.each(['title', 'link', 'state'])('refuses a card without its %s', (name) => {
       const args = card()
       const { [name]: _, ...slots } = args.slots
 
-      expect(errorFrom(() => LinkedDownloadCardController.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
+      expect(errorFrom(() => LinkedDownloadCardComponent.render({ ...args, slots }))).toBeInstanceOf(ArgumentError)
     })
   })
 
   describe('.render', () => {
     test('renders a plain div Card, its element adding no box of its own', async () => {
-      const { element } = await mount(LinkedDownloadCardController, card())
+      const { element } = await mount(LinkedDownloadCardComponent, card())
 
       expect(element.classList).toContain('tw:contents')
       expect(cardOf(element).localName).toBe('div')
@@ -64,7 +64,7 @@ describe('LinkedDownloadCard', () => {
     })
 
     test('renders an xsmall thumbnail, the sheet by default, hidden from screen readers', async () => {
-      const { element } = await mount(LinkedDownloadCardController, card())
+      const { element } = await mount(LinkedDownloadCardComponent, card())
 
       expect(thumbnailOf(element).dataset.size).toBe('xsmall')
       expect(thumbnailOf(element).getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('')
@@ -72,14 +72,14 @@ describe('LinkedDownloadCard', () => {
     })
 
     test('renders the title as a large Text in the content font, on one line', async () => {
-      const { element } = await mount(LinkedDownloadCardController, card())
+      const { element } = await mount(LinkedDownloadCardComponent, card())
 
       expect(titleOf(element).textContent.trim()).toBe('Quarterly letter, Q3')
       expect(titleOf(element).dataset).toEqual(expect.objectContaining({ font: 'content', size: 'large', truncate: 'oneLine' }))
     })
 
     test('renders the link line, led by the link icon and cut at the end', async () => {
-      const { element } = await mount(LinkedDownloadCardController, card())
+      const { element } = await mount(LinkedDownloadCardComponent, card())
       const [link] = linesOf(element)
 
       expect(iconOf(link)).toBe('link')
@@ -93,7 +93,7 @@ describe('LinkedDownloadCard', () => {
       ['onYourRemarkable', 'success', 'check'],
       ['queued', 'muted', 'clock']
     ])('a %s download has a %s state line led by the %s icon, as StateLabel says', async (state, tone, icon) => {
-      const { element } = await mount(LinkedDownloadCardController, card({ values: { state } }))
+      const { element } = await mount(LinkedDownloadCardComponent, card({ values: { state } }))
       const [, stateLine] = linesOf(element)
 
       expect(stateLine.dataset.tone).toBe(tone)
@@ -102,26 +102,26 @@ describe('LinkedDownloadCard', () => {
 
     test('is a queued download by default', async () => {
       const args = card()
-      const { element } = await mount(LinkedDownloadCardController, { ...args, values: {} })
+      const { element } = await mount(LinkedDownloadCardComponent, { ...args, values: {} })
 
       expect(linesOf(element)[1].dataset.tone).toBe('muted')
     })
 
     test('the format turns the thumbnail into the format tile', async () => {
-      const { element } = await mount(LinkedDownloadCardController, card({ values: { format: 'EPUB' } }))
+      const { element } = await mount(LinkedDownloadCardComponent, card({ values: { format: 'EPUB' } }))
 
       expect(thumbnailOf(element).getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('EPUB')
       expect(thumbnailOf(element).textContent.trim()).toBe('EPUB')
     })
 
     test('the state\'s facts follow its word', async () => {
-      const { element } = await mount(LinkedDownloadCardController, card())
+      const { element } = await mount(LinkedDownloadCardComponent, card())
 
       expect(wordsOf(linesOf(element)[1])).toBe('Failed · 2 attempts')
     })
 
     test('without facts, the state\'s word stands alone', async () => {
-      const { element } = await mount(LinkedDownloadCardController, card({ slots: { stateFacts: undefined } }))
+      const { element } = await mount(LinkedDownloadCardComponent, card({ slots: { stateFacts: undefined } }))
 
       expect(wordsOf(linesOf(element)[1])).toBe('Failed')
     })

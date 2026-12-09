@@ -2,9 +2,9 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { AvatarController } from '../common/avatar_controller.js'
-import { CloudStatusIndicatorController } from './cloud_status_indicator_controller.js'
-import { NavRailController } from './nav_rail_controller.js'
+import { AvatarComponent } from '../common/avatar_component.js'
+import { CloudStatusIndicatorComponent } from './cloud_status_indicator_component.js'
+import { NavRailComponent } from './nav_rail_component.js'
 
 export default { title: 'Layout/CloudStatusIndicator', parameters: { layout: 'fullscreen' } }
 
@@ -18,7 +18,7 @@ const STATES = [
 const NAME = 'Alberto Hernandez'
 const PLACEMENTS = [['rail', 'Rail · 56 × 56'], ['topBar', 'Top bar · 40 × 40']]
 
-const indicator = (state, label, args = {}) => CloudStatusIndicatorController.render({ ...args, values: { state, label } })
+const indicator = (state, label, args = {}) => CloudStatusIndicatorComponent.render({ ...args, values: { state, label } })
 
 // The rail and the top bar are surfaces; the dot's halo is drawn in that colour. In the rail it takes the rail's
 // width inside its border.
@@ -58,7 +58,7 @@ export const Overview = {
   }, appearances(placements)))
 }
 
-export const Playground = playground(CloudStatusIndicatorController, {
+export const Playground = playground(CloudStatusIndicatorComponent, {
   args: { label: 'reMarkable cloud: connected' },
   frame: (component, args) => roomRight(onSurface(component, args.placement))
 })
@@ -78,7 +78,7 @@ export const States = {
     }, withoutColour(column(everyState(), enlargedStates()))))
 }
 
-const rail = (state, name, label) => NavRailController.render({
+const rail = (state, name, label) => NavRailComponent.render({
   classes: 'tw:h-[420px] tw:border tw:border-line',
   values: { label: `Rail · ${name}`, profileLabel: 'Profile and preferences' },
   slots: {
@@ -95,7 +95,7 @@ const topBar = (state, name, label) => html`
     <span class="tw:font-content tw:text-lg tw:font-semibold">YoLeo</span>
     <span class="tw:ml-auto"></span>
     ${indicator(state, label, { placement: 'topBar' })}
-    ${AvatarController.render({ values: { name: NAME } })}
+    ${AvatarComponent.render({ values: { name: NAME } })}
   </nav>`
 
 export const Placements = {

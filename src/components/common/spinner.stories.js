@@ -1,15 +1,15 @@
 import { html, render } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { SpinnerController } from './spinner_controller.js'
+import { SpinnerComponent } from './spinner_component.js'
 
 export default { title: 'Common/Spinner', parameters: { layout: 'fullscreen' } }
 
 /** A spinner followed by the words that say what is happening, as the sheet pairs them. */
 const withWords = (words, args = {}) => html`
-  <p class="tw:m-0 tw:inline-flex tw:items-center tw:gap-2 tw:text-sm">${SpinnerController.render(args)}<span>${words}</span></p>`
+  <p class="tw:m-0 tw:inline-flex tw:items-center tw:gap-2 tw:text-sm">${SpinnerComponent.render(args)}<span>${words}</span></p>`
 
-const alone = () => SpinnerController.render({ size: 'large', values: { srText: 'Loading your documents' } })
+const alone = () => SpinnerComponent.render({ size: 'large', values: { srText: 'Loading your documents' } })
 
 export const Overview = {
   render: () => showcase(
@@ -19,23 +19,23 @@ export const Overview = {
     },
     appearances(() => [
       group('Sizes', examples(
-        example('Small · 10px', SpinnerController.render({ size: 'small' })),
-        example('Medium · 16px', SpinnerController.render()),
-        example('Large · 24px', SpinnerController.render({ size: 'large' })))),
+        example('Small · 10px', SpinnerComponent.render({ size: 'small' })),
+        example('Medium · 16px', SpinnerComponent.render()),
+        example('Large · 24px', SpinnerComponent.render({ size: 'large' })))),
       group('In use', examples(
         example('With words', withWords('Loading documents…')),
         example('Alone, with srText', alone())))])))
 }
 
-export const Playground = playground(SpinnerController)
+export const Playground = playground(SpinnerComponent)
 
 export const Sizes = {
   render: () => showcase(
     section({ title: 'Sizes', description: 'Small on the corner of an icon, where a status dot goes; medium next to words or inside a loading button; large only for a whole view or panel.' },
       examples(
-        example('Small · 10px', SpinnerController.render({ size: 'small' })),
-        example('Medium · 16px', SpinnerController.render()),
-        example('Large · 24px', SpinnerController.render({ size: 'large' })))))
+        example('Small · 10px', SpinnerComponent.render({ size: 'small' })),
+        example('Medium · 16px', SpinnerComponent.render()),
+        example('Large · 24px', SpinnerComponent.render({ size: 'large' })))))
 }
 
 export const WithWords = {

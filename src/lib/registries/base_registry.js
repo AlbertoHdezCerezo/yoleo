@@ -14,7 +14,7 @@ import { RootFolder } from './root_folder.js'
  * @example
  * class ComponentsRegistry extends BaseRegistry {
  *   static {
- *     this.files('_controller.js')
+ *     this.files('_component.js')
  *     this.root('lib/ui_framework/components', { namespace: 'Ui' })
  *     this.root('app/components')
  *   }

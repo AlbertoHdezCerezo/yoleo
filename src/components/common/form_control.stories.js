@@ -2,8 +2,8 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { html, render } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import { PickerFolder } from './folder_picker_controller.js'
-import { FormControlController } from './form_control_controller.js'
+import { PickerFolder } from './folder_picker_component.js'
+import { FormControlComponent } from './form_control_component.js'
 
 export default { title: 'Common/FormControl', parameters: { layout: 'fullscreen' } }
 
@@ -49,15 +49,15 @@ const folderPicker = ({ id = 'yoleo', path = '/YoLeo' } = {}) => ({
 const sized = (content, width = FIELD_WIDTH) => html`<div class=${width}>${content}</div>`
 
 // The sheet's three form controls (3 · Forms)
-const withCaption = () => sized(FormControlController.render({
+const withCaption = () => sized(FormControlComponent.render({
   slots: { label: 'Site', textInput: { values: { value: 'arxiv.org' } }, caption: SITE_CAPTION }
 }))
-const requiredAndInvalid = () => sized(FormControlController.render({
+const requiredAndInvalid = () => sized(FormControlComponent.render({
   invalid: true,
   values: { required: true, touched: true },
   slots: { label: 'Name', textInput: { values: { value: '' } }, validation: danger(GIVE_A_NAME) }
 }))
-const saved = () => sized(FormControlController.render({
+const saved = () => sized(FormControlComponent.render({
   values: { touched: true },
   slots: {
     label: 'Size limit',
@@ -67,14 +67,14 @@ const saved = () => sized(FormControlController.render({
 }))
 
 // The agreed screens
-const rename = () => sized(FormControlController.render({ slots: { label: 'Name', textInput: { values: { value: NAME } } } }))
-const language = () => sized(FormControlController.render({ slots: { label: 'Language', select: { values: { value: 'en' }, slots: { options: LANGUAGES } } } }))
-const pairingCode = ({ failed = false } = {}) => FormControlController.render({
+const rename = () => sized(FormControlComponent.render({ slots: { label: 'Name', textInput: { values: { value: NAME } } } }))
+const language = () => sized(FormControlComponent.render({ slots: { label: 'Language', select: { values: { value: 'en' }, slots: { options: LANGUAGES } } } }))
+const pairingCode = ({ failed = false } = {}) => FormControlComponent.render({
   invalid: failed,
   values: { touched: failed },
   slots: { label: 'Pairing code', codeInput: {}, caption: CODE_CAPTION, validation: failed ? danger(CODE_FAILED) : null }
 })
-const newDownloadName = ({ invalid = false, inactive = false } = {}) => sized(FormControlController.render({
+const newDownloadName = ({ invalid = false, inactive = false } = {}) => sized(FormControlComponent.render({
   layout: 'horizontal',
   labelWidth: 'narrow',
   invalid,
@@ -82,7 +82,7 @@ const newDownloadName = ({ invalid = false, inactive = false } = {}) => sized(Fo
   values: { touched: invalid },
   slots: { label: 'Name', textInput: { variant: 'inPlace', values: { value: invalid ? '' : NAME } }, validation: invalid ? danger(GIVE_A_NAME) : null }
 }), ROW_WIDTH)
-const configurationsSite = ({ invalid = false } = {}) => sized(FormControlController.render({
+const configurationsSite = ({ invalid = false } = {}) => sized(FormControlComponent.render({
   layout: 'horizontal',
   invalid,
   values: { touched: invalid },
@@ -95,14 +95,14 @@ const configurationsSite = ({ invalid = false } = {}) => sized(FormControlContro
 }), ROW_WIDTH)
 
 // The Folder row, labelled by the form control
-const verticalFolder = () => sized(FormControlController.render({ slots: { label: 'Folder', folderPicker: folderPicker() } }))
-const newDownloadFolder = ({ inactive = false } = {}) => sized(FormControlController.render({
+const verticalFolder = () => sized(FormControlComponent.render({ slots: { label: 'Folder', folderPicker: folderPicker() } }))
+const newDownloadFolder = ({ inactive = false } = {}) => sized(FormControlComponent.render({
   layout: 'horizontal',
   labelWidth: 'narrow',
   inactive,
   slots: { label: 'Folder', folderPicker: folderPicker() }
 }), ROW_WIDTH)
-const configurationFolder = ({ invalid = false } = {}) => sized(FormControlController.render({
+const configurationFolder = ({ invalid = false } = {}) => sized(FormControlComponent.render({
   layout: 'horizontal',
   invalid,
   values: { required: true, touched: invalid },
@@ -123,7 +123,7 @@ const configurationFolder = ({ invalid = false } = {}) => sized(FormControlContr
 const renameWithValidation = () => {
   const container = document.createElement('div')
   container.className = FIELD_WIDTH
-  const draw = (name) => render(FormControlController.render({
+  const draw = (name) => render(FormControlComponent.render({
     id: 'rename',
     invalid: !name,
     values: { required: true },
@@ -162,7 +162,7 @@ export const Overview = {
   }, appearances(() => html`${sheet()}${inUse()}${horizontal()}`)))
 }
 
-export const Playground = playground(FormControlController, {
+export const Playground = playground(FormControlComponent, {
   args: {
     invalid: true,
     slots: {
@@ -187,7 +187,7 @@ export const Required = {
   render: () => showcase(section({
     title: 'Required',
     description: 'A red asterisk after the label for sighted users; screen readers hear "required" once, from the field.'
-  }, appearances(() => column(example('Required', sized(FormControlController.render({
+  }, appearances(() => column(example('Required', sized(FormControlComponent.render({
     values: { required: true },
     slots: { label: 'Name', textInput: { values: { value: NAME } } }
   })))))))

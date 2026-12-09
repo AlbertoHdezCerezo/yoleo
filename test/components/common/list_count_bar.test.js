@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { ListCountBarController } from '../../../src/components/common/list_count_bar_controller.js'
+import { ListCountBarComponent } from '../../../src/components/common/list_count_bar_component.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -35,7 +35,7 @@ class Downloads extends BaseComponent {
   }
 
   static template () {
-    return html`${ListCountBarController.render({
+    return html`${ListCountBarComponent.render({
       id: 'downloads-count',
       selecting: this.selecting,
       values: LABELS,
@@ -87,34 +87,34 @@ describe('ListCountBar', () => {
 
   describe('constructor', () => {
     test('without a count label raises an ArgumentError', () => {
-      const error = errorFrom(() => ListCountBarController.render({ values: { ...LABELS, countLabel: '' } }))
+      const error = errorFrom(() => ListCountBarComponent.render({ values: { ...LABELS, countLabel: '' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-count-bar')
     })
 
     test.each(['selectLabel', 'cancelLabel'])('with %s alone raises an ArgumentError', (name) => {
-      const error = errorFrom(() => ListCountBarController.render({ values: { countLabel: '5 downloads', [name]: LABELS[name] } }))
+      const error = errorFrom(() => ListCountBarComponent.render({ values: { countLabel: '5 downloads', [name]: LABELS[name] } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-count-bar')
     })
 
     test('selecting without the button\'s labels raises an ArgumentError', () => {
-      const error = errorFrom(() => ListCountBarController.render({ selecting: true, values: { countLabel: '5 downloads' } }))
+      const error = errorFrom(() => ListCountBarComponent.render({ selecting: true, values: { countLabel: '5 downloads' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--list-count-bar')
     })
 
     test('renders only as a div', () => {
-      expect(() => ListCountBarController.render({ tag: 'section', values: LABELS })).toThrow(ArgumentError)
+      expect(() => ListCountBarComponent.render({ tag: 'section', values: LABELS })).toThrow(ArgumentError)
     })
   })
 
   describe('.render', () => {
     test('renders a div with the strip\'s height, padding and rule, and the count as muted, tabular interface text', async () => {
-      const { element } = await mount(ListCountBarController, { values: LABELS })
+      const { element } = await mount(ListCountBarComponent, { values: LABELS })
       const [count] = componentsIn(element, 'text')
 
       expect(element.localName).toBe('div')
@@ -124,7 +124,7 @@ describe('ListCountBar', () => {
     })
 
     test('ends with Select, a small invisible button pushed to the end, whose id is the bar\'s with -button', async () => {
-      const { element } = await mount(ListCountBarController, { id: 'downloads-count', values: LABELS })
+      const { element } = await mount(ListCountBarComponent, { id: 'downloads-count', values: LABELS })
       const button = buttonOf(element)
 
       expect(button.textContent.trim()).toBe('Select')
@@ -134,14 +134,14 @@ describe('ListCountBar', () => {
     })
 
     test('while selecting, the button reads Cancel', async () => {
-      const { element } = await mount(ListCountBarController, { selecting: true, values: LABELS })
+      const { element } = await mount(ListCountBarComponent, { selecting: true, values: LABELS })
 
       expect(element.dataset.selecting).toBe('true')
       expect(buttonOf(element).textContent.trim()).toBe('Cancel')
     })
 
     test('without the labels, shows the count alone', async () => {
-      const { element } = await mount(ListCountBarController, { values: { countLabel: '1 of 12 notices' } })
+      const { element } = await mount(ListCountBarComponent, { values: { countLabel: '1 of 12 notices' } })
 
       expect(componentsIn(element, 'button')).toHaveLength(0)
       expect(element.textContent.trim()).toBe('1 of 12 notices')

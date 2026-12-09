@@ -1,8 +1,8 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import { SetupStepsController } from './setup_steps_controller.js'
-import { SetupWizardCardController } from './setup_wizard_card_controller.js'
+import { SetupStepsComponent } from './setup_steps_component.js'
+import { SetupWizardCardComponent } from './setup_wizard_card_component.js'
 
 export default { title: 'Pairing/SetupSteps', parameters: { layout: 'fullscreen' } }
 
@@ -27,7 +27,7 @@ const inCardWidth = content => html`<div class=${WIDTH}>${content}</div>`
  * @param {object} values SetupSteps values
  * @returns {import('lit-html').TemplateResult} the steps at the card's inner width, in one half of appearances()
  */
-const steps = values => html`<div class="${WIDTH} ${HALF}">${SetupStepsController.render({ values })}</div>`
+const steps = values => html`<div class="${WIDTH} ${HALF}">${SetupStepsComponent.render({ values })}</div>`
 
 export const Overview = {
   render: () => showcase(section({
@@ -40,7 +40,7 @@ export const Overview = {
       example('Last step · every segment filled', steps(LAST))))}`)))
 }
 
-export const Playground = playground(SetupStepsController, {
+export const Playground = playground(SetupStepsComponent, {
   args: FIRST,
   frame: inCardWidth
 })
@@ -60,7 +60,7 @@ export const Steps = {
  *
  * @returns {import('lit-html').TemplateResult}
  */
-const wizardCard = () => SetupWizardCardController.render({
+const wizardCard = () => SetupWizardCardComponent.render({
   slots: {
     steps: { values: FIRST },
     heading: 'Connect YoLeo to your reMarkable',

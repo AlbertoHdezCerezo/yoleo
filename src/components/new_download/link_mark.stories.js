@@ -3,7 +3,7 @@ import { repeat } from 'lit-html/directives/repeat.js'
 import { expect, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { LinkMarkController } from './link_mark_controller.js'
+import { LinkMarkComponent } from './link_mark_component.js'
 
 export default { title: 'NewDownload/LinkMark', parameters: { layout: 'fullscreen' } }
 
@@ -40,7 +40,7 @@ const PAGE_STYLES = html`<style>
 const onALine = (mark, { title = 'Attention Is All You Need', size = 'PDF, 2.1 MB' } = {}) => html`
   <p class="web-page tw:m-0 tw:px-3 tw:py-2"><a href="#document">${title}</a>${mark} (${size})</p>`
 
-const mark = (options = {}) => LinkMarkController.render({ values: { label: LABEL }, ...options })
+const mark = (options = {}) => LinkMarkComponent.render({ values: { label: LABEL }, ...options })
 
 /**
  * Focuses a mark as Tab does, so the preview shows its focus ring. Asserts focus, not :focus-visible, which the
@@ -68,7 +68,7 @@ export const Overview = {
   play: focusFirst
 }
 
-export const Playground = playground(LinkMarkController, {
+export const Playground = playground(LinkMarkComponent, {
   args: { label: LABEL },
   frame: component => html`${PAGE_STYLES}${onALine(component)}`
 })
@@ -134,7 +134,7 @@ const article = (appearance) => {
       <ul class="tw:m-0 tw:mt-2 tw:pl-5">
         ${repeat(ARTICLE_LINKS, link => link.id, link => html`
           <li><a href="#${appearance}-${link.id}"
-                 @mouseenter=${() => point(link.id)} @mouseleave=${() => point(null)}>${link.title}</a>${LinkMarkController.render({
+                 @mouseenter=${() => point(link.id)} @mouseleave=${() => point(null)}>${link.title}</a>${LinkMarkComponent.render({
               id: markId(link),
               pointed: state.pointed === link.id,
               expanded: state.open === markId(link),

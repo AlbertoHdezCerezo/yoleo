@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { render } from 'lit-html'
-import { LogController } from '../../../src/components/common/log_controller.js'
+import { LogComponent } from '../../../src/components/common/log_component.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -33,7 +33,7 @@ const linesOf = (element) => [...element.children].map(item => ({
 describe('Log', () => {
   describe('.render', () => {
     test('renders an ol in a sunk box with one LogLine per line, in order', async () => {
-      const { element } = await mount(LogController, { slots: { lines: LINES } })
+      const { element } = await mount(LogComponent, { slots: { lines: LINES } })
 
       expect(element.localName).toBe('ol')
       expect([...element.classList]).toEqual(expect.arrayContaining(BOX))
@@ -46,7 +46,7 @@ describe('Log', () => {
     })
 
     test('is not a live region, so new lines are not announced', async () => {
-      const { element } = await mount(LogController, { slots: { lines: LINES } })
+      const { element } = await mount(LogComponent, { slots: { lines: LINES } })
 
       expect(element.getAttribute('role')).toBeNull()
       expect(element.getAttribute('aria-live')).toBeNull()
@@ -56,20 +56,20 @@ describe('Log', () => {
       ['missing', {}],
       ['empty', { lines: [] }]
     ])('%s lines are refused', (_, slots) => {
-      const error = errorFrom(() => LogController.render({ slots }))
+      const error = errorFrom(() => LogComponent.render({ slots }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--log')
     })
 
     test('renders only as an ol', () => {
-      expect(() => LogController.render({ tag: 'ul', slots: { lines: LINES } })).toThrow(ArgumentError)
+      expect(() => LogComponent.render({ tag: 'ul', slots: { lines: LINES } })).toThrow(ArgumentError)
     })
 
     test('a new line renders the lines again, appended', async () => {
-      const { element } = await mount(LogController, { slots: { lines: LINES.slice(0, 2) } })
+      const { element } = await mount(LogComponent, { slots: { lines: LINES.slice(0, 2) } })
 
-      render(LogController.render({ slots: { lines: LINES } }), element.parentElement)
+      render(LogComponent.render({ slots: { lines: LINES } }), element.parentElement)
 
       expect(linesOf(element).map(({ time }) => time)).toEqual(['10:48:30', '10:48:31', '10:48:31'])
     })

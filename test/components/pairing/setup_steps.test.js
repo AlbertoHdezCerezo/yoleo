@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { render } from 'lit-html'
-import { SetupStepsController } from '../../../src/components/pairing/setup_steps_controller.js'
+import { SetupStepsComponent } from '../../../src/components/pairing/setup_steps_component.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -25,7 +25,7 @@ const isFilled = segment => segment.classList.contains('tw:bg-ink')
 describe('SetupSteps', () => {
   describe('.render', () => {
     test('renders a column with the title in a p Eyebrow, then the bar', async () => {
-      const { element } = await mount(SetupStepsController, { values: FIRST })
+      const { element } = await mount(SetupStepsComponent, { values: FIRST })
       const [eyebrow, bar] = element.children
 
       expect(element.localName).toBe('div')
@@ -38,7 +38,7 @@ describe('SetupSteps', () => {
     })
 
     test('the bar is small, 6px high, and has one segment per step', async () => {
-      const { element } = await mount(SetupStepsController, { values: { ...FIRST, total: 4, title: 'Step 1 of 4 · Pairing code' } })
+      const { element } = await mount(SetupStepsComponent, { values: { ...FIRST, total: 4, title: 'Step 1 of 4 · Pairing code' } })
       const bar = barOf(element)
 
       expect(bar.dataset.size).toBe('small')
@@ -52,13 +52,13 @@ describe('SetupSteps', () => {
       ['the second step', { current: 2, total: 3, title: 'Step 2 of 3 · Second step' }, [true, true, false]],
       ['the last step', LAST, [true, true, true]]
     ])('on %s, fills the steps reached and leaves the others on the track', async (_, values, filled) => {
-      const { element } = await mount(SetupStepsController, { values })
+      const { element } = await mount(SetupStepsComponent, { values })
 
       expect(segmentsOf(element).map(isFilled)).toEqual(filled)
     })
 
     test('a step not reached keeps no fill in forced colours either', async () => {
-      const { element } = await mount(SetupStepsController, { values: FIRST })
+      const { element } = await mount(SetupStepsComponent, { values: FIRST })
       const [reached, notReached] = segmentsOf(element)
 
       expect(reached.classList.contains('tw:forced-colors:bg-[CanvasText]')).toBe(true)
@@ -66,13 +66,13 @@ describe('SetupSteps', () => {
     })
 
     test('each segment is one step of the bar', async () => {
-      const { element } = await mount(SetupStepsController, { values: FIRST })
+      const { element } = await mount(SetupStepsComponent, { values: FIRST })
 
       expect(segmentsOf(element).map(segment => segment.style.width)).toEqual(['33.33333333333333%', '33.33333333333333%', '33.33333333333333%'])
     })
 
     test('hides the bar from screen readers: the eyebrow says the step in words', async () => {
-      const { element } = await mount(SetupStepsController, { values: FIRST })
+      const { element } = await mount(SetupStepsComponent, { values: FIRST })
 
       expect(barOf(element).getAttribute('aria-hidden')).toBe('true')
     })
@@ -82,7 +82,7 @@ describe('SetupSteps', () => {
       ['above total', { current: 4 }],
       ['left out', { current: undefined }]
     ])('refuses a current step %s', (_, current) => {
-      const error = errorFrom(() => SetupStepsController.render({ values: { ...FIRST, ...current } }))
+      const error = errorFrom(() => SetupStepsComponent.render({ values: { ...FIRST, ...current } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-pairing--setup-steps')
@@ -90,14 +90,14 @@ describe('SetupSteps', () => {
 
     test('refuses an empty title, through the bar\'s label', () => {
       // the bar is rendered with the template, so the error comes when lit draws it
-      const error = errorFrom(() => render(SetupStepsController.render({ values: { ...FIRST, title: ' ' } }), document.createElement('div')))
+      const error = errorFrom(() => render(SetupStepsComponent.render({ values: { ...FIRST, title: ' ' } }), document.createElement('div')))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--progress-bar')
     })
 
     test('refuses a tag other than div', () => {
-      const error = errorFrom(() => SetupStepsController.render({ tag: 'section', values: FIRST }))
+      const error = errorFrom(() => SetupStepsComponent.render({ tag: 'section', values: FIRST }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-pairing--setup-steps')

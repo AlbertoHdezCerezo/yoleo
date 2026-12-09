@@ -2,9 +2,9 @@ import { html, nothing, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { ButtonController } from './button_controller.js'
-import { InlineMessageController } from './inline_message_controller.js'
-import { LinkController } from './link_controller.js'
+import { ButtonComponent } from './button_component.js'
+import { InlineMessageComponent } from './inline_message_component.js'
+import { LinkComponent } from './link_component.js'
 
 export default { title: 'Common/InlineMessage', parameters: { layout: 'fullscreen' } }
 
@@ -32,18 +32,18 @@ const field = ({ id, label, value = '', message }) => {
       <label for=${id} class="tw:font-ui tw:text-sm tw:font-semibold tw:text-ink">${label}</label>
       <input id=${id} type="text" .value=${value} aria-invalid=${invalid ? 'true' : nothing}
         aria-describedby=${`${id}-message`} class="${FIELD} ${invalid ? 'tw:border-danger' : 'tw:border-edge'}">
-      ${InlineMessageController.render({ ...message, id: `${id}-message` })}
+      ${InlineMessageComponent.render({ ...message, id: `${id}-message` })}
     </div>`
 }
 
 // A link in a danger message takes its colour, and is underlined so it never relies on it.
-const link = (words) => LinkController.render({ variant: 'danger', attributes: { href: '#edit-configuration' }, slots: { default: words } })
+const link = (words) => LinkComponent.render({ variant: 'danger', attributes: { href: '#edit-configuration' }, slots: { default: words } })
 
 const variants = () => examples(
-  example('Default · a note', InlineMessageController.render({ slots: { default: 'Keeps the page’s title unless you change it.' } })),
-  example('Success · a confirmation', InlineMessageController.render({ variant: 'success', slots: { default: 'Saved' } })),
-  example('Attention · a warning', InlineMessageController.render({ variant: 'attention', slots: { default: 'Sent before on 12 Nov to /YoLeo/Papers' } })),
-  example('Danger · what is wrong', InlineMessageController.render({ variant: 'danger', slots: { default: NAME_MISSING } })))
+  example('Default · a note', InlineMessageComponent.render({ slots: { default: 'Keeps the page’s title unless you change it.' } })),
+  example('Success · a confirmation', InlineMessageComponent.render({ variant: 'success', slots: { default: 'Saved' } })),
+  example('Attention · a warning', InlineMessageComponent.render({ variant: 'attention', slots: { default: 'Sent before on 12 Nov to /YoLeo/Papers' } })),
+  example('Danger · what is wrong', InlineMessageComponent.render({ variant: 'danger', slots: { default: NAME_MISSING } })))
 
 // Ids take the appearance, since appearances() draws a panel for each on the same page.
 const underAField = appearance => column(
@@ -69,10 +69,10 @@ const withALink = appearance => column(
   })))
 
 const longText = () => column(
-  example('English · wraps beside the icon', html`<div class=${WIDTH}>${InlineMessageController.render({
+  example('English · wraps beside the icon', html`<div class=${WIDTH}>${InlineMessageComponent.render({
     variant: 'danger', tag: 'p', slots: { default: CODE_FAILED }
   })}</div>`),
-  example('German · longer words', html`<div class=${WIDTH}>${InlineMessageController.render({
+  example('German · longer words', html`<div class=${WIDTH}>${InlineMessageComponent.render({
     variant: 'danger',
     tag: 'p',
     attributes: { lang: 'de' },
@@ -96,11 +96,11 @@ const pairing = (id) => {
         <input id=${id} type="text" value="ABCD EFGH" aria-invalid=${failed ? 'true' : nothing}
           aria-describedby=${failed ? `${id}-message` : nothing} class="${FIELD} ${failed ? 'tw:border-danger' : 'tw:border-edge'}">
         ${failed
-          ? InlineMessageController.render({ variant: 'danger', id: `${id}-message`, values: { announce: true }, slots: { default: CODE_FAILED } })
+          ? InlineMessageComponent.render({ variant: 'danger', id: `${id}-message`, values: { announce: true }, slots: { default: CODE_FAILED } })
           : nothing}
       </div>
       <div class="tw:contents" @click=${() => draw(true)}>
-        ${ButtonController.render({ variant: 'primary', slots: { default: 'Connect' } })}
+        ${ButtonComponent.render({ variant: 'primary', slots: { default: 'Connect' } })}
       </div>
     </div>`, container)
   draw(false)
@@ -120,7 +120,7 @@ export const Overview = {
       }))))}`)))
 }
 
-export const Playground = playground(InlineMessageController, {
+export const Playground = playground(InlineMessageComponent, {
   args: { slots: { default: NAME_MISSING } }
 })
 

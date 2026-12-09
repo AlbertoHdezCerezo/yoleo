@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { TextInputController, BOX, SIZE, STATES } from '../../../src/components/common/text_input_controller.js'
+import { TextInputComponent, BOX, SIZE, STATES } from '../../../src/components/common/text_input_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -38,7 +38,7 @@ class DownloadsSearch extends BaseComponent {
   }
 
   static template () {
-    return TextInputController.render({
+    return TextInputComponent.render({
       size: 'small',
       values: { type: 'search', label: 'Search downloads' },
       actions: {
@@ -80,7 +80,7 @@ describe('TextInput', () => {
 
   describe('.render', () => {
     test('renders a div in the group, with the defaults in data attributes', async () => {
-      const { element } = await mount(TextInputController, LABELLED)
+      const { element } = await mount(TextInputComponent, LABELLED)
 
       expect(element.localName).toBe('div')
       expect(element.classList).toContain('tw:group/text-input')
@@ -90,7 +90,7 @@ describe('TextInput', () => {
     })
 
     test('holds a text input with no autocomplete, drawn as the box', async () => {
-      const { element } = await mount(TextInputController, LABELLED)
+      const { element } = await mount(TextInputComponent, LABELLED)
       const input = inputOf(element)
 
       expect(element.querySelectorAll('input')).toHaveLength(1)
@@ -109,7 +109,7 @@ describe('TextInput', () => {
       ['medium', 'tw:h-9.5', 'tw:pr-3'],
       ['large', 'tw:group-data-[size=large]/text-input:h-11', 'tw:group-data-[size=large]/text-input:not-data-[trailing=true]:pr-3.5']
     ])('%s sets data-size, which the input\'s height and right padding sit behind', async (size, height, right) => {
-      const { element } = await mount(TextInputController, { ...LABELLED, size })
+      const { element } = await mount(TextInputComponent, { ...LABELLED, size })
 
       expect(element.dataset.size).toBe(size)
       expect(inputOf(element).classList).toContain(height)
@@ -117,7 +117,7 @@ describe('TextInput', () => {
     })
 
     test('type, value and placeholder reach the input', async () => {
-      const { element } = await mount(TextInputController, {
+      const { element } = await mount(TextInputComponent, {
         values: { type: 'url', label: 'Link to a PDF or EPUB', value: 'https://arxiv.org/pdf/1706.03762', placeholder: 'Paste a link' }
       })
       const input = inputOf(element)
@@ -128,7 +128,7 @@ describe('TextInput', () => {
     })
 
     test('a leading visual makes room on the left: the input gets data-leading', async () => {
-      const { element } = await mount(TextInputController, { ...LABELLED, slots: { leadingVisual: SEARCH_ICON } })
+      const { element } = await mount(TextInputComponent, { ...LABELLED, slots: { leadingVisual: SEARCH_ICON } })
       const input = inputOf(element)
       const [icon] = iconsOf(element)
 
@@ -144,7 +144,7 @@ describe('TextInput', () => {
       ['a trailing visual', { trailingVisual: SEARCH_ICON }],
       ['a trailing action', { trailingAction: CLEAR }]
     ])('%s makes room on the right: the input gets data-trailing', async (_, slots) => {
-      const { element } = await mount(TextInputController, { ...LABELLED, slots })
+      const { element } = await mount(TextInputComponent, { ...LABELLED, slots })
       const input = inputOf(element)
 
       expect(input.dataset).toMatchObject({ leading: 'false', trailing: 'true' })
@@ -152,7 +152,7 @@ describe('TextInput', () => {
     })
 
     test('a trailing action is an invisible small IconButton named by the caller\'s label', async () => {
-      const { element } = await mount(TextInputController, { ...LABELLED, slots: { trailingAction: CLEAR } })
+      const { element } = await mount(TextInputComponent, { ...LABELLED, slots: { trailingAction: CLEAR } })
       const button = iconButtonOf(element)
 
       expect(button.dataset).toMatchObject({ variant: 'invisible', size: 'small', inactive: 'false' })
@@ -162,19 +162,19 @@ describe('TextInput', () => {
     })
 
     test('a trailing action is inactive when the field is', async () => {
-      const { element } = await mount(TextInputController, { ...LABELLED, inactive: true, slots: { trailingAction: CLEAR } })
+      const { element } = await mount(TextInputComponent, { ...LABELLED, inactive: true, slots: { trailingAction: CLEAR } })
 
       expect(iconButtonOf(element).getAttribute('aria-disabled')).toBe('true')
     })
 
     test('label names the input', async () => {
-      const { element } = await mount(TextInputController, LABELLED)
+      const { element } = await mount(TextInputComponent, LABELLED)
 
       expect(inputOf(element).getAttribute('aria-label')).toBe('Search downloads')
     })
 
     test('inputId, describedby and required tie the input to a label elsewhere', async () => {
-      const { element } = await mount(TextInputController, {
+      const { element } = await mount(TextInputComponent, {
         values: { inputId: 'download-name', describedby: 'download-name-message', required: true }
       })
       const input = inputOf(element)
@@ -186,14 +186,14 @@ describe('TextInput', () => {
     })
 
     test('with neither a label nor an inputId, it is refused', () => {
-      const error = errorFrom(() => TextInputController.render())
+      const error = errorFrom(() => TextInputComponent.render())
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--text-input')
     })
 
     test('invalid: the element says so, which turns the edge red, and the input is aria-invalid', async () => {
-      const { element } = await mount(TextInputController, { ...LABELLED, invalid: true })
+      const { element } = await mount(TextInputComponent, { ...LABELLED, invalid: true })
       const input = inputOf(element)
 
       expect(element.dataset.invalid).toBe('true')
@@ -202,7 +202,7 @@ describe('TextInput', () => {
     })
 
     test('without a state, the input has no ARIA state', async () => {
-      const { element } = await mount(TextInputController, LABELLED)
+      const { element } = await mount(TextInputComponent, LABELLED)
       const input = inputOf(element)
 
       expect(input.hasAttribute('aria-invalid')).toBe(false)
@@ -211,7 +211,7 @@ describe('TextInput', () => {
     })
 
     test('inactive: the input is aria-disabled and readonly, not disabled, and stays focusable', async () => {
-      const { element } = await mount(TextInputController, { ...LABELLED, inactive: true })
+      const { element } = await mount(TextInputComponent, { ...LABELLED, inactive: true })
       const input = inputOf(element)
 
       expect(element.dataset.inactive).toBe('true')
@@ -223,14 +223,14 @@ describe('TextInput', () => {
     })
 
     test('inactive and invalid together are refused', () => {
-      const error = errorFrom(() => TextInputController.render({ ...LABELLED, inactive: true, invalid: true }))
+      const error = errorFrom(() => TextInputComponent.render({ ...LABELLED, inactive: true, invalid: true }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--text-input')
     })
 
     test('readonly: the input is readonly only', async () => {
-      const { element } = await mount(TextInputController, { ...LABELLED, readonly: true })
+      const { element } = await mount(TextInputComponent, { ...LABELLED, readonly: true })
       const input = inputOf(element)
 
       expect(element.dataset.readonly).toBe('true')
@@ -239,7 +239,7 @@ describe('TextInput', () => {
     })
 
     test('inPlace: draws the name editable in place, with a pencil', async () => {
-      const { element } = await mount(TextInputController, { variant: 'inPlace', values: { inputId: 'name', value: 'Attention Is All You Need' } })
+      const { element } = await mount(TextInputComponent, { variant: 'inPlace', values: { inputId: 'name', value: 'Attention Is All You Need' } })
       const input = inputOf(element)
       const [pencil] = iconsOf(element)
 
@@ -258,29 +258,29 @@ describe('TextInput', () => {
       ['a trailing visual', { slots: { trailingVisual: SEARCH_ICON } }],
       ['a trailing action', { slots: { trailingAction: CLEAR } }]
     ])('inPlace with %s is refused', (_, options) => {
-      const error = errorFrom(() => TextInputController.render({ ...LABELLED, variant: 'inPlace', ...options }))
+      const error = errorFrom(() => TextInputComponent.render({ ...LABELLED, variant: 'inPlace', ...options }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--text-input')
     })
 
     test('a trailing visual with a trailing action is refused', () => {
-      const error = errorFrom(() => TextInputController.render({ ...LABELLED, slots: { trailingVisual: SEARCH_ICON, trailingAction: CLEAR } }))
+      const error = errorFrom(() => TextInputComponent.render({ ...LABELLED, slots: { trailingVisual: SEARCH_ICON, trailingAction: CLEAR } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--text-input')
     })
 
     test.each(['password', 'email', 'number'])('type %p is refused', (type) => {
-      expect(() => TextInputController.render({ values: { label: 'Name', type } })).toThrow(ArgumentError)
+      expect(() => TextInputComponent.render({ values: { label: 'Name', type } })).toThrow(ArgumentError)
     })
 
     test.each(['decimal', 'email', 'text'])('inputmode %p is refused', (inputmode) => {
-      expect(() => TextInputController.render({ values: { label: 'Size limit in MB', inputmode } })).toThrow(ArgumentError)
+      expect(() => TextInputComponent.render({ values: { label: 'Size limit in MB', inputmode } })).toThrow(ArgumentError)
     })
 
     test('inputmode numeric keeps the text type', async () => {
-      const { element } = await mount(TextInputController, { values: { label: 'Size limit in MB', inputmode: 'numeric' } })
+      const { element } = await mount(TextInputComponent, { values: { label: 'Size limit in MB', inputmode: 'numeric' } })
       const input = inputOf(element)
 
       expect(input.getAttribute('type')).toBe('text')
@@ -292,22 +292,22 @@ describe('TextInput', () => {
       ['raw SVG', html`<svg viewBox="0 0 16 16"></svg>`],
       ['an unknown icon name', { values: { name: 'magnifier' } }]
     ])('%s as a visual is refused', (_, visual) => {
-      expect(() => TextInputController.render({ ...LABELLED, slots: { leadingVisual: visual } })).toThrow(ArgumentError)
+      expect(() => TextInputComponent.render({ ...LABELLED, slots: { leadingVisual: visual } })).toThrow(ArgumentError)
     })
 
     test('renders only as a div', () => {
-      expect(() => TextInputController.render({ ...LABELLED, tag: 'span' })).toThrow(ArgumentError)
+      expect(() => TextInputComponent.render({ ...LABELLED, tag: 'span' })).toThrow(ArgumentError)
     })
   })
 
   describe('#valueValueChanged', () => {
     test('rendering again with the same value keeps what the user typed, and the caret', async () => {
-      const { element } = await mount(TextInputController, LABELLED)
+      const { element } = await mount(TextInputComponent, LABELLED)
       const input = inputOf(element)
       input.value = 'attention'
       input.setSelectionRange(3, 3)
 
-      render(TextInputController.render({ ...LABELLED, invalid: true }), element.parentElement)
+      render(TextInputComponent.render({ ...LABELLED, invalid: true }), element.parentElement)
       await nextTick()
 
       expect(element.dataset.invalid).toBe('true')
@@ -316,11 +316,11 @@ describe('TextInput', () => {
     })
 
     test('a new value replaces what is in the input', async () => {
-      const { element } = await mount(TextInputController, LABELLED)
+      const { element } = await mount(TextInputComponent, LABELLED)
       const input = inputOf(element)
       input.value = 'attention'
 
-      render(TextInputController.render({ values: { label: 'Search downloads', value: 'arxiv' } }), element.parentElement)
+      render(TextInputComponent.render({ values: { label: 'Search downloads', value: 'arxiv' } }), element.parentElement)
       await nextTick()
 
       expect(input.value).toBe('arxiv')
@@ -329,7 +329,7 @@ describe('TextInput', () => {
 
   describe('#inactiveValue', () => {
     test('set while invalid, is reported, and the last good render stays', async () => {
-      const { element, component } = await mount(TextInputController, { ...LABELLED, invalid: true })
+      const { element, component } = await mount(TextInputComponent, { ...LABELLED, invalid: true })
       const reported = []
       component.application.handleError = (error) => reported.push(error)
 

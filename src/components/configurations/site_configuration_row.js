@@ -1,6 +1,6 @@
 import { BYTES_IN_A_MEGABYTE, SUPPORTED_FORMATS } from '../../app/models/download_configuration.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
-import { ConfigurationEditorController } from './configuration_editor_controller.js'
+import { ConfigurationEditorComponent } from './configuration_editor_component.js'
 
 /** The key of `words.formats` for a configuration that accepts every supported format. */
 const EVERY_FORMAT = 'every'
@@ -120,7 +120,7 @@ export default class SiteConfigurationRow {
               { slots: { icon: { values: { name: 'file' } }, default: `${words.formats[formats]} · ${SiteConfigurationRow.#sizeLimitIn(configuration, words)}` } }
             ],
         trailingVisual: { values: { name: expanded ? 'chevron-down' : 'chevron-right' } },
-        ...(expanded && { panel: ConfigurationEditorController.render({ ...editor, aria: { ...editor.aria, labelledby: `${id}-title` } }) })
+        ...(expanded && { panel: ConfigurationEditorComponent.render({ ...editor, aria: { ...editor.aria, labelledby: `${id}-title` } }) })
       },
       actions: { open, ...(select && { select }) }
     }

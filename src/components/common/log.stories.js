@@ -1,9 +1,9 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { ListController } from './list_controller.js'
-import { LogController } from './log_controller.js'
-import { LogLineController } from './log_line_controller.js'
+import { ListComponent } from './list_component.js'
+import { LogComponent } from './log_component.js'
+import { LogLineComponent } from './log_line_component.js'
 
 export default { title: 'Common/Log', parameters: { layout: 'fullscreen' } }
 
@@ -62,7 +62,7 @@ const TONES = [
  */
 const box = (content) => html`<div class="tw:w-[420px] tw:max-w-[calc(100vw-6rem)] tw:md:max-w-[calc(50vw-5rem)]">${content}</div>`
 
-const log = (lines) => LogController.render({ slots: { lines } })
+const log = (lines) => LogComponent.render({ slots: { lines } })
 
 const overview = () => html`
   ${group('Failed', examples(example('Danger · the reason it stopped', box(log(FAILED)))))}
@@ -79,7 +79,7 @@ export const Overview = {
 }
 
 // Log itself has no variants or values: the playground tries a LogLine, shown last in a Log after two plain lines.
-export const Playground = playground(LogLineController, {
+export const Playground = playground(LogLineComponent, {
   args: { tone: 'danger', datetime: '2026-12-06T10:48:31', slots: FAILED[2].slots },
   frame: (_, { tone, datetime, slots }) => box(log([...FAILED.slice(0, 2), { tone, values: { datetime }, slots }]))
 })
@@ -123,7 +123,7 @@ export const InAStep = {
       'DownloadAttempt places it.'
   }, appearances(appearance => box(html`
     <div class="tw:border-t tw:border-line">
-      ${ListController.render({
+      ${ListComponent.render({
         aria: { label: `Steps · ${appearance}` },
         slots: { items: [step(`step-${appearance}`, 'Download the file', 'Interrupted', 'attention', INTERRUPTED)] }
       })}

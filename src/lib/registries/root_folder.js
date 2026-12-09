@@ -8,8 +8,8 @@ import { NamespaceFolder } from './namespace_folder.js'
  * roots with a namespace, so one index exports everything.
  *
  * @example
- * const ui = new RootFolder({ path: '/…/lib/ui_framework/components', suffix: '_controller.js', namespace: 'Ui' })
- * new RootFolder({ path: '/…/app/components', suffix: '_controller.js', namespace: null, namedRootFolders: [ui] }).generateExportIndex()
+ * const ui = new RootFolder({ path: '/…/lib/ui_framework/components', suffix: '_component.js', namespace: 'Ui' })
+ * new RootFolder({ path: '/…/app/components', suffix: '_component.js', namespace: null, namedRootFolders: [ui] }).generateExportIndex()
  * // app/components/index.js: export * as Surfaces from './surfaces/index.js'
  * //                          export * as Ui from '../../lib/ui_framework/components/index.js'
  */
@@ -22,7 +22,7 @@ export class RootFolder extends NamespaceFolder {
   /**
    * @param {object} options
    * @param {string} options.path its absolute path
-   * @param {string} options.suffix what the name of every entry file ends with (`_controller.js`)
+   * @param {string} options.suffix what the name of every entry file ends with (`_component.js`)
    * @param {string | null} options.namespace the namespace its top-level files belong to (`Ui`); null for a root
    *   whose folders are the namespaces
    * @param {RootFolder[]} [options.namedRootFolders] the roots with a namespace its index re-exports, for a root without one

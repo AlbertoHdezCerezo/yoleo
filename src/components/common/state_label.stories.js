@@ -1,9 +1,9 @@
 import { html } from 'lit-html'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { ListController } from './list_controller.js'
-import { ListItemDescriptionController } from './list_item_description_controller.js'
+import { ListComponent } from './list_component.js'
+import { ListItemDescriptionComponent } from './list_item_description_component.js'
 import StateLabel from './state_label.js'
-import { TextController } from './text_controller.js'
+import { TextComponent } from './text_component.js'
 
 // No Playground: StateLabel is not a component, only the options it gives a ListItemDescription.
 export default { title: 'Common/StateLabel', parameters: { layout: 'fullscreen' } }
@@ -96,7 +96,7 @@ const linesOf = kind => kind.states.map(state => optionsFor(kind, state))
 
 /** Lines on their own, stacked as a ListItem stacks them: a flex column with a 6px gap. */
 const lines = (...options) => html`
-  <div class="tw:flex tw:flex-col tw:gap-1.5">${options.map(option => ListItemDescriptionController.render(option))}</div>`
+  <div class="tw:flex tw:flex-col tw:gap-1.5">${options.map(option => ListItemDescriptionComponent.render(option))}</div>`
 
 /** Lines at a narrow details column's width, never wider than the canvas. */
 const narrow = content => html`<div class="tw:w-[320px] tw:max-w-[calc(100vw-6rem)]">${content}</div>`
@@ -105,7 +105,7 @@ export const Overview = {
   render: () => showcase(section({
     title: 'StateLabel',
     description: 'How each state of a download, a document, a notice, a batch outcome or an attempt step looks at the start of a line of facts: its ' +
-      'tone and its icon, before the word the view passes. Not a component: it gives a ListItemDescriptionController its options.'
+      'tone and its icon, before the word the view passes. Not a component: it gives a ListItemDescriptionComponent its options.'
   }, appearances(() => KINDS.map(kind => group(kind.title, narrow(lines(...linesOf(kind))))))))
 }
 
@@ -120,9 +120,9 @@ export const StatesByKind = {
   }, examples(...kind.states.map(state => labelled(kind, state))))))
 }
 
-/** Rows in a ListController, as they always sit, 440px wide at most. */
+/** Rows in a ListComponent, as they always sit, 440px wide at most. */
 const rows = (label, items) => html`
-  <div class="tw:w-[440px] tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">${ListController.render({ aria: { label }, slots: { items } })}</div>`
+  <div class="tw:w-[440px] tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">${ListComponent.render({ aria: { label }, slots: { items } })}</div>`
 
 /** A row with its state's line under its title. */
 const row = (id, title, description) => ({ id, slots: { default: title, descriptions: [description] } })
@@ -140,7 +140,7 @@ const pane = (width, content) => html`
     <div class="tw:flex tw:flex-col tw:gap-3">${content}</div>
   </div>`
 
-const title = words => TextController.render({ size: 'large', weight: 'semibold', slots: { default: words } })
+const title = words => TextComponent.render({ size: 'large', weight: 'semibold', slots: { default: words } })
 
 const failed = StateLabel.forDownload('failed')
 const sent = StateLabel.forOutcome('succeeded')
@@ -181,7 +181,7 @@ export const InUse = {
           failed.descriptionWith({ word: 'Failed', facts: 'PDF · /YoLeo · 10:48' }),
           { wrap: true, slots: { default: 'The website refused access (403), so the page could not be read.' } })}`)),
       example('Popup · a finished batch · 480px, as Dp15', pane('tw:w-[480px]', html`
-        ${TextController.render({ font: 'ui', weight: 'semibold', slots: { default: 'Sent again: 2 of 3' } })}
+        ${TextComponent.render({ font: 'ui', weight: 'semibold', slots: { default: 'Sent again: 2 of 3' } })}
         ${lines(
           sent.descriptionWith({ word: '2 queued', facts: 'Slides from the talk, Reading list for the seminar' }),
           couldNot.descriptionWith({ word: '1 couldn’t', facts: 'Quarterly letter, Q3: the website refused access (403)' }))}`))

@@ -2,7 +2,7 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import { SearchFilterBarController } from './search_filter_bar_controller.js'
+import { SearchFilterBarComponent } from './search_filter_bar_component.js'
 
 export default { title: 'Common/SearchFilterBar', parameters: { layout: 'fullscreen' } }
 
@@ -68,7 +68,7 @@ const filterBar = ({ searchLabel, groups, on = [], query = '' }) => {
   // a When choice other than Any time is a filter too, removed back to Any time
   const isOn = label => label === ANY_TIME ? !singleChoices.some(choice => filters.has(choice)) : filters.has(label)
 
-  const draw = () => render(SearchFilterBarController.render({
+  const draw = () => render(SearchFilterBarComponent.render({
     values: { ...LABELS, searchLabel, query },
     slots: {
       menu: groups && {
@@ -149,7 +149,7 @@ export const Overview = {
       example('Search only · Cp01', pane(filterBar({ searchLabel: 'Search sites' }), HALF))))))
 }
 
-export const Playground = playground(SearchFilterBarController, {
+export const Playground = playground(SearchFilterBarComponent, {
   args: {
     ...LABELS,
     searchLabel: 'Search downloads',

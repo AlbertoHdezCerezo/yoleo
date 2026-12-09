@@ -4,7 +4,7 @@
 import { Application } from '@hotwired/stimulus'
 import { jest } from '@jest/globals'
 import { render } from 'lit-html'
-import { ToastController } from '../../../src/components/common/toast_controller.js'
+import { ToastComponent } from '../../../src/components/common/toast_component.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -53,7 +53,7 @@ class Notices extends BaseComponent {
   static template () {
     return html`
       <button type="button">Rename</button>
-      ${ToastController.render({
+      ${ToastComponent.render({
         variant: this.toastVariant,
         values: { message: this.toastMessage, dismissLabel: 'Dismiss' },
         actions: { hide: this.boundMethodToChildComponent('clearToast') }
@@ -104,7 +104,7 @@ describe('Toast', () => {
 
   describe('.render', () => {
     test('with no message, renders an empty status region across the bottom, and no box', async () => {
-      const { element } = await mount(ToastController)
+      const { element } = await mount(ToastComponent)
 
       expect(element.localName).toBe('div')
       expect(element.getAttribute('role')).toBe('status')
@@ -120,7 +120,7 @@ describe('Toast', () => {
       ['attention', 'alert'],
       ['danger', 'no-access']
     ])('%s: with a message, renders the box with the %s icon and the message', async (variant, icon) => {
-      const { element } = await mount(ToastController, { variant, values: { message: SAVED, dismissLabel: 'Dismiss' } })
+      const { element } = await mount(ToastComponent, { variant, values: { message: SAVED, dismissLabel: 'Dismiss' } })
 
       expect(element.dataset.variant).toBe(variant)
       expect(boxOf(element)).not.toBeNull()
@@ -130,7 +130,7 @@ describe('Toast', () => {
     })
 
     test('the icon carries its colour behind the toast\'s variant', async () => {
-      const { element } = await mount(ToastController, { values: { message: SAVED } })
+      const { element } = await mount(ToastComponent, { values: { message: SAVED } })
 
       expect([...iconOf(element).classList]).toEqual(expect.arrayContaining([
         'tw:group-data-[variant=success]/toast:text-success',
@@ -140,7 +140,7 @@ describe('Toast', () => {
     })
 
     test('the box carries its edge and a wash of its colour behind the toast\'s variant, over the ink edge and the surface', async () => {
-      const { element } = await mount(ToastController, { values: { message: SAVED } })
+      const { element } = await mount(ToastComponent, { values: { message: SAVED } })
 
       expect([...boxOf(element).classList]).toEqual(expect.arrayContaining([
         'tw:border-edge',
@@ -159,7 +159,7 @@ describe('Toast', () => {
     })
 
     test('a toast that leaves by itself has no dismiss button', async () => {
-      const { element } = await mount(ToastController, { variant: 'success', values: { message: SAVED } })
+      const { element } = await mount(ToastComponent, { variant: 'success', values: { message: SAVED } })
 
       expect(dismissButtonOf(element)).toBeNull()
     })
@@ -168,7 +168,7 @@ describe('Toast', () => {
       ['danger', { variant: 'danger', values: { message: RENAME_FAILED, dismissLabel: 'Dismiss' } }],
       ['duration none', { values: { message: SAVED, duration: 'none', dismissLabel: 'Dismiss' } }]
     ])('%s: shows the dismiss button, named by dismissLabel', async (_, args) => {
-      const { element } = await mount(ToastController, args)
+      const { element } = await mount(ToastComponent, args)
       const button = dismissButtonOf(element)
 
       expect(button).not.toBeNull()
@@ -179,14 +179,14 @@ describe('Toast', () => {
       ['danger', { variant: 'danger' }],
       ['duration none', { values: { duration: 'none' } }]
     ])('%s without a dismissLabel raises an ArgumentError', (_, args) => {
-      const error = errorFrom(() => ToastController.render(args))
+      const error = errorFrom(() => ToastComponent.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--toast')
     })
 
     test('a duration outside its list raises an ArgumentError', () => {
-      const error = errorFrom(() => ToastController.render({ values: { duration: 'forever' } }))
+      const error = errorFrom(() => ToastComponent.render({ values: { duration: 'forever' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--toast')
@@ -198,7 +198,7 @@ describe('Toast', () => {
       ['short', SHORT],
       ['long', LONG]
     ])('%s leaves after its time, firing hide with reason timeout', async (duration, ms) => {
-      const { element, component } = await mount(ToastController, { values: { duration } })
+      const { element, component } = await mount(ToastComponent, { values: { duration } })
       const hides = hidesOf(element)
       await show(component)
 
@@ -212,7 +212,7 @@ describe('Toast', () => {
     })
 
     test('a new message replaces the one showing and starts its time again', async () => {
-      const { element, component } = await mount(ToastController)
+      const { element, component } = await mount(ToastComponent)
       const hides = hidesOf(element)
       await show(component)
       await jest.advanceTimersByTimeAsync(SHORT - 1000)
@@ -231,7 +231,7 @@ describe('Toast', () => {
       ['danger', { variant: 'danger', values: { dismissLabel: 'Dismiss' } }],
       ['duration none', { values: { duration: 'none', dismissLabel: 'Dismiss' } }]
     ])('%s never leaves by itself', async (_, args) => {
-      const { element, component } = await mount(ToastController, args)
+      const { element, component } = await mount(ToastComponent, args)
       const hides = hidesOf(element)
       await show(component, RENAME_FAILED)
 
@@ -258,7 +258,7 @@ describe('Toast', () => {
 
   describe('#variantValueChanged', () => {
     test('a toast showing that becomes danger stays, with its dismiss button', async () => {
-      const { element, component } = await mount(ToastController, { values: { dismissLabel: 'Dismiss' } })
+      const { element, component } = await mount(ToastComponent, { values: { dismissLabel: 'Dismiss' } })
       const hides = hidesOf(element)
       await show(component, RENAME_FAILED)
 
@@ -271,7 +271,7 @@ describe('Toast', () => {
     })
 
     test('a danger toast showing that becomes success leaves after its time', async () => {
-      const { element, component } = await mount(ToastController, { variant: 'danger', values: { dismissLabel: 'Dismiss' } })
+      const { element, component } = await mount(ToastComponent, { variant: 'danger', values: { dismissLabel: 'Dismiss' } })
       const hides = hidesOf(element)
       await show(component)
 
@@ -285,7 +285,7 @@ describe('Toast', () => {
 
   describe('#durationValueChanged', () => {
     test('a toast showing that gets duration none stays', async () => {
-      const { element, component } = await mount(ToastController, { values: { dismissLabel: 'Dismiss' } })
+      const { element, component } = await mount(ToastComponent, { values: { dismissLabel: 'Dismiss' } })
       const hides = hidesOf(element)
       await show(component)
 
@@ -299,7 +299,7 @@ describe('Toast', () => {
 
   describe('#pause', () => {
     test.each(['pointerenter', 'focusin'])('%s pauses the time', async (pause) => {
-      const { element, component } = await mount(ToastController)
+      const { element, component } = await mount(ToastComponent)
       const hides = hidesOf(element)
       await show(component)
 
@@ -315,7 +315,7 @@ describe('Toast', () => {
       ['pointerenter', 'pointerleave'],
       ['focusin', 'focusout']
     ])('after %s, %s resumes the time with the time left', async (pause, resume) => {
-      const { element, component } = await mount(ToastController)
+      const { element, component } = await mount(ToastComponent)
       const hides = hidesOf(element)
       await show(component)
       await jest.advanceTimersByTimeAsync(SHORT - 2000)
@@ -330,7 +330,7 @@ describe('Toast', () => {
     })
 
     test('the pointer leaving keeps it paused while focus is still inside', async () => {
-      const { element, component } = await mount(ToastController)
+      const { element, component } = await mount(ToastComponent)
       const hides = hidesOf(element)
       await show(component)
 
@@ -345,7 +345,7 @@ describe('Toast', () => {
 
   describe('#connect', () => {
     test('a hidden page pauses the time until it is visible again', async () => {
-      const { element, component } = await mount(ToastController)
+      const { element, component } = await mount(ToastComponent)
       const hides = hidesOf(element)
       await show(component)
       await jest.advanceTimersByTimeAsync(SHORT - 2000)
@@ -362,7 +362,7 @@ describe('Toast', () => {
     })
 
     test('a toast moved in the page starts its time again', async () => {
-      const { element, component } = await mount(ToastController)
+      const { element, component } = await mount(ToastComponent)
       const hides = hidesOf(element)
       await show(component)
       await jest.advanceTimersByTimeAsync(SHORT - 2000)
@@ -444,7 +444,7 @@ describe('Toast', () => {
 
   describe('#disconnect', () => {
     test('clears its timer, so nothing fires once it is gone', async () => {
-      const { element, component } = await mount(ToastController)
+      const { element, component } = await mount(ToastComponent)
       const hides = hidesOf(element)
       await show(component)
 
@@ -456,7 +456,7 @@ describe('Toast', () => {
     })
 
     test('stops listening to the page\'s visibility', async () => {
-      const { element } = await mount(ToastController)
+      const { element } = await mount(ToastComponent)
       const removeListener = jest.spyOn(document, 'removeEventListener')
 
       element.remove()

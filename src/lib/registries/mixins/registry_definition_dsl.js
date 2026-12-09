@@ -10,7 +10,7 @@ import { RegistryDefinition } from '../definition.js'
  * @example
  * class ComponentsRegistry extends BaseRegistry {
  *   static {
- *     this.files('_controller.js')
+ *     this.files('_component.js')
  *     this.root('lib/ui_framework/components', { namespace: 'Ui' })
  *     this.root('app/components')
  *   }
@@ -21,7 +21,7 @@ export const RegistryDefinitionDsl = definitionDsl(RegistryDefinition, {
    * The files the registry exports: those whose name ends with the suffix,
    * each exporting one class named after the file. Required.
    *
-   * @param {string} suffix `_controller.js`
+   * @param {string} suffix `_component.js`
    */
   files (suffix) {
     this.definition.declareSuffix(suffix)

@@ -14,7 +14,7 @@ afterEach(() => {
   fixture.remove()
 })
 
-const folder = (path = '') => new NamespaceFolder({ path: join(fixture.path, path), suffix: '_controller.js' })
+const folder = (path = '') => new NamespaceFolder({ path: join(fixture.path, path), suffix: '_component.js' })
 
 describe('NamespaceFolder', () => {
   describe('#name', () => {
@@ -25,7 +25,7 @@ describe('NamespaceFolder', () => {
 
   describe('#entryFiles', () => {
     test('are its files ending with the suffix, by name, without the other files or the base class', () => {
-      fixture.add('text_controller.js', 'icon_controller.js', 'icon.stories.js', 'icons.js', 'base_controller.js')
+      fixture.add('text_component.js', 'icon_component.js', 'icon.stories.js', 'icons.js', 'base_component.js')
 
       expect(folder().entryFiles.map(({ name }) => name)).toEqual(['Icon', 'Text'])
     })
@@ -33,7 +33,7 @@ describe('NamespaceFolder', () => {
 
   describe('#nestedNamespaceFolders', () => {
     test('are its subfolders with an entry file at any depth, by name, without the others', () => {
-      fixture.add('surfaces/manager/sections/downloads_section_controller.js', 'common/icon_controller.js', 'mixins/floating.js')
+      fixture.add('surfaces/manager/sections/downloads_section_component.js', 'common/icon_component.js', 'mixins/floating.js')
 
       expect(folder().nestedNamespaceFolders.map(({ name }) => name)).toEqual(['Common', 'Surfaces'])
     })
@@ -41,7 +41,7 @@ describe('NamespaceFolder', () => {
 
   describe('#hasFilesOrFolders', () => {
     test('is true for a folder with an entry file at any depth', () => {
-      fixture.add('surfaces/manager/sections/downloads_section_controller.js')
+      fixture.add('surfaces/manager/sections/downloads_section_component.js')
 
       expect(folder('surfaces').hasFilesOrFolders).toBe(true)
     })
@@ -55,10 +55,10 @@ describe('NamespaceFolder', () => {
 
   describe('#exportClauses', () => {
     test('export its entry files, then its nested namespace folders', () => {
-      fixture.add('manager/layout_controller.js', 'manager/sections/downloads_section_controller.js')
+      fixture.add('manager/layout_component.js', 'manager/sections/downloads_section_component.js')
 
       expect(folder('manager').exportClauses).toEqual([
-        "export { LayoutController as Layout } from './layout_controller.js'",
+        "export { LayoutComponent as Layout } from './layout_component.js'",
         "export * as Sections from './sections/index.js'"
       ])
     })
@@ -72,7 +72,7 @@ describe('NamespaceFolder', () => {
 
   describe('#generateExportIndex', () => {
     test('writes its index.js and every nested namespace folder\'s, at any depth', () => {
-      fixture.add('surfaces/manager/layout_controller.js', 'surfaces/manager/sections/downloads_section_controller.js', 'surfaces/popup/layout_controller.js')
+      fixture.add('surfaces/manager/layout_component.js', 'surfaces/manager/sections/downloads_section_component.js', 'surfaces/popup/layout_component.js')
 
       folder('surfaces').generateExportIndex()
 
@@ -80,13 +80,13 @@ describe('NamespaceFolder', () => {
         "export * as Manager from './manager/index.js'\n" +
         "export * as Popup from './popup/index.js'\n")
       expect(fixture.index('surfaces/manager')).toBe(HEADER +
-        "export { LayoutController as Layout } from './layout_controller.js'\n" +
+        "export { LayoutComponent as Layout } from './layout_component.js'\n" +
         "export * as Sections from './sections/index.js'\n")
-      expect(fixture.index('surfaces/manager/sections')).toBe(HEADER + "export { DownloadsSectionController as DownloadsSection } from './downloads_section_controller.js'\n")
+      expect(fixture.index('surfaces/manager/sections')).toBe(HEADER + "export { DownloadsSectionComponent as DownloadsSection } from './downloads_section_component.js'\n")
     })
 
     test('writes no index in a folder with no entry file at any depth', () => {
-      fixture.add('common/icon_controller.js', 'common/mixins/floating.js')
+      fixture.add('common/icon_component.js', 'common/mixins/floating.js')
 
       folder('common').generateExportIndex()
 
@@ -94,7 +94,7 @@ describe('NamespaceFolder', () => {
     })
 
     test('refuses an entry file and a folder of the same name, which one index cannot both export', () => {
-      fixture.add('common/forms_controller.js', 'common/forms/field_controller.js')
+      fixture.add('common/forms_component.js', 'common/forms/field_component.js')
 
       expect(() => folder('common').generateExportIndex()).toThrow(RegistryError)
     })

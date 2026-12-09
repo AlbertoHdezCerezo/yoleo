@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { render } from 'lit-html'
-import { SkeletonController } from '../../../src/components/common/skeleton_controller.js'
+import { SkeletonComponent } from '../../../src/components/common/skeleton_component.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -11,14 +11,14 @@ const BLOCK = ['tw:block', 'tw:bg-sunk', 'tw:animate-yo-blink', 'tw:motion-safe:
 // Renders the skeleton again in the same place, as its parent's template
 // does; Stimulus reports the value changes from a MutationObserver.
 const renderedAgain = async (element, args) => {
-  render(SkeletonController.render(args), element.parentElement)
+  render(SkeletonComponent.render(args), element.parentElement)
   await Promise.resolve()
 }
 
 describe('Skeleton', () => {
   describe('.render', () => {
     test('renders an empty box, hidden from screen readers, blinking three times in the sunk fill', async () => {
-      const { element } = await mount(SkeletonController)
+      const { element } = await mount(SkeletonComponent)
 
       expect(element.localName).toBe('span')
       expect(element.textContent).toBe('')
@@ -28,14 +28,14 @@ describe('Skeleton', () => {
     })
 
     test('a box defaults to the full width and 16px high', async () => {
-      const { element } = await mount(SkeletonController)
+      const { element } = await mount(SkeletonComponent)
 
       expect(element.style.width).toBe('100%')
       expect(element.style.height).toBe('16px')
     })
 
     test('a box takes its width and height on its style', async () => {
-      const { element } = await mount(SkeletonController, { values: { width: '52px', height: '68px' } })
+      const { element } = await mount(SkeletonComponent, { values: { width: '52px', height: '68px' } })
 
       expect(element.style.width).toBe('52px')
       expect(element.style.height).toBe('68px')
@@ -45,7 +45,7 @@ describe('Skeleton', () => {
       ['title', 'tw:h-4'],
       ['text', 'tw:h-3']
     ])('a %s line has its own height class and only a width on its style', async (variant, heightClass) => {
-      const { element } = await mount(SkeletonController, { variant, values: { width: '60%' } })
+      const { element } = await mount(SkeletonComponent, { variant, values: { width: '60%' } })
 
       expect(element.dataset.variant).toBe(variant)
       expect(element.classList).toContain(heightClass)
@@ -59,7 +59,7 @@ describe('Skeleton', () => {
       ['a width that is not a length', { values: { width: 'red; display: none' } }],
       ['a height that is not a length', { values: { height: '10vh' } }]
     ])('with %s, raises an ArgumentError naming the component', (_, args) => {
-      const rendering = () => render(SkeletonController.render(args), document.createElement('div'))
+      const rendering = () => render(SkeletonComponent.render(args), document.createElement('div'))
 
       expect(rendering).toThrow(expect.objectContaining({ constructor: ArgumentError, component: 'yo-common--skeleton' }))
     })
@@ -68,7 +68,7 @@ describe('Skeleton', () => {
   // The parent renders again with new arguments, as a list does when its rows change.
   describe('#widthValueChanged', () => {
     test('a new width from the parent updates the style', async () => {
-      const { element } = await mount(SkeletonController, { variant: 'text', values: { width: '70%' } })
+      const { element } = await mount(SkeletonComponent, { variant: 'text', values: { width: '70%' } })
       await renderedAgain(element, { variant: 'text', values: { width: '45%' } })
 
       expect(element.style.width).toBe('45%')
@@ -77,7 +77,7 @@ describe('Skeleton', () => {
 
   describe('#heightValueChanged', () => {
     test('a new height from the parent updates the box\'s style', async () => {
-      const { element } = await mount(SkeletonController, { values: { height: '68px' } })
+      const { element } = await mount(SkeletonComponent, { values: { height: '68px' } })
       await renderedAgain(element, { values: { height: '40px' } })
 
       expect(element.style.height).toBe('40px')
@@ -86,7 +86,7 @@ describe('Skeleton', () => {
 
   describe('#variantValueChanged', () => {
     test('a box turned into a line drops the box\'s height', async () => {
-      const { element } = await mount(SkeletonController, { values: { width: '60%' } })
+      const { element } = await mount(SkeletonComponent, { values: { width: '60%' } })
       await renderedAgain(element, { variant: 'title', values: { width: '60%' } })
 
       expect(element.classList).toContain('tw:h-4')

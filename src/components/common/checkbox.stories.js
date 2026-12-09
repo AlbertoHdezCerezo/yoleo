@@ -2,14 +2,14 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html, render } from 'lit-html'
-import { CheckboxController } from './checkbox_controller.js'
-import { CheckboxGroupController } from './checkbox_group_controller.js'
+import { CheckboxComponent } from './checkbox_component.js'
+import { CheckboxGroupComponent } from './checkbox_group_component.js'
 
 export default { title: 'Common/Checkbox', parameters: { layout: 'fullscreen' } }
 
 const FOLDER = 'Always use this folder for arxiv.org'
 const box = (value, label, values = {}) => ({ values: { value, ...values }, slots: { default: label } })
-const flag = (args = {}) => CheckboxController.render({ ...args, slots: { default: FOLDER, ...args.slots } })
+const flag = (args = {}) => CheckboxComponent.render({ ...args, slots: { default: FOLDER, ...args.slots } })
 
 const ACCEPTED = [
   box('pdf', 'PDF', { checked: true }),
@@ -26,31 +26,31 @@ const checkedOf = inputs => inputs.map(input => input.checked)
 const states = () => examples(
   example('Unchecked', flag()),
   example('Checked', flag({ values: { checked: true } })),
-  example('Indeterminate · some, not all', CheckboxController.render({ values: { indeterminate: true }, slots: { default: 'All documents' } })),
-  example('Invalid', CheckboxController.render({ invalid: true, slots: { default: 'I understand this deletes the files' } })))
+  example('Indeterminate · some, not all', CheckboxComponent.render({ values: { indeterminate: true }, slots: { default: 'All documents' } })),
+  example('Invalid', CheckboxComponent.render({ invalid: true, slots: { default: 'I understand this deletes the files' } })))
 
 const inactive = () => examples(
   example('Inactive · unchecked', flag({ inactive: true })),
   example('Inactive · checked', flag({ inactive: true, values: { checked: true } })),
-  example('Inactive · indeterminate', CheckboxController.render({ inactive: true, values: { indeterminate: true }, slots: { default: 'All documents' } })))
+  example('Inactive · indeterminate', CheckboxComponent.render({ inactive: true, values: { indeterminate: true }, slots: { default: 'All documents' } })))
 
 const withCaption = () => examples(
-  example('Caption', CheckboxController.render({ values: { checked: true }, slots: { default: 'EPUB', caption: 'Books and long articles' } })),
-  example('Caption · inactive', CheckboxController.render({ inactive: true, slots: { default: 'EPUB', caption: 'Books and long articles' } })))
+  example('Caption', CheckboxComponent.render({ values: { checked: true }, slots: { default: 'EPUB', caption: 'Books and long articles' } })),
+  example('Caption · inactive', CheckboxComponent.render({ inactive: true, slots: { default: 'EPUB', caption: 'Books and long articles' } })))
 
-const acceptedFormats = () => CheckboxGroupController.render({
+const acceptedFormats = () => CheckboxGroupComponent.render({
   slots: { label: 'Accepted formats', checkboxes: ACCEPTED, caption: 'YoLeo downloads the first of these a page offers.' }
 })
-const inactiveGroup = () => CheckboxGroupController.render({ inactive: true, slots: { label: 'Formats', checkboxes: FORMATS } })
+const inactiveGroup = () => CheckboxGroupComponent.render({ inactive: true, slots: { label: 'Formats', checkboxes: FORMATS } })
 
 // A view's own label in a column of its own, as the Configurations draw it (Cp03).
 const formatsInARow = id => html`
   <div class="tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-6 tw:gap-y-2">
     <span id=${id} class="tw:w-24 tw:font-ui tw:text-sm tw:font-semibold tw:text-ink">Formats</span>
-    ${CheckboxGroupController.render({ direction: 'horizontal', aria: { labelledby: id }, slots: { checkboxes: FORMATS } })}
+    ${CheckboxGroupComponent.render({ direction: 'horizontal', aria: { labelledby: id }, slots: { checkboxes: FORMATS } })}
   </div>`
 
-const formatsWithAnError = () => CheckboxGroupController.render({
+const formatsWithAnError = () => CheckboxGroupComponent.render({
   direction: 'horizontal',
   slots: { label: 'Formats', checkboxes: NO_FORMAT, validation: CHOOSE_ONE }
 })
@@ -77,7 +77,7 @@ const rowSelection = () => {
     render(html`
       <div class="tw:w-80 tw:max-w-full tw:border tw:border-line tw:bg-surface" @change=${changed}>
         <div class="tw:flex tw:items-center tw:gap-2 tw:border-b tw:border-line tw:px-2 tw:py-1.5">
-          ${CheckboxController.render({
+          ${CheckboxComponent.render({
             labelVisuallyHidden: true,
             values: { value: SELECT_ALL, checked: count === ROWS.length, indeterminate: count > 0 && count < ROWS.length },
             slots: { default: 'Select all documents' }
@@ -87,7 +87,7 @@ const rowSelection = () => {
         <ul class="tw:m-0 tw:list-none tw:p-0">
           ${ROWS.map((title, index) => html`
             <li class="tw:flex tw:items-center tw:gap-2 tw:px-2 tw:py-1.5">
-              ${CheckboxController.render({
+              ${CheckboxComponent.render({
                 labelVisuallyHidden: true,
                 values: { value: String(index), checked: selected[index] },
                 slots: { default: `Select ${title}` }
@@ -117,9 +117,9 @@ export const Overview = {
       example('Horizontal · with an error', formatsWithAnError())))}`)))
 }
 
-export const Playground = playground(CheckboxController, { args: { slots: { default: FOLDER } } })
+export const Playground = playground(CheckboxComponent, { args: { slots: { default: FOLDER } } })
 
-export const GroupPlayground = playground(CheckboxGroupController, {
+export const GroupPlayground = playground(CheckboxGroupComponent, {
   args: { slots: { label: 'Formats', checkboxes: FORMATS, caption: 'The formats YoLeo looks for on this site.' } }
 })
 

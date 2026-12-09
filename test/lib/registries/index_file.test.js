@@ -14,7 +14,7 @@ afterEach(() => {
   fixture.remove()
 })
 
-const indexFile = () => new IndexFile({ namespaceFolder: new NamespaceFolder({ path: fixture.path, suffix: '_controller.js' }) })
+const indexFile = () => new IndexFile({ namespaceFolder: new NamespaceFolder({ path: fixture.path, suffix: '_component.js' }) })
 
 describe('IndexFile', () => {
   describe('#path', () => {
@@ -25,17 +25,17 @@ describe('IndexFile', () => {
 
   describe('#source', () => {
     test('is the header, then its folder\'s export clauses, one per line', () => {
-      fixture.add('icon_controller.js', 'common/text_controller.js')
+      fixture.add('icon_component.js', 'common/text_component.js')
 
       expect(indexFile().source).toBe(HEADER +
-        "export { IconController as Icon } from './icon_controller.js'\n" +
+        "export { IconComponent as Icon } from './icon_component.js'\n" +
         "export * as Common from './common/index.js'\n")
     })
   })
 
   describe('#dumpToIndexJsFile', () => {
     test('writes the source to its folder\'s index.js', () => {
-      fixture.add('icon_controller.js')
+      fixture.add('icon_component.js')
 
       indexFile().dumpToIndexJsFile()
 
@@ -43,7 +43,7 @@ describe('IndexFile', () => {
     })
 
     test('leaves an index that already has the source untouched, so watchers see no change', () => {
-      fixture.add('icon_controller.js')
+      fixture.add('icon_component.js')
       indexFile().dumpToIndexJsFile()
       const past = new Date('2026-01-01T00:00:00Z')
       utimesSync(join(fixture.path, 'index.js'), past, past)

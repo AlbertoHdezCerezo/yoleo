@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { CurrentDownloadCardController } from '../../../src/components/downloads/current_download_card_controller.js'
+import { CurrentDownloadCardComponent } from '../../../src/components/downloads/current_download_card_component.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
 
@@ -24,7 +24,7 @@ const percentageOf = element => barOf(element).nextElementSibling
 describe('CurrentDownloadCard', () => {
   describe('.render', () => {
     test('renders a small DocumentThumbnail with the format, the title as an h2, the link line and the state line', async () => {
-      const { element } = await mount(CurrentDownloadCardController, card())
+      const { element } = await mount(CurrentDownloadCardComponent, card())
       const thumbnail = element.querySelector('[data-component="common--document-thumbnail"]')
       const [link, state] = linesOf(element)
 
@@ -42,7 +42,7 @@ describe('CurrentDownloadCard', () => {
       ['paused', 'muted', 'pause'],
       ['interrupted', 'attention', 'pulse']
     ])('draws the state line of a download %s in its tone, with its icon', async (state, tone, icon) => {
-      const { element } = await mount(CurrentDownloadCardController, card({ values: { state } }))
+      const { element } = await mount(CurrentDownloadCardComponent, card({ values: { state } }))
       const [, line] = linesOf(element)
 
       expect(line.dataset.tone).toBe(tone)
@@ -50,14 +50,14 @@ describe('CurrentDownloadCard', () => {
     })
 
     test('draws the plain sheet without a format', async () => {
-      const { element } = await mount(CurrentDownloadCardController, card({ values: { format: '' } }))
+      const { element } = await mount(CurrentDownloadCardComponent, card({ values: { format: '' } }))
       const thumbnail = element.querySelector('[data-component="common--document-thumbnail"]')
 
       expect(thumbnail.getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('')
     })
 
     test('renders the bar small, with its value, its name and the percentage as its value text', async () => {
-      const { element } = await mount(CurrentDownloadCardController, card())
+      const { element } = await mount(CurrentDownloadCardComponent, card())
       const bar = barOf(element)
 
       expect(bar.dataset.size).toBe('small')
@@ -67,7 +67,7 @@ describe('CurrentDownloadCard', () => {
     })
 
     test('shows the percentage beside the bar, hidden from screen readers', async () => {
-      const { element } = await mount(CurrentDownloadCardController, card())
+      const { element } = await mount(CurrentDownloadCardComponent, card())
 
       expect(percentageOf(element).textContent.trim()).toBe('64%')
       expect(percentageOf(element).getAttribute('aria-hidden')).toBe('true')
@@ -79,23 +79,23 @@ describe('CurrentDownloadCard', () => {
       ['paused', 'true'],
       ['interrupted', 'false']
     ])('pauses the bar of a download %s only when paused', async (state, paused) => {
-      const { element } = await mount(CurrentDownloadCardController, card({ values: { state } }))
+      const { element } = await mount(CurrentDownloadCardComponent, card({ values: { state } }))
 
       expect(barOf(element).dataset.paused).toBe(paused)
     })
 
     test('is not a live region', async () => {
-      const { element } = await mount(CurrentDownloadCardController, card())
+      const { element } = await mount(CurrentDownloadCardComponent, card())
 
       expect(element.querySelector('[aria-live], [role="status"]')).toBeNull()
     })
 
     test.each(['queued', 'failed', 'onYourRemarkable', 'running'])('raises an ArgumentError for a download %s', (state) => {
-      expect(() => CurrentDownloadCardController.render(card({ values: { state } }))).toThrow(ArgumentError)
+      expect(() => CurrentDownloadCardComponent.render(card({ values: { state } }))).toThrow(ArgumentError)
     })
 
     test.each(['', '  '])('raises an ArgumentError for the progress text %j', (progressText) => {
-      expect(() => CurrentDownloadCardController.render(card({ values: { progressText } }))).toThrow(ArgumentError)
+      expect(() => CurrentDownloadCardComponent.render(card({ values: { progressText } }))).toThrow(ArgumentError)
     })
   })
 })

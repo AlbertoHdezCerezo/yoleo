@@ -346,28 +346,43 @@ Each folder under `src/components/` is a namespace, so it is part of every ident
 
 ## Registration, stories and tests
 
-Components are never listed by hand: adding one is adding its file. `scripts/registries.js` writes an index from the file names for every folder under `src/components/`, at any depth, and every toolchain imports it as ordinary code, since Rspack, Vite and Jest share no way of listing files. The index files are not committed; they are written on `npm install`, before every Jest run, when `extension.config.js` and `.storybook/main.js` load, and, in `npm run dev`, whenever a file or a folder is added or removed.
+Components are never listed by hand: adding one is adding its file. The components are a registry, a class extending `BaseRegistry` (`src/lib/registries/`) that declares which files it exports and from which root folders. `scripts/registries.js` declares every registry of the code base and writes an `index.js` for every folder under their roots, at any depth, and every toolchain imports it as ordinary code, since Rspack, Vite and Jest share no way of listing files. The index files are not committed; they are written on `npm install`, before every Jest run, when `extension.config.js` and `.storybook/main.js` load, and, in `npm run dev`, whenever a file or a folder is added or removed.
 
-Every `<name>_controller.js` exports its class under the file's name (`export class ProgressBarController`), the rule the managers and GraphQL operations follow too. A folder's index re-exports each one without the suffix (`ProgressBar`), and then each subfolder as a namespace named after it. Folders nest as deep as they need: `surfaces/manager/sections/downloads_section_controller.js` is `Surfaces.Manager.Sections.DownloadsSection`. A folder that holds no component at any depth (`common/mixins/`) gets no index and is no namespace.
+```js
+class ComponentsRegistry extends BaseRegistry {
+  static {
+    this.files('_controller.js')   // the entry files: each exports one class named after it
+    this.root('components')        // under src/; without a namespace, its folders are the namespaces
+  }
+}
+```
+
+Every `<name>_controller.js` exports its class under the file's name (`export class ProgressBarController`), the rule the managers and GraphQL operations follow too. A folder's index re-exports each entry file without the suffix (`ProgressBar`), and then each subfolder as a namespace named after it. Folders nest as deep as they need: `surfaces/manager/sections/downloads_section_controller.js` is `Surfaces.Manager.Sections.DownloadsSection`. A folder with no entry file at any depth (`common/mixins/`) gets no index and is no namespace, and a file whose name doesn't end with the suffix (a story, `icons.js`) or starts with `base_` (a base class kept next to the others) is no entry.
 
 ```js
 // src/components/index.js (written)
 export * as Common from './common/index.js'
-// src/components/common/index.js (written): every <name>_controller.js's class, by name without the suffix, then the subfolders
+// src/components/common/index.js (written): its entry files, by name without the suffix, then its subfolders
 export { IconController as Icon } from './icon_controller.js'
 export { ProgressBarController as ProgressBar } from './progress_bar_controller.js'
 ```
 
-Components can live under more than one root folder, and one index still exports them all. The root the index is written in has no name of its own: its folders are the namespaces at the top, as `src/components/` works today, and a file at its top level is left out. Two exports of one index can't share a name: a component next to a folder of its name (`forms_controller.js` and `forms/`), or a root named like a folder, stops the script with a `RegistryError`. Any other root is registered under a namespace name of its own, so the files at its top level belong to that namespace, and the first root's index re-exports it: once the base components move to `src/lib/ui_framework/components/`, registered as `Ui`, `button_controller.js` there is `Ui.Button`. A root is configured in `REGISTRIES`, at the end of `scripts/registries.js`:
+A registry can declare more than one root folder, and one index still exports them all. A root without a namespace, as `src/components/` is today, exports its folders as the namespaces at the top and leaves out any file at its top level. A root with a namespace exports its top-level files under it: once the base components move to `src/lib/ui_framework/components/`, declared with `namespace: 'Ui'`, `button_controller.js` there is `Ui.Button`, and the index of the root without a namespace re-exports it after its folders:
 
 ```js
-new Namespaces({ folder: source('app/components'), suffix: '_controller.js', defaultExport: true, roots: { Ui: source('lib/ui_framework/components') } })
-// app/components/index.js (written): its folders, then the other roots
+class ComponentsRegistry extends BaseRegistry {
+  static {
+    this.files('_controller.js')
+    this.root('lib/ui_framework/components', { namespace: 'Ui' })
+    this.root('app/components')
+  }
+}
+// app/components/index.js (written): its folders, then the roots with a namespace
 export * as Surfaces from './surfaces/index.js'
 export * as Ui from '../../lib/ui_framework/components/index.js'
 ```
 
-Only `src/components/` is configured today, with no other root.
+A registry declares its files and at least one root, at most one of them without a namespace, and no namespace twice; otherwise writing it raises a `DeclarationError`. Two exports of one index can't share a name either: an entry file next to a folder of its name (`forms_controller.js` and `forms/`), or a root's namespace next to a folder of that name, raises a `RegistryError` naming the folder and the names.
 
 Views place a component through its namespace: `import * as Common from '../common/index.js'`, then `Common.Icon.render(…)`. Components inside a namespace import each other's files directly (`import { IconController } from './icon_controller.js'`), never through its index, so there are no import cycles. Child components a parent renders through a slot (`Common.ProgressBarSegment`) are in the namespace too.
 

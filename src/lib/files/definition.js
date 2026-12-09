@@ -1,21 +1,24 @@
 /**
- * Everything a format parser declares in its static block: the format it
- * handles. The DSL (FormatParserDefinitionDsl) writes it; BaseFormatParser
+ * Everything a kind of file declares in its static block: its format and
+ * whether YoLeo can send it. The DSL (FileDefinitionDsl) writes it; BaseFile
  * reads it.
  *
  * @example
- * const definition = new FormatParserDefinition(PdfParser)
- * definition.declareFormat('pdf')
- * definition.format // 'pdf'
+ * const definition = new FileDefinition(PdfFile)
+ * definition.declareFormat('pdf', { supported: true })
+ * definition.format    // 'pdf'
+ * definition.supported // true
  */
-export class FormatParserDefinition {
+export class FileDefinition {
   /** @type {Function} */
   #owner
   /** @type {string | null} */
   #format = null
+  /** @type {boolean} */
+  #supported = false
 
   /**
-   * @param {Function} owner the format parser class the definition belongs to
+   * @param {Function} owner the kind of file the definition belongs to
    */
   constructor (owner) {
     this.#owner = owner
@@ -23,26 +26,37 @@ export class FormatParserDefinition {
 
   /**
    * @param {Function} owner the subclass the copy belongs to
-   * @returns {FormatParserDefinition} a copy to add to without changing this one
+   * @returns {FileDefinition} a copy to add to without changing this one
    */
   copy (owner) {
-    const copy = new FormatParserDefinition(owner)
+    const copy = new FileDefinition(owner)
     copy.#format = this.#format
+    copy.#supported = this.#supported
     return copy
   }
 
-  /** @returns {Function} the format parser class the definition belongs to */
+  /** @returns {Function} the kind of file the definition belongs to */
   get owner () {
     return this.#owner
   }
 
-  /** @param {string} name the format's name (`'pdf'`) */
-  declareFormat (name) {
+  /**
+   * @param {string} name the format's name (`'pdf'`)
+   * @param {object} [options]
+   * @param {boolean} [options.supported] whether YoLeo can send a file of this format
+   */
+  declareFormat (name, { supported = false } = {}) {
     this.#format = name
+    this.#supported = supported
   }
 
-  /** @returns {string | null} the format the parser handles; `null` until it declares one */
+  /** @returns {string | null} the format; `null` until the kind declares one */
   get format () {
     return this.#format
+  }
+
+  /** @returns {boolean} whether YoLeo can send a file of this format; false until declared so */
+  get supported () {
+    return this.#supported
   }
 }

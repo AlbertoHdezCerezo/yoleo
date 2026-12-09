@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { jest } from '@jest/globals'
 import { Downloader, HeldFile, SiteRefusedError, TransferError, TransferHost, Uploader } from '../../../src/lib/transfer/index.js'
-import { FileParser, ParsedFile } from '../../../src/lib/files/index.js'
+import { HtmlFile, PdfFile } from '../../../src/lib/files/index.js'
 import { BaseApi } from '../../../src/lib/remarkable_cloud/base_api/base_api.js'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
 import { FakeApi, FakeCloud } from '../../support/remarkable_cloud/fake_api.js'
@@ -20,7 +20,6 @@ function aHost ({ site = new FakeSite({ headers: PDF, chunks: CHUNKS }), fetch =
   const connect = jest.fn(() => FakeApi.connect({ logger, cloud }))
   const host = new TransferHost({
     downloader: new Downloader({ fetch, logger }),
-    parser: new FileParser(),
     uploader: new Uploader({ logger }),
     connect,
     logger
@@ -190,8 +189,8 @@ describe('TransferHost', () => {
       await host.download('job-1', FILE_LINK)
       await host.download('job-2', FILE_LINK)
 
-      await expect(host.parse('job-1')).resolves.toEqual(new ParsedFile({ format: 'pdf', supported: true }))
-      await expect(host.parse('job-2')).resolves.toEqual(new ParsedFile({ format: 'html', supported: false }))
+      await expect(host.parse('job-1')).resolves.toBeInstanceOf(PdfFile)
+      await expect(host.parse('job-2')).resolves.toBeInstanceOf(HtmlFile)
     })
 
     test('keeps the file for the job', async () => {

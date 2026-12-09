@@ -4,7 +4,6 @@ import { SEND_CONCURRENCY, SendStage } from '../downloads/stages/send_stage.js'
 import { RemarkableCloudConnection } from '../utils/remarkable_cloud_connection.js'
 import { BackgroundWorker } from '../workers/background_worker.js'
 import { Lane } from '../workers/lane.js'
-import { FileParser } from '../../lib/files/index.js'
 import { Logger, MemoryLogStore } from '../../lib/logging/index.js'
 import { Initializer } from '../../lib/managers/index.js'
 import { EventBroadcaster, EventRouter } from '../../lib/messaging/index.js'
@@ -99,7 +98,6 @@ function downloadWorker ({ transfers, siteAccess, logger }) {
 function transferHost ({ cloud, fetch, logger }) {
   return new TransferHost({
     downloader: new Downloader({ fetch, logger }),
-    parser: new FileParser(),
     uploader: new Uploader({ logger }),
     connect: () => cloud.checkConnectivity(),
     logger

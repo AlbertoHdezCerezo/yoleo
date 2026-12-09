@@ -1,3 +1,4 @@
+import { BaseFile } from '../files/index.js'
 import { BaseApi } from '../remarkable_cloud/base_api/base_api.js'
 import { ANOTHER_ACCOUNT } from '../remarkable_cloud/web_api/errors.js'
 import { DownloadInterruptedError, TransferError } from './errors.js'
@@ -5,8 +6,6 @@ import { HeldFile } from './held_file.js'
 import { LOG_CONTEXT } from './log_context.js'
 
 /** @typedef {import('../logging/logger.js').Logger} Logger */
-/** @typedef {import('../files/file_parser.js').FileParser} FileParser */
-/** @typedef {import('../files/parsed_file.js').ParsedFile} ParsedFile */
 /** @typedef {import('./downloader.js').Downloader} Downloader */
 /** @typedef {import('./downloader.js').DownloadProgress} DownloadProgress */
 /** @typedef {import('./partial_download.js').PartialDownload} PartialDownload */
@@ -24,10 +23,10 @@ const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/e
 /**
  * Where file bytes live while a download runs: it fetches a job's file with
  * the Downloader, keeps the `Blob` under the job's id, tells what it is with
- * the FileParser, sends it to the reMarkable with the Uploader, and drops it
+ * `BaseFile.from`, sends it to the reMarkable with the Uploader, and drops it
  * when the job releases it. When a download is stopped by its signal, it
  * keeps the bytes fetched so far for the job, so the download can continue
- * from them (`resume`). Only a HeldFile and a ParsedFile, what the stages
+ * from them (`resume`). Only a HeldFile and a BaseFile, what the stages
  * need to know, leave it. For now it runs in
  * the background itself, in Chrome and Firefox alike; see
  * docs/design/transfer.md, "The transfer host".
@@ -41,7 +40,7 @@ const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/e
  * never logged (SE-5).
  *
  * @example
- * const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.checkConnectivity(), logger })
+ * const transfers = new TransferHost({ downloader, uploader, connect: () => cloud.checkConnectivity(), logger })
  * const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
  * // or, after its signal stopped it: transfers.download('attempt-1', link, { resume: true, maxBytes, signal, onProgress })
  * const parsed = await transfers.parse('attempt-1')
@@ -51,8 +50,6 @@ const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/e
 export class TransferHost {
   /** @type {Downloader} */
   #downloader
-  /** @type {FileParser} */
-  #parser
   /** @type {Uploader} */
   #uploader
   /** @type {(dependencies: { logger: Logger }) => Promise<Account>} */
@@ -69,16 +66,14 @@ export class TransferHost {
   /**
    * @param {object} dependencies
    * @param {Downloader} dependencies.downloader fetches the files
-   * @param {FileParser} dependencies.parser tells what each file is
    * @param {Uploader} dependencies.uploader sends them to the reMarkable
    * @param {(dependencies: { logger: Logger }) => Promise<Account>} dependencies.connect
    *   gives the account signed in to the browser now, before every upload: a new connection
    *   (`WebApi.connect`), or a kept one checked again (`RemarkableCloudConnection#checkConnectivity`)
    * @param {Logger} dependencies.logger
    */
-  constructor ({ downloader, parser, uploader, connect, logger }) {
+  constructor ({ downloader, uploader, connect, logger }) {
     this.#downloader = downloader
-    this.#parser = parser
     this.#uploader = uploader
     this.#connect = connect
     this.#logger = logger
@@ -144,12 +139,12 @@ export class TransferHost {
    * Tells what the job's file is, from its bytes, where they are.
    *
    * @param {string} jobId
-   * @returns {Promise<ParsedFile>}
+   * @returns {Promise<BaseFile>} the kind of file it is (`PdfFile`, `HtmlFile`, …), holding the job's blob
    * @throws {TransferError} when the job holds no file
    */
   async parse (jobId) {
     this.#validateJobHoldsAFile(jobId)
-    return this.#parser.parse(this.#files.get(jobId))
+    return BaseFile.from(this.#files.get(jobId))
   }
 
   /**
@@ -163,7 +158,7 @@ export class TransferHost {
    * @param {object} options
    * @param {string} options.accountId the id of the account YoLeo is connected to, which the file must go to
    * @param {DocumentFormat} options.format what the parse stage found the file to be, from its
-   *   bytes (`ParsedFile#format`), not the link's guess
+   *   bytes (`BaseFile#format`), not the link's guess
    * @param {string} options.folderPath where the document goes (`'/YoLeo'`); never logged
    * @param {string} options.name the document's name; never logged
    * @param {(progress: UploadProgress) => void} [options.onProgress] called as the file is sent

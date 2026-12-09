@@ -129,15 +129,15 @@ All extend `TransferError`.
 
 ## The transfer host
 
-The transfer host is where a job's file lives while a download runs: it fetches the file with the Downloader, keeps the `Blob` under the job's id, tells what it is with the [`FileParser`](files.md), sends it with the Uploader, and drops it when the job releases it. Only a `HeldFile` and a `ParsedFile`, what the stages need to know, leave it. It follows the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc), C4 model, consolidated for level 4: Level 3 · Transfer host (Job runner: "it takes no decisions"), with the revision of #57: with the web API the upload runs where the file is, carrying the browser's login cookie, so there is no token to hand over.
+The transfer host is where a job's file lives while a download runs: it fetches the file with the Downloader, keeps the `Blob` under the job's id, tells what it is with [`BaseFile.from`](files.md), sends it with the Uploader, and drops it when the job releases it. Only a `HeldFile` and the kind of file it is (a `BaseFile`), what the stages need to know, leave it. The kind holds the job's `Blob`, which is no copy while the host runs in the background itself; where a parsed file has to cross from the host as plain data, it crosses as its `toObject()` (`{ format, supported }`). `release` drops only the host's reference to the `Blob`, so a caller keeps the file's `format` and `supported`, never the file itself. It follows the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc), C4 model, consolidated for level 4: Level 3 · Transfer host (Job runner: "it takes no decisions"), with the revision of #57: with the web API the upload runs where the file is, carrying the browser's login cookie, so there is no token to hand over.
 
 ```js
 // background
-const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.checkConnectivity(), logger })
+const transfers = new TransferHost({ downloader, uploader, connect: () => cloud.checkConnectivity(), logger })
 
 const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
 file.size; file.type          // a HeldFile: the bytes stay in the host
-const parsed = await transfers.parse('attempt-1')
+const parsed = await transfers.parse('attempt-1')   // a PdfFile, an HtmlFile, …
 parsed.format; parsed.supported
 const documentId = await transfers.upload('attempt-1', { accountId, format: parsed.format, folderPath: '/YoLeo', name: 'Dune', onProgress })
 transfers.release('attempt-1')
@@ -146,7 +146,7 @@ transfers.release('attempt-1')
 | Method | The host | Resolves with |
 |---|---|---|
 | `download` | fetches `link` with the Downloader, and keeps the `Blob` under `jobId` | a `HeldFile` (`jobId`, `size`, `type`) |
-| `parse` | reads the job's `Blob` with the `FileParser` | a `ParsedFile` (`format`, `supported`) |
+| `parse` | tells what the job's `Blob` is with `BaseFile.from` | the kind of file it is, a `BaseFile` (`format`, `supported`, `blob`) |
 | `upload` | asks `connect({ logger })` for the account signed in now, validates that it is the one `accountId` names, and sends the job's `Blob` with the Uploader, typed by `format` | the new document's id |
 | `release` | drops the job's `Blob`, or what its stopped download kept | nothing |
 

@@ -41,7 +41,7 @@ What the background shares with every manager (`this.services`, [managers.md](ma
 
 ```js
 const cloud = new RemarkableCloudConnection({ connect: WebApi.connect, logger })
-const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.checkConnectivity(), logger })
+const transfers = new TransferHost({ downloader, uploader, connect: () => cloud.checkConnectivity(), logger })
 const worker = new BackgroundWorker({ logger, lanes: [fetching, sending] })   // their stages use transfers
 new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()
 ```
@@ -70,7 +70,7 @@ Logs name the outcome only (connected, could not connect and the error's name, a
 
 ### `transfers`: the transfer host
 
-The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `RemarkableCloudConnection` (`connect: () => cloud.checkConnectivity()`), which it asks before every send. So a download only goes to YoLeo's account, as signed in to the browser at that moment: never to another reMarkable account signed in since, whose lost access is recorded on YoLeo's account at once ([PA-5](../requirements/functional-requirements.md#pa-5)), as for a manager. With no YoLeo account connected any more, the send fails for `NO_ACCOUNT`. The host then validates that the account is the job's (#140). It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
+The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch` and an `Uploader`, connecting through the `RemarkableCloudConnection` (`connect: () => cloud.checkConnectivity()`), which it asks before every send. So a download only goes to YoLeo's account, as signed in to the browser at that moment: never to another reMarkable account signed in since, whose lost access is recorded on YoLeo's account at once ([PA-5](../requirements/functional-requirements.md#pa-5)), as for a manager. With no YoLeo account connected any more, the send fails for `NO_ACCOUNT`. The host then validates that the account is the job's (#140). It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
 
 ### `worker`: the BackgroundWorker
 

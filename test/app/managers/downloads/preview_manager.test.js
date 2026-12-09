@@ -5,7 +5,8 @@ import { DownloadPreviewed } from '../../../../src/app/events/downloads/download
 import { PreviewDownload } from '../../../../src/app/events/downloads/preview_download.js'
 import { PreviewManager } from '../../../../src/app/managers/downloads/preview_manager.js'
 import { Account } from '../../../../src/app/models/account.js'
-import { ParsedFile } from '../../../../src/lib/files/index.js'
+import { DocFile } from '../../../../src/lib/files/index.js'
+import { aFileOf } from '../../../support/files.js'
 import { EventFailed, EventRejected, INTERNAL_REASON } from '../../../../src/lib/events/index.js'
 import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
 import { EventBroadcaster, EventRouter, MessageClient } from '../../../../src/lib/messaging/index.js'
@@ -112,7 +113,7 @@ describe('PreviewManager', () => {
 
       await previewWith(new FakeTransferHost())
       await connectAccount()
-      await previewWith(new FakeTransferHost({ parsed: new ParsedFile({ format: 'docx', supported: false }) }))
+      await previewWith(new FakeTransferHost({ parsed: aFileOf(DocFile) }))
       await previewWith(new FakeTransferHost({ error: new NetworkError('no answer') }))
       await previewWith(new FakeTransferHost({ parseError: new TransferError('job holds no file') }))
 

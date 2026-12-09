@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/postcss'
 // YoLeo's real stylesheet entry and source tree, with the production
 // optimisation (Lightning CSS) on, as in a release build.
 const compile = async () => {
-  const from = 'src/styles/yoleo.css'
+  const from = 'src/app/styles/yoleo.css'
   const css = await readFile(from, 'utf8')
   const result = await postcss([tailwindcss({ optimize: { minify: false } })]).process(css, { from })
   return result.css
@@ -42,7 +42,7 @@ describe('setup', () => {
         .map((name) => `tw:${name}`).join(' ')
       const { css: probed } = await postcss([tailwindcss()]).process(
         `@import "tailwindcss" prefix(tw) source(none); @import "./theme.css"; @source inline("${probe}");`,
-        { from: 'src/styles/probe.css' }
+        { from: 'src/app/styles/probe.css' }
       )
 
       expect(probed).not.toMatch(utility('bg', 'blue', '500'))

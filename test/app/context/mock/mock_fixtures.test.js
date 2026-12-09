@@ -1,6 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 
-import { DATABASE_STORES, DATABASE_VERSION } from '../../../../src/background/database_schema.js'
+import { DATABASE_STORES, DATABASE_VERSION } from '../../../../src/app/models/database_schema.js'
 import { MockFixtures } from '../../../../src/app/context/mock/mock_fixtures.js'
 import { ContextError } from '../../../../src/app/context/errors.js'
 import { Account } from '../../../../src/app/models/account.js'

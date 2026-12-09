@@ -1,16 +1,16 @@
 import { IDBFactory } from 'fake-indexeddb'
 
-import { Job } from '../../src/app/models/job.js'
-import { DATABASE_STORES, DATABASE_VERSION } from '../../src/background/database_schema.js'
-import { startBackground } from '../../src/background/start_background.js'
-import { BaseEvent, EventFailed, INTERNAL_REASON } from '../../src/lib/events/index.js'
-import { BaseManager } from '../../src/lib/managers/index.js'
-import { BaseModel } from '../../src/lib/model/index.js'
-import { Database } from '../../src/lib/storage/index.js'
-import { FakePermissions } from '../support/browser/fake_permissions.js'
-import { FakeBrowser } from '../support/browser/fake_runtime.js'
-import { FakeApi, FakeCloud } from '../support/remarkable_cloud/fake_api.js'
-import { FILE_LINK, FakeSite } from '../support/transfer/fake_site.js'
+import { Job } from '../../../src/app/models/job.js'
+import { DATABASE_STORES, DATABASE_VERSION } from '../../../src/app/models/database_schema.js'
+import { startBackground } from '../../../src/app/initializers/start_background.js'
+import { BaseEvent, EventFailed, INTERNAL_REASON } from '../../../src/lib/events/index.js'
+import { BaseManager } from '../../../src/lib/managers/index.js'
+import { BaseModel } from '../../../src/lib/model/index.js'
+import { Database } from '../../../src/lib/storage/index.js'
+import { FakePermissions } from '../../support/browser/fake_permissions.js'
+import { FakeBrowser } from '../../support/browser/fake_runtime.js'
+import { FakeApi, FakeCloud } from '../../support/remarkable_cloud/fake_api.js'
+import { FILE_LINK, FakeSite } from '../../support/transfer/fake_site.js'
 
 class Ping extends BaseEvent {
   static {

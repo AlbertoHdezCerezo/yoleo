@@ -1,20 +1,20 @@
-import { CloudConnection } from '../app/cloud/index.js'
-import { FETCH_CONCURRENCY, FetchStage } from '../app/downloads/stages/fetch_stage.js'
-import { ParseStage } from '../app/downloads/stages/parse_stage.js'
-import { SEND_CONCURRENCY, SendStage } from '../app/downloads/stages/send_stage.js'
-import { BackgroundWorker } from '../app/workers/background_worker.js'
-import { Lane } from '../app/workers/lane.js'
-import { FileParser } from '../lib/files/index.js'
-import { Logger, MemoryLogStore } from '../lib/logging/index.js'
-import { Initializer } from '../lib/managers/index.js'
-import { EventBroadcaster, EventRouter } from '../lib/messaging/index.js'
-import { BaseModel } from '../lib/model/index.js'
-import { Pipeline } from '../lib/pipeline/index.js'
-import { WebApi } from '../lib/remarkable_cloud/web_api/web_api.js'
-import { SiteAccess } from '../lib/site_access/index.js'
-import { Database } from '../lib/storage/index.js'
-import { Downloader, TransferHost, Uploader } from '../lib/transfer/index.js'
-import { DATABASE_STORES, DATABASE_VERSION } from './database_schema.js'
+import { CloudConnection } from '../cloud/index.js'
+import { FETCH_CONCURRENCY, FetchStage } from '../downloads/stages/fetch_stage.js'
+import { ParseStage } from '../downloads/stages/parse_stage.js'
+import { SEND_CONCURRENCY, SendStage } from '../downloads/stages/send_stage.js'
+import { BackgroundWorker } from '../workers/background_worker.js'
+import { Lane } from '../workers/lane.js'
+import { FileParser } from '../../lib/files/index.js'
+import { Logger, MemoryLogStore } from '../../lib/logging/index.js'
+import { Initializer } from '../../lib/managers/index.js'
+import { EventBroadcaster, EventRouter } from '../../lib/messaging/index.js'
+import { BaseModel } from '../../lib/model/index.js'
+import { Pipeline } from '../../lib/pipeline/index.js'
+import { WebApi } from '../../lib/remarkable_cloud/web_api/web_api.js'
+import { SiteAccess } from '../../lib/site_access/index.js'
+import { Database } from '../../lib/storage/index.js'
+import { Downloader, TransferHost, Uploader } from '../../lib/transfer/index.js'
+import { DATABASE_STORES, DATABASE_VERSION } from '../models/database_schema.js'
 
 /** Added to every log the background writes: it names the background only (SE-5). */
 const LOG_CONTEXT = Object.freeze({ context: 'background' })
@@ -32,18 +32,18 @@ const LOG_CONTEXT = Object.freeze({ context: 'background' })
  * docs/design/background.md.
  *
  * @example
- * // src/background/scripts.js
+ * // src/app/initializers/background.js
  * startBackground({ browser: extensionApi(), managers: Managers })
  *
  * @param {object} options
- * @param {{ runtime: object, permissions: import('../lib/site_access/site_access.js').PermissionsApi }} options.browser the
+ * @param {{ runtime: object, permissions: import('../../lib/site_access/site_access.js').PermissionsApi }} options.browser the
  *   browser's extension API, as `extensionApi()` returns it
- * @param {import('../lib/managers/initializer.js').ManagerNamespaces} options.managers the managers' registry
+ * @param {import('../../lib/managers/initializer.js').ManagerNamespaces} options.managers the managers' registry
  * @param {IDBFactory} [options.indexedDB] the browser's by default
  * @param {typeof WebApi.connect} [options.connect] connects to the signed-in cloud account; `WebApi.connect` by
  *   default, a fake in specs
  * @param {typeof fetch} [options.fetch] fetches the documents' files; the browser's by default
- * @throws {import('../lib/declarations/index.js').DeclarationError} when a manager's declarations are wrong
+ * @throws {import('../../lib/declarations/index.js').DeclarationError} when a manager's declarations are wrong
  */
 export const startBackground = ({ browser, managers, indexedDB = globalThis.indexedDB, connect = WebApi.connect, fetch = globalThis.fetch }) => {
   const logger = new Logger({ store: new MemoryLogStore(), context: LOG_CONTEXT })

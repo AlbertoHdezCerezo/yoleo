@@ -1,8 +1,8 @@
 // Global styles for every story: the same bundled fonts and stylesheet
 // entry the extension pages use (Vite runs the stylesheet through
 // postcss.config.js).
-import '../src/styles/fonts.js'
-import '../src/styles/yoleo.css'
+import '../src/app/styles/fonts.js'
+import '../src/app/styles/yoleo.css'
 import { Application } from '@hotwired/stimulus'
 import { register } from '../src/lib/ui_framework/registry.js'
 import * as Components from '../src/components/index.js'

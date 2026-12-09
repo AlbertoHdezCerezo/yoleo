@@ -3,17 +3,18 @@
 The background is YoLeo's long-running side: a service worker in Chrome, a non-persistent background script in Firefox (still MV2 until its own milestone ticket). Nothing a page asks for happens until it runs. This document covers its entry point: what it starts and in which order. It follows the [technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc), C4 model, consolidated for level 4: Level 2 · Containers (the background) and Level 4 · initialiser. Ticket: [#306](https://github.com/AlbertoHdezCerezo/yoleo/issues/306).
 
 ```
-src/background/
-  scripts.js             the entry point: one call, with the real browser and managers
+src/app/initializers/
+  background.js          the entry point: one call, with the real browser and managers
   start_background.js    startBackground: logger, database, router, broadcaster, services, Initializer, first pull
-  database_schema.js     DATABASE_VERSION and DATABASE_STORES
 src/app/cloud/
   cloud_connection.js    CloudConnection: the one connection to the cloud account
+src/app/models/
+  database_schema.js     DATABASE_VERSION and DATABASE_STORES
 ```
 
 ## The entry point
 
-The manifest names `background/scripts.js` for both browsers: `"chromium:service_worker"` and `"firefox:scripts"` with `"firefox:persistent": false`. Extension.js bundles it into one file, `background/service_worker.js` in the Chrome build and `background/scripts.js` in the Firefox one. The file is one call:
+The manifest names `app/initializers/background.js` for both browsers: `"chromium:service_worker"` and `"firefox:scripts"` with `"firefox:persistent": false`. Extension.js bundles it into one file, `background/service_worker.js` in the Chrome build and `background/scripts.js` in the Firefox one. The file is one call:
 
 ```js
 startBackground({ browser: extensionApi(), managers: Managers })

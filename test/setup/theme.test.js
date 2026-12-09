@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/postcss'
 // Compiles YoLeo's real stylesheet entry the way a release build does
 // (Lightning CSS optimisation on, minification off for readability).
 const compile = async () => {
-  const from = 'src/styles/yoleo.css'
+  const from = 'src/app/styles/yoleo.css'
   const css = await readFile(from, 'utf8')
   const result = await postcss([tailwindcss({ optimize: { minify: false } })]).process(css, { from })
   return result.css
@@ -81,7 +81,7 @@ describe('setup', () => {
     })
 
     test('has no dark: variant: dark is only another value of the same tokens', async () => {
-      const source = await readFile('src/styles/theme.css', 'utf8')
+      const source = await readFile('src/app/styles/theme.css', 'utf8')
       expect(source).not.toContain('@custom-variant')
     })
   })

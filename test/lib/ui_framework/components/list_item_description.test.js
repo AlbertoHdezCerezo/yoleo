@@ -9,7 +9,7 @@ import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
 import { FakeResizeObserver } from '../../../support/resize_observer.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const PATH = '/YoLeo/Papers to read/2026/Spring'
 const LINE_CLASSES = ['tw:grid', 'tw:grid-cols-[16px_minmax(0,1fr)]', 'tw:gap-x-2.5', 'tw:items-center', 'tw:min-h-[18px]']

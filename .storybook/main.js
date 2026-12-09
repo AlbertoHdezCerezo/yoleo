@@ -9,7 +9,7 @@ export default {
   stories: [
     '../stories/**/*.stories.js',
     '../src/lib/ui_framework/components/**/*.stories.js',
-    '../src/components/**/*.stories.js'
+    '../src/app/components/**/*.stories.js'
   ],
   addons: [
     '@storybook/addon-a11y',

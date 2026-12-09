@@ -9,7 +9,7 @@ import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
 import { stubDialogMethods } from '../../../support/dialog.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const BASE = ['tw:open:flex', 'tw:flex-col', 'tw:m-auto', 'tw:p-0', 'tw:max-w-[calc(100vw-32px)]', 'tw:max-h-[calc(100vh-32px)]',
   'tw:bg-surface', 'tw:text-ink', 'tw:border', 'tw:border-edge', 'tw:shadow-hard', 'tw:backdrop:bg-backdrop']

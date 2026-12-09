@@ -6,7 +6,7 @@ import { MenuItemComponent } from '../../../../src/lib/ui_framework/components/m
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const SEND_AGAIN = { slots: { default: 'Send again' } }
 

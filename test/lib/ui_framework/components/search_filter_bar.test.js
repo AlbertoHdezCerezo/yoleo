@@ -9,7 +9,7 @@ import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../../support/components.js'
 import { restorePopoverMethods, stubPopoverMethods } from '../../../support/popover.js'
-import * as Components from '../../../../src/components/index.js'
+import * as Components from '../../../../src/app/components/index.js'
 
 const LABELS = { searchLabel: 'Search downloads', filterLabel: 'Filter', clearLabel: 'Clear filters' }
 const MENU = { slots: { groups: [{ slots: { title: 'State', items: [{ slots: { default: 'Failed' } }] } }] } }

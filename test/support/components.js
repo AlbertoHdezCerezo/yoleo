@@ -1,7 +1,7 @@
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import { register } from '../../src/lib/ui_framework/registry.js'
-import * as Components from '../../src/components/index.js'
+import * as Components from '../../src/app/components/index.js'
 
 /** @type {{ application: Application, container: HTMLElement }[]} what each mount() started, stopped after each test */
 const mounted = []

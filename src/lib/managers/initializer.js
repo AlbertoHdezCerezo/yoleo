@@ -3,13 +3,18 @@ import { BaseManager } from './base_manager.js'
 
 /**
  * The managers, as `scripts/registries.js` writes them in
- * `src/app/managers/index.js`: one namespace per area folder, each manager
- * under its file's name without `_manager.js` (`Managers.Downloads.Start`).
- * A manager that runs in the page is a plain class, called directly; only
- * the `BaseManager`s are triggered by an event.
+ * `src/app/managers/index.js`: one namespace per area folder, at any depth,
+ * each manager under its file's name without `_manager.js`
+ * (`Managers.Downloads.Start`, `Managers.Downloads.Lanes.Run`). A manager
+ * that runs in the page is a plain class, called directly; only the
+ * `BaseManager`s are triggered by an event.
  *
- * @typedef {Record<string, Record<string, Function>>} ManagerNamespaces
+ * @typedef {{ [name: string]: Function | ManagerNamespaces }} ManagerNamespaces
  */
+
+// Every manager in the namespaces, at any depth: a manager is a class, anything else a namespace of more managers.
+const managersIn = (namespaces) => Object.values(namespaces)
+  .flatMap(member => typeof member === 'function' ? [member] : managersIn(member))
 
 /**
  * Connects every manager to the event router, so its trigger reaches it, as
@@ -64,8 +69,7 @@ export class Initializer {
    *   managers are triggered by the same event
    */
   start () {
-    const managers = Object.values(this.#managers)
-      .flatMap(namespace => Object.values(namespace))
+    const managers = managersIn(this.#managers)
       .filter(Manager => Manager.prototype instanceof BaseManager)
     managers.forEach(Manager => Manager.definition.validate())
     this.#triggersMustBeUnique(managers)

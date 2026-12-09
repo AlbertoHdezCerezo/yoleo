@@ -90,7 +90,7 @@ export class ListItemDescriptionComponent extends BaseComponent {
    * @returns {boolean}
    */
   static iconNeedsItsColumn ({ iconColumn, slots }) {
-    return iconColumn || !slots.icon.filled
+    return iconColumn || !slots.icon.hasContent
   }
 
   /**
@@ -111,7 +111,7 @@ export class ListItemDescriptionComponent extends BaseComponent {
    * @returns {boolean}
    */
   static wordsMustBeGiven ({ slots, path }) {
-    return slots.default.filled || (slots.state.filled && !path)
+    return slots.default.hasContent || (slots.state.hasContent && !path)
   }
 
   /**
@@ -123,8 +123,8 @@ export class ListItemDescriptionComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const separator = !this.slots.default.filled ? nothing : ' · '
-    const state = this.slots.state.filled
+    const separator = !this.slots.default.hasContent ? nothing : ' · '
+    const state = this.slots.state.hasContent
       ? html`${TextComponent.render({ size: 'small', tone: this.tone === 'ink' ? 'default' : this.tone, slots: { default: this.slots.state.render() } })}${separator}`
       : nothing
     return html`

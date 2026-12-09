@@ -52,7 +52,7 @@ export class BaseComponent extends Controller {
     // The template renders the typed slots, which validates their options: run here, a caller's mistake raises
     // in the caller's render, before anything is written, rather than while lit writes the caller's element. The
     // directive gives the element its id later: a stand-in, never written, lets the template build ids from it.
-    if (this.definition.slotDeclarations.some(({ name, component }) => component && filledIn(renderArguments.slots[name]))) {
+    if (this.definition.slotDeclarations.some(({ name, component }) => component && hasContentIn(renderArguments.slots[name]))) {
       this.template.call(renderArguments.withId(renderArguments.id ?? `${this.identifier}-validation`))
     }
     const htmlTag = componentHtmlTagFor(this, renderArguments)
@@ -137,8 +137,8 @@ export class BaseComponent extends Controller {
 
 /**
  * @param {import('./slots/slot.js').Slot | import('./slots/slot.js').Slot[]} slot a slot, or a `rendersMany`'s parts
- * @returns {boolean} whether the caller filled it
+ * @returns {boolean} whether the caller passed something in it
  */
-function filledIn (slot) {
-  return [slot].flat().some(part => part.filled)
+function hasContentIn (slot) {
+  return [slot].flat().some(part => part.hasContent)
 }

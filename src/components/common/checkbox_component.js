@@ -84,7 +84,7 @@ export class CheckboxComponent extends BaseComponent {
       attributes: { type: 'checkbox', name: this.name || null, value: this.value || null, checked: this.checked },
       aria: {
         labelledby: labelId,
-        describedby: this.slots.caption.filled ? captionId : null,
+        describedby: this.slots.caption.hasContent ? captionId : null,
         disabled: this.inactive || null,
         invalid: this.invalid || null
       },
@@ -96,7 +96,7 @@ export class CheckboxComponent extends BaseComponent {
     }
     // the label text takes its colour from the label, so inactive greys it
     const label = TextComponent.render({ id: labelId, font: 'ui', classes: { 'tw:text-ink': false }, slots: { default: this.slots.default.render() } })
-    const caption = this.slots.caption.filled &&
+    const caption = this.slots.caption.hasContent &&
       TextComponent.render({ id: captionId, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption.render() } })
     return html`
       ${input.render()}

@@ -67,13 +67,13 @@ export class BlankslateComponent extends BaseComponent {
   static template () {
     const { visual, heading, description, primaryAction, secondaryAction } = this.slots
     const narrow = this.size === 'narrow'
-    const visualHolder = visual.filled && this.htmlTag('span', { classes: 'tw:flex tw:items-center tw:justify-center tw:mb-1' })
-    const actions = (primaryAction.filled || secondaryAction.filled) &&
+    const visualHolder = visual.hasContent && this.htmlTag('span', { classes: 'tw:flex tw:items-center tw:justify-center tw:mb-1' })
+    const actions = (primaryAction.hasContent || secondaryAction.hasContent) &&
       this.htmlTag('div', { classes: 'tw:flex tw:flex-wrap tw:justify-center tw:gap-3' })
     return html`
       ${visualHolder ? visualHolder.render(visual.render({ size: 'medium', classes: VISUAL_CLASSES })) : nothing}
       ${HeadingComponent.render({ tag: this.headingTag, size: HEADING_SIZES[this.size], slots: { default: heading.render() } })}
-      ${description.filled
+      ${description.hasContent
         ? TextComponent.render({
           tag: 'p',
           tone: 'muted',

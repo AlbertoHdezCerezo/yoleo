@@ -45,10 +45,10 @@ const elementOf = (content) => {
 const typeValue = element => element.getAttribute('data-yo-common--tooltip-type-value')
 
 describe('ComponentSlot', () => {
-  describe('#filled', () => {
+  describe('#hasContent', () => {
     test('is whether the caller passed options', () => {
-      expect(new ComponentSlot(Tooltip, { slots: { default: 'Pause' } }).filled).toBe(true)
-      expect(new ComponentSlot(Tooltip, undefined).filled).toBe(false)
+      expect(new ComponentSlot(Tooltip, { slots: { default: 'Pause' } }).hasContent).toBe(true)
+      expect(new ComponentSlot(Tooltip, undefined).hasContent).toBe(false)
     })
   })
 

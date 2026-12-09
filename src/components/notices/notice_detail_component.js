@@ -74,7 +74,7 @@ export class NoticeDetailComponent extends BaseComponent {
    * @returns {boolean}
    */
   static linkedDownloadNeedsItsLabel ({ linkedDownloadLabel, slots }) {
-    return !slots.linkedDownload.filled || linkedDownloadLabel !== ''
+    return !slots.linkedDownload.hasContent || linkedDownloadLabel !== ''
   }
 
   /**
@@ -128,7 +128,7 @@ export class NoticeDetailComponent extends BaseComponent {
    */
   static linkedDownloadFor (detail) {
     const { linkedDownload } = detail.slots
-    if (!linkedDownload.filled) return nothing
+    if (!linkedDownload.hasContent) return nothing
     return html`
       <div class="tw:flex tw:flex-col tw:gap-3">
         <h3 class="tw:m-0 tw:flex">${EyebrowComponent.render({ slots: { default: detail.linkedDownloadLabel } })}</h3>

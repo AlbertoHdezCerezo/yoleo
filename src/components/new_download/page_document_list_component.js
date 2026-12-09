@@ -150,7 +150,7 @@ export class PageDocumentListComponent extends BaseComponent {
    * @returns {boolean} whether a list without rows says why
    */
   static otherStatusesNeedANote ({ status, slots }) {
-    return status === 'found' || slots.note.filled
+    return status === 'found' || slots.note.hasContent
   }
 
   /**
@@ -160,7 +160,7 @@ export class PageDocumentListComponent extends BaseComponent {
    * @returns {boolean}
    */
   static onlyThePopupOpensRowsInPlace ({ surface, collapsible, slots }) {
-    return surface === 'popup' || !(collapsible || slots.form.filled)
+    return surface === 'popup' || !(collapsible || slots.form.hasContent)
   }
 
   /**
@@ -168,7 +168,7 @@ export class PageDocumentListComponent extends BaseComponent {
    * @returns {boolean} whether the form has an open row to sit in
    */
   static formNeedsAnOpenRow ({ slots }) {
-    return !slots.form.filled || slots.documents.some(row => isOpen(row.render()))
+    return !slots.form.hasContent || slots.documents.some(row => isOpen(row.render()))
   }
 
   /**

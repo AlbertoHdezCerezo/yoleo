@@ -562,7 +562,7 @@ describe('BaseComponent', () => {
 
       static template () {
         return html`
-          <h3 id="${this.id}-heading">${this.slots.heading.filled ? this.slots.heading.render() : this.download.title}</h3>
+          <h3 id="${this.id}-heading">${this.slots.heading.hasContent ? this.slots.heading.render() : this.download.title}</h3>
           <p>${this.count} files</p>
           ${this.open ? html`<ul>${this.slots.details.map(detail => html`<li>${detail.render()}</li>`)}</ul>` : nothing}`
       }

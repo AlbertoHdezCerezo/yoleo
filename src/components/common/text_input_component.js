@@ -132,7 +132,7 @@ export class TextInputComponent extends BaseComponent {
    * @returns {boolean}
    */
   static trailingVisualCannotHaveATrailingAction ({ slots }) {
-    return !(slots.trailingVisual.filled && slots.trailingAction.filled)
+    return !(slots.trailingVisual.hasContent && slots.trailingAction.hasContent)
   }
 
   /**
@@ -145,7 +145,7 @@ export class TextInputComponent extends BaseComponent {
    */
   static inPlaceHasNoSizeOrVisuals ({ variant, size, slots }) {
     return variant !== 'inPlace' ||
-      (size === 'medium' && !slots.leadingVisual.filled && !slots.trailingVisual.filled && !slots.trailingAction.filled)
+      (size === 'medium' && !slots.leadingVisual.hasContent && !slots.trailingVisual.hasContent && !slots.trailingAction.hasContent)
   }
 
   static template () {
@@ -169,7 +169,7 @@ export class TextInputComponent extends BaseComponent {
         describedby: this.describedby || null
       },
       // room for the visuals
-      data: { leading: this.slots.leadingVisual.filled, trailing: this.slots.trailingVisual.filled || this.slots.trailingAction.filled },
+      data: { leading: this.slots.leadingVisual.hasContent, trailing: this.slots.trailingVisual.hasContent || this.slots.trailingAction.hasContent },
       classes: inPlace ? IN_PLACE : `${BOX} ${SIZE} ${RIGHT} ${STATES}`,
       stimulus: [this.stimulus.target('input')]
     })

@@ -210,7 +210,7 @@ export class FolderPickerComponent extends BaseComponent {
    * @returns {boolean}
    */
   static unavailableNeedsAMessage ({ unavailable, slots }) {
-    return !unavailable || slots.unavailableMessage.filled
+    return !unavailable || slots.unavailableMessage.hasContent
   }
 
   /**

@@ -38,8 +38,8 @@ describe('SlotDeclaration', () => {
     })
 
     test('gives an empty slot when nothing was passed', () => {
-      expect(new SlotDeclaration('default').instantiate(undefined).filled).toBe(false)
-      expect(new SlotDeclaration('icon', { component: Icon }).instantiate(undefined).filled).toBe(false)
+      expect(new SlotDeclaration('default').instantiate(undefined).hasContent).toBe(false)
+      expect(new SlotDeclaration('icon', { component: Icon }).instantiate(undefined).hasContent).toBe(false)
     })
 
     test('gives one slot per part for a repeated part', () => {

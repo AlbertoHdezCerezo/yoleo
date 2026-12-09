@@ -90,7 +90,7 @@ export class LabelComponent extends BaseComponent {
    * @returns {boolean}
    */
   static statesHaveALeadingVisual ({ variant, slots }) {
-    return !STATES.includes(variant) || slots.leadingVisual.filled
+    return !STATES.includes(variant) || slots.leadingVisual.hasContent
   }
 
   /**
@@ -100,7 +100,7 @@ export class LabelComponent extends BaseComponent {
    * @returns {boolean}
    */
   static tokenCannotHaveATrailingVisual ({ removeLabel, slots }) {
-    return !removeLabel || !slots.trailingVisual.filled
+    return !removeLabel || !slots.trailingVisual.hasContent
   }
 
   /**

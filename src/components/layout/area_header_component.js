@@ -74,7 +74,7 @@ export class AreaHeaderComponent extends BaseComponent {
    * @returns {boolean}
    */
   static menuMustHaveALabel ({ menuLabel, slots }) {
-    return !slots.menu.filled || menuLabel !== ''
+    return !slots.menu.hasContent || menuLabel !== ''
   }
 
   /**

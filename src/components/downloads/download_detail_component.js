@@ -207,7 +207,7 @@ export class DownloadDetailComponent extends BaseComponent {
    * @returns {boolean}
    */
   static noAttemptsMustSaySo ({ slots }) {
-    return slots.attempts.length > 0 || slots.empty.filled
+    return slots.attempts.length > 0 || slots.empty.hasContent
   }
 
   /**

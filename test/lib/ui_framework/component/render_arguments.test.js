@@ -141,9 +141,9 @@ describe('ComponentRenderArguments', () => {
       const { heading, actions, hint } = new ComponentRenderArguments(card(), {}).slots
 
       expect(heading).toBeInstanceOf(Slot)
-      expect(heading.filled).toBe(false)
+      expect(heading.hasContent).toBe(false)
       expect(hint).toBeInstanceOf(ComponentSlot)
-      expect(hint.filled).toBe(false)
+      expect(hint.hasContent).toBe(false)
       expect(actions).toEqual([])
     })
 

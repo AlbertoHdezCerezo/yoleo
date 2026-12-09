@@ -114,7 +114,7 @@ export class FormControlComponent extends BaseComponent {
    * @returns {boolean}
    */
   static mustHaveExactlyOneControl ({ slots }) {
-    return [slots.textInput, slots.select, slots.codeInput, slots.folderPicker].filter(slot => slot.filled).length === 1
+    return [slots.textInput, slots.select, slots.codeInput, slots.folderPicker].filter(slot => slot.hasContent).length === 1
   }
 
   /**
@@ -129,10 +129,10 @@ export class FormControlComponent extends BaseComponent {
     const horizontal = this.layout === 'horizontal'
     const inputId = `${this.id}-input`
     const labelId = `${this.id}-label`
-    const control = [this.slots.textInput, this.slots.select, this.slots.codeInput, this.slots.folderPicker].find(slot => slot.filled)
+    const control = [this.slots.textInput, this.slots.select, this.slots.codeInput, this.slots.folderPicker].find(slot => slot.hasContent)
     // before the user is done with the field, or while it is inactive, a message the view passes waits
-    const messageShown = this.touched && !this.inactive && this.slots.validation.filled
-    const describedby = [this.slots.caption.filled && `${this.id}-caption`, messageShown && `${this.id}-validation`]
+    const messageShown = this.touched && !this.inactive && this.slots.validation.hasContent
+    const describedby = [this.slots.caption.hasContent && `${this.id}-caption`, messageShown && `${this.id}-validation`]
       .filter(Boolean).join(' ')
 
     // a flex label, so the Text's line alone sets its height: small and muted beside the field, or above it
@@ -145,9 +145,9 @@ export class FormControlComponent extends BaseComponent {
       slots: { default: html`${this.slots.label.render()}${this.required ? REQUIRED_MARK : nothing}` }
     })
     // the folder picker's button takes its name from the label and its path (#259); an input's value needs no name
-    const values = { inputId, describedby, required: this.required, ...(this.slots.folderPicker.filled ? { labelledby: labelId } : {}) }
+    const values = { inputId, describedby, required: this.required, ...(this.slots.folderPicker.hasContent ? { labelledby: labelId } : {}) }
     const under = horizontal ? 'tw:col-start-2' : 'tw:self-start'
-    const caption = this.slots.caption.filled &&
+    const caption = this.slots.caption.hasContent &&
       TextComponent.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', classes: under, slots: { default: this.slots.caption.render() } })
     return html`
       ${label.render(labelText)}

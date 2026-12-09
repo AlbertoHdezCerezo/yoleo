@@ -35,7 +35,7 @@ export class HtmlAttribute extends BaseAttribute {
     const definition = Definitions.Html.for(lowerCaseName)
     this.#value = value === null || value === undefined
       ? null
-      : definition.coerceValue(value, lowerCaseName)
+      : this.coerceWith(definition, value)
   }
 
   /** @returns {string} */

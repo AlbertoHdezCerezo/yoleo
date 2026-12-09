@@ -1,4 +1,4 @@
-import { AttributeError, describe } from '../../../errors.js'
+import { IncompatibleValueError, describe } from '../../../errors.js'
 import { BaseStimulusDefinition } from './base_stimulus_definition.js'
 import { StimulusValueTypes } from './value_types.js'
 
@@ -20,20 +20,18 @@ const readsAsJSON = (text) => {
 class StimulusActionParamDefinition extends BaseStimulusDefinition {
   /**
    * @param {string | number | boolean | unknown[] | Record<string, unknown>} value
-   * @param {string} attributeName
    * @returns {string} the text Stimulus reads back as the value
-   * @throws {AttributeError} when Stimulus cannot read the value back
+   * @throws {IncompatibleValueError} when Stimulus cannot read the value back
    */
-  coerceValue (value, attributeName) {
-    this.#isAValueStimulusReadsBack(value, attributeName)
+  coerceValue (value) {
+    this.#validateReadsBack(value)
     return typeof value === 'string' && !readsAsJSON(value) ? value : JSON.stringify(value)
   }
 
-  #isAValueStimulusReadsBack (value, attributeName) {
+  #validateReadsBack (value) {
     if (Object.values(StimulusValueTypes).some((type) => type.isOfType(value))) return
-    throw new AttributeError({
-      message: `"${attributeName}" expects a string, number, boolean, array or plain object, got ${describe(value)}`,
-      attribute: attributeName,
+    throw new IncompatibleValueError({
+      message: `expects a string, number, boolean, array or plain object, got ${describe(value)}`,
       value
     })
   }

@@ -24,7 +24,7 @@ export class StimulusActionParamAttribute extends DataAttribute {
     Definitions.Stimulus.ActionParam.usesACompatibleIdentifier(identifier)
     Definitions.Stimulus.ActionParam.usesACompatibleName(name, identifier)
     super(`${identifier}-${name}-param`)
-    this.#value = Definitions.Stimulus.ActionParam.coerceValue(value, this.domAttributeName)
+    this.#value = this.coerceWith(Definitions.Stimulus.ActionParam, value)
   }
 
   /** @returns {string} */

@@ -1,4 +1,4 @@
-import { AttributeError, describe } from '../../../errors.js'
+import { IncompatibleValueError, describe } from '../../../errors.js'
 import { BaseStimulusDefinition } from './base_stimulus_definition.js'
 
 const isPlainObject = (value) =>
@@ -41,20 +41,18 @@ class StimulusValueDefinition extends BaseStimulusDefinition {
 
   /**
    * @param {unknown} value
-   * @param {string} attributeName
    * @returns {string} the value serialized as the text Stimulus reads back
-   * @throws {AttributeError} when the value does not belong to this type
+   * @throws {IncompatibleValueError} when the value does not belong to this type
    */
-  coerceValue (value, attributeName) {
-    this.#matchesTheType(value, attributeName)
+  coerceValue (value) {
+    this.#validateMatchesType(value)
     return this.#serialize(value)
   }
 
-  #matchesTheType (value, attributeName) {
+  #validateMatchesType (value) {
     if (this.isOfType(value)) return
-    throw new AttributeError({
-      message: `"${attributeName}" expects ${this.#typeName}, got ${describe(value)}`,
-      attribute: attributeName,
+    throw new IncompatibleValueError({
+      message: `expects ${this.#typeName}, got ${describe(value)}`,
       value
     })
   }

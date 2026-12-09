@@ -1,4 +1,4 @@
-import { AttributeError, describe } from '../../errors.js'
+import { AttributeError, IncompatibleValueError, describe } from '../../errors.js'
 import { BaseAttributeDefinition } from './base_attribute_definition.js'
 
 const ID = /^\S+$/
@@ -13,8 +13,8 @@ const ID = /^\S+$/
  * the deprecated `grabbed` and `dropeffect`, and the attributes only in the
  * ARIA 1.3 draft (`braillelabel`, `brailleroledescription`, `description`).
  *
- * Subclasses implement `expectedValues` and `coerceValue(value, attributeName)`,
- * which returns the DOM string or raises `invalidValueError`.
+ * Subclasses implement `expectedValues` and `coerceValue(value)`, which
+ * returns the DOM string or raises `incompatibleValueError`.
  */
 export class BaseAriaDefinition extends BaseAttributeDefinition {
   /**
@@ -46,13 +46,11 @@ export class BaseAriaDefinition extends BaseAttributeDefinition {
    * The error every definition raises for a value it does not accept.
    *
    * @param {unknown} value
-   * @param {string} attributeName
-   * @returns {AttributeError}
+   * @returns {IncompatibleValueError}
    */
-  invalidValueError (value, attributeName) {
-    return new AttributeError({
-      message: `"${attributeName}" expects ${this.expectedValues}, got ${describe(value)}`,
-      attribute: attributeName,
+  incompatibleValueError (value) {
+    return new IncompatibleValueError({
+      message: `expects ${this.expectedValues}, got ${describe(value)}`,
       value
     })
   }
@@ -64,9 +62,9 @@ class BooleanAriaDefinition extends BaseAriaDefinition {
     return 'true or false'
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     if (typeof value === 'boolean') return String(value)
-    throw this.invalidValueError(value, attributeName)
+    throw this.incompatibleValueError(value)
   }
 }
 
@@ -83,9 +81,9 @@ class TristateAriaDefinition extends BaseAriaDefinition {
     return 'true, false or "mixed"'
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     if (typeof value === 'boolean' || value === 'mixed') return String(value)
-    throw this.invalidValueError(value, attributeName)
+    throw this.incompatibleValueError(value)
   }
 }
 
@@ -104,11 +102,11 @@ class TokenAriaDefinition extends BaseAriaDefinition {
     return `one of ${this.#tokens.join(', ')}`
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     if ((typeof value === 'string' || typeof value === 'boolean') && this.#tokens.includes(String(value))) {
       return String(value)
     }
-    throw this.invalidValueError(value, attributeName)
+    throw this.incompatibleValueError(value)
   }
 }
 
@@ -131,10 +129,10 @@ class TokenListAriaDefinition extends BaseAriaDefinition {
     return `one or more of ${this.#tokens.join(', ')}`
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     const tokens = toList(value)
     if (tokens?.every(token => this.#tokens.includes(token))) return tokens.join(' ')
-    throw this.invalidValueError(value, attributeName)
+    throw this.incompatibleValueError(value)
   }
 }
 
@@ -144,9 +142,9 @@ class IdAriaDefinition extends BaseAriaDefinition {
     return 'one element id'
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     if (typeof value === 'string' && ID.test(value)) return value
-    throw this.invalidValueError(value, attributeName)
+    throw this.incompatibleValueError(value)
   }
 }
 
@@ -160,10 +158,10 @@ class IdListAriaDefinition extends BaseAriaDefinition {
     return 'one or more element ids'
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     const ids = toList(value)
     if (ids) return ids.join(' ')
-    throw this.invalidValueError(value, attributeName)
+    throw this.incompatibleValueError(value)
   }
 }
 
@@ -173,9 +171,9 @@ class IntegerAriaDefinition extends BaseAriaDefinition {
     return 'an integer'
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     if (Number.isInteger(value)) return String(value)
-    throw this.invalidValueError(value, attributeName)
+    throw this.incompatibleValueError(value)
   }
 }
 
@@ -185,9 +183,9 @@ class NumberAriaDefinition extends BaseAriaDefinition {
     return 'a number'
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     if (typeof value === 'number' && Number.isFinite(value)) return String(value)
-    throw this.invalidValueError(value, attributeName)
+    throw this.incompatibleValueError(value)
   }
 }
 
@@ -197,9 +195,9 @@ class StringAriaDefinition extends BaseAriaDefinition {
     return 'a string'
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     if (typeof value === 'string') return value
-    throw this.invalidValueError(value, attributeName)
+    throw this.incompatibleValueError(value)
   }
 }
 

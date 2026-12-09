@@ -1,4 +1,4 @@
-import { AttributeError, describe } from '../../../errors.js'
+import { IncompatibleValueError, describe } from '../../../errors.js'
 import { BaseStimulusDefinition, IDENTIFIER } from './base_stimulus_definition.js'
 
 const OPTIONS = ['stop', 'prevent', 'self', 'once', 'capture', 'passive', '!passive']
@@ -48,32 +48,30 @@ class StimulusActionDefinition extends BaseStimulusDefinition {
 
   /**
    * @param {StimulusActionFields} action
-   * @param {string} attributeName
    * @returns {string} the descriptor
-   * @throws {AttributeError} when any part breaks Stimulus's rules
+   * @throws {IncompatibleValueError} when any part breaks Stimulus's rules
+   * @throws {import('../../../errors.js').AttributeError} when the identifier is invalid
    */
-  coerceValue (action, attributeName) {
+  coerceValue (action) {
     const descriptor = actionDataAttributeValue(action)
-    const subject = `${attributeName}="${descriptor}"`
     this.usesACompatibleIdentifier(action.identifier)
-    this.#listensToAKnownEvent(action, subject)
-    this.#usesAKnownKeyFilter(action, subject)
-    this.#listensOnAGlobalTarget(action, subject)
-    this.#callsAValidMethodName(action, subject)
-    this.#usesKnownOptions(action, subject)
+    this.#validateEvent(action, descriptor)
+    this.#validateKeyFilter(action, descriptor)
+    this.#validateGlobalTarget(action, descriptor)
+    this.#validateMethodName(action, descriptor)
+    this.#validateOptions(action, descriptor)
     return descriptor
   }
 
-  #listensToAKnownEvent ({ event }, subject) {
+  #validateEvent ({ event }, descriptor) {
     if ([DOM_EVENT, COMPONENT_EVENT, KEY_EVENT].some((pattern) => pattern.test(event ?? ''))) return
-    throw new AttributeError({
-      message: `${subject}: event ${describe(event)} must be a DOM event name ("click"), a component event ("<identifier>:<name>") or a key filter ("keydown.enter")`,
-      attribute: subject,
+    throw new IncompatibleValueError({
+      message: `"${descriptor}": event ${describe(event)} must be a DOM event name ("click"), a component event ("<identifier>:<name>") or a key filter ("keydown.enter")`,
       value: event
     })
   }
 
-  #usesAKnownKeyFilter ({ event }, subject) {
+  #validateKeyFilter ({ event }, descriptor) {
     const [, filter] = event.match(KEY_EVENT) ?? []
     if (filter === undefined) return
     const modifiers = filter.split('+')
@@ -82,37 +80,33 @@ class StimulusActionDefinition extends BaseStimulusDefinition {
       modifiers.every((modifier) => KEY_MODIFIERS.includes(modifier)) &&
       new Set(modifiers).size === modifiers.length
     if (known) return
-    throw new AttributeError({
-      message: `${subject}: unknown key filter "${filter}" (keys: ${[...NAMED_KEYS, 'a-z', '0-9'].join(', ')}; modifiers: ${KEY_MODIFIERS.join(', ')})`,
-      attribute: subject,
+    throw new IncompatibleValueError({
+      message: `"${descriptor}": unknown key filter "${filter}" (keys: ${[...NAMED_KEYS, 'a-z', '0-9'].join(', ')}; modifiers: ${KEY_MODIFIERS.join(', ')})`,
       value: filter
     })
   }
 
-  #listensOnAGlobalTarget ({ target }, subject) {
+  #validateGlobalTarget ({ target }, descriptor) {
     if (target === undefined || GLOBAL_TARGETS.includes(target)) return
-    throw new AttributeError({
-      message: `${subject}: unknown target ${describe(target)} (allowed: ${GLOBAL_TARGETS.join(', ')})`,
-      attribute: subject,
+    throw new IncompatibleValueError({
+      message: `"${descriptor}": unknown target ${describe(target)} (allowed: ${GLOBAL_TARGETS.join(', ')})`,
       value: target
     })
   }
 
-  #callsAValidMethodName ({ method }, subject) {
+  #validateMethodName ({ method }, descriptor) {
     if (METHOD.test(method ?? '')) return
-    throw new AttributeError({
-      message: `${subject}: method ${describe(method)} is not a valid method name`,
-      attribute: subject,
+    throw new IncompatibleValueError({
+      message: `"${descriptor}": method ${describe(method)} is not a valid method name`,
       value: method
     })
   }
 
-  #usesKnownOptions ({ options }, subject) {
+  #validateOptions ({ options }, descriptor) {
     const unknown = options.find((option) => !OPTIONS.includes(option))
     if (unknown === undefined) return
-    throw new AttributeError({
-      message: `${subject}: unknown option "${unknown}" (allowed: ${OPTIONS.join(', ')})`,
-      attribute: subject,
+    throw new IncompatibleValueError({
+      message: `"${descriptor}": unknown option "${unknown}" (allowed: ${OPTIONS.join(', ')})`,
       value: unknown
     })
   }

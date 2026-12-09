@@ -16,12 +16,13 @@ const CAMEL_CASE_NAME = /^[a-z][a-zA-Z0-9]*$/
  * reports a malformed attribute: a mistyped action never runs, an unknown
  * key filter or option is ignored, a value of the wrong type reads back as
  * something else. Those mistakes are silent and hard to trace, so every
- * rule here raises an AttributeError instead.
+ * rule here raises an error instead.
  *
  * Every Stimulus attribute names a controller identifier, checked by
  * `usesACompatibleIdentifier`; targets, values and action params also have
- * a camelCase name, checked by `usesACompatibleName`. Each definition checks
- * and writes its value in `coerceValue`.
+ * a camelCase name, checked by `usesACompatibleName`. Both raise an
+ * AttributeError. Each definition checks and writes its value in
+ * `coerceValue`, raising an IncompatibleValueError for a value it refuses.
  */
 export class BaseStimulusDefinition extends BaseAttributeDefinition {
   /**

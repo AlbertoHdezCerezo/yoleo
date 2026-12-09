@@ -22,6 +22,14 @@ FrameworkError.prototype.name = 'FrameworkError'
 export class AttributeError extends FrameworkError {}
 AttributeError.prototype.name = 'AttributeError'
 
+/**
+ * A value an attribute definition refuses. The message says only what the
+ * value breaks (`expects true or false, got "yes"`): the attribute, which
+ * knows its name, turns it into an AttributeError naming itself.
+ */
+export class IncompatibleValueError extends FrameworkError {}
+IncompatibleValueError.prototype.name = 'IncompatibleValueError'
+
 /** A caller passes a component something it does not declare, or a value it refuses. */
 export class ArgumentError extends FrameworkError {}
 ArgumentError.prototype.name = 'ArgumentError'

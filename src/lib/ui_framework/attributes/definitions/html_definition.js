@@ -1,4 +1,4 @@
-import { AttributeError } from '../../errors.js'
+import { AttributeError, IncompatibleValueError } from '../../errors.js'
 import { BaseAttributeDefinition } from './base_attribute_definition.js'
 
 /**
@@ -86,8 +86,8 @@ class TextHtmlDefinition extends BaseHtmlDefinition {
  * A URL attribute: relative URLs, and absolute URLs whose scheme is in the
  * attribute's list. The value is parsed as the browser parses it, so tabs,
  * newlines, leading spaces and mixed case cannot hide a scheme such as
- * `javascript:`. Errors name the attribute and the scheme, never the whole
- * value, which may come from a web page or the cloud.
+ * `javascript:`. Errors carry only the scheme, never the whole value, which
+ * may come from a web page or the cloud (the attribute adds its own name).
  */
 class UrlHtmlDefinition extends BaseHtmlDefinition {
   /** @type {readonly string[]} */
@@ -99,20 +99,18 @@ class UrlHtmlDefinition extends BaseHtmlDefinition {
     this.#schemes = Object.freeze(schemes)
   }
 
-  coerceValue (value, attributeName) {
+  coerceValue (value) {
     const url = String(value)
-    const { protocol, pathname } = parse(url, attributeName)
+    const { protocol, pathname } = parse(url)
     if (!this.#schemes.includes(protocol)) {
-      throw new AttributeError({
-        message: `"${attributeName}" does not accept the "${protocol}" scheme`,
-        attribute: attributeName,
+      throw new IncompatibleValueError({
+        message: `does not accept the "${protocol}" scheme`,
         scheme: protocol
       })
     }
     if (protocol === 'data:' && !IMAGE_DATA_TYPES.includes(mediaType(pathname))) {
-      throw new AttributeError({
-        message: `"${attributeName}" accepts the "data:" scheme only for ${IMAGE_DATA_TYPES.join(', ')}`,
-        attribute: attributeName,
+      throw new IncompatibleValueError({
+        message: `accepts the "data:" scheme only for ${IMAGE_DATA_TYPES.join(', ')}`,
         scheme: protocol
       })
     }
@@ -122,15 +120,14 @@ class UrlHtmlDefinition extends BaseHtmlDefinition {
 
 /**
  * @param {string} url
- * @param {string} attributeName
  * @returns {URL}
- * @throws {AttributeError} when the browser could not parse it either
+ * @throws {IncompatibleValueError} when the browser could not parse it either
  */
-function parse (url, attributeName) {
+function parse (url) {
   try {
     return new URL(url, RELATIVE_URL_BASE)
   } catch {
-    throw new AttributeError({ message: `"${attributeName}" is not a valid URL`, attribute: attributeName })
+    throw new IncompatibleValueError({ message: 'is not a valid URL' })
   }
 }
 

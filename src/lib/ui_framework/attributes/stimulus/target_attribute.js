@@ -24,7 +24,7 @@ export class StimulusTargetAttribute extends DataAttribute {
     Definitions.Stimulus.Target.usesACompatibleIdentifier(identifier)
     Definitions.Stimulus.Target.usesACompatibleName(name, identifier)
     super(`${identifier}-target`)
-    this.#name = Definitions.Stimulus.Target.coerceValue(name, this.domAttributeName)
+    this.#name = this.coerceWith(Definitions.Stimulus.Target, name)
   }
 
   /** @returns {string} */

@@ -25,7 +25,7 @@ export class StimulusValueAttribute extends DataAttribute {
     type.usesACompatibleIdentifier(identifier)
     type.usesACompatibleName(name, identifier)
     super(`${identifier}-${name}-value`)
-    this.#value = type.coerceValue(value, this.domAttributeName)
+    this.#value = this.coerceWith(type, value)
   }
 
   /** @returns {string} */

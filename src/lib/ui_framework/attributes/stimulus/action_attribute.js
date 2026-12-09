@@ -26,10 +26,7 @@ export class StimulusActionAttribute extends DataAttribute {
    */
   constructor ({ event, target, identifier, method, options = [] }) {
     super('action')
-    this.#descriptor = Definitions.Stimulus.Action.coerceValue(
-      { event, target, identifier, method, options },
-      this.domAttributeName
-    )
+    this.#descriptor = this.coerceWith(Definitions.Stimulus.Action, { event, target, identifier, method, options })
   }
 
   /** @returns {string} */

@@ -28,8 +28,8 @@ describe('Definitions namespace', () => {
   })
 
   test('reads well in use', () => {
-    expect(Definitions.Aria.for('busy').coerceValue(true, 'aria-busy')).toBe('true')
-    expect(Definitions.Html.for('hidden').coerceValue(true, 'hidden')).toBe('')
-    expect(Definitions.Stimulus.Controller.coerceValue('yo-ui--button', 'data-controller')).toBe('yo-ui--button')
+    expect(Definitions.Aria.for('busy').coerceValue(true)).toBe('true')
+    expect(Definitions.Html.for('hidden').coerceValue(true)).toBe('')
+    expect(Definitions.Stimulus.Controller.coerceValue('yo-ui--button')).toBe('yo-ui--button')
   })
 })

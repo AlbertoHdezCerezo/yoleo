@@ -1,9 +1,8 @@
-import { AttributeError } from '../../../../../../src/lib/ui_framework/errors.js'
+import { AttributeError, IncompatibleValueError } from '../../../../../../src/lib/ui_framework/errors.js'
 import { actionDefinition } from '../../../../../../src/lib/ui_framework/attributes/definitions/stimulus/action_definition.js'
 
 const coerce = (fields) => actionDefinition.coerceValue(
-  { event: 'click', identifier: 'yo-ui--button', method: 'press', options: [], ...fields },
-  'data-action'
+  { event: 'click', identifier: 'yo-ui--button', method: 'press', options: [], ...fields }
 )
 
 describe('StimulusActionDefinition', () => {
@@ -36,12 +35,12 @@ describe('StimulusActionDefinition', () => {
 
     test.each(['', 'on click', 'click!', '1click', 'my-event', 'Yo:close', 'yo-ui--dialog:', 'yo-ui--dialog:close now', 'click.enter'])(
       'refuses the event %p', (event) => {
-        expect(() => coerce({ event })).toThrow(AttributeError)
+        expect(() => coerce({ event })).toThrow(IncompatibleValueError)
       }
     )
 
     test('refuses a missing event', () => {
-      expect(() => coerce({ event: undefined })).toThrow(AttributeError)
+      expect(() => coerce({ event: undefined })).toThrow(IncompatibleValueError)
     })
 
     test.each(['enter', 'esc', 'tab', 'space', 'up', 'page_down', 'a', '7', 'ctrl+a', 'meta+shift+z'])('accepts the key filter %p', (filter) => {
@@ -51,27 +50,25 @@ describe('StimulusActionDefinition', () => {
     })
 
     test.each(['escape', 'f1', 'ctrl', 'ctrl+ctrl+a', 'cmd+a', 'a+b', ''])('refuses the key filter %p', (filter) => {
-      expect(() => coerce({ event: `keydown.${filter}` })).toThrow(AttributeError)
+      expect(() => coerce({ event: `keydown.${filter}` })).toThrow(IncompatibleValueError)
     })
 
     test('allows window and document as global targets only', () => {
       expect(() => coerce({ target: 'window' })).not.toThrow()
       expect(() => coerce({ target: 'document' })).not.toThrow()
-      expect(() => coerce({ target: 'body' })).toThrow(AttributeError)
+      expect(() => coerce({ target: 'body' })).toThrow(IncompatibleValueError)
     })
 
     test.each(['', '2go', 'go-now', 'go:now', 'go now', undefined])('refuses the method %p', (method) => {
-      expect(() => coerce({ method })).toThrow(AttributeError)
+      expect(() => coerce({ method })).toThrow(IncompatibleValueError)
     })
 
     test('refuses an unknown option', () => {
-      expect(() => coerce({ options: ['quick'] })).toThrow(AttributeError)
+      expect(() => coerce({ options: ['quick'] })).toThrow(IncompatibleValueError)
     })
 
-    test('names the attribute and the offending part on the error', () => {
-      let error
-      try { coerce({ options: ['quick'] }) } catch (caught) { error = caught }
-      expect(error).toMatchObject({ attribute: 'data-action="click->yo-ui--button#press:quick"', value: 'quick' })
+    test('puts the offending part on the error', () => {
+      expect(() => coerce({ options: ['quick'] })).toThrow(expect.objectContaining({ name: 'IncompatibleValueError', value: 'quick' }))
     })
   })
 })

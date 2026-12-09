@@ -1,3 +1,5 @@
+import { AttributeError, IncompatibleValueError } from '../errors.js'
+
 /**
  * One attribute of an HTML element, as it is written in the DOM: its name
  * and its value. Attributes are how the UI framework builds, combines and
@@ -9,8 +11,9 @@
  * definitions/), which the attribute asks to check and write its value.
  *
  * Subclasses implement the two getters `domAttributeName` and
- * `domAttributeValue`, and raise an AttributeError from their constructor
- * when a rule is broken. Instances are immutable: keep the arguments in
+ * `domAttributeValue`, write their value with `coerceWith(definition,
+ * value)`, and raise an AttributeError from their constructor when a rule
+ * is broken. Instances are immutable: keep the arguments in
  * private fields and expose them through getters.
  *
  * @example
@@ -67,5 +70,30 @@ export class BaseAttribute {
     if (value === null || !this.acceptsMultipleValuesInSameAttribute) return value
     const values = `${previousValue ?? ''} ${value}`.split(/\s+/).filter(Boolean)
     return [...new Set(values)].join(' ')
+  }
+
+  /**
+   * The value as the definition writes it in the DOM. A value the
+   * definition refuses raises an AttributeError naming this attribute, with
+   * the fields the definition gave (the value, or only the URL's scheme);
+   * any other error passes through unchanged.
+   *
+   * @param {import('./definitions/base_attribute_definition.js').BaseAttributeDefinition} definition
+   * @param {unknown} value never null or undefined
+   * @returns {string | null} the value as written in the DOM, or null to leave it out
+   * @throws {AttributeError} when the definition refuses the value
+   */
+  coerceWith (definition, value) {
+    try {
+      return definition.coerceValue(value)
+    } catch (error) {
+      if (!(error instanceof IncompatibleValueError)) throw error
+      throw new AttributeError({
+        ...error,
+        message: `"${this.domAttributeName}": ${error.message}`,
+        attribute: this.domAttributeName,
+        cause: error
+      })
+    }
   }
 }

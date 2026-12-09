@@ -9,7 +9,7 @@ describe('StimulusTargetDefinition', () => {
 
   describe('#coerceValue', () => {
     test('returns the target name', () => {
-      expect(targetDefinition.coerceValue('panel', 'data-yo-ui--disclosure-target')).toBe('panel')
+      expect(targetDefinition.coerceValue('panel')).toBe('panel')
     })
   })
 })

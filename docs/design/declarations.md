@@ -8,14 +8,14 @@ src/lib/declarations/
   extend.js           extend(target, mixin): makes a mixin's members a class's static members, as Ruby's extend
   definition_dsl.js   definitionDsl(Definition, ...declarationSets): builds a library's DSL mixin
   base_definition.js  BaseDefinition: the owner, validate() once, raiseDslDeclarationErrorWith
-  field.js            Field: one declared field and its built-in rules
-  fields.js           Fields: a definition's fields
-  validation_rule.js  ValidationRule: one rule of a class's own
-  validation_rules.js ValidationRules: a definition's own rules, and the validation of an instance
+  field_declaration.js FieldDeclaration: one declared field, shared by every instance, and its rules
+  field.js            Field: one instance's field, its value and the rules it breaks
+  validations.js      Validations: a definition's rules of its own, and running them on an instance
+  validation_errors.js ValidationErrors: what a validation of a class's own reports into
   validation_error.js ValidationError: a rule an instance breaks
   mixins/validations_dsl.js
                       ValidationsDsl: the `validates` declaration, composed into a library's DSL
-  errors.js           DeclarationsError, DeclarationError
+  errors.js           DeclarationError
   support.js          propertyDescriptorOf, duplicatesIn
 ```
 
@@ -81,81 +81,88 @@ Each library has its own DSL rather than one shared by all, because their declar
 | `validate()` | Runs `validateDeclarations()` until it passes once, then does nothing: a model calls it each time one is built, a pipeline each time one is built with the stage, the registry when it registers a component. |
 | `validateDeclarations()` | The definition's own checks; none by default. |
 | `ownerName` | The name errors give the owner: its class name. A component's definition answers its identifier once registered, since class names do not survive minification. |
-| `raiseDslDeclarationErrorWith(message, { cause })` | Throws a `DeclarationError` whose `owner` is the `ownerName`, its message prefixed with it. Public, so the parts of a definition (its `Fields`, its `ValidationRules`) and the library's own code (a pipeline finding two stages with one name) raise it too. |
+| `raiseDslDeclarationErrorWith(message, { cause })` | Throws a `DeclarationError` whose `owner` is the `ownerName`, its message prefixed with it. Public, so the parts of a definition (its `FieldDeclaration`s, its `Validations`) and the library's own code (a pipeline finding two stages with one name) raise it too. |
 
 The GraphQL definitions and the format parser's definition take their owner and copy like the others, but do not extend `BaseDefinition`: nothing about their declarations is checked yet.
 
 ## Fields and validations
 
-Models and events declare typed fields with built-in rules, and rules of their own, and report the rules an instance breaks as `ValidationError`s. They share these classes, so there is one set of rules and one error shape.
+Models and events declare typed fields and validations of their own, and report the rules an instance breaks as `ValidationError`s. They share these classes, so there is one set of rules and one error shape. The rules a field applies (`required`, `type`, `in`) are the validations library's ([validations.md](validations.md)).
 
 ```js
 // definition.js
-import { BaseDefinition, Fields, ValidationRules } from '../declarations/index.js'
+import { BaseDefinition, duplicatesIn, Validations } from '../declarations/index.js'
 
 export class ModelDefinition extends BaseDefinition {
-  #fields = new Fields()
-  #validationRules = new ValidationRules()
+  #fieldDeclarations = []
+  #validations = new Validations()
 
-  get fields () { return this.#fields }
-  get validationRules () { return this.#validationRules }   // what ValidationsDsl writes into
+  declareField (fieldDeclaration) { this.#fieldDeclarations.push(fieldDeclaration) }
+  declaresField (name) { return this.#fieldDeclarations.some(declaration => declaration.name === name) }
+  get fieldDeclarations () { return this.#fieldDeclarations }
+  get validations () { return this.#validations }   // what ValidationsDsl writes into
 
   async errorsFor (model) {
-    return this.#validationRules.awaitErrorsFor(model, { fields: this.#fields, owner: this.ownerName })
+    const fieldErrors = this.#fieldDeclarations.flatMap(declaration => declaration.fieldOf(model).errors())
+    return [...fieldErrors, ...await this.#validations.awaitErrorsFor(model)]
   }
 
   validateDeclarations () {
-    this.#fields.validateDeclarations(this)
-    this.#validationRules.validateDeclarations(this)
+    // duplicatesIn over the names, then each declaration's own check
+    this.#fieldDeclarations.forEach(declaration => declaration.validateDeclaration(this))
+    this.#validations.validateDeclarations(this)
   }
 }
 
 // mixins/model_definition_dsl.js
 export const ModelDefinitionDsl = definitionDsl(ModelDefinition, ValidationsDsl, {
-  attribute (name, type, options) { this.definition.fields.declare(new Field(name, type, options)) }
+  attribute (name, type, options) { this.definition.declareField(new FieldDeclaration(name, type, options)) }
 })
 
 // a model
 class Download extends BaseModel {
   static {
     this.attribute('name', String, { required: true })
-    this.validates('nameHasNoSlash', { field: 'name' })
+    this.validates('nameHasNoSlash')
   }
 
-  nameHasNoSlash () { return !this.name.includes('/') }
+  nameHasNoSlash (errors) {
+    if (this.name?.includes('/')) errors.add('name', 'nameHasNoSlash')
+  }
 }
 ```
 
 | Class | What it is |
 |---|---|
-| `Field(name, type, { required, default, in, normalize })` | One declared field. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`. `initialValue` is its default (a function's result, built fresh each time), or `null`, `[]` for `Array` and `{}` for `Object`. `normalized(value)` passes a value through `normalize`, keeping `null` and `undefined` as they are; `initialValueFrom(values)` is the value an instance is built with, the given one or the initial one, normalised. `rulesBrokenBy(value)` runs its built-in rules, `required`, `type` and `in`, in that order; a value that breaks `required` is not checked further, and `type` and `in` accept a value that is not there. `validateDeclaration(definition)` refuses a type outside the list and a `default` outside `in`. |
-| `Fields` | A definition's fields: `declare(field)`, `all` in declared order, `declares(name)`, `copy()`. `validateDeclarations(definition)` refuses a name declared twice, then checks each field's declaration. |
-| `ValidationRules` | A definition's rules of its own, each an instance method of the owner named after the rule that returns `false` when the instance breaks it: `declare(names, { field })`, `copy()`. `validateDeclarations(definition)` refuses a rule with no instance method of its name (looked up with `propertyDescriptorOf`, so no getter is read). `errorsFor(subject, { fields, owner })` validates an instance; `awaitErrorsFor(subject, { fields, owner })` does the same, awaiting each rule of its own. |
-| `ValidationRule` | One rule of a class's own: its `name`, the `field` its error points at (`null` for the whole instance), `isBrokenBy(subject)`. Internal to `ValidationRules`. |
-| `ValidationsDsl` | A declaration set with `validates(...names, { field })`, which writes into `this.definition.validationRules`. A library composes it into its DSL: `definitionDsl(ModelDefinition, ValidationsDsl, { … })`. |
+| `FieldDeclaration(name, type, { required, default, in, normalize })` | One declared field, shared by every instance. `type` is one of `ValueOfMatchingTypeRule.TYPES`: `String`, `Number`, `Boolean`, `Array` or `Object`. `initialValue` is its default (a function's result, built fresh each time), or `null`, `[]` for `Array` and `{}` for `Object`. `normalized(value)` passes a value through `normalize`, keeping `null` and `undefined` as they are; `initialValueFrom(values)` is the value an instance is built with, the given one or the initial one, normalised. `rules` are the validations library's rules its options declare: `ValueRequiredRule` when required, `ValueOfMatchingTypeRule`, and `ValueIncludedInSetRule` when it has `in`. `fieldOf(subject)` is the instance's `Field`. `validateDeclaration(definition)` refuses a type outside the list and a `default` outside `in`. |
+| `Field(declaration, value)` | One instance's field, the value it holds checked against its declaration. `errors()` applies the declaration's rules: `required` alone when the value breaks it, since the others could only repeat that it is blank; otherwise `type` and `in`, in that order. `type` and `in` accept a value that is not there. |
+| `Validations` | A definition's rules of its own, kept as the validations library's `CustomRule`s ([validations.md](validations.md#custom-rules)), each an instance method of the owner that reports the rules the instance breaks into the `ValidationErrors` it is given: `declare(names)`, `copy()`. `validateDeclarations(definition)` refuses a validation with no instance method of its name (looked up with `propertyDescriptorOf`, so no getter is read). `errorsFor(subject)` runs each in declared order; `awaitErrorsFor(subject)` does the same, awaiting each. |
+| `ValidationErrors` | What a validation reports into: `add(field, rule)`, with `field` `null` for an error about the whole instance. |
+| `ValidationsDsl` | A declaration set with `validates(...names)`, which writes into `this.definition.validations`. A library composes it into its DSL: `definitionDsl(ModelDefinition, ValidationsDsl, { … })`. |
 
-`errorsFor(subject, { fields, owner })` reads each field as `subject.<name>` and answers, in order:
+A definition's `errorsFor(subject)` answers, in order:
 
-1. each field's built-in rules, field by field in declared order (`required`, `type`, `in`);
-2. the rules of the owner's own, in declared order. A rule pointing at a field that broke `required` is skipped: it can rely on the field being there.
+1. each field's errors, field by field in declared order;
+2. what the owner's own validations report, in declared order.
 
-`awaitErrorsFor(subject, { fields, owner })` answers the same, in the same order, but awaits each rule of the owner's own, so a rule may be an async method; the rules run together. Models use it, so a model's rule can read the vault ([models.md](models.md#rules-that-read-the-vault)). Events use `errorsFor`: an event is validated as it is built, synchronously, and none of its rules reads anything but its own fields.
+A validation of the owner's own decides which field an error is about, and runs whatever the fields' rules found: one about a field that may be blank guards it itself (`this.name?.includes('/')`), leaving the blank value to `required`.
+
+Models await their validations (`awaitErrorsFor`), so a model's validation may be an async method that reads the vault ([models.md](models.md#rules-that-read-the-vault)); they run together and their errors keep the declared order. Events use `errorsFor`: an event is validated as it is built, synchronously, and none of its validations reads anything but its own fields.
 
 Components do not use `ValidationsDsl`: their `validates` declares static rules that receive the render arguments and throw (see [components.md](components.md#validations-of-its-own)).
 
 ### `ValidationError`
 
-A rule an instance breaks, kept, never thrown. It extends `DeclarationsError` and has three fields:
+A rule an instance breaks, kept, never thrown, so a plain value rather than an `Error`. It has two fields:
 
-- `owner`: the name of the class whose instance broke it;
 - `field`: the field it is attached to, `null` when it is about the whole instance;
-- `rule`: the rule broken, `'required'`, `'type'`, `'in'` or the name of one of the owner's own.
+- `rule`: the rule broken, `'required'`, `'type'`, `'in'` or the name of one of the owner's own validations.
 
-Its message names the owner, the field and the rule (`Download name: nameHasNoSlash`), never the value, which may be the user's ([SE-5](../requirements/non-functional-requirements.md#se-5)). `toObject()` answers its plain form, `{ owner, field, rule }`, which events carry between the pages and the background; `ValidationError.fromObject(object)` builds it back.
+It never holds the value, which may be the user's ([SE-5](../requirements/non-functional-requirements.md#se-5)). Whose instance broke it is known where it was found: a model's or an event's `errors`. `toObject()` answers its plain form, `{ field, rule }`, which events carry between the pages and the background; `ValidationError.fromObject(object)` builds it back.
 
 ## Errors
 
-One `DeclarationError` for every library: a class's static block declares something wrong, or the class uses what it did not declare (a stage failing for a reason it did not declare). Its `owner` field names the class (its `ownerName`); its message names the class and the declaration, never a value that is the user's ([SE-5](../requirements/non-functional-requirements.md#se-5)). It extends `DeclarationsError`, the library's root, as `ValidationError` does. A library's other errors (`ArgumentError`, `PersistenceError`, `StageFailure`, `AttributeError`, …) stay in its own `errors.js`.
+One `DeclarationError` for every library: a class's static block declares something wrong, or the class uses what it did not declare (a stage failing for a reason it did not declare). Its `owner` field names the class (its `ownerName`); its message names the class and the declaration, never a value that is the user's ([SE-5](../requirements/non-functional-requirements.md#se-5)). A library's other errors (`ArgumentError`, `PersistenceError`, `StageFailure`, `AttributeError`, …) stay in its own `errors.js`.
 
 ## Helpers
 

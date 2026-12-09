@@ -5,13 +5,13 @@ class DownloadChanged extends BaseEvent {
     this.named('dsl.download.changed')
     this.field('status', String, { required: true })
     this.field('percent', Number)
-    this.validates('percentOnlyWhileRunning', { field: 'percent' })
+    this.validates('percentOnlyWhileRunning')
   }
 
-  percentOnlyWhileRunning () { return this.percent === null || this.status === 'running' }
+  percentOnlyWhileRunning (errors) { if (this.percent !== null && this.status !== 'running') errors.add('percent', 'percentOnlyWhileRunning') }
 }
 
-const names = fields => fields.all.map(({ name }) => name)
+const names = fieldDeclarations => fieldDeclarations.map(({ name }) => name)
 
 describe('EventDefinitionDsl', () => {
   describe('.definition', () => {
@@ -28,8 +28,8 @@ describe('EventDefinitionDsl', () => {
         }
       }
 
-      expect(names(DownloadFinished.definition.fields)).toEqual(['status', 'percent', 'finishedAt'])
-      expect(names(DownloadChanged.definition.fields)).toEqual(['status', 'percent'])
+      expect(names(DownloadFinished.definition.fieldDeclarations)).toEqual(['status', 'percent', 'finishedAt'])
+      expect(names(DownloadChanged.definition.fieldDeclarations)).toEqual(['status', 'percent'])
       expect(DownloadChanged.definition.name).toBe('dsl.download.changed')
     })
   })
@@ -42,7 +42,7 @@ describe('EventDefinitionDsl', () => {
 
   describe('.field', () => {
     test('declares the field', () => {
-      expect(names(DownloadChanged.definition.fields)).toContain('status')
+      expect(names(DownloadChanged.definition.fieldDeclarations)).toContain('status')
     })
   })
 

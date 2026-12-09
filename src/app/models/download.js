@@ -39,9 +39,7 @@ export class Download extends BaseModel {
     this.attribute('requestedAt', String, { required: true })
     // Its latest attempt's state.
     this.attribute('state', String, { required: true, in: ATTEMPT_STATES, default: AttemptState.QUEUED })
-    this.validates('linkIsAWebAddress', { field: 'link' })
-    this.validates('nameIsNotBlank', { field: 'name' })
-    this.validates('folderPathIsAbsolute', { field: 'folderPath' })
+    this.validates('linkIsAWebAddress', 'nameIsNotBlank', 'folderPathIsAbsolute')
   }
 
   /**
@@ -72,7 +70,7 @@ export class Download extends BaseModel {
    */
   static async start ({ link, name = null, folderPath = null, now = systemClock }) {
     const download = new Download({ link, name, folderPath, requestedAt: now().toISOString() })
-    if (name === null && download.linkIsAWebAddress()) download.name = Download.nameFor(link)
+    if (name === null && download.#hasAWebAddress()) download.name = Download.nameFor(link)
     if (!(await download.save())) return download
 
     await download.#beginAttempt(FIRST_ATTEMPT, now)
@@ -152,20 +150,37 @@ export class Download extends BaseModel {
     await Promise.all(attempts.map(attempt => attempt.destroy()))
   }
 
+  /**
+   * The link, when there is one, is an http or https address; a missing one is `required`'s.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  linkIsAWebAddress (errors) {
+    if (this.link && !this.#hasAWebAddress()) errors.add('link', 'linkIsAWebAddress')
+  }
+
+  /**
+   * The name, when there is one, has something besides spaces; a missing one is `required`'s.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  nameIsNotBlank (errors) {
+    if (this.name && this.name.trim() === '') errors.add('name', 'nameIsNotBlank')
+  }
+
+  /**
+   * The reader's folder, when they chose one, starts at the top level of the reMarkable (`/`).
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  folderPathIsAbsolute (errors) {
+    if (this.folderPath !== null && !this.folderPath.startsWith(ROOT_FOLDER_PATH)) errors.add('folderPath', 'folderPathIsAbsolute')
+  }
+
   /** @returns {boolean} the link is an http or https address */
-  linkIsAWebAddress () {
+  #hasAWebAddress () {
     // Parsed without throwing: some browsers put the link in the URL error's message (SE-5).
     return URL.canParse(this.link) && WEB_PROTOCOLS.includes(new URL(this.link).protocol)
-  }
-
-  /** @returns {boolean} the name has something besides spaces */
-  nameIsNotBlank () {
-    return this.name.trim() !== ''
-  }
-
-  /** @returns {boolean} the reader's folder, when they chose one, starts at the top level of the reMarkable (`/`) */
-  folderPathIsAbsolute () {
-    return this.folderPath === null || this.folderPath.startsWith(ROOT_FOLDER_PATH)
   }
 
   /**

@@ -55,7 +55,7 @@ describe('BaseModel', () => {
 
   describe('.storedIn', () => {
     test('gives the model an id attribute', () => {
-      expect(Download.definition.fields.declares('id')).toBe(true)
+      expect(Download.definition.declaresField('id')).toBe(true)
       expect(new Download(values).id).toBeNull()
     })
 
@@ -177,12 +177,12 @@ describe('BaseModel', () => {
         static {
           this.storedIn('downloads')
           this.attribute('link', String)
-          this.validates('linkIsUnique', { field: 'link' })
+          this.validates('linkIsUnique')
         }
 
-        async linkIsUnique () {
+        async linkIsUnique (errors) {
           const matching = await Bookmark.search({ link: this.link })
-          return matching.every(bookmark => bookmark.id === this.id)
+          if (matching.some(bookmark => bookmark.id !== this.id)) errors.add('link', 'linkIsUnique')
         }
       }
       const first = new Bookmark({ link: values.link })

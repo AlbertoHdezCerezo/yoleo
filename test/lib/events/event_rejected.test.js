@@ -2,7 +2,7 @@ import { ValidationError } from '../../../src/lib/declarations/index.js'
 import { EventRejected } from '../../../src/lib/events/index.js'
 
 const context = { eventId: 'e2', replyTo: 'e1', sender: 'manager' }
-const broken = new ValidationError({ owner: 'StartDownload', field: 'link', rule: 'required' })
+const broken = new ValidationError({ field: 'link', rule: 'required' })
 const brokenRules = event => event.errors.map(({ field, rule }) => ({ field, rule }))
 
 describe('EventRejected', () => {

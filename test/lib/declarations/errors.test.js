@@ -1,17 +1,9 @@
-import { DeclarationError, DeclarationsError } from '../../../src/lib/declarations/index.js'
-
-describe('DeclarationsError', () => {
-  describe('#name', () => {
-    test('is DeclarationsError', () => {
-      expect(new DeclarationsError('went wrong').name).toBe('DeclarationsError')
-    })
-  })
-})
+import { DeclarationError } from '../../../src/lib/declarations/index.js'
 
 describe('DeclarationError', () => {
   describe('constructor', () => {
-    test('builds a DeclarationsError', () => {
-      expect(new DeclarationError({ message: 'x', owner: 'CheckStage' })).toBeInstanceOf(DeclarationsError)
+    test('builds an Error', () => {
+      expect(new DeclarationError({ message: 'x', owner: 'CheckStage' })).toBeInstanceOf(Error)
     })
 
     test('keeps the owner', () => {

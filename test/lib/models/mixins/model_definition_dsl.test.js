@@ -4,10 +4,10 @@ class Download extends BaseModel {
   static {
     this.storedIn('downloads')
     this.attribute('name', String, { required: true })
-    this.validates('nameHasNoSlash', { field: 'name' })
+    this.validates('nameHasNoSlash')
   }
 
-  nameHasNoSlash () { return !this.name.includes('/') }
+  nameHasNoSlash (errors) { if (this.name?.includes('/')) errors.add('name', 'nameHasNoSlash') }
 }
 
 describe('ModelDefinitionDsl', () => {
@@ -22,8 +22,8 @@ describe('ModelDefinitionDsl', () => {
         static { this.attribute('size', Number) }
       }
 
-      expect(SizedDownload.definition.fields.all.map(({ name }) => name)).toEqual(['id', 'name', 'size'])
-      expect(Download.definition.fields.all.map(({ name }) => name)).toEqual(['id', 'name'])
+      expect(SizedDownload.definition.fieldDeclarations.map(({ name }) => name)).toEqual(['id', 'name', 'size'])
+      expect(Download.definition.fieldDeclarations.map(({ name }) => name)).toEqual(['id', 'name'])
     })
   })
 
@@ -33,13 +33,13 @@ describe('ModelDefinitionDsl', () => {
     })
 
     test('declares the id attribute', () => {
-      expect(Download.definition.fields.declares('id')).toBe(true)
+      expect(Download.definition.declaresField('id')).toBe(true)
     })
   })
 
   describe('.attribute', () => {
     test('declares the attribute', () => {
-      expect(Download.definition.fields.declares('name')).toBe(true)
+      expect(Download.definition.declaresField('name')).toBe(true)
     })
   })
 

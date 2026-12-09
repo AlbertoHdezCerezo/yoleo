@@ -146,7 +146,7 @@ describe('DownloadConfiguration', () => {
 
       expect(await second.validate()).toBe(false)
       expect(brokenRules(second)).toEqual([{ field: 'site', rule: 'siteIsUnique' }])
-      expect(second.errors[0].message).not.toContain('arxiv')
+      expect(JSON.stringify(second.errors[0].toObject())).not.toContain('arxiv')
     })
 
     test('accepts a stored configuration, which is not a second one of itself', async () => {
@@ -171,8 +171,8 @@ describe('DownloadConfiguration', () => {
 
       expect(configuration.errors).toHaveLength(4)
       configuration.errors.forEach(error => {
-        expect(error.message).not.toContain('arxiv')
-        expect(error.message).not.toContain('Papers')
+        expect(JSON.stringify(error.toObject())).not.toContain('arxiv')
+        expect(JSON.stringify(error.toObject())).not.toContain('Papers')
       })
     })
   })

@@ -25,7 +25,7 @@ src/lib/models/
   index.js        what a model imports
 ```
 
-The DSL, the per-class definition, the attributes, the validations and their errors come from the declarations library, shared with stages, components and events (`docs/design/declarations.md`): `ModelDefinitionDsl` is built with `definitionDsl(ModelDefinition, ValidationsDsl, CallbacksDsl, { storedIn, attribute, publishes })`, and `ModelDefinition` extends `BaseDefinition`. A model's attributes are the library's `Field`s, kept in a `Fields`; its own rules are kept in a `ValidationRules`; a broken rule is a `ValidationError`; a wrong declaration raises a `DeclarationError`. Events declare their fields and rules with the same classes, so the rules and the error shape live in one place.
+The DSL, the per-class definition, the attributes, the validations and their errors come from the declarations library, shared with stages, components and events (`docs/design/declarations.md`): `ModelDefinitionDsl` is built with `definitionDsl(ModelDefinition, ValidationsDsl, CallbacksDsl, { storedIn, attribute, publishes })`, and `ModelDefinition` extends `BaseDefinition`. A model's attributes are the library's `FieldDeclaration`s; its own validations are kept in a `Validations`; a broken rule is a `ValidationError`; a wrong declaration raises a `DeclarationError`. Events declare their fields and rules with the same classes, so the rules and the error shape live in one place.
 
 ## A model, start to finish
 
@@ -38,16 +38,18 @@ class Download extends BaseModel {
     this.attribute('name', String, { required: true })
     this.attribute('status', String, { in: ['queued', 'running', 'succeeded'], default: 'queued' })
     this.attribute('attempts', Array)
-    this.validates('nameHasNoSlash', { field: 'name' })
+    this.validates('nameHasNoSlash')
   }
 
-  nameHasNoSlash () { return !this.name.includes('/') }
+  nameHasNoSlash (errors) {
+    if (this.name?.includes('/')) errors.add('name', 'nameHasNoSlash')
+  }
 }
 
 const download = new Download({ link: 'https://example.com/a.pdf', name: 'a/b' })
 download.status     // 'queued' (the default)
 await download.validate() // false
-download.errors     // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
+download.errors     // [ValidationError { field: 'name', rule: 'nameHasNoSlash' }]
 download.toObject() // { link: 'https://example.com/a.pdf', name: 'a/b', status: 'queued', attempts: [] }
 ```
 
@@ -58,8 +60,8 @@ In the model's `static {}` block, the same declaration style as a component's (s
 | Declaration | What it does |
 |---|---|
 | `this.storedIn(name)` | The vault store the model's records live in, and an `id` attribute (see [Persistence](#persistence)). A model that is never stored does not declare it. |
-| `this.attribute(name, type, { required, default, in, normalize })` | One attribute (a `Field`), read and written as `model.<name>`. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`; times are ISO 8601 strings. `default` is a value, or a function for one built fresh each time; without it the attribute starts as `null`, or as `[]` for `Array` and `{}` for `Object`. `in` lists the allowed values (an enum). `normalize` turns each value set into the one kept (see [Normalising](#normalising)). |
-| `this.validates(...names, { field })` | Rules of the model's own, each an instance method named after the rule that returns `false` when the model breaks it, or an async method that resolves to `false` (see [Rules that read the vault](#rules-that-read-the-vault)). `field` names the attribute an error points at; without it the error is about the whole model. From the declarations library's `ValidationsDsl`. |
+| `this.attribute(name, type, { required, default, in, normalize })` | One attribute (a `FieldDeclaration`), read and written as `model.<name>`. `type` is `String`, `Number`, `Boolean`, `Array` or `Object`; times are ISO 8601 strings. `default` is a value, or a function for one built fresh each time; without it the attribute starts as `null`, or as `[]` for `Array` and `{}` for `Object`. `in` lists the allowed values (an enum). `normalize` turns each value set into the one kept (see [Normalising](#normalising)). |
+| `this.validates(...names)` | Validations of the model's own, each an instance method that reports the rules the model breaks into the `ValidationErrors` it is given, `errors.add(field, rule)`, with `field` `null` for an error about the whole model; or an async method doing the same (see [Rules that read the vault](#rules-that-read-the-vault)). The rule is named after the method. From the declarations library's `ValidationsDsl`. |
 | `this.beforeSave(method)`, `afterSave`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDestroy`, `afterDestroy` | A callback: the name of a method of the model's own, which may be async, run at that moment of a save or a destroy (see [Callbacks](#callbacks)). |
 | `this.publishes(name, { after, fields })` | An event the model publishes after it is created, updated or destroyed (see [Events](#events)). |
 
@@ -101,15 +103,15 @@ configuration.site               // 'example.org'
 
 ## `validate()` and `errors`
 
-`await validate()` fills `errors` and returns whether it is empty. It is async, so a rule can read the vault. The definition's `errorsFor(model)` asks its `ValidationRules` (`awaitErrorsFor`), which runs, in order:
+`await validate()` fills `errors` and returns whether it is empty. It is async, so a rule can read the vault. The definition's `errorsFor(model)` runs, in order:
 
 1. each attribute's built-in rules, attribute by attribute in declared order:
    - `required`: the value is not `null`, `undefined` or `''`;
    - `type`: the value is of the declared type (a finite number for `Number`, a plain object for `Object`);
    - `in`: the value is one of the allowed ones;
-2. the model's own rules, in declared order, each awaited.
+2. the model's own validations, in declared order, each awaited (its `Validations`' `awaitErrorsFor`).
 
-An attribute that breaks `required` is not checked further, and the model's own rules pointing at it are skipped: they can rely on it being there. `type` and `in` accept a value that is not there (`null` or `undefined`) on an attribute that is not required.
+An attribute that breaks `required` is not checked further by its own rules. The model's own validations still run: one about an attribute that may be blank guards it itself and leaves the blank value to `required`. `type` and `in` accept a value that is not there (`null` or `undefined`) on an attribute that is not required.
 
 ### Rules that read the vault
 
@@ -120,25 +122,24 @@ class DownloadConfiguration extends BaseModel {
   static {
     this.storedIn('downloadConfigurations')
     this.attribute('site', String)
-    this.validates('siteIsUnique', { field: 'site' })
+    this.validates('siteIsUnique')
   }
 
-  async siteIsUnique () {
+  async siteIsUnique (errors) {
     const matching = await DownloadConfiguration.search({ site: this.site })
-    return matching.every(configuration => configuration.id === this.id)
+    if (matching.some(configuration => configuration.id !== this.id)) errors.add('site', 'siteIsUnique')
   }
 }
 ```
 
 A model throws a `DomainError` only for a move that is not saving its values, such as destroying the default configuration or connecting a second account: there are no values to list errors about.
 
-Each error is the declarations library's `ValidationError` (not a `ModelError`), with three fields of its own:
+Each error is the declarations library's `ValidationError` (not a `ModelError`), with two fields of its own:
 
-- `owner`: the model's name;
 - `field`: the attribute it is attached to, `null` when it is about the whole model;
 - `rule`: the rule broken, `'required'`, `'type'`, `'in'` or the name of one of the model's own.
 
-Its `message` names the model, the attribute and the rule (`Download name: nameHasNoSlash`), never the value, which may be the user's ([SE-5](../requirements/non-functional-requirements.md#se-5)). Errors are kept, not thrown. The rule names are what the UI will translate later ("the name can't contain /"). `toObject()` gives an error's plain form, `{ owner, field, rule }`, and `ValidationError.fromObject()` builds it back (see [declarations.md](declarations.md#validationerror)).
+It never holds the value, which may be the user's ([SE-5](../requirements/non-functional-requirements.md#se-5)). Errors are kept, not thrown. The rule names are what the UI will translate later ("the name can't contain /"). `toObject()` gives an error's plain form, `{ field, rule }`, and `ValidationError.fromObject()` builds it back (see [declarations.md](declarations.md#validationerror)).
 
 ## `toObject()` and `fromObject()`
 
@@ -247,7 +248,7 @@ Download.Events.DownloadUpdated.definition.name // 'downloads.updated'
 Download.Events.DownloadUpdated.subscribe(context, (event) => this.show(event.download))
 ```
 
-- **The event** is a `BaseEvent` subclass the model builds, reached as `Model.Events.<name>` and named `<store>.<created|updated|destroyed>`. Its fields are the model's own `Field` declarations: every attribute when `fields` is omitted, otherwise `id` and those listed. The payload is flat: one field per attribute.
+- **The event** is a `BaseEvent` subclass the model builds, reached as `Model.Events.<name>` and named `<store>.<created|updated|destroyed>`. Its fields are the model's own `FieldDeclaration`s: every attribute when `fields` is omitted, otherwise `id` and those listed. The payload is flat: one field per attribute.
 - **Its name** is `<Subject><Created|Updated|Destroyed>`, matching `after`. Subscribers read the model as `event.<subject>` (`event.download`), built with `Model.fromRecord(payload)`, so the getter's name comes from the event's name, not from the model's class name, which minification renames.
 - **A partial model.** For an event declared with `fields`, `event.<subject>` holds only the attributes the event carries; the others hold their defaults, not the stored values. Saving it writes only what changed, but it validates like any model, so a required attribute the event does not carry makes the save fail.
 - **Publishing.** The events go through the publisher `BaseModel.usePublisher(publisher)` set: anything with `publish(event)` and `sender`, the sender the events are from. The background sets its `EventBroadcaster` (sender `'background'`); a page will set its `MessageClient` once the pages start in one place; specs and stories set a `MockApplicationContext` or a publisher of their own.

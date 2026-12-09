@@ -1,8 +1,8 @@
-import { BaseDefinition, duplicatesIn, Fields, ValidationRules } from '../declarations/index.js'
+import { BaseDefinition, duplicatesIn, Validations } from '../declarations/index.js'
 
 /**
  * Everything a model declares in its static block: its attributes (the
- * declarations library's fields), its own validation rules, the store it
+ * declarations library's field declarations), its own validations, the store it
  * lives in, its callbacks and the events it publishes. The DSL
  * (ModelDefinitionDsl) writes it; the model reads it to set its values, to
  * validate them and to run its callbacks. `validate()` enforces the rules a
@@ -10,15 +10,15 @@ import { BaseDefinition, duplicatesIn, Fields, ValidationRules } from '../declar
  *
  * @example
  * const definition = new ModelDefinition(Download)
- * definition.fields.declare(new Field('name', String, { required: true }))
- * definition.validationRules.declare(['nameHasNoSlash'], { field: 'name' })
- * await definition.errorsFor(download) // [ValidationError { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }]
+ * definition.declareField(new FieldDeclaration('name', String, { required: true }))
+ * definition.validations.declare(['nameHasNoSlash'])
+ * await definition.errorsFor(download) // [ValidationError { field: 'name', rule: 'nameHasNoSlash' }]
  */
 export class ModelDefinition extends BaseDefinition {
-  /** @type {Fields} */
-  #fields = new Fields()
-  /** @type {ValidationRules} */
-  #validationRules = new ValidationRules()
+  /** @type {import('../declarations/index.js').FieldDeclaration[]} */
+  #fieldDeclarations = []
+  /** @type {Validations} */
+  #validations = new Validations()
   /** @type {string | null} */
   #storeName = null
   /** @type {Array<import('./callback_declaration.js').CallbackDeclaration | import('./event_declaration.js').EventDeclaration>} in declared order */
@@ -34,8 +34,8 @@ export class ModelDefinition extends BaseDefinition {
    */
   copy (model) {
     const copy = new ModelDefinition(model)
-    copy.#fields = this.#fields.copy()
-    copy.#validationRules = this.#validationRules.copy()
+    copy.#fieldDeclarations = [...this.#fieldDeclarations]
+    copy.#validations = this.#validations.copy()
     copy.#storeName = this.#storeName
     copy.#callbackDeclarations = [...this.#callbackDeclarations]
     copy.#eventDeclarations = [...this.#eventDeclarations]
@@ -95,40 +95,60 @@ export class ModelDefinition extends BaseDefinition {
     return this.#events
   }
 
-  /** @returns {Fields} the model's attributes, in declared order */
-  get fields () {
-    return this.#fields
-  }
-
-  /** @returns {ValidationRules} the model's own rules, in declared order */
-  get validationRules () {
-    return this.#validationRules
+  /** @param {import('../declarations/index.js').FieldDeclaration} fieldDeclaration one attribute */
+  declareField (fieldDeclaration) {
+    this.#fieldDeclarations.push(fieldDeclaration)
   }
 
   /**
-   * Validates a model's values: each attribute's built-in rules, then the
-   * model's own rules, awaited, so a rule may be an async method (see
-   * `ValidationRules#awaitErrorsFor`).
+   * @param {string} name
+   * @returns {boolean} whether it declares a field of that name
+   */
+  declaresField (name) {
+    return this.#fieldDeclarations.some(declaration => declaration.name === name)
+  }
+
+  /** @returns {import('../declarations/index.js').FieldDeclaration[]} the model's attributes, in declared order */
+  get fieldDeclarations () {
+    return this.#fieldDeclarations
+  }
+
+  /** @returns {Validations} the model's own validations, in declared order */
+  get validations () {
+    return this.#validations
+  }
+
+  /**
+   * Validates a model's values: each attribute's rules, attribute by
+   * attribute in declared order, then the model's own validations, awaited,
+   * so one may be an async method (see `Validations#awaitErrorsFor`).
    *
    * @param {object} model an instance of the model this definition belongs to
    * @returns {Promise<import('../declarations/index.js').ValidationError[]>} the rules broken, in order
    */
   async errorsFor (model) {
-    return this.#validationRules.awaitErrorsFor(model, { fields: this.#fields, owner: this.ownerName })
+    const fieldErrors = this.#fieldDeclarations.flatMap(declaration => declaration.fieldOf(model).errors())
+    return [...fieldErrors, ...await this.#validations.awaitErrorsFor(model)]
   }
 
   /**
    * The rules a model's declarations must follow: its attributes, its own
-   * rules, then its callbacks and events, of which only one is published at
+   * validations, then its callbacks and events, of which only one is published at
    * each moment; checked the first time the model is built.
    *
    * @throws {import('../declarations/index.js').DeclarationError} naming the model and the declaration
    */
   validateDeclarations () {
-    this.#fields.validateDeclarations(this)
-    this.#validationRules.validateDeclarations(this)
+    this.#fieldNamesMustBeUnique()
+    this.#fieldDeclarations.forEach(declaration => declaration.validateDeclaration(this))
+    this.#validations.validateDeclarations(this)
     this.#callbackDeclarations.forEach(callback => callback.validateDeclaration(this))
     this.#eventMomentsMustBeUnique()
+  }
+
+  #fieldNamesMustBeUnique () {
+    duplicatesIn(this.#fieldDeclarations.map(({ name }) => name))
+      .forEach(name => this.raiseDslDeclarationErrorWith(`field "${name}" is declared twice`))
   }
 
   #eventMomentsMustBeUnique () {

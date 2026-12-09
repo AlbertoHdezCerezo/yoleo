@@ -1,34 +1,32 @@
-import { DeclarationsError, ValidationError } from '../../../src/lib/declarations/index.js'
+import { ValidationError } from '../../../src/lib/declarations/index.js'
 
-const plain = { owner: 'Download', field: 'name', rule: 'nameHasNoSlash' }
+const plain = { field: 'name', rule: 'nameHasNoSlash' }
 
 describe('ValidationError', () => {
   describe('constructor', () => {
-    test('builds a DeclarationsError', () => {
-      expect(new ValidationError(plain)).toBeInstanceOf(DeclarationsError)
-    })
-
-    test('keeps the owner, the field and the rule', () => {
-      const error = new ValidationError(plain)
-
-      expect(error.owner).toBe('Download')
-      expect(error.field).toBe('name')
-      expect(error.rule).toBe('nameHasNoSlash')
+    test('builds a plain value, not an Error', () => {
+      expect(new ValidationError(plain)).not.toBeInstanceOf(Error)
     })
 
     test('has no field for a rule about the whole instance', () => {
-      expect(new ValidationError({ owner: 'Download', rule: 'succeededHasAttempts' }).field).toBeNull()
+      expect(new ValidationError({ rule: 'succeededHasAttempts' }).field).toBeNull()
     })
   })
 
-  describe('#name', () => {
-    test('is ValidationError', () => {
-      expect(new ValidationError(plain).name).toBe('ValidationError')
+  describe('#field', () => {
+    test('is the field the error is attached to', () => {
+      expect(new ValidationError(plain).field).toBe('name')
+    })
+  })
+
+  describe('#rule', () => {
+    test('is the rule broken', () => {
+      expect(new ValidationError(plain).rule).toBe('nameHasNoSlash')
     })
   })
 
   describe('#toObject', () => {
-    test('is the owner, the field and the rule, as a plain object', () => {
+    test('is the field and the rule, as a plain object', () => {
       const object = new ValidationError(plain).toObject()
 
       expect(Object.getPrototypeOf(object)).toBe(Object.prototype)
@@ -45,7 +43,7 @@ describe('ValidationError', () => {
     })
 
     test('builds back an error about the whole instance', () => {
-      const object = new ValidationError({ owner: 'Download', rule: 'succeededHasAttempts' }).toObject()
+      const object = new ValidationError({ rule: 'succeededHasAttempts' }).toObject()
 
       expect(ValidationError.fromObject(object).field).toBeNull()
     })

@@ -9,12 +9,16 @@ class DownloadChanged extends BaseEvent {
     this.field('status', String, { required: true, in: ['queued', 'running:fetch', 'succeeded'] })
     this.field('percent', Number)
     this.field('progress', Object)
-    this.validates('percentOnlyWhileRunning', { field: 'percent' })
-    this.validates('succeededIsComplete')
+    this.validates('percentOnlyWhileRunning', 'succeededIsComplete')
   }
 
-  percentOnlyWhileRunning () { return this.percent === null || this.status.startsWith('running:') }
-  succeededIsComplete () { return this.status !== 'succeeded' || this.progress.done === this.progress.total }
+  percentOnlyWhileRunning (errors) {
+    if (this.percent !== null && !this.status?.startsWith('running:')) errors.add('percent', 'percentOnlyWhileRunning')
+  }
+
+  succeededIsComplete (errors) {
+    if (this.status === 'succeeded' && this.progress.done !== this.progress.total) errors.add(null, 'succeededIsComplete')
+  }
 }
 
 class DownloadRemoved extends BaseEvent {

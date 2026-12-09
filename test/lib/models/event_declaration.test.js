@@ -27,7 +27,7 @@ class RecordingPublisher {
   }
 }
 
-const fieldNames = Event => Event.definition.fields.all.map(({ name }) => name)
+const fieldNames = Event => Event.definition.fieldDeclarations.map(({ name }) => name)
 const validate = (declaration, Model = Download) => () => declaration.validateDeclaration(Model.definition)
 
 describe('EventDeclaration', () => {

@@ -57,10 +57,10 @@ export class DownloadConfiguration extends BaseModel {
     // null for every supported format, so it stays true when a format is added. A function, as a null
     // default would give an Array attribute its empty value, `[]`.
     this.attribute('acceptedFormats', Array, { default: () => null })
-    this.validates('folderPathIsAbsolute', 'folderPathHasNoEmptyName', { field: 'folderPath' })
-    this.validates('sizeLimitIsPositive', { field: 'sizeLimit' })
-    this.validates('acceptedFormatsAreSupported', 'acceptedFormatsAreNotEmpty', { field: 'acceptedFormats' })
-    this.validates('siteIsAHostName', 'siteIsRequiredForSites', 'siteOnlyForSites', 'siteIsUnique', { field: 'site' })
+    this.validates('folderPathIsAbsolute', 'folderPathHasNoEmptyName')
+    this.validates('sizeLimitIsPositive')
+    this.validates('acceptedFormatsAreSupported', 'acceptedFormatsAreNotEmpty')
+    this.validates('siteIsAHostName', 'siteIsRequiredForSites', 'siteOnlyForSites', 'siteIsUnique')
     this.validates('isTheOnlyDefault')
   }
 
@@ -133,59 +133,104 @@ export class DownloadConfiguration extends BaseModel {
     await super.destroy()
   }
 
-  /** @returns {boolean} `/` starts the path: folders are named from the top level of the reMarkable */
-  folderPathIsAbsolute () {
-    return this.folderPath.startsWith(ROOT_FOLDER_PATH)
+  /**
+   * `/` starts the path: folders are named from the top level of the reMarkable. A missing path is `required`'s.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  folderPathIsAbsolute (errors) {
+    if (this.folderPath && !this.folderPath.startsWith(ROOT_FOLDER_PATH)) errors.add('folderPath', 'folderPathIsAbsolute')
   }
 
-  /** @returns {boolean} no folder in the path is nameless (`/YoLeo//Papers`, `/YoLeo/`); `/` alone is the top level */
-  folderPathHasNoEmptyName () {
-    return this.folderPath === ROOT_FOLDER_PATH || !this.folderPath.slice(1).split(FOLDER_SEPARATOR).includes('')
+  /**
+   * No folder in the path is nameless (`/YoLeo//Papers`, `/YoLeo/`); `/` alone is the top level. A missing path is
+   * `required`'s.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  folderPathHasNoEmptyName (errors) {
+    if (!this.folderPath || this.folderPath === ROOT_FOLDER_PATH) return
+    if (this.folderPath.slice(1).split(FOLDER_SEPARATOR).includes('')) errors.add('folderPath', 'folderPathHasNoEmptyName')
   }
 
-  /** @returns {boolean} the size limit is a whole number of bytes above 0, or there is none */
-  sizeLimitIsPositive () {
-    return this.sizeLimit === null || (Number.isInteger(this.sizeLimit) && this.sizeLimit > 0)
+  /**
+   * The size limit is a whole number of bytes above 0, or there is none.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  sizeLimitIsPositive (errors) {
+    if (this.sizeLimit !== null && !(Number.isInteger(this.sizeLimit) && this.sizeLimit > 0)) errors.add('sizeLimit', 'sizeLimitIsPositive')
   }
 
-  /** @returns {boolean} every format accepted is one YoLeo supports, or every one is accepted */
-  acceptedFormatsAreSupported () {
-    return this.acceptedFormats === null || this.acceptedFormats.every(format => SUPPORTED_FORMATS.includes(format))
+  /**
+   * Every format accepted is one YoLeo supports, or every one is accepted.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  acceptedFormatsAreSupported (errors) {
+    if (this.acceptedFormats !== null && !this.acceptedFormats.every(format => SUPPORTED_FORMATS.includes(format))) {
+      errors.add('acceptedFormats', 'acceptedFormatsAreSupported')
+    }
   }
 
-  /** @returns {boolean} at least one format is accepted */
-  acceptedFormatsAreNotEmpty () {
-    return this.acceptedFormats === null || this.acceptedFormats.length > 0
+  /**
+   * At least one format is accepted.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  acceptedFormatsAreNotEmpty (errors) {
+    if (this.acceptedFormats !== null && this.acceptedFormats.length === 0) errors.add('acceptedFormats', 'acceptedFormatsAreNotEmpty')
   }
 
-  /** @returns {boolean} the website is a bare host name (`arxiv.org`), not a link, a path or a port */
-  siteIsAHostName () {
-    if (!this.site) return true
+  /**
+   * The website, when there is one, is a bare host name (`arxiv.org`), not a link, a path or a port.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  siteIsAHostName (errors) {
+    if (!this.site) return
 
     const address = `https://${this.site}`
-    return URL.canParse(address) && new URL(address).hostname === this.site
+    if (!(URL.canParse(address) && new URL(address).hostname === this.site)) errors.add('site', 'siteIsAHostName')
   }
 
-  /** @returns {boolean} a site configuration names its website */
-  siteIsRequiredForSites () {
-    return this.kind !== SITE || Boolean(this.site)
+  /**
+   * A site configuration names its website.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  siteIsRequiredForSites (errors) {
+    if (this.kind === SITE && !this.site) errors.add('site', 'siteIsRequiredForSites')
   }
 
-  /** @returns {boolean} only a site configuration names a website: the default covers every other one */
-  siteOnlyForSites () {
-    return this.kind === SITE || !this.site
+  /**
+   * Only a site configuration names a website: the default covers every other one.
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  siteOnlyForSites (errors) {
+    if (this.kind !== SITE && this.site) errors.add('site', 'siteOnlyForSites')
   }
 
-  /** @returns {Promise<boolean>} no other configuration is stored for the same website (CO-3) */
-  async siteIsUnique () {
-    if (this.kind !== SITE || !this.site) return true
-    return !(await this.#anotherIsStored({ kind: SITE, site: this.site }))
+  /**
+   * No other configuration is stored for the same website (CO-3).
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   * @returns {Promise<void>}
+   */
+  async siteIsUnique (errors) {
+    if (this.kind !== SITE || !this.site) return
+    if (await this.#anotherIsStored({ kind: SITE, site: this.site })) errors.add('site', 'siteIsUnique')
   }
 
-  /** @returns {Promise<boolean>} no other default is stored: there is only one (CO-1) */
-  async isTheOnlyDefault () {
-    if (this.kind !== DEFAULT) return true
-    return !(await this.#anotherIsStored({ kind: DEFAULT }))
+  /**
+   * No other default is stored: there is only one (CO-1).
+   *
+   * @param {import('../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   * @returns {Promise<void>}
+   */
+  async isTheOnlyDefault (errors) {
+    if (this.kind === DEFAULT && await this.#anotherIsStored({ kind: DEFAULT })) errors.add(null, 'isTheOnlyDefault')
   }
 
   /**

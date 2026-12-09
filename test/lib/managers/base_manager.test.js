@@ -269,7 +269,7 @@ describe('BaseManager', () => {
     })
 
     test.each([
-      ['EventRejected', EventRejected, { validationErrors: [{ owner: 'StartDownload', field: 'link', rule: 'required' }] }],
+      ['EventRejected', EventRejected, { validationErrors: [{ field: 'link', rule: 'required' }] }],
       ['EventFailed', EventFailed, { reason: 'INTERNAL' }]
     ])('may reply with %s without declaring it', async (_, Event, fields) => {
       work = function () { return this.reply(Event, fields) }

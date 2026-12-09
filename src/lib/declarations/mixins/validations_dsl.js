@@ -1,30 +1,31 @@
 /**
- * The declaration of a class's own validation rules, a declaration set to
+ * The declaration of a class's own validations, a declaration set to
  * compose into a library's DSL with `definitionDsl`. The definition it
- * writes into owns a `ValidationRules` as `validationRules`.
+ * writes into owns a `Validations` as `validations`.
  *
  * @example
  * export const ModelDefinitionDsl = definitionDsl(ModelDefinition, ValidationsDsl, { storedIn, attribute })
  *
  * class Download extends BaseModel {
- *   static { this.validates('nameHasNoSlash', { field: 'name' }) }
+ *   static { this.validates('nameHasNoSlash') }
  *
- *   nameHasNoSlash () { return !this.name.includes('/') }
+ *   nameHasNoSlash (errors) {
+ *     if (this.name?.includes('/')) errors.add('name', 'nameHasNoSlash')
+ *   }
  * }
  */
 export const ValidationsDsl = {
   /**
-   * Declares rules of the class's own, each an instance method named after
-   * the rule that returns false when the instance breaks it.
+   * Declares validations of the class's own, each an instance method that
+   * reports the rules the instance breaks into the `ValidationErrors` it is
+   * given (`errors.add(field, rule)`), or an async one.
    *
    * @example
-   * this.validates('nameHasNoSlash', 'nameIsShort', { field: 'name' })
+   * this.validates('nameHasNoSlash', 'succeededHasAttempts')
    *
-   * @param {...(string | { field?: string })} rules the rules' names, then, optionally, the field their errors
-   *   point at; without it, the errors are about the whole instance
+   * @param {...string} methodNames
    */
-  validates (...rules) {
-    const options = typeof rules.at(-1) === 'object' ? rules.pop() : {}
-    this.definition.validationRules.declare(rules, options)
+  validates (...methodNames) {
+    this.definition.validations.declare(methodNames)
   }
 }

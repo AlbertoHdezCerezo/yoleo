@@ -23,8 +23,7 @@ export class EventRejected extends BaseEvent {
   static {
     this.named('event.rejected')
     this.field(VALIDATION_ERRORS, Array, { required: true })
-    this.validates('listsBrokenRules', { field: VALIDATION_ERRORS })
-    this.validates('repliesToAnEvent')
+    this.validates('listsBrokenRules', 'repliesToAnEvent')
   }
 
   /**
@@ -42,14 +41,22 @@ export class EventRejected extends BaseEvent {
     return withValidationErrors(super.payload, error => error.toObject())
   }
 
-  /** @returns {boolean} whether it lists at least one broken rule; a list is the type rule's job */
-  listsBrokenRules () {
-    return !Array.isArray(this.validationErrors) || this.validationErrors.length > 0
+  /**
+   * It lists at least one broken rule; a list is the type rule's job, and a missing one `required`'s.
+   *
+   * @param {import('../declarations/validation_errors.js').ValidationErrors} errors
+   */
+  listsBrokenRules (errors) {
+    if (Array.isArray(this.validationErrors) && this.validationErrors.length === 0) errors.add(VALIDATION_ERRORS, 'listsBrokenRules')
   }
 
-  /** @returns {boolean} whether it replies to an event */
-  repliesToAnEvent () {
-    return this.replyTo !== null
+  /**
+   * It replies to an event.
+   *
+   * @param {import('../declarations/validation_errors.js').ValidationErrors} errors
+   */
+  repliesToAnEvent (errors) {
+    if (this.replyTo === null) errors.add(null, 'repliesToAnEvent')
   }
 }
 

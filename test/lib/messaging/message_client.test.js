@@ -85,7 +85,7 @@ describe('MessageClient', () => {
     })
 
     test.each([
-      ['EventRejected', EventRejected, message => new EventRejected({ validationErrors: [{ owner: 'StartDownload', field: 'link', rule: 'required' }] }, { replyTo: message.eventId, sender: 'background' })],
+      ['EventRejected', EventRejected, message => new EventRejected({ validationErrors: [{ field: 'link', rule: 'required' }] }, { replyTo: message.eventId, sender: 'background' })],
       ['EventFailed', EventFailed, message => new EventFailed({ reason: 'INTERNAL' }, { replyTo: message.eventId, sender: 'background' })]
     ])('resolves with an %s reply, which any event may get', async (_, Reply, reply) => {
       const { background, client } = aClient()

@@ -1,4 +1,4 @@
-import { BaseDefinition, Fields, ValidationRules } from '../declarations/index.js'
+import { BaseDefinition, duplicatesIn, Validations } from '../declarations/index.js'
 
 /**
  * The context of an event, set by YoLeo and never taken from the payload: no
@@ -16,7 +16,8 @@ const eventsByName = new Map()
 
 /**
  * Everything an event declares in its static block: its name, its payload
- * fields (the declarations library's fields) and its own validation rules.
+ * fields (the declarations library's field declarations) and its own
+ * validations.
  * The DSL (EventDefinitionDsl) writes it; the event reads it to set its
  * fields and to validate them. `validate()` enforces the rules a definition
  * must follow, once, and claims the event's name.
@@ -24,16 +25,16 @@ const eventsByName = new Map()
  * @example
  * const definition = new EventDefinition(DownloadChanged)
  * definition.declareName('download.changed')
- * definition.fields.declare(new Field('id', String, { required: true }))
- * definition.errorsFor(event) // [ValidationError { owner: 'DownloadChanged', field: 'id', rule: 'required' }]
+ * definition.declareField(new FieldDeclaration('id', String, { required: true }))
+ * definition.errorsFor(event) // [ValidationError { field: 'id', rule: 'required' }]
  */
 export class EventDefinition extends BaseDefinition {
   /** @type {string | null} */
   #name = null
-  /** @type {Fields} */
-  #fields = new Fields()
-  /** @type {ValidationRules} */
-  #validationRules = new ValidationRules()
+  /** @type {import('../declarations/index.js').FieldDeclaration[]} */
+  #fieldDeclarations = []
+  /** @type {Validations} */
+  #validations = new Validations()
 
   /**
    * @param {Function} owner the subclass the copy belongs to
@@ -42,8 +43,8 @@ export class EventDefinition extends BaseDefinition {
   copy (owner) {
     const copy = new EventDefinition(owner)
     copy.#name = this.#name
-    copy.#fields = this.#fields.copy()
-    copy.#validationRules = this.#validationRules.copy()
+    copy.#fieldDeclarations = [...this.#fieldDeclarations]
+    copy.#validations = this.#validations.copy()
     return copy
   }
 
@@ -57,25 +58,40 @@ export class EventDefinition extends BaseDefinition {
     return this.#name
   }
 
-  /** @returns {Fields} the event's payload fields, in declared order */
-  get fields () {
-    return this.#fields
-  }
-
-  /** @returns {ValidationRules} the event's own rules, in declared order */
-  get validationRules () {
-    return this.#validationRules
+  /** @param {import('../declarations/index.js').FieldDeclaration} fieldDeclaration one payload field */
+  declareField (fieldDeclaration) {
+    this.#fieldDeclarations.push(fieldDeclaration)
   }
 
   /**
-   * Validates an event's fields: each field's built-in rules, then the
-   * event's own rules (see `ValidationRules#errorsFor`).
+   * @param {string} name
+   * @returns {boolean} whether it declares a field of that name
+   */
+  declaresField (name) {
+    return this.#fieldDeclarations.some(declaration => declaration.name === name)
+  }
+
+  /** @returns {import('../declarations/index.js').FieldDeclaration[]} the event's payload fields, in declared order */
+  get fieldDeclarations () {
+    return this.#fieldDeclarations
+  }
+
+  /** @returns {Validations} the event's own validations, in declared order */
+  get validations () {
+    return this.#validations
+  }
+
+  /**
+   * Validates an event's fields: each field's rules, field by field in
+   * declared order, then the event's own validations (see
+   * `Validations#errorsFor`).
    *
    * @param {object} event an instance of the event this definition belongs to
    * @returns {import('../declarations/index.js').ValidationError[]} the rules broken, in order
    */
   errorsFor (event) {
-    return this.#validationRules.errorsFor(event, { fields: this.#fields, owner: this.ownerName })
+    const fieldErrors = this.#fieldDeclarations.flatMap(declaration => declaration.fieldOf(event).errors())
+    return [...fieldErrors, ...this.#validations.errorsFor(event)]
   }
 
   /**
@@ -91,7 +107,7 @@ export class EventDefinition extends BaseDefinition {
 
   /**
    * The rules an event's declarations must follow: its name, then its
-   * fields, then its own rules.
+   * fields, then its own validations.
    *
    * @throws {import('../declarations/index.js').DeclarationError} naming the event and the declaration
    */
@@ -99,8 +115,9 @@ export class EventDefinition extends BaseDefinition {
     this.#nameMustBeDeclared()
     this.#nameMustBeUnique()
     this.#fieldsCannotBeNamedLikeTheContext()
-    this.#fields.validateDeclarations(this)
-    this.#validationRules.validateDeclarations(this)
+    this.#fieldNamesMustBeUnique()
+    this.#fieldDeclarations.forEach(declaration => declaration.validateDeclaration(this))
+    this.#validations.validateDeclarations(this)
   }
 
   #nameMustBeDeclared () {
@@ -112,8 +129,13 @@ export class EventDefinition extends BaseDefinition {
     if (owner && owner !== this.owner) this.raiseDslDeclarationErrorWith(`name "${this.#name}" is already used by ${owner.name}`)
   }
 
+  #fieldNamesMustBeUnique () {
+    duplicatesIn(this.#fieldDeclarations.map(({ name }) => name))
+      .forEach(name => this.raiseDslDeclarationErrorWith(`field "${name}" is declared twice`))
+  }
+
   #fieldsCannotBeNamedLikeTheContext () {
-    this.#fields.all
+    this.#fieldDeclarations
       .filter(({ name }) => CONTEXT_FIELDS.includes(name))
       .forEach(({ name }) => this.raiseDslDeclarationErrorWith(`field "${name}" is named like a context field (${CONTEXT_FIELDS.join(', ')})`))
   }

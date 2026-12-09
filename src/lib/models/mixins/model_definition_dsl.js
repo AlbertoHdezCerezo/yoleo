@@ -1,4 +1,4 @@
-import { definitionDsl, Field, ValidationsDsl } from '../../declarations/index.js'
+import { definitionDsl, FieldDeclaration, ValidationsDsl } from '../../declarations/index.js'
 import { CALLBACK_MOMENTS, CallbackDeclaration } from '../callback_declaration.js'
 import { ModelDefinition } from '../definition.js'
 import { EventDeclaration } from '../event_declaration.js'
@@ -27,12 +27,12 @@ const CallbacksDsl = Object.fromEntries(CALLBACK_MOMENTS.map(moment => [moment, 
  *     this.storedIn('downloads')
  *     this.attribute('name', String, { required: true })
  *     this.attribute('updatedAt', String)
- *     this.validates('nameHasNoSlash', { field: 'name' })
+ *     this.validates('nameHasNoSlash')
  *     this.beforeSave('stampUpdatedAt')
  *     this.publishes('DownloadUpdated', { after: 'update', fields: ['name'] })
  *   }
  *
- *   nameHasNoSlash () { return !this.name.includes('/') }
+ *   nameHasNoSlash (errors) { if (this.name?.includes('/')) errors.add('name', 'nameHasNoSlash') }
  *   stampUpdatedAt () { this.updatedAt = new Date().toISOString() }
  * }
  */
@@ -45,14 +45,14 @@ export const ModelDefinitionDsl = definitionDsl(ModelDefinition, ValidationsDsl,
    */
   storedIn (name) {
     this.definition.declareStore(name)
-    this.definition.fields.declare(new Field('id', String))
+    this.definition.declareField(new FieldDeclaration('id', String))
   },
 
   /**
    * Declares one attribute, read and written as `model.<name>`.
    *
    * @param {string} name
-   * @param {import('../../declarations/field.js').FieldType} type
+   * @param {import('../../declarations/field_declaration.js').FieldType} type
    * @param {object} [options]
    * @param {boolean} [options.required] whether `null`, `undefined` and `''` break it
    * @param {unknown} [options.default] the value it starts with, or a function returning a fresh one each time;
@@ -62,7 +62,7 @@ export const ModelDefinitionDsl = definitionDsl(ModelDefinition, ValidationsDsl,
    *   is built and when the attribute is assigned (`site => site.toLowerCase()`); never called with `null` or `undefined`
    */
   attribute (name, type, options) {
-    this.definition.fields.declare(new Field(name, type, options))
+    this.definition.declareField(new FieldDeclaration(name, type, options))
   },
 
   /**

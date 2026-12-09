@@ -1,4 +1,4 @@
-import { definitionDsl, Field, ValidationsDsl } from '../../declarations/index.js'
+import { definitionDsl, FieldDeclaration, ValidationsDsl } from '../../declarations/index.js'
 import { EventDefinition } from '../definition.js'
 
 /**
@@ -13,10 +13,12 @@ import { EventDefinition } from '../definition.js'
  *     this.named('download.changed')
  *     this.field('status', String, { required: true })
  *     this.field('percent', Number)
- *     this.validates('percentOnlyWhileRunning', { field: 'percent' })
+ *     this.validates('percentOnlyWhileRunning')
  *   }
  *
- *   percentOnlyWhileRunning () { return this.percent === null || this.status.startsWith('running:') }
+ *   percentOnlyWhileRunning (errors) {
+ *     if (this.percent !== null && !this.status?.startsWith('running:')) errors.add('percent', 'percentOnlyWhileRunning')
+ *   }
  * }
  */
 export const EventDefinitionDsl = definitionDsl(EventDefinition, ValidationsDsl, {
@@ -32,10 +34,10 @@ export const EventDefinitionDsl = definitionDsl(EventDefinition, ValidationsDsl,
 
   /**
    * Declares one payload field, read as `event.<name>`, with the same types
-   * and options as a model attribute (the declarations library's Field).
+   * and options as a model attribute (the declarations library's FieldDeclaration).
    *
    * @param {string} name
-   * @param {import('../../declarations/field.js').FieldType} type
+   * @param {import('../../declarations/field_declaration.js').FieldType} type
    * @param {object} [options]
    * @param {boolean} [options.required] whether `null`, `undefined` and `''` break it
    * @param {unknown} [options.default] the value it starts with, or a function returning a fresh one each time;
@@ -45,6 +47,6 @@ export const EventDefinitionDsl = definitionDsl(EventDefinition, ValidationsDsl,
    *   it carries; never called with `null` or `undefined`
    */
   field (name, type, options) {
-    this.definition.fields.declare(new Field(name, type, options))
+    this.definition.declareField(new FieldDeclaration(name, type, options))
   }
 })

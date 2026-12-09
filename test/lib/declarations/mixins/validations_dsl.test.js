@@ -1,47 +1,35 @@
-import { BaseDefinition, definitionDsl, extend, Fields, ValidationRules, ValidationsDsl } from '../../../../src/lib/declarations/index.js'
+import { BaseDefinition, definitionDsl, extend, Validations, ValidationsDsl } from '../../../../src/lib/declarations/index.js'
 
-class RulesDefinition extends BaseDefinition {
-  validationRules = new ValidationRules()
+class ValidationsDefinition extends BaseDefinition {
+  validations = new Validations()
 
   copy (owner) {
-    const copy = new RulesDefinition(owner)
-    copy.validationRules = this.validationRules.copy()
+    const copy = new ValidationsDefinition(owner)
+    copy.validations = this.validations.copy()
     return copy
   }
 }
 
 class Base {
-  static { extend(this, definitionDsl(RulesDefinition, ValidationsDsl)) }
+  static { extend(this, definitionDsl(ValidationsDefinition, ValidationsDsl)) }
 }
 
-const brokenRules = subject =>
-  subject.constructor.definition.validationRules
-    .errorsFor(subject, { fields: new Fields(), owner: subject.constructor.name })
-    .map(({ field, rule }) => ({ field, rule }))
+const reported = subject => subject.constructor.definition.validations.errorsFor(subject).map(error => error.toObject())
 
 describe('ValidationsDsl', () => {
   describe('.validates', () => {
-    test('declares the rules, pointing their errors at the field', () => {
+    test('declares the validations, in order', () => {
       class Download extends Base {
-        static { this.validates('nameHasNoSlash', 'nameIsShort', { field: 'name' }) }
-        name = 'a/very-long-name'
-        nameHasNoSlash () { return !this.name.includes('/') }
-        nameIsShort () { return this.name.length < 8 }
+        static { this.validates('nameHasNoSlash', 'isQueued') }
+        name = 'a/b'
+        nameHasNoSlash (errors) { if (this.name.includes('/')) errors.add('name', 'nameHasNoSlash') }
+        isQueued (errors) { errors.add(null, 'isQueued') }
       }
 
-      expect(brokenRules(new Download())).toEqual([
+      expect(reported(new Download())).toEqual([
         { field: 'name', rule: 'nameHasNoSlash' },
-        { field: 'name', rule: 'nameIsShort' }
+        { field: null, rule: 'isQueued' }
       ])
-    })
-
-    test('declares rules about the whole instance without a field', () => {
-      class Download extends Base {
-        static { this.validates('isQueued') }
-        isQueued () { return false }
-      }
-
-      expect(brokenRules(new Download())).toEqual([{ field: null, rule: 'isQueued' }])
     })
   })
 })

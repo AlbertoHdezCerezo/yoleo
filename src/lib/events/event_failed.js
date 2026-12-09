@@ -21,8 +21,12 @@ export class EventFailed extends BaseEvent {
     this.validates('repliesToAnEvent')
   }
 
-  /** @returns {boolean} whether it replies to an event */
-  repliesToAnEvent () {
-    return this.replyTo !== null
+  /**
+   * It replies to an event.
+   *
+   * @param {import('../declarations/validation_errors.js').ValidationErrors} errors
+   */
+  repliesToAnEvent (errors) {
+    if (this.replyTo === null) errors.add(null, 'repliesToAnEvent')
   }
 }

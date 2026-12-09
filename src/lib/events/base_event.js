@@ -40,10 +40,12 @@ const MESSAGE_KIND = 'event'
  *     this.field('id', String, { required: true })
  *     this.field('status', String, { required: true, in: ['queued', 'running:fetch', 'succeeded'] })
  *     this.field('percent', Number)
- *     this.validates('percentOnlyWhileRunning', { field: 'percent' })
+ *     this.validates('percentOnlyWhileRunning')
  *   }
  *
- *   percentOnlyWhileRunning () { return this.percent === null || this.status.startsWith('running:') }
+ *   percentOnlyWhileRunning (errors) {
+ *     if (this.percent !== null && !this.status?.startsWith('running:')) errors.add('percent', 'percentOnlyWhileRunning')
+ *   }
  * }
  *
  * const event = new DownloadChanged({ id: 'd1', status: 'running:fetch' }, { sender: 'background' })
@@ -126,7 +128,7 @@ export class BaseEvent {
     this.#replyTo = replyTo
     this.#sender = sender
     this.#sentAt = sentAt
-    definition.fields.all.forEach(field => {
+    definition.fieldDeclarations.forEach(field => {
       const { name } = field
       this.#values.set(name, field.initialValueFrom(fields))
       Object.defineProperty(this, name, { get: () => this.#values.get(name), enumerable: true })
@@ -204,7 +206,7 @@ export class BaseEvent {
    */
   #keysMustBeFields (fields) {
     Object.keys(fields)
-      .filter(key => !this.#event.definition.fields.declares(key))
+      .filter(key => !this.#event.definition.declaresField(key))
       .forEach(key => { throw new ArgumentError(`${this.#event.name}: "${key}" is not one of its fields`) })
   }
 }

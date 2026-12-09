@@ -1,13 +1,13 @@
-import { DeclarationError, Field, Fields, ValidationError, ValidationRules } from '../../../src/lib/declarations/index.js'
+import { DeclarationError, FieldDeclaration, ValidationError, Validations } from '../../../src/lib/declarations/index.js'
 import { EventDefinition } from '../../../src/lib/events/definition.js'
 
 class DownloadChanged {
-  percentOnlyWhileRunning () { return this.percent === null || this.status === 'running' }
-  isRunning () { return this.status === 'running' }
+  percentOnlyWhileRunning (errors) { if (this.percent !== null && this.status !== 'running') errors.add('percent', 'percentOnlyWhileRunning') }
+  isRunning (errors) { if (this.status !== 'running') errors.add(null, 'isRunning') }
 }
 
 const event = values => Object.assign(new DownloadChanged(), values)
-const names = fields => fields.all.map(field => field.name)
+const names = fieldDeclarations => fieldDeclarations.map(({ name }) => name)
 
 describe('EventDefinition', () => {
   let definition
@@ -30,16 +30,35 @@ describe('EventDefinition', () => {
     })
   })
 
-  describe('#fields', () => {
-    test('is the Fields the event declares, empty at first', () => {
-      expect(definition.fields).toBeInstanceOf(Fields)
-      expect(definition.fields.all).toEqual([])
+  describe('#declareField', () => {
+    test('adds a field declaration, in declared order', () => {
+      const name = new FieldDeclaration('name', String)
+      const size = new FieldDeclaration('size', Number)
+      definition.declareField(name)
+      definition.declareField(size)
+
+      expect(definition.fieldDeclarations).toEqual([name, size])
     })
   })
 
-  describe('#validationRules', () => {
-    test('is the ValidationRules the event declares', () => {
-      expect(definition.validationRules).toBeInstanceOf(ValidationRules)
+  describe('#declaresField', () => {
+    test('is whether a field of that name is declared', () => {
+      definition.declareField(new FieldDeclaration('name', String))
+
+      expect(definition.declaresField('name')).toBe(true)
+      expect(definition.declaresField('size')).toBe(false)
+    })
+  })
+
+  describe('#fieldDeclarations', () => {
+    test('is empty at first', () => {
+      expect(definition.fieldDeclarations).toEqual([])
+    })
+  })
+
+  describe('#validations', () => {
+    test('is the Validations the event declares', () => {
+      expect(definition.validations).toBeInstanceOf(Validations)
     })
   })
 
@@ -47,48 +66,48 @@ describe('EventDefinition', () => {
     test('starts with every declaration of the original, owned by the subclass', () => {
       class Child extends DownloadChanged {}
       definition.declareName('download.changed')
-      definition.fields.declare(new Field('percent', Number))
-      definition.validationRules.declare(['percentOnlyWhileRunning'], { field: 'percent' })
+      definition.declareField(new FieldDeclaration('percent', Number))
+      definition.validations.declare(['percentOnlyWhileRunning'])
       const copy = definition.copy(Child)
 
       expect(copy.owner).toBe(Child)
       expect(copy.name).toBe('download.changed')
-      expect(names(copy.fields)).toEqual(['percent'])
+      expect(names(copy.fieldDeclarations)).toEqual(['percent'])
       expect(copy.errorsFor(event({ percent: 10 }))).toHaveLength(1)
     })
 
     test('adds to the copy without changing the original', () => {
       definition.declareName('download.changed')
-      definition.fields.declare(new Field('id', String))
+      definition.declareField(new FieldDeclaration('id', String))
       const copy = definition.copy(class Child extends DownloadChanged {})
       copy.declareName('download.child')
-      copy.fields.declare(new Field('percent', Number))
-      copy.validationRules.declare(['isRunning'])
+      copy.declareField(new FieldDeclaration('percent', Number))
+      copy.validations.declare(['isRunning'])
 
       expect(definition.name).toBe('download.changed')
-      expect(names(definition.fields)).toEqual(['id'])
+      expect(names(definition.fieldDeclarations)).toEqual(['id'])
       expect(definition.errorsFor(event({ id: 'd1', status: 'queued' }))).toEqual([])
     })
   })
 
   describe('#errorsFor', () => {
-    test("is a ValidationError per rule broken, naming the event, the fields' rules first", () => {
-      definition.fields.declare(new Field('id', String, { required: true }))
-      definition.fields.declare(new Field('status', String, { in: ['queued', 'running'] }))
-      definition.validationRules.declare(['isRunning'])
+    test("is a ValidationError per rule broken, the fields' rules first", () => {
+      definition.declareField(new FieldDeclaration('id', String, { required: true }))
+      definition.declareField(new FieldDeclaration('status', String, { in: ['queued', 'running'] }))
+      definition.validations.declare(['isRunning'])
 
       const errors = definition.errorsFor(event({ id: null, status: 'paused' }))
 
       errors.forEach(error => expect(error).toBeInstanceOf(ValidationError))
       expect(errors.map(error => error.toObject())).toEqual([
-        { owner: 'DownloadChanged', field: 'id', rule: 'required' },
-        { owner: 'DownloadChanged', field: 'status', rule: 'in' },
-        { owner: 'DownloadChanged', field: null, rule: 'isRunning' }
+        { field: 'id', rule: 'required' },
+        { field: 'status', rule: 'in' },
+        { field: null, rule: 'isRunning' }
       ])
     })
 
     test('is empty when no rule is broken', () => {
-      definition.fields.declare(new Field('id', String, { required: true }))
+      definition.declareField(new FieldDeclaration('id', String, { required: true }))
 
       expect(definition.errorsFor(event({ id: 'd1' }))).toEqual([])
     })
@@ -104,8 +123,8 @@ describe('EventDefinition', () => {
 
     test('passes a valid definition, and again on later calls', () => {
       const valid = definitionOf('validate.valid', declared => {
-        declared.fields.declare(new Field('status', String, { in: ['queued'], default: 'queued' }))
-        declared.validationRules.declare(['isRunning'])
+        declared.declareField(new FieldDeclaration('status', String, { in: ['queued'], default: 'queued' }))
+        declared.validations.declare(['isRunning'])
       })
 
       expect(() => valid.validate()).not.toThrow()
@@ -124,27 +143,27 @@ describe('EventDefinition', () => {
 
     test('raises a DeclarationError when a field is declared twice', () => {
       const twice = definitionOf('validate.field-twice', declared => {
-        declared.fields.declare(new Field('id', String))
-        declared.fields.declare(new Field('id', String))
+        declared.declareField(new FieldDeclaration('id', String))
+        declared.declareField(new FieldDeclaration('id', String))
       })
 
       expect(() => twice.validate()).toThrow(DeclarationError)
     })
 
     test("raises a DeclarationError when a field's declaration is wrong", () => {
-      const dated = definitionOf('validate.type', declared => declared.fields.declare(new Field('sentOn', Date)))
+      const dated = definitionOf('validate.type', declared => declared.declareField(new FieldDeclaration('sentOn', Date)))
 
       expect(() => dated.validate()).toThrow(DeclarationError)
     })
 
     test('raises a DeclarationError when a validation has no method of its name', () => {
-      const missing = definitionOf('validate.rule', declared => declared.validationRules.declare(['isPaused']))
+      const missing = definitionOf('validate.rule', declared => declared.validations.declare(['isPaused']))
 
       expect(() => missing.validate()).toThrow(DeclarationError)
     })
 
     test.each(['eventId', 'replyTo', 'sender', 'sentAt'])('raises a DeclarationError when a field is named %s, like a context field', name => {
-      const context = definitionOf(`validate.context.${name}`, declared => declared.fields.declare(new Field(name, String)))
+      const context = definitionOf(`validate.context.${name}`, declared => declared.declareField(new FieldDeclaration(name, String)))
 
       expect(() => context.validate()).toThrow(DeclarationError)
     })

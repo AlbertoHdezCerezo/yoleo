@@ -16,7 +16,7 @@ There are **only events**. A reply is an ordinary event that names the event it 
 src/lib/events/
   index.js                         re-exports BaseEvent, EventRejected, EventFailed and the errors
   base_event.js                    BaseEvent: the context, validate, errors, payload, toMessage, fromMessage, toString
-  definition.js                    EventDefinition: the name, the fields and the rules
+  definition.js                    EventDefinition: the name, the fields and the validations
   mixins/event_definition_dsl.js   EventDefinitionDsl: named, field, validates
   event_rejected.js                EventRejected: the reply to an event that did not validate
   event_failed.js                  EventFailed: the reply when something went wrong in YoLeo
@@ -36,10 +36,12 @@ export class DownloadChanged extends BaseEvent {
     this.field('id', String, { required: true })
     this.field('status', String, { required: true, in: DOWNLOAD_STATUSES })
     this.field('percent', Number)
-    this.validates('percentOnlyWhileRunning', { field: 'percent' })
+    this.validates('percentOnlyWhileRunning')
   }
 
-  percentOnlyWhileRunning () { return this.percent === null || this.status.startsWith('running:') }
+  percentOnlyWhileRunning (errors) {
+    if (this.percent !== null && !this.status?.startsWith('running:')) errors.add('percent', 'percentOnlyWhileRunning')
+  }
 }
 
 const event = new DownloadChanged({ id: 'd1', status: 'running:fetch', percent: 50 }, { sender: 'background' })
@@ -53,13 +55,13 @@ DownloadChanged.fromMessage(message, sender) // rebuilt and validated on the oth
 
 ## The declarations
 
-In the event's `static {}` block, built like every declared class in YoLeo on the declarations library ([declarations.md](declarations.md)): `EventDefinitionDsl`, which `BaseEvent` extends itself with, writes into the class's `EventDefinition`, which holds the shared `Fields` and `ValidationRules` ([declarations.md](declarations.md#fields-and-validations)). The declarations read as a model's (see [models.md](models.md#the-declarations)):
+In the event's `static {}` block, built like every declared class in YoLeo on the declarations library ([declarations.md](declarations.md)): `EventDefinitionDsl`, which `BaseEvent` extends itself with, writes into the class's `EventDefinition`, which holds the shared `FieldDeclaration`s and `Validations` ([declarations.md](declarations.md#fields-and-validations)). The declarations read as a model's (see [models.md](models.md#the-declarations)):
 
 | Declaration | What it does |
 |---|---|
 | `this.named(name)` | The name pages and managers subscribe to (`'download.changed'`). Required, and unique across YoLeo. |
-| `this.field(name, type, { required, default, in, normalize })` | A payload field, read as `event.<name>`. The same types and options as a model attribute, through the declarations library's `Field`: `String`, `Number`, `Boolean`, `Array` or `Object`, a `default` (a value or a function), `in` for the allowed values, and `normalize`, applied to the value the event is built with. |
-| `this.validates(...rules, { field })` | From the declarations library's `ValidationsDsl`. Rules of the event's own, each an instance method named after the rule that returns `false` when the event breaks it. `field` says which field an error points at; without it the error is about the whole event. |
+| `this.field(name, type, { required, default, in, normalize })` | A payload field, read as `event.<name>`. The same types and options as a model attribute, through the declarations library's `FieldDeclaration`: `String`, `Number`, `Boolean`, `Array` or `Object`, a `default` (a value or a function), `in` for the allowed values, and `normalize`, applied to the value the event is built with. |
+| `this.validates(...names)` | From the declarations library's `ValidationsDsl`. Validations of the event's own, each an instance method that reports the rules the event breaks into the `ValidationErrors` it is given, `errors.add(field, rule)`; `field` is `null` for an error about the whole event. |
 
 **Inheritance.** Each class's definition (`Event.definition`, an `EventDefinition`) starts as a copy of its parent's, so a subclass adds fields and rules without changing its parent. A subclass declares a name of its own: names are unique.
 
@@ -68,7 +70,7 @@ In the event's `static {}` block, built like every declared class in YoLeo on th
 - `named` missing, or a name another event already uses;
 - a field declared twice;
 - a type outside the list, or a `default` outside `in`;
-- a rule with no method of its name;
+- a validation with no method of its name;
 - a field named like a context field: `eventId`, `replyTo`, `sender` or `sentAt`.
 
 ## An event instance
@@ -86,7 +88,7 @@ The **context** is the second argument, set by YoLeo:
 
 The event's id is `eventId`, not `id`, so a payload keeps `id` for what it describes (a download's id).
 
-`validate()` fills `errors` and returns whether it is empty, as a model's: each field's built-in rules in declared order (`required`, `type`, `in`), then the event's own rules in declared order. A rule pointing at a field that broke `required` is skipped. Each error is the declarations library's `ValidationError`, naming the event in `owner`, the `field` and the `rule`.
+`validate()` fills `errors` and returns whether it is empty, as a model's: each field's built-in rules in declared order (`required`, `type`, `in`), then the event's own validations in declared order; one about a field that may be blank guards it itself. Each error is the declarations library's `ValidationError`, naming the `field` and the `rule`.
 
 `payload` is the declared fields as a plain object.
 
@@ -114,7 +116,7 @@ if (!start.validate()) {
 }
 ```
 
-`EventRejected`'s `validationErrors` are read as `ValidationError`s, the same class a model's or an event's `errors` holds. They may be given as `ValidationError`s (an event's `errors`) or as what their `toObject()` returned; `payload` and `toMessage()` hold them as plain data (`{ owner, field, rule }`), since an error's own fields do not survive a structured clone, and `fromMessage` builds them back with `ValidationError.fromObject()`. The field is not named `errors`: `rejected.errors` stays the reply's own `validate()` result.
+`EventRejected`'s `validationErrors` are read as `ValidationError`s, the same class a model's or an event's `errors` holds. They may be given as `ValidationError`s (an event's `errors`) or as what their `toObject()` returned; `payload` and `toMessage()` hold them as plain data (`{ field, rule }`), since an error's own fields do not survive a structured clone, and `fromMessage` builds them back with `ValidationError.fromObject()`. The field is not named `errors`: `rejected.errors` stays the reply's own `validate()` result.
 
 ## Subscribing: take the event
 
@@ -138,7 +140,7 @@ The event keeps its context (`eventId`, `sender`, `sentAt`) and its getters toge
 
 ## Never logged
 
-The payload may hold the user's links, document names and, for some events, the account's details: it is never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)). `toString()` gives a short line for logs with the event's name, its `eventId`, its `replyTo` and its `sender`, and nothing else. A `ValidationError` names the event, the field and the rule, never the value.
+The payload may hold the user's links, document names and, for some events, the account's details: it is never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)). `toString()` gives a short line for logs with the event's name, its `eventId`, its `replyTo` and its `sender`, and nothing else. A `ValidationError` names the field and the rule, never the value.
 
 ## Errors
 

@@ -72,7 +72,7 @@ export class EventDeclaration {
     const Event = class extends BaseEvent {}
     Object.defineProperty(Event, 'name', { value: this.#name })
     Event.named(`${definition.storeName}.${PAST_TENSES.get(this.#after)}`)
-    this.#fieldsOf(definition).forEach(field => Event.definition.fields.declare(field))
+    this.#fieldsOf(definition).forEach(field => Event.definition.declareField(field))
     Object.defineProperty(Event.prototype, this.#subject, {
       get () { return model.fromRecord(this.payload) }
     })
@@ -90,7 +90,7 @@ export class EventDeclaration {
    */
   async runOn (model, publisher) {
     const Event = model.constructor.Events[this.#name]
-    const payload = Object.fromEntries(Event.definition.fields.all.map(({ name }) => [name, model[name]]))
+    const payload = Object.fromEntries(Event.definition.fieldDeclarations.map(({ name }) => [name, model[name]]))
     await publisher.publish(new Event(payload, { sender: publisher.sender }))
   }
 
@@ -112,10 +112,10 @@ export class EventDeclaration {
 
   /**
    * @param {import('./definition.js').ModelDefinition} definition
-   * @returns {import('../declarations/index.js').Field[]} the model's fields it carries, `id` first when listed
+   * @returns {import('../declarations/index.js').FieldDeclaration[]} the model's fields it carries, `id` first when listed
    */
   #fieldsOf (definition) {
-    const fields = definition.fields.all
+    const fields = definition.fieldDeclarations
     if (this.#fieldNames === null) return fields
 
     const names = [ID_FIELD, ...this.#fieldNames.filter(name => name !== ID_FIELD)]
@@ -152,12 +152,12 @@ export class EventDeclaration {
 
   #fieldsMustBeAttributes (definition) {
     (this.#fieldNames ?? [])
-      .filter(name => !definition.fields.declares(name))
+      .filter(name => !definition.declaresField(name))
       .forEach(name => this.#fail(definition, `field "${name}" is not one of the model's attributes`))
   }
 
   #subjectMustNotBeAField (definition) {
-    if (definition.fields.declares(this.#subject)) {
+    if (definition.declaresField(this.#subject)) {
       this.#fail(definition, `the event reads the model as "${this.#subject}", which is also an attribute`)
     }
   }

@@ -15,12 +15,18 @@ export class PreviewDownload extends BaseEvent {
   static {
     this.named('downloads.preview')
     this.field('link', String, { required: true })
-    this.validates('linkIsAWebAddress', { field: 'link' })
+    this.validates('linkIsAWebAddress')
   }
 
-  /** @returns {boolean} the link is an absolute http or https address */
-  linkIsAWebAddress () {
+  /**
+   * The link, when there is one, is an absolute http or https address; a missing one is `required`'s.
+   *
+   * @param {import('../../../lib/declarations/validation_errors.js').ValidationErrors} errors
+   */
+  linkIsAWebAddress (errors) {
     // Parsed without throwing: some browsers put the link in the URL error's message (SE-5).
-    return URL.canParse(this.link) && WEB_PROTOCOLS.includes(new URL(this.link).protocol)
+    if (this.link && !(URL.canParse(this.link) && WEB_PROTOCOLS.includes(new URL(this.link).protocol))) {
+      errors.add('link', 'linkIsAWebAddress')
+    }
   }
 }

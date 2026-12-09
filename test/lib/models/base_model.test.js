@@ -11,12 +11,11 @@ class Download extends BaseModel {
     this.attribute('settings', Object)
     this.attribute('size', Number)
     this.attribute('createdAt', String, { default: () => new Date().toISOString() })
-    this.validates('nameHasNoSlash', { field: 'name' })
-    this.validates('succeededHasAttempts')
+    this.validates('nameHasNoSlash', 'succeededHasAttempts')
   }
 
-  nameHasNoSlash () { return !this.name.includes('/') }
-  succeededHasAttempts () { return this.status !== 'succeeded' || this.attempts.length > 0 }
+  nameHasNoSlash (errors) { if (this.name?.includes('/')) errors.add('name', 'nameHasNoSlash') }
+  succeededHasAttempts (errors) { if (this.status === 'succeeded' && this.attempts.length === 0) errors.add(null, 'succeededHasAttempts') }
 }
 
 const values = { link: 'https://example.com/a.pdf', name: 'a.pdf' }
@@ -152,12 +151,13 @@ describe('BaseModel', () => {
       expect(download.errors[0].rule).toBe('in')
     })
 
-    test('never puts the value in an error\'s message', async () => {
+    test('never puts the value in an error', async () => {
       const download = new Download({ ...values, name: 'secret-report/2026', size: 'secret-size' })
       await download.validate()
 
+      expect(download.errors).not.toHaveLength(0)
       download.errors.forEach(error => {
-        expect(error.message).not.toContain('secret')
+        expect(JSON.stringify(error.toObject())).not.toContain('secret')
       })
     })
 
@@ -241,10 +241,10 @@ describe('BaseModel', () => {
       class Bookmark extends BaseModel {
         static {
           this.attribute('name', String)
-          this.validates('nameIsFree', { field: 'name' })
+          this.validates('nameIsFree')
         }
 
-        async nameIsFree () { return this.name !== 'taken.pdf' }
+        async nameIsFree (errors) { if (await Promise.resolve(this.name === 'taken.pdf')) errors.add('name', 'nameIsFree') }
       }
 
       const taken = new Bookmark({ name: 'taken.pdf' })

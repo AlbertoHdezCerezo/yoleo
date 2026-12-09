@@ -25,13 +25,13 @@ export class ComponentSlot extends Slot {
 
   /**
    * @param {{ render: (passed: import('../render_arguments.js').PassedRenderArguments) => import('lit-html').TemplateResult }} component
-   * @param {unknown} filled the component's options, text or a template for its `default` slot, or
+   * @param {unknown} content the component's options, text or a template for its `default` slot, or
    *   `undefined` when the caller passed nothing
    */
-  constructor (component, filled) {
-    super(filled)
+  constructor (component, content) {
+    super(content)
     this.#component = component
-    this.#options = typeof filled === 'string' || isTemplateResult(filled) ? { slots: { default: filled } } : filled
+    this.#options = typeof content === 'string' || isTemplateResult(content) ? { slots: { default: content } } : content
   }
 
   /**

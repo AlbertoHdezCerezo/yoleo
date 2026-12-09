@@ -62,10 +62,10 @@ export class SlotDeclaration {
   }
 
   /**
-   * @param {unknown} filled
+   * @param {unknown} content
    * @returns {Slot}
    */
-  #slotOf (filled) {
-    return this.#component ? new ComponentSlot(this.#component, filled) : new Slot(filled)
+  #slotOf (content) {
+    return this.#component ? new ComponentSlot(this.#component, content) : new Slot(content)
   }
 }

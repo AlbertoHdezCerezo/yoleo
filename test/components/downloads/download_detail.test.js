@@ -129,6 +129,14 @@ describe('DownloadDetail', () => {
       expect(stateLineOf(element).nextElementSibling.textContent.trim()).toBe('letters.example.org/2026/q3/quarterly-letter.pdf')
     })
 
+    test('gives the title its id and lets a view focus it', async () => {
+      const { element } = await mount(DownloadDetail, detail())
+      const title = element.querySelector('h2')
+
+      expect(title.id).toBe(`${element.id}-title`)
+      expect(title.getAttribute('tabindex')).toBe('-1')
+    })
+
     test('cuts the title after two lines', async () => {
       const { element } = await mount(DownloadDetail, detail())
 

@@ -58,7 +58,9 @@ const TITLE_SIZES = { popup: 'xsmall', sidePanel: 'xsmall', manager: 'small' }
  * The surface sets the thumbnail's and the title's sizes; the pane sets
  * every button small. Every word and every button comes from the caller,
  * translated and formatted. The title is an `h2`, under the area header's
- * `h1`; the cards' and the blank slate's headings are `h3`.
+ * `h1`; the cards' and the blank slate's headings are `h3`. The title has
+ * the id `<id>-title` and `tabindex="-1"`, so a view opening the pane can
+ * move focus to it.
  *
  * **From the model.** `DownloadDetail.optionsFor(download, attempts, { id, surface, words, buttons })`
  * gives the options for a Download and its Attempts
@@ -277,7 +279,7 @@ export default class DownloadDetail extends BaseComponent {
       <div class="tw:flex tw:gap-4">
         ${DocumentThumbnail.render({ size: THUMBNAIL_SIZES[detail.surface], classes: 'tw:shrink-0', values: { format: detail.format } })}
         <div class="tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0">
-          ${Heading.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title } })}
+          ${Heading.render({ tag: 'h2', id: `${detail.id}-title`, attributes: { tabindex: '-1' }, size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title } })}
           ${ListItemDescription.render({ ...StateLabel.forDownload(detail.state).descriptionWith({ word: state, facts: stateFacts }), wrap: true })}
           ${Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', classes: 'tw:wrap-anywhere', slots: { default: link } })}
         </div>

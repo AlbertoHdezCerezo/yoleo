@@ -2,6 +2,7 @@ import { provideContext } from '../src/app/context/provided_context.js'
 import { MockApplicationContext } from '../src/app/context/mock/mock_application_context.js'
 import { MockFixtures } from '../src/app/context/mock/mock_fixtures.js'
 import { MockVault } from '../src/app/context/mock/mock_vault.js'
+import { StorageError } from '../src/lib/storage/errors.js'
 
 /** The page a story's views run in, unless its parameters say otherwise. */
 const DEFAULT_SENDER = 'popup'
@@ -100,7 +101,13 @@ export const loadApplicationContext = async ({ parameters }) => {
 export const cleanUpApplicationContext = ({ loaded }) => async () => {
   loaded.applicationContext.stop()
   loaded.calls.restore()
-  await loaded.vault.delete()
+  try {
+    await loaded.vault.delete()
+  } catch (error) {
+    // The vault's name is the story's alone: the delete can only be blocked by its own connection, closing once the
+    // story's last reads finish, and the browser deletes it then. Another story never finds it either way.
+    if (!(error instanceof StorageError)) throw error
+  }
 }
 
 /**

@@ -155,6 +155,17 @@ describe('DownloadRow', () => {
     })
   })
 
+  describe('#inlineActions', () => {
+    test.each([
+      ['reading', ['pause', 'cancel']],
+      ['sending', []],
+      ['failed', ['tryAgain']],
+      ['onYourRemarkable', ['openInDocuments']]
+    ])('a %s row shows %j on its title\'s line', (state, actions) => {
+      expect(DownloadRow.forDownload(state).inlineActions).toEqual(actions)
+    })
+  })
+
   describe('#itemWith', () => {
     test('draws the title, the link line and the state line in the state\'s tone', async () => {
       const row = await mountRow('failed', { word: 'Failed', facts: 'PDF · /YoLeo · 10:48' })

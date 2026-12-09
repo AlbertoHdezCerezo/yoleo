@@ -13,6 +13,7 @@ import { ListManager } from '../../src/app/managers/configurations/list_manager.
 import { Account } from '../../src/app/models/account.js'
 import { Download } from '../../src/app/models/download.js'
 import { BaseModel } from '../../src/lib/model/index.js'
+import { StorageError } from '../../src/lib/storage/errors.js'
 
 // jsdom has no structuredClone, which fake-indexeddb copies records with: the vault needs one
 globalThis.structuredClone ??= value => deserialize(serialize(value))
@@ -120,6 +121,20 @@ describe('Storybook application context', () => {
 
       expect(stop).toHaveBeenCalled()
       expect(await globalThis.indexedDB.databases()).toEqual([])
+    })
+
+    test("doesn't fail the story when its vault's delete waits on the story's last reads", async () => {
+      const { loaded } = await render()
+      jest.spyOn(loaded.vault, 'delete').mockRejectedValue(new StorageError('blocked'))
+
+      await expect(cleanUpApplicationContext({ loaded })()).resolves.toBeUndefined()
+    })
+
+    test('fails on any other error', async () => {
+      const { loaded } = await render()
+      jest.spyOn(loaded.vault, 'delete').mockRejectedValue(new TypeError('a bug'))
+
+      await expect(cleanUpApplicationContext({ loaded })()).rejects.toThrow(TypeError)
     })
   })
 })

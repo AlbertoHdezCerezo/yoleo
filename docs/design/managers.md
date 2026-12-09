@@ -181,7 +181,7 @@ Links, page addresses and pages are the reader's: never in a log line or an erro
 | `Cloud.ConnectivityCheck.call()` | nothing | The cloud's state, one of `CloudStatusChanged`'s `CONNECTED`, `NOT_CONNECTED` or `NO_ACCESS` (`checking` is the app layout's own, while it waits). |
 | `Folders.List.call({ parentId })` | a folder's id, or nothing (`null`) for the top level | The `TreeFolder`s in it, by name. |
 
-**Cloud.ConnectivityCheck**, behind the cloud's status the app layout shows when a page opens and checks again when it is pressed ([UC45](../requirements/use-cases.md#uc45), [PE-1](../requirements/non-functional-requirements.md#pe-1)). It calls the connection's `checkConnectivity()`, which connects, validates the account and checks it ([background.md](background.md#cloud-the-remarkablecloudconnection)):
+**Cloud.ConnectivityCheck**, behind the cloud's status the app layout shows when a page opens and checks again when it is pressed, and behind a connection notice's "Check the connection" in the Notices section, which shows its own checking state and a Toast ([UC45](../requirements/use-cases.md#uc45), [PE-1](../requirements/non-functional-requirements.md#pe-1)). It calls the connection's `checkConnectivity()`, which connects, validates the account and checks it ([background.md](background.md#cloud-the-remarkablecloudconnection)):
 
 | What happens | The state |
 |---|---|

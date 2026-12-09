@@ -49,7 +49,7 @@ const buttonsOf = element => [...element.querySelectorAll('[data-component="ui--
 const cardOf = element => element.querySelector('[data-controller="yo-notices--linked-download-card"]')
 const wordsOf = node => node.textContent.replace(/\s+/g, ' ').trim()
 
-// The Notices view with a notice open, as its ticket will have it: it hears Remove.
+// The Notices section with a notice open, as its ticket will have it: it hears Remove.
 const heard = []
 class Notices extends BaseComponent {
   static {

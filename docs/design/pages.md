@@ -159,10 +159,11 @@ export class NoticesSectionComponent extends BaseComponent {
 
 // and its line in the surface's layout
 static get sectionComponents () {
-  return { notices: Sections.NoticesSection }
+  return { notices: NoticesSectionComponent }
 }
 ```
 
+- A section every surface has shares a base class in its area, as the layouts share `BaseLayout`: `BaseNoticesSection` (`notices/base_notices_section.js`, not registered) holds the Notices section's values, state, actions and parts, and each surface's `NoticesSectionComponent` names its surface, declares its own `switchSection` action and draws its template from those parts.
 - `section` is one of the sections above; `item` is optional. A section the surface doesn't show opens the Manager there.
 - The section reads and writes models through page managers and models, as any page code does. The page has set the database and the publisher (`BaseModel.useDatabase`, `BaseModel.usePublisher`), so a model that publishes events, such as a notice's `NoticeCreated`, saves from a section as from the background.
 - `Layout.Section` lays them out by surface: in the popup and the side panel, a small header and the pinned block that stay while the content scrolls, with the banner, flush, at its top; in the Manager, a large header, the banner flush under it, and the content filling the height left.
@@ -170,12 +171,12 @@ static get sectionComponents () {
 
 ## In Storybook
 
-`Surfaces/Popup/Layout`, `Surfaces/SidePanel/Layout` and `Surfaces/Manager/Layout` render each layout with no section components. The cloud's check is a page manager that reaches the cloud, which a story doesn't have: each story answers it with the `calls` parameter of `.storybook/application_context.js`, which replaces a page manager's static `call` for as long as the story is shown and puts it back in the story's cleanup, and `Profile.Show` reads the story's vault ([messaging.md](messaging.md#in-storybook)). `Layout/Section`'s stories show a section on each surface.
+`Surfaces/Popup/Layout`, `Surfaces/SidePanel/Layout` and `Surfaces/Manager/Layout` render each layout with no section components. The cloud's check is a page manager that reaches the cloud, which a story doesn't have: each story answers it with the `calls` parameter of `.storybook/application_context.js`, which replaces a page manager's static `call` for as long as the story is shown and puts it back in the story's cleanup, and `Profile.Show` reads the story's vault ([messaging.md](messaging.md#in-storybook)). `Layout/Section`'s stories show a section on each surface, and `Surfaces/<Surface>/Sections/<Name>` each surface's sections, in a box the size of the frame's `main` there.
 
 ## Not yet
 
 - **The content script's host** (`src/content/scripts.js`, `WidgetRoot`, `WidgetRoots`): a pull request of its own, for the link widget ([#335](https://github.com/AlbertoHdezCerezo/yoleo/issues/335)).
-- The sections: each section's ticket adds it to its surface's `sections/` and its line to the layout's `sectionComponents`.
+- The sections other than Notices: each section's ticket adds it to its surface's `sections/` and its line to the layout's `sectionComponents`.
 - **The set-up wizard's frame.** ManagerPage's `setup` mode (the TopBar's set-up mode, with its help link, over the sunk background) is the wizard's: its ticket switches the Manager to it for `pairing`. Until then `pairing` shows in the normal frame.
 - **An address that follows the section** (the Manager's Back and Forward, a link to a section): later, if it's needed.
 - Counts on the rail and the top bar, with the Downloads and Notices sections.

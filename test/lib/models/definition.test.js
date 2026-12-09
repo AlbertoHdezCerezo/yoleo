@@ -1,5 +1,5 @@
 import { DeclarationError, Field, Fields, ValidationError, ValidationRules } from '../../../src/lib/declarations/index.js'
-import { ModelDefinition } from '../../../src/lib/model/definition.js'
+import { ModelDefinition } from '../../../src/lib/models/definition.js'
 
 class Download {
   nameHasNoSlash () { return !this.name.includes('/') }

@@ -8,7 +8,7 @@ import { Attempt } from '../../../../src/app/models/attempt.js'
 import { Download } from '../../../../src/app/models/download.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
 import StateLabel from '../../../../src/components/common/state_label.js'
-import { BaseModel } from '../../../../src/lib/model/index.js'
+import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 
 // The words a key holding a secret would have (SE-5).

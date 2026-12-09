@@ -1,4 +1,4 @@
-import { BaseModel } from '../../lib/model/index.js'
+import { BaseModel } from '../../lib/models/index.js'
 
 /** @typedef {import('../../lib/pipeline/job_failure.js').JobFailure} JobFailure */
 

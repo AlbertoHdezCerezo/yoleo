@@ -1,4 +1,4 @@
-import { BaseModel } from '../../../../src/lib/model/index.js'
+import { BaseModel } from '../../../../src/lib/models/index.js'
 
 class Download extends BaseModel {
   static {

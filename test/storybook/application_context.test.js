@@ -11,7 +11,7 @@ import { MockApplicationContext } from '../../src/app/context/mock/mock_applicat
 import { ListManager } from '../../src/app/managers/configurations/list_manager.js'
 import { Account } from '../../src/app/models/account.js'
 import { Download } from '../../src/app/models/download.js'
-import { BaseModel } from '../../src/lib/model/index.js'
+import { BaseModel } from '../../src/lib/models/index.js'
 
 // jsdom has no structuredClone, which fake-indexeddb copies records with: the vault needs one
 globalThis.structuredClone ??= value => deserialize(serialize(value))

@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 
 import { Job } from '../../../src/app/models/job.js'
 import { WaitQueue } from '../../../src/app/workers/wait_queue.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
 
 async function savedJob ({ name, lane = 'fetch', status = 'pending', priority = 0, queuedAt }) {

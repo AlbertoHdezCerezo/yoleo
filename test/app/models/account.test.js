@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 
 import { Account } from '../../../src/app/models/account.js'
 import { AccountAlreadyConnectedError, AccountStateError, DomainError, NoAccountError } from '../../../src/app/models/errors.js'
-import { ArgumentError, BaseModel } from '../../../src/lib/model/index.js'
+import { ArgumentError, BaseModel } from '../../../src/lib/models/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
 
 const CLOUD_ACCOUNT_ID = 'auth0|reader-fixture'

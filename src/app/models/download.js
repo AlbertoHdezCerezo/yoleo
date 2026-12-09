@@ -1,5 +1,5 @@
 import { DocumentUrl } from '../../lib/link_scraper/document_url.js'
-import { BaseModel } from '../../lib/model/index.js'
+import { BaseModel } from '../../lib/models/index.js'
 import { Attempt } from './attempt.js'
 import { ATTEMPT_STATES, AttemptState, FINISHED_ATTEMPT_STATES } from './attempt_states.js'
 import { DownloadStateError } from './errors.js'

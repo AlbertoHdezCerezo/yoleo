@@ -3,7 +3,7 @@
  * errors are the declarations library's ValidationError.
  *
  * @example
- * import { BaseModel } from '../lib/model/index.js'
+ * import { BaseModel } from '../lib/models/index.js'
  */
 export { BaseModel } from './base_model.js'
 export { ModelError, ArgumentError, PersistenceError } from './errors.js'

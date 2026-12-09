@@ -2,7 +2,7 @@ import { jest } from '@jest/globals'
 import { IDBFactory } from 'fake-indexeddb'
 
 import { DeclarationError } from '../../../src/lib/declarations/index.js'
-import { ArgumentError, BaseModel, PersistenceError } from '../../../src/lib/model/index.js'
+import { ArgumentError, BaseModel, PersistenceError } from '../../../src/lib/models/index.js'
 import { Database, RecordNotFoundError, StorageError } from '../../../src/lib/storage/index.js'
 
 class Download extends BaseModel {

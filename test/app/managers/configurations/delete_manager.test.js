@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { DEFAULT_REASON, DeleteManager, NOT_FOUND_REASON } from '../../../../src/app/managers/configurations/delete_manager.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
 import { BatchFailure, BatchOutcome } from '../../../../src/lib/managers/index.js'
-import { BaseModel } from '../../../../src/lib/model/index.js'
+import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 
 async function storedSite (site) {

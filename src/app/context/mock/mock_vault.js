@@ -1,5 +1,5 @@
 import { DATABASE_STORES, DATABASE_VERSION } from '../../models/database_schema.js'
-import { BaseModel } from '../../../lib/model/index.js'
+import { BaseModel } from '../../../lib/models/index.js'
 import { Database } from '../../../lib/storage/index.js'
 
 /** Story vaults are named apart from the extension's own, `yoleo`. */

@@ -7,7 +7,7 @@ How YoLeo's data models are built: the `BaseModel` base class, the declarations 
 The design follows Rails. A **model** holds business data and the rules about it: an Account, the DownloadConfiguration, a Download. Each has a small responsibility, and it acts as a form object: it can hold invalid values, it validates them on request, and it is saved once valid. A **library** under `src/lib/` holds the mechanics that are not business data: talking to the reMarkable cloud, logging, the vault, rendering components. A model uses libraries; a library knows no model.
 
 ```
-src/lib/model/
+src/lib/models/
   base_model.js   BaseModel: the constructor, the attribute accessors, validate, errors, toObject, fromObject,
                   and persistence: useDatabase, find, search, save, destroy, draft
   mixins/model_definition_dsl.js
@@ -24,7 +24,7 @@ The DSL, the per-class definition, the attributes, the validations and their err
 ## A model, start to finish
 
 ```js
-import { BaseModel } from '../lib/model/index.js'
+import { BaseModel } from '../lib/models/index.js'
 
 class Download extends BaseModel {
   static {
@@ -191,7 +191,7 @@ Vault errors (`StorageError`, `StorageFullError`, `RecordNotFoundError`) pass th
 
 ## Errors
 
-`src/lib/model/errors.js` has the library's errors, all extending `ModelError`. A wrong definition raises the declarations library's `DeclarationError` instead (`src/lib/declarations/errors.js`), the first time the model is built, and a broken rule is the declarations library's `ValidationError`.
+`src/lib/models/errors.js` has the library's errors, all extending `ModelError`. A wrong definition raises the declarations library's `DeclarationError` instead (`src/lib/declarations/errors.js`), the first time the model is built, and a broken rule is the declarations library's `ValidationError`.
 
 | Error | When |
 |---|---|

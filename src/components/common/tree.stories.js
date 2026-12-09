@@ -2,8 +2,8 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import { ButtonController } from './button_controller.js'
-import { TreeController } from './tree_controller.js'
+import { ButtonComponent } from './button_component.js'
+import { TreeComponent } from './tree_component.js'
 
 // An item's accessible name is its label only (aria-labelledby), as the APG tree view asks: an open item's content
 // also holds its children's rows, which axe's label-content-name-mismatch reads as a name that leaves out its text.
@@ -102,7 +102,7 @@ const folderPicker = ({ id, folders, selected = 'papers', label = 'Folder on you
 
   const draw = () => render(html`
     <span id=${`${id}-label`} class="tw:text-sm tw:font-semibold">${label}</span>
-    ${TreeController.render({
+    ${TreeComponent.render({
       values: { loadingText: LOADING_TEXT },
       aria: { labelledby: `${id}-label` },
       slots: { items: state.folders.map(folder => itemOptions(id, folder, state.selected)) }
@@ -197,7 +197,7 @@ export const Overview = {
   }, appearances(appearance => folderPicker({ id: `overview-${appearance}`, folders: overviewFolders() }))))
 }
 
-export const Playground = playground(TreeController, {
+export const Playground = playground(TreeComponent, {
   args: {
     loadingText: LOADING_TEXT,
     aria: { label: 'Folders on your reMarkable' },
@@ -330,8 +330,8 @@ export const InsideADialog = {
       <h3 id="dialog-title" class="tw:m-0 tw:text-base tw:font-semibold">Move “Attention Is All You Need” to…</h3>
       ${folderPicker({ id: 'dialog', folders: sheetFolders(), label: 'Folder on your reMarkable', width: 'tw:w-full' })}
       <div class="tw:flex tw:justify-end tw:gap-2">
-        ${ButtonController.render({ slots: { default: 'Cancel' } })}
-        ${ButtonController.render({ variant: 'primary', slots: { default: 'Move here' } })}
+        ${ButtonComponent.render({ slots: { default: 'Cancel' } })}
+        ${ButtonComponent.render({ variant: 'primary', slots: { default: 'Move here' } })}
       </div>
     </div>`))))
 }

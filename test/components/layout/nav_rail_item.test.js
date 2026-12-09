@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { NavRailItemController } from '../../../src/components/layout/nav_rail_item_controller.js'
+import { NavRailItemComponent } from '../../../src/components/layout/nav_rail_item_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -39,7 +39,7 @@ class Areas extends BaseComponent {
   }
 
   static template () {
-    return html`${NavRailItemController.render({
+    return html`${NavRailItemComponent.render({
       tag: 'button',
       values: { label: 'Downloads', icon: 'list' },
       actions: { press: this.boundMethodToChildComponent('showDownloads') }
@@ -80,7 +80,7 @@ describe('NavRailItem', () => {
 
   describe('.render', () => {
     test('renders a link to the area with its icon, named by a label tooltip to the right', async () => {
-      const { element } = await mount(NavRailItemController, DOWNLOADS)
+      const { element } = await mount(NavRailItemComponent, DOWNLOADS)
 
       expect(element.localName).toBe('a')
       expect(element.getAttribute('href')).toBe('#downloads')
@@ -95,14 +95,14 @@ describe('NavRailItem', () => {
     })
 
     test('as a button, is of type button', async () => {
-      const { element } = await mount(NavRailItemController, { tag: 'button', values: DOWNLOADS.values })
+      const { element } = await mount(NavRailItemComponent, { tag: 'button', values: DOWNLOADS.values })
 
       expect(element.localName).toBe('button')
       expect(element.getAttribute('type')).toBe('button')
     })
 
     test('with a count above 0, shows a small primary Counter in the top right corner, said after the label', async () => {
-      const { element } = await mount(NavRailItemController, { ...DOWNLOADS, values: { ...DOWNLOADS.values, count: 4 } })
+      const { element } = await mount(NavRailItemComponent, { ...DOWNLOADS, values: { ...DOWNLOADS.values, count: 4 } })
       const counter = counterOf(element)
 
       expect(counter.dataset.size).toBe('small')
@@ -113,8 +113,8 @@ describe('NavRailItem', () => {
     })
 
     test('with a count of 0, or none, shows no Counter', async () => {
-      const { element: none } = await mount(NavRailItemController, DOWNLOADS)
-      const { element: zero } = await mount(NavRailItemController, { ...DOWNLOADS, id: 'zero', values: { ...DOWNLOADS.values, count: 0 } })
+      const { element: none } = await mount(NavRailItemComponent, DOWNLOADS)
+      const { element: zero } = await mount(NavRailItemComponent, { ...DOWNLOADS, id: 'zero', values: { ...DOWNLOADS.values, count: 0 } })
 
       expect(counterOf(none)).toBeNull()
       expect(counterOf(zero)).toBeNull()
@@ -122,7 +122,7 @@ describe('NavRailItem', () => {
     })
 
     test('current, is the page shown, filled and marked with the ink bar', async () => {
-      const { element } = await mount(NavRailItemController, { ...DOWNLOADS, current: true })
+      const { element } = await mount(NavRailItemComponent, { ...DOWNLOADS, current: true })
 
       expect(element.getAttribute('aria-current')).toBe('page')
       expect(element.dataset.current).toBe('true')
@@ -130,7 +130,7 @@ describe('NavRailItem', () => {
     })
 
     test('not current, is muted, with no aria-current', async () => {
-      const { element } = await mount(NavRailItemController, DOWNLOADS)
+      const { element } = await mount(NavRailItemComponent, DOWNLOADS)
 
       expect(element.hasAttribute('aria-current')).toBe(false)
       expect(element.classList).toContain('tw:text-ink-muted')
@@ -138,21 +138,21 @@ describe('NavRailItem', () => {
     })
 
     test('without a label, raises an ArgumentError', () => {
-      const error = errorFrom(() => NavRailItemController.render({ ...DOWNLOADS, values: { icon: 'list' } }))
+      const error = errorFrom(() => NavRailItemComponent.render({ ...DOWNLOADS, values: { icon: 'list' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--nav-rail-item')
     })
 
     test('a link without an href raises an ArgumentError', () => {
-      const error = errorFrom(() => NavRailItemController.render({ values: DOWNLOADS.values }))
+      const error = errorFrom(() => NavRailItemComponent.render({ values: DOWNLOADS.values }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--nav-rail-item')
     })
 
     test('without an icon, raises an ArgumentError', () => {
-      const error = errorFrom(() => NavRailItemController.render({ ...DOWNLOADS, values: { label: 'Downloads' } }))
+      const error = errorFrom(() => NavRailItemComponent.render({ ...DOWNLOADS, values: { label: 'Downloads' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--nav-rail-item')
@@ -178,7 +178,7 @@ describe('NavRailItem', () => {
     })
 
     test('a click on a link\'s tooltip follows no link', async () => {
-      const { element } = await mount(NavRailItemController, DOWNLOADS)
+      const { element } = await mount(NavRailItemComponent, DOWNLOADS)
       const click = new window.MouseEvent('click', { bubbles: true, cancelable: true })
 
       bubbleOf(element).dispatchEvent(click)
@@ -187,7 +187,7 @@ describe('NavRailItem', () => {
     })
 
     test('a click on a link itself follows it', async () => {
-      const { element } = await mount(NavRailItemController, DOWNLOADS)
+      const { element } = await mount(NavRailItemComponent, DOWNLOADS)
       const click = new window.MouseEvent('click', { bubbles: true, cancelable: true })
 
       iconOf(element).dispatchEvent(click)

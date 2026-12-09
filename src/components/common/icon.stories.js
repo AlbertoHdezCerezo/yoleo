@@ -1,7 +1,7 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { IconController } from './icon_controller.js'
+import { IconComponent } from './icon_component.js'
 import { icons } from './icons.js'
 
 export default { title: 'Common/Icon', parameters: { layout: 'fullscreen' } }
@@ -38,8 +38,8 @@ const grid = () => html`
   <ul class="tw:m-0 tw:grid tw:list-none tw:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] tw:gap-2 tw:p-0">
     ${NAMES.map(name => html`
       <li data-icon=${name} class="tw:flex tw:items-center tw:gap-3 tw:border tw:border-line tw:bg-surface tw:p-3">
-        ${IconController.render({ values: { name } })}
-        ${IconController.render({ size: 'small', values: { name } })}
+        ${IconComponent.render({ values: { name } })}
+        ${IconComponent.render({ size: 'small', values: { name } })}
         <code class="tw:text-xs">${name}</code>
       </li>`)}
   </ul>`
@@ -50,18 +50,18 @@ export const Overview = {
     description: `One of YoLeo's ${NAMES.length} icons, drawn in the text colour. Decorative by default; an icon that means something on its own gets a label.`
   }, appearances(() => html`
     ${group('Sizes', examples(
-      example('Medium · 16px', IconController.render({ values: { name: 'download' } })),
-      example('Small · 12px', IconController.render({ size: 'small', values: { name: 'download' } })),
-      example('Large · 20px', IconController.render({ size: 'large', values: { name: 'download' } }))))}
+      example('Medium · 16px', IconComponent.render({ values: { name: 'download' } })),
+      example('Small · 12px', IconComponent.render({ size: 'small', values: { name: 'download' } })),
+      example('Large · 20px', IconComponent.render({ size: 'large', values: { name: 'download' } }))))}
     ${group('In use', examples(
-      example('Next to its word', html`<span class="tw:flex tw:items-center tw:gap-2 tw:text-sm">${IconController.render({ values: { name: 'check' } })} Downloaded</span>`),
-      example('In danger text', html`<span class="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:text-danger">${IconController.render({ values: { name: 'alert' } })} Failed</span>`),
-      example('On its own, labelled "Warning"', IconController.render({ values: { name: 'alert', label: 'Warning' } }))))}`)))
+      example('Next to its word', html`<span class="tw:flex tw:items-center tw:gap-2 tw:text-sm">${IconComponent.render({ values: { name: 'check' } })} Downloaded</span>`),
+      example('In danger text', html`<span class="tw:flex tw:items-center tw:gap-2 tw:text-sm tw:text-danger">${IconComponent.render({ values: { name: 'alert' } })} Failed</span>`),
+      example('On its own, labelled "Warning"', IconComponent.render({ values: { name: 'alert', label: 'Warning' } }))))}`)))
 }
 
 // The name is free text in the definition (a rule limits it), so the
 // story offers the set as a list instead.
-export const Playground = playground(IconController, { args: { name: 'download' }, argTypes: { name: { control: 'select', options: NAMES } } })
+export const Playground = playground(IconComponent, { args: { name: 'download' }, argTypes: { name: { control: 'select', options: NAMES } } })
 
 export const AllIcons = {
   render: () => showcase(html`
@@ -86,9 +86,9 @@ export const Sizes = {
     description: 'Medium next to body text; small inside small labels, with a thicker stroke, and large on the ' +
       'navigation rail, with a thinner one, so the line keeps its weight.'
   }, examples(
-    example('Medium · 16px, 1.5px stroke', IconController.render({ values: { name: 'folder' } })),
-    example('Small · 12px, 1.75px stroke', IconController.render({ size: 'small', values: { name: 'folder' } })),
-    example('Large · 20px, 1.2px stroke', IconController.render({ size: 'large', values: { name: 'folder' } })))))
+    example('Medium · 16px, 1.5px stroke', IconComponent.render({ values: { name: 'folder' } })),
+    example('Small · 12px, 1.75px stroke', IconComponent.render({ size: 'small', values: { name: 'folder' } })),
+    example('Large · 20px, 1.2px stroke', IconComponent.render({ size: 'large', values: { name: 'folder' } })))))
 }
 
 export const Colour = {
@@ -96,7 +96,7 @@ export const Colour = {
     title: 'Colour',
     description: 'An icon takes the text colour of where it sits. Colour never carries the meaning alone: a state pairs the shape with a word.'
   }, appearances(() => examples(...TONES.map(([tone, classes]) => example(classes, html`
-    <span class="tw:flex tw:items-center tw:gap-2 tw:text-sm ${classes}">${IconController.render({ values: { name: 'alert' } })} ${tone}</span>`))))))
+    <span class="tw:flex tw:items-center tw:gap-2 tw:text-sm ${classes}">${IconComponent.render({ values: { name: 'alert' } })} ${tone}</span>`))))))
 }
 
 export const Labelled = {
@@ -104,6 +104,6 @@ export const Labelled = {
     title: 'Decorative and labelled',
     description: 'Next to a word, the icon is hidden from screen readers. Standing alone and meaning something, it gets a label and becomes an image with that name.'
   }, examples(
-    example('Decorative, next to its word', html`<span class="tw:flex tw:items-center tw:gap-2 tw:text-sm">${IconController.render({ values: { name: 'check' } })} Downloaded</span>`),
-    example('Labelled "Warning", on its own', IconController.render({ values: { name: 'alert', label: 'Warning' } })))))
+    example('Decorative, next to its word', html`<span class="tw:flex tw:items-center tw:gap-2 tw:text-sm">${IconComponent.render({ values: { name: 'check' } })} Downloaded</span>`),
+    example('Labelled "Warning", on its own', IconComponent.render({ values: { name: 'alert', label: 'Warning' } })))))
 }

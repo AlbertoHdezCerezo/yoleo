@@ -2,9 +2,9 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { ButtonController } from './button_controller.js'
-import { ConfirmationDialogController } from './confirmation_dialog_controller.js'
-import { TextController } from './text_controller.js'
+import { ButtonComponent } from './button_component.js'
+import { ConfirmationDialogComponent } from './confirmation_dialog_component.js'
+import { TextComponent } from './text_component.js'
 
 export default { title: 'Common/ConfirmationDialog', parameters: { layout: 'fullscreen' } }
 
@@ -72,10 +72,10 @@ const confirmationView = ({ id, trigger, slots }) => {
   const state = { open: false, answer: NO_ANSWER }
   const draw = () => render(html`
     <div class="tw:flex tw:flex-col tw:items-start tw:gap-2">
-      ${ButtonController.render({ id: `${id}-trigger`, slots: { default: trigger } })}
-      ${TextController.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', attributes: { role: 'status' }, slots: { default: state.answer } })}
+      ${ButtonComponent.render({ id: `${id}-trigger`, slots: { default: trigger } })}
+      ${TextComponent.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', attributes: { role: 'status' }, slots: { default: state.answer } })}
     </div>
-    ${ConfirmationDialogController.render({ id, values: { open: state.open }, slots })}`, container)
+    ${ConfirmationDialogComponent.render({ id, values: { open: state.open }, slots })}`, container)
   const set = (changes) => {
     Object.assign(state, changes)
     draw()
@@ -115,7 +115,7 @@ const screenStory = ({ id, title, description, label, trigger, slots }) => ({
 // on the backdrop's veil, never wider than the panel.
 const inPlace = (appearance) => html`
   <div class="tw:flex tw:justify-center tw:bg-backdrop tw:p-4 tw:[&_dialog]:relative tw:[&_dialog]:max-w-full">
-    ${ConfirmationDialogController.render({ id: `overview-${appearance}`, slots: DELETE_TWO })}
+    ${ConfirmationDialogComponent.render({ id: `overview-${appearance}`, slots: DELETE_TWO })}
   </div>`
 
 export const Overview = {
@@ -131,7 +131,7 @@ export const Overview = {
   }
 }
 
-export const Playground = playground(ConfirmationDialogController, {
+export const Playground = playground(ConfirmationDialogComponent, {
   args: { open: true, slots: DELETE_TWO }
 })
 

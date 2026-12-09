@@ -26,7 +26,7 @@ class OperationsRegistry extends BaseRegistry {
 /** The UI components, by namespace: `Common.ProgressBar`, `yo-common--progress-bar`. */
 class ComponentsRegistry extends BaseRegistry {
   static {
-    this.files('_controller.js')
+    this.files('_component.js')
     this.root('components')
   }
 }

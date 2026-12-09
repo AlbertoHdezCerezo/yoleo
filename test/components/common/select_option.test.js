@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
-import { SelectOptionController } from '../../../src/components/common/select_option_controller.js'
+import { SelectOptionComponent } from '../../../src/components/common/select_option_component.js'
 import { html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -24,7 +24,7 @@ describe('SelectOption', () => {
 
   describe('.render', () => {
     test('renders an option with its value and its label, and no classes', async () => {
-      const { element } = await mount(SelectOptionController, GERMAN)
+      const { element } = await mount(SelectOptionComponent, GERMAN)
 
       expect(element.localName).toBe('option')
       expect(element.getAttribute('value')).toBe('de')
@@ -34,7 +34,7 @@ describe('SelectOption', () => {
     })
 
     test('lang marks a label in another language', async () => {
-      const { element } = await mount(SelectOptionController, { ...GERMAN, values: { value: 'de', lang: 'de' } })
+      const { element } = await mount(SelectOptionComponent, { ...GERMAN, values: { value: 'de', lang: 'de' } })
 
       expect(element.getAttribute('lang')).toBe('de')
     })
@@ -44,7 +44,7 @@ describe('SelectOption', () => {
       ['another value', 'en', false],
       ['no value', '', false]
     ])('with %s chosen, selected is %p', async (_, chosen, selected) => {
-      const { element } = await mount(SelectOptionController, { ...GERMAN, values: { value: 'de', chosen } })
+      const { element } = await mount(SelectOptionComponent, { ...GERMAN, values: { value: 'de', chosen } })
 
       expect(element.hasAttribute('selected')).toBe(selected)
     })
@@ -55,7 +55,7 @@ describe('SelectOption', () => {
       ['a template as label', { values: { value: 'de' }, slots: { default: html`<b>Deutsch</b>` } }],
       ['another tag', { ...GERMAN, tag: 'li' }]
     ])('with %s, it is refused', (_, args) => {
-      const error = errorFrom(() => SelectOptionController.render(args))
+      const error = errorFrom(() => SelectOptionComponent.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--select-option')

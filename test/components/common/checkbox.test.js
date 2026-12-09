@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { CheckboxController } from '../../../src/components/common/checkbox_controller.js'
+import { CheckboxComponent } from '../../../src/components/common/checkbox_component.js'
 import * as Common from '../../../src/components/common/index.js'
 import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -38,7 +38,7 @@ class FolderChoice extends BaseComponent {
   }
 
   static template () {
-    return CheckboxController.render({
+    return CheckboxComponent.render({
       inactive: this.inactive,
       slots: { default: 'Always use this folder for arxiv.org' },
       actions: { change: this.boundMethodToChildComponent('rememberFolder') }
@@ -46,7 +46,7 @@ class FolderChoice extends BaseComponent {
   }
 
   rememberFolder (event) {
-    const checkbox = this.application.getControllerForElementAndIdentifier(event.currentTarget, CheckboxController.identifier)
+    const checkbox = this.application.getControllerForElementAndIdentifier(event.currentTarget, CheckboxComponent.identifier)
     seen.push({ target: event.target, checkedValue: checkbox.checkedValue, checked: event.target.checked })
   }
 }
@@ -77,7 +77,7 @@ describe('Checkbox', () => {
 
   describe('.render', () => {
     test('renders a label with an unchecked checkbox and the label text, which names it', async () => {
-      const { element } = await mount(CheckboxController, PDF)
+      const { element } = await mount(CheckboxComponent, PDF)
       const input = inputOf(element)
 
       expect(element.localName).toBe('label')
@@ -93,27 +93,27 @@ describe('Checkbox', () => {
     })
 
     test('checked, checks the input', async () => {
-      const { element } = await mount(CheckboxController, { ...PDF, values: { checked: true } })
+      const { element } = await mount(CheckboxComponent, { ...PDF, values: { checked: true } })
 
       expect(inputOf(element).checked).toBe(true)
     })
 
     test('indeterminate, sets the input\'s indeterminate property, and no aria-checked', async () => {
-      const { element } = await mount(CheckboxController, { ...PDF, values: { indeterminate: true } })
+      const { element } = await mount(CheckboxComponent, { ...PDF, values: { indeterminate: true } })
 
       expect(inputOf(element).indeterminate).toBe(true)
       expect(inputOf(element).hasAttribute('aria-checked')).toBe(false)
     })
 
     test('writes name and value on the input', async () => {
-      const { element } = await mount(CheckboxController, { ...PDF, values: { name: 'formats', value: 'pdf' } })
+      const { element } = await mount(CheckboxComponent, { ...PDF, values: { name: 'formats', value: 'pdf' } })
 
       expect(inputOf(element).name).toBe('formats')
       expect(inputOf(element).value).toBe('pdf')
     })
 
     test('inactive, writes its look and aria-disabled, never disabled, and stays focusable', async () => {
-      const { element } = await mount(CheckboxController, { ...PDF, inactive: true })
+      const { element } = await mount(CheckboxComponent, { ...PDF, inactive: true })
       const input = inputOf(element)
       input.focus()
 
@@ -125,7 +125,7 @@ describe('Checkbox', () => {
     })
 
     test('an inactive checked box gets the hint fill, not the page fill', async () => {
-      const { element } = await mount(CheckboxController, { ...PDF, inactive: true, values: { checked: true } })
+      const { element } = await mount(CheckboxComponent, { ...PDF, inactive: true, values: { checked: true } })
 
       expect([...inputOf(element).classList]).toEqual(expect.arrayContaining([
         'tw:aria-disabled:checked:bg-hint', 'tw:aria-disabled:not-checked:not-indeterminate:bg-page'
@@ -133,13 +133,13 @@ describe('Checkbox', () => {
     })
 
     test('in forced colours, lets the browser draw its own box, so checked and indeterminate still show', async () => {
-      const { element } = await mount(CheckboxController, PDF)
+      const { element } = await mount(CheckboxComponent, PDF)
 
       expect(inputOf(element).classList).toContain('tw:forced-colors:appearance-auto')
     })
 
     test('invalid, writes data-invalid and aria-invalid, which gives the input its danger edge', async () => {
-      const { element } = await mount(CheckboxController, { ...PDF, invalid: true })
+      const { element } = await mount(CheckboxComponent, { ...PDF, invalid: true })
 
       expect(element.dataset.invalid).toBe('true')
       expect(inputOf(element).getAttribute('aria-invalid')).toBe('true')
@@ -147,7 +147,7 @@ describe('Checkbox', () => {
     })
 
     test('a caption sits under the label text and describes the input', async () => {
-      const { element } = await mount(CheckboxController, { slots: { default: 'EPUB', caption: 'Books and long articles' } })
+      const { element } = await mount(CheckboxComponent, { slots: { default: 'EPUB', caption: 'Books and long articles' } })
       const caption = element.querySelector(`#${inputOf(element).getAttribute('aria-describedby')}`)
 
       expect(caption.textContent).toBe('Books and long articles')
@@ -156,7 +156,7 @@ describe('Checkbox', () => {
     })
 
     test('with a hidden label, writes its 24px box and keeps the text for screen readers', async () => {
-      const { element } = await mount(CheckboxController, { labelVisuallyHidden: true, slots: { default: 'Select Annual report 2025' } })
+      const { element } = await mount(CheckboxComponent, { labelVisuallyHidden: true, slots: { default: 'Select Annual report 2025' } })
 
       expect(element.dataset.labelVisuallyHidden).toBe('true')
       expect([...element.classList]).toEqual(expect.arrayContaining([
@@ -167,29 +167,29 @@ describe('Checkbox', () => {
     })
 
     test('without a label, it is refused', () => {
-      const error = errorFrom(() => CheckboxController.render())
+      const error = errorFrom(() => CheckboxComponent.render())
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--checkbox')
     })
 
     test('the caller rendering it again with a new checked checks it', async () => {
-      const { element } = await mount(CheckboxController, PDF)
+      const { element } = await mount(CheckboxComponent, PDF)
 
-      render(CheckboxController.render({ ...PDF, values: { checked: true } }), element.parentElement)
+      render(CheckboxComponent.render({ ...PDF, values: { checked: true } }), element.parentElement)
       await nextTick()
 
       expect(inputOf(element).checked).toBe(true)
     })
 
     test('is exported by the Common index', () => {
-      expect(Common.Checkbox).toBe(CheckboxController)
+      expect(Common.Checkbox).toBe(CheckboxComponent)
     })
   })
 
   describe('#change', () => {
     test('a click checks the box and keeps it in checked', async () => {
-      const { element, component } = await mount(CheckboxController, PDF)
+      const { element, component } = await mount(CheckboxComponent, PDF)
 
       inputOf(element).click()
       await nextTick()
@@ -199,7 +199,7 @@ describe('Checkbox', () => {
     })
 
     test('a click on an indeterminate box checks it and clears the dash', async () => {
-      const { element, component } = await mount(CheckboxController, { ...PDF, values: { indeterminate: true } })
+      const { element, component } = await mount(CheckboxComponent, { ...PDF, values: { indeterminate: true } })
 
       inputOf(element).click()
       await nextTick()

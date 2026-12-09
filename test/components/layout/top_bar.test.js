@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { TopBarController } from '../../../src/components/layout/top_bar_controller.js'
+import { TopBarComponent } from '../../../src/components/layout/top_bar_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -55,7 +55,7 @@ class Manager extends BaseComponent {
   }
 
   static template () {
-    return html`${TopBarController.render({ ...AREAS, actions: { openProfile: this.boundMethodToChildComponent('openProfile') } })}`
+    return html`${TopBarComponent.render({ ...AREAS, actions: { openProfile: this.boundMethodToChildComponent('openProfile') } })}`
   }
 
   openProfile () {
@@ -90,7 +90,7 @@ afterEach(() => {
 describe('TopBar', () => {
   describe('.render', () => {
     test('areas renders a named nav with the wordmark, the tabs in order, the cloud status and the profile button', async () => {
-      const { element } = await mount(TopBarController, AREAS)
+      const { element } = await mount(TopBarComponent, AREAS)
       const tabs = componentsIn(element, 'layout--top-bar-tab')
       const [cloudStatus] = componentsIn(element, 'layout--cloud-status-indicator')
       const profile = profileButtonOf(element)
@@ -109,7 +109,7 @@ describe('TopBar', () => {
     })
 
     test('the profile button holds the 36px avatar and is named by profileLabel, through its tooltip, then the initials', async () => {
-      const { element } = await mount(TopBarController, AREAS)
+      const { element } = await mount(TopBarComponent, AREAS)
       const profile = profileButtonOf(element)
       const [avatar] = componentsIn(profile, 'common--avatar')
 
@@ -123,13 +123,13 @@ describe('TopBar', () => {
 
     test('with a picture, the profile button is named by profileLabel alone', async () => {
       const picture = 'data:image/png;base64,iVBORw0KGgo='
-      const { element } = await mount(TopBarController, { ...AREAS, slots: { ...AREAS.slots, avatar: { ...AREAS.slots.avatar, props: { src: picture } } } })
+      const { element } = await mount(TopBarComponent, { ...AREAS, slots: { ...AREAS.slots, avatar: { ...AREAS.slots.avatar, props: { src: picture } } } })
 
       expect(nameOf(profileButtonOf(element))).toBe('Profile and preferences')
     })
 
     test('setup renders the wordmark, the title and a muted help Link only', async () => {
-      const { element } = await mount(TopBarController, SETUP)
+      const { element } = await mount(TopBarComponent, SETUP)
       const [title, help] = [...element.children].slice(1)
 
       expect(element.localName).toBe('nav')
@@ -180,15 +180,15 @@ describe('TopBar', () => {
       ['setup without help', { ...SETUP, slots: { setupTitle: 'Set up' } }],
       ['without a label', { ...SETUP, values: {} }]
     ])('%s, raises an ArgumentError naming the bar', (_, args) => {
-      const error = errorFrom(() => TopBarController.render(args))
+      const error = errorFrom(() => TopBarComponent.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--top-bar')
     })
 
     test('setup needs none of the areas\' slots, and areas none of set-up\'s', () => {
-      expect(errorFrom(() => TopBarController.render(SETUP))).toBeUndefined()
-      expect(errorFrom(() => TopBarController.render(AREAS))).toBeUndefined()
+      expect(errorFrom(() => TopBarComponent.render(SETUP))).toBeUndefined()
+      expect(errorFrom(() => TopBarComponent.render(AREAS))).toBeUndefined()
     })
   })
 })

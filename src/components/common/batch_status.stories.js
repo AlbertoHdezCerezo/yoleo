@@ -1,8 +1,8 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { BatchStatusController } from './batch_status_controller.js'
-import { ListController } from './list_controller.js'
+import { BatchStatusComponent } from './batch_status_component.js'
+import { ListComponent } from './list_component.js'
 import StateLabel from './state_label.js'
 
 export default { title: 'Common/BatchStatus', parameters: { layout: 'fullscreen' } }
@@ -59,7 +59,7 @@ const NOTICES = [
  */
 const listArea = ({ width, label, rows, status }) => html`
   <div class="tw:relative tw:h-80 tw:overflow-hidden tw:bg-page tw:border tw:border-edge ${width}">
-    ${ListController.render({
+    ${ListComponent.render({
       aria: { label },
       slots: {
         items: rows.map(([title, facts]) => ({
@@ -67,7 +67,7 @@ const listArea = ({ width, label, rows, status }) => html`
         }))
       }
     })}
-    ${BatchStatusController.render(status)}
+    ${BatchStatusComponent.render(status)}
   </div>`
 
 // Dp14 and Dp15: sending three failed downloads again.
@@ -96,7 +96,7 @@ export const Overview = {
     ${group('Done', examples(example('Sent again: 2 of 3 · Dp15', downloads(HALF, { id: `${appearance}-done`, ...SENT_AGAIN }))))}`)))
 }
 
-export const Playground = playground(BatchStatusController, {
+export const Playground = playground(BatchStatusComponent, {
   args: {
     title: 'Sending again 2 of 3…',
     completed: 2,

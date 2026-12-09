@@ -2,7 +2,7 @@ import { html } from 'lit-html'
 import { Attempt } from '../../app/models/attempt.js'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, section, showcase } from '../../../.storybook/showcase.js'
-import { DownloadDetailController } from './download_detail_controller.js'
+import { DownloadDetailComponent } from './download_detail_component.js'
 import {
   CANCELLED_ATTEMPT, DETAIL_WORDS, FAILED_AFTER_RETRIES, FAILED_SIGN_IN, FAILED_TOO_LARGE, INTERRUPTED_ATTEMPT, letter,
   PAUSED_ATTEMPT, QUEUED_ATTEMPT, REPORT_DOWNLOAD, RUNNING_AGAIN, RUNNING_FIRST, SENT_ATTEMPT, siteDown
@@ -41,7 +41,7 @@ const BOARDS = {
  * @returns {object} DownloadDetail options
  */
 const detailOptions = ({ download, attempts }, prefix = 'board') =>
-  DownloadDetailController.optionsFor(download, attempts, { id: `${prefix}-download`, words: DETAIL_WORDS })
+  DownloadDetailComponent.optionsFor(download, attempts, { id: `${prefix}-download`, words: DETAIL_WORDS })
 
 /**
  * As wide as the Manager's detail pane inside its padding, never wider than
@@ -73,7 +73,7 @@ const statusStory = (title, description, board) => ({
   name: title,
   render: () => {
     const options = detailOptions(board)
-    return showcase(section({ title, description }, example(`${options.slots.state} · ${options.slots.stateFacts}`, pane(DownloadDetailController.render(options)))))
+    return showcase(section({ title, description }, example(`${options.slots.state} · ${options.slots.stateFacts}`, pane(DownloadDetailComponent.render(options)))))
   }
 })
 
@@ -82,13 +82,13 @@ export const Overview = {
     title: 'DownloadDetail',
     description: 'The Manager\'s download detail pane: the document\'s heading and details, then the Attempts tab with one card ' +
       'per attempt, newest first and only the newest open.'
-  }, appearances(appearance => example('Failed · 2 attempts', halfPane(DownloadDetailController.render(detailOptions(BOARDS.failed, appearance)))))))
+  }, appearances(appearance => example('Failed · 2 attempts', halfPane(DownloadDetailComponent.render(detailOptions(BOARDS.failed, appearance)))))))
 }
 
 // The many board, so "Show 2 older attempts" can be tried; the playground takes the values as arguments of their own.
 const { values: PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS } = detailOptions(BOARDS.many, 'playground')
 
-export const Playground = playground(DownloadDetailController, {
+export const Playground = playground(DownloadDetailComponent, {
   args: { ...PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS },
   frame: component => pane(component)
 })

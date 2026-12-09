@@ -4,9 +4,9 @@
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
-import { PickerFolder } from '../../../src/components/common/folder_picker_controller.js'
+import { PickerFolder } from '../../../src/components/common/folder_picker_component.js'
 import { icons } from '../../../src/components/common/icons.js'
-import { ConfigurationEditorController } from '../../../src/components/configurations/configuration_editor_controller.js'
+import { ConfigurationEditorComponent } from '../../../src/components/configurations/configuration_editor_component.js'
 import SiteConfigurationRow from '../../../src/components/configurations/site_configuration_row.js'
 import { BaseComponent, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -36,7 +36,7 @@ const siteConfiguration = (values = {}) => DownloadConfiguration.fromObject({
   kind: 'site', site: 'arxiv.org', folderPath: '/YoLeo/Papers', acceptedFormats: ['pdf'], ...values
 })
 
-const editorFor = configuration => ConfigurationEditorController.optionsFor(configuration, { words: EDITOR_WORDS, folders: FOLDERS })
+const editorFor = configuration => ConfigurationEditorComponent.optionsFor(configuration, { words: EDITOR_WORDS, folders: FOLDERS })
 
 // The view the rows sit in, as the Configurations view will be: it records what its rows report.
 const reported = []

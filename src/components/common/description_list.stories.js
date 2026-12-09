@@ -1,9 +1,9 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { DescriptionListController } from './description_list_controller.js'
-import { IconController } from './icon_controller.js'
-import { TextController } from './text_controller.js'
+import { DescriptionListComponent } from './description_list_component.js'
+import { IconComponent } from './icon_component.js'
+import { TextComponent } from './text_component.js'
 
 export default { title: 'Common/DescriptionList', parameters: { layout: 'fullscreen' } }
 
@@ -61,7 +61,7 @@ const GERMAN = [
  */
 const box = (width, content) => html`<div class="${width} tw:max-w-[calc(100vw-6rem)]">${content}</div>`
 
-const list = (items, options = {}) => DescriptionListController.render({ ...options, slots: { items } })
+const list = (items, options = {}) => DescriptionListComponent.render({ ...options, slots: { items } })
 
 const german = (options) => html`<div lang="de">${list(GERMAN, options)}</div>`
 
@@ -71,8 +71,8 @@ const german = (options) => html`<div lang="de">${list(GERMAN, options)}</div>`
 const miniCard = () => html`
   <div class="tw:border tw:border-success tw:bg-surface">
     <div class="tw:flex tw:items-center tw:gap-3 tw:border-b tw:border-success tw:bg-success-tint tw:px-4 tw:py-3">
-      <span class="tw:flex tw:size-7 tw:items-center tw:justify-center tw:bg-success tw:text-success-on">${IconController.render({ values: { name: 'check' } })}</span>
-      ${TextController.render({ font: 'ui', weight: 'semibold', tone: 'success', slots: { default: 'Connected to your reMarkable account' } })}
+      <span class="tw:flex tw:size-7 tw:items-center tw:justify-center tw:bg-success tw:text-success-on">${IconComponent.render({ values: { name: 'check' } })}</span>
+      ${TextComponent.render({ font: 'ui', weight: 'semibold', tone: 'success', slots: { default: 'Connected to your reMarkable account' } })}
     </div>
     <div class="tw:px-4 tw:py-3">${list(PAIRING)}</div>
   </div>`
@@ -92,7 +92,7 @@ export const Overview = {
   }, appearances(overview)))
 }
 
-export const Playground = playground(DescriptionListController, {
+export const Playground = playground(DescriptionListComponent, {
   args: { slots: { items: DOCUMENT.slice(0, 4) } },
   frame: (component) => box('tw:w-[440px]', component)
 })

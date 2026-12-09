@@ -1,8 +1,8 @@
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { AvatarController } from './avatar_controller.js'
-import { IconController } from './icon_controller.js'
+import { AvatarComponent } from './avatar_component.js'
+import { IconComponent } from './icon_component.js'
 
 export default { title: 'Common/Avatar', parameters: { layout: 'fullscreen' } }
 
@@ -38,16 +38,16 @@ const NAMES = [
   ['김민준', 'Korean, no spaces']
 ]
 
-const sizes = () => examples(...SIZES.map(([size, label]) => example(label, AvatarController.render({ size, values: { name: NAME } }))))
+const sizes = () => examples(...SIZES.map(([size, label]) => example(label, AvatarComponent.render({ size, values: { name: NAME } }))))
 
 const content = () => examples(
-  example('Picture', AvatarController.render({ values: { name: NAME }, props: { src: PICTURE } })),
-  example('Initials', AvatarController.render({ values: { name: NAME } })),
-  example('Initials, ink', AvatarController.render({ variant: 'ink', values: { name: NAME } })),
-  example('No name, no picture', AvatarController.render()),
-  example('No name, no picture, ink', AvatarController.render({ variant: 'ink' })))
+  example('Picture', AvatarComponent.render({ values: { name: NAME }, props: { src: PICTURE } })),
+  example('Initials', AvatarComponent.render({ values: { name: NAME } })),
+  example('Initials, ink', AvatarComponent.render({ variant: 'ink', values: { name: NAME } })),
+  example('No name, no picture', AvatarComponent.render()),
+  example('No name, no picture, ink', AvatarComponent.render({ variant: 'ink' })))
 
-const names = () => examples(...NAMES.map(([name, label]) => example(`${label} · ${name}`, AvatarController.render({ size: 'large', values: { name } }))))
+const names = () => examples(...NAMES.map(([name, label]) => example(`${label} · ${name}`, AvatarComponent.render({ size: 'large', values: { name } }))))
 
 /**
  * The popup's rail as Dp01 draws it: 56px wide, the avatar at its top, then
@@ -57,10 +57,10 @@ const names = () => examples(...NAMES.map(([name, label]) => example(`${label} �
  */
 const rail = () => html`
   <nav aria-label="YoLeo" class="tw:flex tw:h-64 tw:w-14 tw:flex-col tw:items-center tw:gap-2 tw:border tw:border-line tw:bg-surface tw:py-3">
-    ${AvatarController.render({ values: { name: NAME } })}
+    ${AvatarComponent.render({ values: { name: NAME } })}
     <span class="tw:my-1 tw:h-px tw:w-7 tw:bg-line"></span>
     ${['plus', 'list', 'file', 'bell'].map(name => html`
-      <span class="tw:flex tw:h-10 tw:w-full tw:items-center tw:justify-center tw:text-ink-muted">${IconController.render({ values: { name } })}</span>`)}
+      <span class="tw:flex tw:h-10 tw:w-full tw:items-center tw:justify-center tw:text-ink-muted">${IconComponent.render({ values: { name } })}</span>`)}
   </nav>`
 
 /**
@@ -74,7 +74,7 @@ const topBar = () => html`
     <span class="tw:font-content tw:text-lg tw:font-semibold">YoLeo</span>
     <span>Downloads</span>
     <span class="tw:text-ink-muted">Documents</span>
-    <span class="tw:ml-auto">${AvatarController.render({ values: { name: NAME } })}</span>
+    <span class="tw:ml-auto">${AvatarComponent.render({ values: { name: NAME } })}</span>
   </nav>`
 
 export const Overview = {
@@ -87,7 +87,7 @@ export const Overview = {
     ${group('Content', content())}`)))
 }
 
-const playgroundStory = playground(AvatarController, {
+const playgroundStory = playground(AvatarComponent, {
   args: { name: NAME, picture: false },
   argTypes: {
     // set by the avatar itself when its picture fails to load
@@ -143,8 +143,8 @@ export const BrokenPicture = {
     title: 'Broken picture',
     description: 'A picture that fails to load falls back to the initials, or to the figure when there is no name.'
   }, examples(
-    example('Broken, with a name', AvatarController.render({ size: 'large', values: { name: NAME }, props: { src: BROKEN_PICTURE } })),
-    example('Broken, no name', AvatarController.render({ size: 'large', props: { src: BROKEN_PICTURE } })))))
+    example('Broken, with a name', AvatarComponent.render({ size: 'large', values: { name: NAME }, props: { src: BROKEN_PICTURE } })),
+    example('Broken, no name', AvatarComponent.render({ size: 'large', props: { src: BROKEN_PICTURE } })))))
 }
 
 export const Dark = {

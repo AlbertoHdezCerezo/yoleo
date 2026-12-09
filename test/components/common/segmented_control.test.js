@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { SegmentedControlController } from '../../../src/components/common/segmented_control_controller.js'
+import { SegmentedControlComponent } from '../../../src/components/common/segmented_control_component.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -54,7 +54,7 @@ class Preferences extends BaseComponent {
   static template () {
     return html`
       <span id="appearance-label">Appearance</span>
-      ${SegmentedControlController.render({
+      ${SegmentedControlComponent.render({
         ...APPEARANCE,
         values: { selected: this.appearance },
         actions: { change: this.boundMethodToChildComponent('applyAppearance') }
@@ -93,7 +93,7 @@ describe('SegmentedControl', () => {
 
   describe('.render', () => {
     test('renders a named ul with one li and button per option, in order, each with its label', async () => {
-      const { element } = await mount(SegmentedControlController, APPEARANCE)
+      const { element } = await mount(SegmentedControlComponent, APPEARANCE)
 
       expect(element.localName).toBe('ul')
       expect(element.getAttribute('aria-labelledby')).toBe('appearance-label')
@@ -105,13 +105,13 @@ describe('SegmentedControl', () => {
     })
 
     test('only the chosen option is aria-current="true"', async () => {
-      const { element } = await mount(SegmentedControlController, { ...APPEARANCE, values: { selected: 'light' } })
+      const { element } = await mount(SegmentedControlComponent, { ...APPEARANCE, values: { selected: 'light' } })
 
       expect(currentOf(element)).toEqual(['false', 'true', 'false'])
     })
 
     test('every button carries the same classes, the ink fill behind aria-current', async () => {
-      const { element } = await mount(SegmentedControlController, APPEARANCE)
+      const { element } = await mount(SegmentedControlComponent, APPEARANCE)
       const [first, ...others] = buttonsOf(element).map(button => button.className)
 
       others.forEach(classes => expect(classes).toBe(first))
@@ -119,40 +119,40 @@ describe('SegmentedControl', () => {
     })
 
     test('every li carries the joining line behind not-first', async () => {
-      const { element } = await mount(SegmentedControlController, APPEARANCE)
+      const { element } = await mount(SegmentedControlComponent, APPEARANCE)
 
       ;[...element.children].forEach(item => expect(item.classList).toContain('tw:not-first:border-l'))
     })
 
     test('can be named with aria-label instead', async () => {
-      const { element } = await mount(SegmentedControlController, { ...APPEARANCE, aria: { label: 'View' } })
+      const { element } = await mount(SegmentedControlComponent, { ...APPEARANCE, aria: { label: 'View' } })
 
       expect(element.getAttribute('aria-label')).toBe('View')
     })
 
     test('renders only as a ul', () => {
-      expect(() => SegmentedControlController.render({ ...APPEARANCE, tag: 'div' })).toThrow(ArgumentError)
+      expect(() => SegmentedControlComponent.render({ ...APPEARANCE, tag: 'div' })).toThrow(ArgumentError)
     })
 
     test.each([
       ['one option', [option('light', 'Light')]],
       ['six options', ['a', 'b', 'c', 'd', 'e', 'f'].map(value => option(value, value))]
     ])('with %s, it is refused', (_, options) => {
-      const error = errorFrom(() => SegmentedControlController.render({ ...APPEARANCE, slots: { options } }))
+      const error = errorFrom(() => SegmentedControlComponent.render({ ...APPEARANCE, slots: { options } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--segmented-control')
     })
 
     test('without options, it is refused', () => {
-      const error = errorFrom(() => SegmentedControlController.render({ ...APPEARANCE, slots: {} }))
+      const error = errorFrom(() => SegmentedControlComponent.render({ ...APPEARANCE, slots: {} }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--segmented-control')
     })
 
     test('without aria-labelledby or aria-label, it is refused', () => {
-      const error = errorFrom(() => SegmentedControlController.render({ ...APPEARANCE, aria: {} }))
+      const error = errorFrom(() => SegmentedControlComponent.render({ ...APPEARANCE, aria: {} }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--segmented-control')
@@ -163,7 +163,7 @@ describe('SegmentedControl', () => {
       ['text alone, without a value', ['Light', 'Dark']],
       ['another component\'s options', [{ values: { name: 'list' } }, { values: { name: 'file' } }]]
     ])('with %s as options, the option refuses them', (_, options) => {
-      const error = errorFrom(() => SegmentedControlController.render({ ...APPEARANCE, slots: { options } }))
+      const error = errorFrom(() => SegmentedControlComponent.render({ ...APPEARANCE, slots: { options } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--segmented-control-option')
@@ -172,7 +172,7 @@ describe('SegmentedControl', () => {
 
   describe('#choose', () => {
     test('another option moves aria-current at once and dispatches change with its value', async () => {
-      const { element, component } = await mount(SegmentedControlController, APPEARANCE)
+      const { element, component } = await mount(SegmentedControlComponent, APPEARANCE)
 
       buttonsOf(element)[2].click()
       await nextTick()
@@ -187,7 +187,7 @@ describe('SegmentedControl', () => {
     })
 
     test('the chosen option dispatches neither choose nor change', async () => {
-      const { element } = await mount(SegmentedControlController, APPEARANCE)
+      const { element } = await mount(SegmentedControlComponent, APPEARANCE)
 
       buttonsOf(element)[0].click()
       await nextTick()
@@ -197,7 +197,7 @@ describe('SegmentedControl', () => {
     })
 
     test('focus stays on the pressed button after the re-render', async () => {
-      const { element } = await mount(SegmentedControlController, APPEARANCE)
+      const { element } = await mount(SegmentedControlComponent, APPEARANCE)
       const light = buttonsOf(element)[1]
 
       light.focus()

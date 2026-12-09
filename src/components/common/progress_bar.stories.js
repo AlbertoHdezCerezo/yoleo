@@ -1,8 +1,8 @@
 import { html, nothing } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { ProgressBarController } from './progress_bar_controller.js'
-import { TextController } from './text_controller.js'
+import { ProgressBarComponent } from './progress_bar_component.js'
+import { TextComponent } from './text_component.js'
 
 export default { title: 'Common/ProgressBar', parameters: { layout: 'fullscreen' } }
 
@@ -14,7 +14,7 @@ export default { title: 'Common/ProgressBar', parameters: { layout: 'fullscreen'
 /** @param {unknown} content @returns {import('lit-html').TemplateResult} a bar's width on the sheet, narrower on a narrow pane */
 const sized = (content) => html`<div class="tw:flex tw:w-72 tw:max-w-[calc(100vw-6rem)] tw:flex-col tw:gap-1.5">${content}</div>`
 
-const words = (text, options = {}) => TextController.render({ font: 'ui', size: 'small', ...options, slots: { default: text } })
+const words = (text, options = {}) => TextComponent.render({ font: 'ui', size: 'small', ...options, slots: { default: text } })
 
 /**
  * The label on the left and the value on the right, above the bar, as the sheet's "A download".
@@ -28,13 +28,13 @@ const labelled = (label, value, args) => sized(html`
     ${words(label, { weight: 'medium' })}
     ${value ? words(value, { tone: 'muted', tabular: true }) : nothing}
   </div>
-  ${ProgressBarController.render({ ...args, values: { label, ...args.values } })}`)
+  ${ProgressBarComponent.render({ ...args, values: { label, ...args.values } })}`)
 
 const sizes = () => examples(
-  example('Small · 4px', sized(ProgressBarController.render({ size: 'small', values: { value: 64, label: 'Sending' } }))),
-  example('Medium · 8px', sized(ProgressBarController.render({ values: { value: 64, label: 'Sending' } }))),
-  example('Large · 12px', sized(ProgressBarController.render({ size: 'large', values: { value: 64, label: 'Sending' } }))),
-  example('Outlined · 10px, medium only', sized(ProgressBarController.render({ outlined: true, values: { value: 64, label: 'Sending' } }))))
+  example('Small · 4px', sized(ProgressBarComponent.render({ size: 'small', values: { value: 64, label: 'Sending' } }))),
+  example('Medium · 8px', sized(ProgressBarComponent.render({ values: { value: 64, label: 'Sending' } }))),
+  example('Large · 12px', sized(ProgressBarComponent.render({ size: 'large', values: { value: 64, label: 'Sending' } }))),
+  example('Outlined · 10px, medium only', sized(ProgressBarComponent.render({ outlined: true, values: { value: 64, label: 'Sending' } }))))
 
 const sending = () => labelled('Sending to your reMarkable', '64% · 1.4 of 2.2 MB', { values: { value: 64, valueText: '1.4 of 2.2 MB' } })
 const paused = () => labelled('Paused', '38%', { paused: true, values: { value: 38 } })
@@ -58,7 +58,7 @@ const batch = ({ paused: isPaused = false } = {}) => sized(html`
     ${words('Moving 12 documents', { weight: 'medium' })}
     ${words('9 of 12', { tone: 'muted', tabular: true })}
   </div>
-  ${ProgressBarController.render({
+  ${ProgressBarComponent.render({
     size: 'large',
     paused: isPaused,
     values: { value: 9, max: 12, label: 'Moving 12 documents', valueText: '8 moved, 1 failed, 3 to go' },
@@ -84,7 +84,7 @@ const downloadRow = (title, doing, percent) => html`
   <li class="tw:flex tw:flex-col tw:gap-1.5 tw:border-b tw:border-line tw:py-2.5 tw:last:border-b-0">
     ${words(title, { size: 'medium', weight: 'medium', truncate: 'oneLine' })}
     <div class="tw:flex tw:items-center tw:gap-3">
-      ${ProgressBarController.render({ size: 'small', values: { value: percent, label: doing } })}
+      ${ProgressBarComponent.render({ size: 'small', values: { value: percent, label: doing } })}
       <span class="tw:flex tw:shrink-0 tw:gap-1.5">${words(doing, { tone: 'muted' })}${words(`${percent}%`, { tabular: true })}</span>
     </div>
   </li>`
@@ -102,7 +102,7 @@ const selectionPanel = () => sized(html`
       ${words('Sending again 2 of 3…', { weight: 'medium' })}
       ${words('66%', { tabular: true })}
     </div>
-    ${ProgressBarController.render({ size: 'small', values: { value: 66, label: 'Sending again 2 of 3…' } })}
+    ${ProgressBarComponent.render({ size: 'small', values: { value: 66, label: 'Sending again 2 of 3…' } })}
   </div>`)
 
 const fromTheScreens = () => examples(
@@ -121,7 +121,7 @@ export const Overview = {
       ${group('A batch', batch())}`)))
 }
 
-export const Playground = playground(ProgressBarController, {
+export const Playground = playground(ProgressBarComponent, {
   args: { value: 64, label: 'Sending' },
   frame: bar => sized(bar)
 })

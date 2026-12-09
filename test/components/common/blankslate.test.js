@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { BlankslateController } from '../../../src/components/common/blankslate_controller.js'
+import { BlankslateComponent } from '../../../src/components/common/blankslate_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -41,7 +41,7 @@ class Downloads extends BaseComponent {
   }
 
   static template () {
-    return html`${BlankslateController.render({
+    return html`${BlankslateComponent.render({
       slots: {
         heading: HEADING,
         primaryAction: { slots: { default: 'New download' }, actions: { press: this.boundMethodToChildComponent('newDownload') } },
@@ -83,7 +83,7 @@ afterEach(() => {
 describe('Blankslate', () => {
   describe('.render', () => {
     test('renders a div with the default look and an h2 Heading, and nothing else when only the heading is given', async () => {
-      const { element } = await mount(BlankslateController, { slots: { heading: HEADING } })
+      const { element } = await mount(BlankslateComponent, { slots: { heading: HEADING } })
       const heading = element.firstElementChild
 
       expect(element.localName).toBe('div')
@@ -97,13 +97,13 @@ describe('Blankslate', () => {
     })
 
     test('headingTag sets the heading level', async () => {
-      const { element } = await mount(BlankslateController, { values: { headingTag: 'h3' }, slots: { heading: HEADING } })
+      const { element } = await mount(BlankslateComponent, { values: { headingTag: 'h3' }, slots: { heading: HEADING } })
 
       expect(componentsIn(element, 'heading')[0].localName).toBe('h3')
     })
 
     test.each(Object.keys(SIZES))('the %s size gives its container classes, Heading size and Text size', async (size) => {
-      const { element } = await mount(BlankslateController, { size, slots: { heading: HEADING, description: DESCRIPTION } })
+      const { element } = await mount(BlankslateComponent, { size, slots: { heading: HEADING, description: DESCRIPTION } })
       const [description] = componentsIn(element, 'text')
       const others = Object.entries(SIZES).filter(([other]) => other !== size).flatMap(([, classes]) => classes)
         .filter(name => !SIZES[size].includes(name))
@@ -116,7 +116,7 @@ describe('Blankslate', () => {
     })
 
     test('the description is a muted paragraph, at most 380px wide, after the heading', async () => {
-      const { element } = await mount(BlankslateController, { slots: { heading: HEADING, description: DESCRIPTION } })
+      const { element } = await mount(BlankslateComponent, { slots: { heading: HEADING, description: DESCRIPTION } })
       const [heading, description] = element.children
 
       expect(heading.localName).toBe('h2')
@@ -128,7 +128,7 @@ describe('Blankslate', () => {
     })
 
     test('the visual is a decorative Icon, 40px with the lighter stroke, in a holder before the heading', async () => {
-      const { element } = await mount(BlankslateController, { slots: { visual: { values: { name: 'download-tray' } }, heading: HEADING } })
+      const { element } = await mount(BlankslateComponent, { slots: { visual: { values: { name: 'download-tray' } }, heading: HEADING } })
       const [holder, heading] = element.children
       const icon = holder.firstElementChild
 
@@ -142,7 +142,7 @@ describe('Blankslate', () => {
     })
 
     test('replaces a size passed in the visual slot, so the icon has one size', async () => {
-      const { element } = await mount(BlankslateController, { slots: { visual: { size: 'small', values: { name: 'search' } }, heading: HEADING } })
+      const { element } = await mount(BlankslateComponent, { slots: { visual: { size: 'small', values: { name: 'search' } }, heading: HEADING } })
       const icon = element.firstElementChild.firstElementChild
 
       expect(icon.dataset.size).toBe('medium')
@@ -152,7 +152,7 @@ describe('Blankslate', () => {
     })
 
     test('the visual\'s holder sets no colour of its own: it inherits the blank slate\'s', async () => {
-      const { element } = await mount(BlankslateController, { slots: { visual: { values: { name: 'search' } }, heading: HEADING } })
+      const { element } = await mount(BlankslateComponent, { slots: { visual: { values: { name: 'search' } }, heading: HEADING } })
       const holder = element.firstElementChild
 
       expect(element.classList).toContain('tw:text-ink-muted')
@@ -160,7 +160,7 @@ describe('Blankslate', () => {
     })
 
     test('the danger variant writes data-variant and turns the colour red', async () => {
-      const { element } = await mount(BlankslateController, { variant: 'danger', slots: { visual: { values: { name: 'cloud-off' } }, heading: HEADING } })
+      const { element } = await mount(BlankslateComponent, { variant: 'danger', slots: { visual: { values: { name: 'cloud-off' } }, heading: HEADING } })
 
       expect(element.dataset.variant).toBe('danger')
       expect(element.classList).toContain('tw:text-danger')
@@ -168,20 +168,20 @@ describe('Blankslate', () => {
     })
 
     test('border writes data-border and adds the dashed border', async () => {
-      const { element } = await mount(BlankslateController, { border: true, slots: { heading: HEADING } })
+      const { element } = await mount(BlankslateComponent, { border: true, slots: { heading: HEADING } })
 
       expect(element.dataset.border).toBe('true')
       expect([...element.classList]).toEqual(expect.arrayContaining(BORDER))
     })
 
     test('without border, there is none', async () => {
-      const { element } = await mount(BlankslateController, { slots: { heading: HEADING } })
+      const { element } = await mount(BlankslateComponent, { slots: { heading: HEADING } })
 
       BORDER.forEach(name => expect(element.classList).not.toContain(name))
     })
 
     test('renders the primary action as a small primary Button and the secondary as a small default one, in that order', async () => {
-      const { element } = await mount(BlankslateController, {
+      const { element } = await mount(BlankslateComponent, {
         slots: { heading: HEADING, primaryAction: 'New download', secondaryAction: 'Clear search' }
       })
       const [primary, secondary] = componentsIn(element, 'button')
@@ -194,7 +194,7 @@ describe('Blankslate', () => {
     })
 
     test('a secondary action alone is a small default Button', async () => {
-      const { element } = await mount(BlankslateController, { slots: { heading: HEADING, secondaryAction: 'Clear search' } })
+      const { element } = await mount(BlankslateComponent, { slots: { heading: HEADING, secondaryAction: 'Clear search' } })
       const buttons = componentsIn(element, 'button')
 
       expect(buttons).toHaveLength(1)
@@ -202,7 +202,7 @@ describe('Blankslate', () => {
     })
 
     test('replaces a variant or size passed in an action slot', async () => {
-      const { element } = await mount(BlankslateController, {
+      const { element } = await mount(BlankslateComponent, {
         slots: {
           heading: HEADING,
           primaryAction: { variant: 'danger', size: 'large', slots: { default: 'Try again' } },
@@ -216,7 +216,7 @@ describe('Blankslate', () => {
     })
 
     test('an action may be a link', async () => {
-      const { element } = await mount(BlankslateController, {
+      const { element } = await mount(BlankslateComponent, {
         slots: { heading: HEADING, primaryAction: { tag: 'a', attributes: { href: '#sites' }, slots: { default: 'Add a site' } } }
       })
 
@@ -228,7 +228,7 @@ describe('Blankslate', () => {
       ['a heading level outside h2–h4', { values: { headingTag: 'h1' }, slots: { heading: HEADING } }],
       ['a tag other than div', { tag: 'section', slots: { heading: HEADING } }]
     ])('refuses %s', (_, args) => {
-      const error = errorFrom(() => BlankslateController.render(args))
+      const error = errorFrom(() => BlankslateComponent.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--blankslate')
@@ -238,7 +238,7 @@ describe('Blankslate', () => {
       ['a visual that is not an Icon', { visual: { slots: { default: 'Search' } }, heading: HEADING }],
       ['a visual naming an icon outside the set', { visual: { values: { name: 'rocket' } }, heading: HEADING }]
     ])('refuses %s, through Icon', (_, slots) => {
-      const error = errorFrom(() => BlankslateController.render({ slots }))
+      const error = errorFrom(() => BlankslateComponent.render({ slots }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--icon')

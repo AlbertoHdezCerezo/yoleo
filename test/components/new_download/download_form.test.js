@@ -3,8 +3,8 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { PickerFolder } from '../../../src/components/common/folder_picker_controller.js'
-import { DownloadFormController } from '../../../src/components/new_download/download_form_controller.js'
+import { PickerFolder } from '../../../src/components/common/folder_picker_component.js'
+import { DownloadFormComponent } from '../../../src/components/new_download/download_form_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -85,7 +85,7 @@ class NewDownloadView extends BaseComponent {
   }
 
   static template () {
-    return html`${DownloadFormController.render({
+    return html`${DownloadFormComponent.render({
       id: 'form',
       phase: this.phase,
       slots: { ...SLOTS, name: nameField(this.name) },
@@ -142,7 +142,7 @@ describe('DownloadForm', () => {
 
   describe('.render', () => {
     test('ready renders a form named by the preview\'s title: the preview, the fields, the optional parts and the button', async () => {
-      const { element } = await mount(DownloadFormController, withSlots({ flags: FLAGS, checks: CHECKS, note: NOTE }))
+      const { element } = await mount(DownloadFormComponent, withSlots({ flags: FLAGS, checks: CHECKS, note: NOTE }))
       const [preview, body] = element.children
       const [fields, checks, note, submit] = body.children
 
@@ -161,7 +161,7 @@ describe('DownloadForm', () => {
     })
 
     test('without the optional parts, ready renders the preview, the two fields and the button', async () => {
-      const { element } = await mount(DownloadFormController, withSlots())
+      const { element } = await mount(DownloadFormComponent, withSlots())
       const [fields, submit] = element.children[1].children
 
       expect(fields.children).toHaveLength(2)
@@ -169,7 +169,7 @@ describe('DownloadForm', () => {
     })
 
     test('reading renders the preview alone, reading, and the form has no name yet', async () => {
-      const { element } = await mount(DownloadFormController, withSlots({}, { phase: 'reading' }))
+      const { element } = await mount(DownloadFormComponent, withSlots({}, { phase: 'reading' }))
 
       expect(element.children).toHaveLength(1)
       expect(element.firstElementChild.dataset.component).toBe('new-download--document-preview')
@@ -178,7 +178,7 @@ describe('DownloadForm', () => {
     })
 
     test('starting makes the button loading, and the fields and the flags inactive', async () => {
-      const { element } = await mount(DownloadFormController, withSlots({ flags: FLAGS }, { phase: 'starting' }))
+      const { element } = await mount(DownloadFormComponent, withSlots({ flags: FLAGS }, { phase: 'starting' }))
 
       expect(componentOf(element, 'button').dataset.loading).toBe('true')
       expect(componentsOf(element, 'form-control').map(field => field.dataset.inactive)).toEqual(['true', 'true'])
@@ -186,7 +186,7 @@ describe('DownloadForm', () => {
     })
 
     test('ready leaves the button and the fields as they are', async () => {
-      const { element } = await mount(DownloadFormController, withSlots({ flags: FLAGS }))
+      const { element } = await mount(DownloadFormComponent, withSlots({ flags: FLAGS }))
 
       expect(componentOf(element, 'button').dataset.loading).toBe('false')
       expect(componentsOf(element, 'form-control').map(field => field.dataset.inactive)).toEqual(['false', 'false'])
@@ -194,7 +194,7 @@ describe('DownloadForm', () => {
     })
 
     test('started renders the outcome alone', async () => {
-      const { element } = await mount(DownloadFormController, withSlots({}, { phase: 'started' }))
+      const { element } = await mount(DownloadFormComponent, withSlots({}, { phase: 'started' }))
 
       expect(element.children).toHaveLength(1)
       expect(element.firstElementChild.dataset.component).toBe('new-download--download-outcome')
@@ -207,8 +207,8 @@ describe('DownloadForm', () => {
       ['manager', 'large', 'roomy'],
       ['widget', 'small', 'compact']
     ])('%s sets the preview\'s size to %s, the spacing, and the outcome\'s spacing to %s', async (surface, size, spacing) => {
-      const { element } = await mount(DownloadFormController, withSlots({}, { surface }))
-      const { element: started } = await mount(DownloadFormController, withSlots({}, { surface, phase: 'started' }))
+      const { element } = await mount(DownloadFormComponent, withSlots({}, { surface }))
+      const { element: started } = await mount(DownloadFormComponent, withSlots({}, { surface, phase: 'started' }))
 
       expect(element.dataset.surface).toBe(surface)
       expect(element.classList).toContain(GAPS[surface])
@@ -217,7 +217,7 @@ describe('DownloadForm', () => {
     })
 
     test('the button is a primary, full-width submit button with the download icon', async () => {
-      const { element } = await mount(DownloadFormController, withSlots())
+      const { element } = await mount(DownloadFormComponent, withSlots())
       const button = componentOf(element, 'button')
 
       expect(button).toBe(submitOf(element))
@@ -226,14 +226,14 @@ describe('DownloadForm', () => {
     })
 
     test('blocked turns the button to the default variant', async () => {
-      const { element } = await mount(DownloadFormController, withSlots({ submit: { ...SUBMIT, slots: { default: 'Try again' } } }, { blocked: true }))
+      const { element } = await mount(DownloadFormComponent, withSlots({ submit: { ...SUBMIT, slots: { default: 'Try again' } } }, { blocked: true }))
 
       expect(element.dataset.blocked).toBe('true')
       expect(componentOf(element, 'button').dataset.variant).toBe('default')
     })
 
     test('the flags are named by the Folder field\'s label, and line up with the fields', async () => {
-      const { element } = await mount(DownloadFormController, withSlots({ flags: FLAGS }))
+      const { element } = await mount(DownloadFormComponent, withSlots({ flags: FLAGS }))
       const flags = componentOf(element, 'checkbox-group')
 
       expect(document.getElementById(flags.getAttribute('aria-labelledby'))).toBe(componentsOf(element, 'form-control')[1].querySelector('label'))
@@ -248,18 +248,18 @@ describe('DownloadForm', () => {
       ['starting without its button', 'starting', { submit: null }],
       ['started without its outcome', 'started', { outcome: null }]
     ])('%s is refused', (_, phase, slots) => {
-      const error = errorFrom(() => DownloadFormController.render(withSlots(slots, { phase })))
+      const error = errorFrom(() => DownloadFormComponent.render(withSlots(slots, { phase })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-new-download--download-form')
     })
 
     test('reading needs only the preview', () => {
-      expect(() => DownloadFormController.render({ phase: 'reading', slots: { preview: PREVIEW } })).not.toThrow()
+      expect(() => DownloadFormComponent.render({ phase: 'reading', slots: { preview: PREVIEW } })).not.toThrow()
     })
 
     test('without the preview, it is refused', () => {
-      const error = errorFrom(() => DownloadFormController.render(withSlots({ preview: null })))
+      const error = errorFrom(() => DownloadFormComponent.render(withSlots({ preview: null })))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-new-download--download-form')

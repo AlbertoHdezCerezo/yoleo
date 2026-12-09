@@ -1,14 +1,14 @@
 import { playground } from '../../../.storybook/playground.js'
 import { column, example, section, showcase } from '../../../.storybook/showcase.js'
 import { html, nothing } from '../../lib/ui_framework/index.js'
-import { ButtonController } from '../common/button_controller.js'
-import { CardController } from '../common/card_controller.js'
-import { EyebrowController } from '../common/eyebrow_controller.js'
-import { HeadingController } from '../common/heading_controller.js'
-import { LinkController } from '../common/link_controller.js'
-import { TextController } from '../common/text_controller.js'
-import { ListDetailLayoutController } from './list_detail_layout_controller.js'
-import { ManagerPageController } from './manager_page_controller.js'
+import { ButtonComponent } from '../common/button_component.js'
+import { CardComponent } from '../common/card_component.js'
+import { EyebrowComponent } from '../common/eyebrow_component.js'
+import { HeadingComponent } from '../common/heading_component.js'
+import { LinkComponent } from '../common/link_component.js'
+import { TextComponent } from '../common/text_component.js'
+import { ListDetailLayoutComponent } from './list_detail_layout_component.js'
+import { ManagerPageComponent } from './manager_page_component.js'
 
 export default { title: 'Layout/ManagerPage', parameters: { layout: 'fullscreen' } }
 
@@ -119,14 +119,14 @@ const PLACEHOLDERS = {
  * @param {string} area the area's key
  * @returns {import('lit-html').TemplateResult}
  */
-const content = area => ListDetailLayoutController.render({
+const content = area => ListDetailLayoutComponent.render({
   slots: {
     list: html`
       <ul class="tw:m-0 tw:list-none tw:p-0">
         ${ROWS[area].map(([title, line]) => html`
           <li class="tw:flex tw:flex-col tw:gap-0.5 tw:border-b tw:border-line tw:px-8 tw:py-4">
-            ${TextController.render({ font: 'ui', weight: 'semibold', slots: { default: title } })}
-            ${TextController.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: line } })}
+            ${TextComponent.render({ font: 'ui', weight: 'semibold', slots: { default: title } })}
+            ${TextComponent.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: line } })}
           </li>`)}
       </ul>`,
     placeholder: { slots: PLACEHOLDERS[area] }
@@ -170,7 +170,7 @@ const areaSlots = (area, name, { connected = true } = {}) => ({
  * @param {string} prefix keeps the heading's id apart from the other pages'
  * @returns {import('lit-html').TemplateResult}
  */
-const setupCard = prefix => CardController.render({
+const setupCard = prefix => CardComponent.render({
   tag: 'section',
   padding: 'spacious',
   classes: 'tw:w-[520px] tw:max-w-full tw:shadow-hard',
@@ -178,14 +178,14 @@ const setupCard = prefix => CardController.render({
   slots: {
     default: html`
       <div class="tw:flex tw:flex-col tw:gap-4">
-        ${EyebrowController.render({ slots: { default: 'Step 1 of 3 · Pairing code' } })}
-        ${HeadingController.render({ tag: 'h1', id: `${prefix}-setup-heading`, slots: { default: 'Connect YoLeo to your reMarkable' } })}
-        ${TextController.render({ tone: 'muted', slots: { default: 'YoLeo sends documents to your tablet through your reMarkable account. Pair it once; you won’t need to do it again on this browser.' } })}
+        ${EyebrowComponent.render({ slots: { default: 'Step 1 of 3 · Pairing code' } })}
+        ${HeadingComponent.render({ tag: 'h1', id: `${prefix}-setup-heading`, slots: { default: 'Connect YoLeo to your reMarkable' } })}
+        ${TextComponent.render({ tone: 'muted', slots: { default: 'YoLeo sends documents to your tablet through your reMarkable account. Pair it once; you won’t need to do it again on this browser.' } })}
       </div>`,
     // The card's footer puts its actions at the end; the link goes back to the start, as on PairP3.
     footer: html`
-      ${LinkController.render({ variant: 'muted', classes: 'tw:mr-auto', attributes: { href: '#no-account' }, slots: { default: 'I don’t have a reMarkable account' } })}
-      ${ButtonController.render({ variant: 'primary', slots: { default: 'Connect' } })}`
+      ${LinkComponent.render({ variant: 'muted', classes: 'tw:mr-auto', attributes: { href: '#no-account' }, slots: { default: 'I don’t have a reMarkable account' } })}
+      ${ButtonComponent.render({ variant: 'primary', slots: { default: 'Connect' } })}`
   }
 })
 
@@ -221,12 +221,12 @@ export const Overview = {
     title: 'ManagerPage',
     description: 'The shell of every Manager page: the TopBar, a centred 1120px column with the large area header and the area\'s content, and the footer. During set-up, the wizard\'s card centred on a sunk background instead.'
   }, column(...APPEARANCES.flatMap(([appearance, label]) => [
-    example(`Downloads · Dm01 · ${label}`, screen(ManagerPageController.render({ slots: areaSlots('downloads', `Downloads, ${appearance}`) }), appearance)),
-    example(`Set-up · PairP3 · ${label}`, screen(ManagerPageController.render({ mode: 'setup', slots: setupSlots(`set-up, ${appearance}`, `overview-${appearance}`) }), appearance))
+    example(`Downloads · Dm01 · ${label}`, screen(ManagerPageComponent.render({ slots: areaSlots('downloads', `Downloads, ${appearance}`) }), appearance)),
+    example(`Set-up · PairP3 · ${label}`, screen(ManagerPageComponent.render({ mode: 'setup', slots: setupSlots(`set-up, ${appearance}`, `overview-${appearance}`) }), appearance))
   ]))))
 }
 
-const basePlayground = playground(ManagerPageController, {
+const basePlayground = playground(ManagerPageComponent, {
   args: { slots: areaSlots('downloads', 'playground') },
   frame: page => screen(page)
 })
@@ -244,7 +244,7 @@ export const Areas = {
     title: 'Areas',
     description: 'Every area in the same shell: only the header\'s title and buttons and the content change. Plain lists stand in for the area views\' content, which their tickets fill.'
   }, column(...AREAS.map(({ key, label }) =>
-    example(label, screen(ManagerPageController.render({ slots: areaSlots(key, label) }))))
+    example(label, screen(ManagerPageComponent.render({ slots: areaSlots(key, label) }))))
   )))
 }
 
@@ -256,9 +256,9 @@ export const NotConnected = {
     description: 'While YoLeo can\'t reach the reMarkable cloud, the banner sits flush under the header in every area, Configurations included, and the content takes the height left.'
   }, column(
     ...APPEARANCES.map(([appearance, label]) => example(`Downloads · ${label}`,
-      screen(ManagerPageController.render({ slots: areaSlots('downloads', `Downloads not connected, ${appearance}`, { connected: false }) }), appearance))),
+      screen(ManagerPageComponent.render({ slots: areaSlots('downloads', `Downloads not connected, ${appearance}`, { connected: false }) }), appearance))),
     example('Configurations · Light',
-      screen(ManagerPageController.render({ slots: areaSlots('configurations', 'Configurations not connected', { connected: false }) }), 'light'))
+      screen(ManagerPageComponent.render({ slots: areaSlots('configurations', 'Configurations not connected', { connected: false }) }), 'light'))
   )))
 }
 
@@ -269,5 +269,5 @@ export const SetUp = {
     title: 'Set-up',
     description: 'Before YoLeo is paired there is no area to show: the TopBar in its set-up mode, the wizard\'s card centred on the sunk background, and the footer, as on PairP3.'
   }, column(...APPEARANCES.map(([appearance, label]) =>
-    example(`PairP3 · ${label}`, screen(ManagerPageController.render({ mode: 'setup', slots: setupSlots(`set-up, ${appearance}`, `setup-${appearance}`) }), appearance))))))
+    example(`PairP3 · ${label}`, screen(ManagerPageComponent.render({ mode: 'setup', slots: setupSlots(`set-up, ${appearance}`, `setup-${appearance}`) }), appearance))))))
 }

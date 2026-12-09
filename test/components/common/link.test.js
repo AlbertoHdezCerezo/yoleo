@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { LinkController } from '../../../src/components/common/link_controller.js'
+import { LinkComponent } from '../../../src/components/common/link_component.js'
 import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -41,7 +41,7 @@ class Notice extends BaseComponent {
   }
 
   static template () {
-    return LinkController.render({ ...HREF, slots: TEXT, actions: { follow: this.boundMethodToChildComponent('openConfigurations') } })
+    return LinkComponent.render({ ...HREF, slots: TEXT, actions: { follow: this.boundMethodToChildComponent('openConfigurations') } })
   }
 
   openConfigurations (event) {
@@ -76,7 +76,7 @@ describe('Link', () => {
 
   describe('.render', () => {
     test('renders an underlined <a href> in ink with its text', async () => {
-      const { element } = await mount(LinkController, { ...HREF, slots: TEXT })
+      const { element } = await mount(LinkComponent, { ...HREF, slots: TEXT })
 
       expect(element.localName).toBe('a')
       expect(element.getAttribute('href')).toBe('#configurations')
@@ -89,7 +89,7 @@ describe('Link', () => {
     })
 
     test.each(Object.keys(VARIANT_LOOKS))('variant %s adds only its own colour and underline classes', async (variant) => {
-      const { element } = await mount(LinkController, { ...HREF, variant, slots: TEXT })
+      const { element } = await mount(LinkComponent, { ...HREF, variant, slots: TEXT })
       const others = Object.entries(VARIANT_LOOKS)
         .filter(([name]) => name !== variant)
         .flatMap(([, classes]) => classes)
@@ -101,7 +101,7 @@ describe('Link', () => {
     })
 
     test('action uses the interface font, no underline at rest, and underlines on hover', async () => {
-      const { element } = await mount(LinkController, { ...HREF, variant: 'action', slots: TEXT })
+      const { element } = await mount(LinkComponent, { ...HREF, variant: 'action', slots: TEXT })
 
       expect(element.classList).toContain('tw:font-ui')
       expect(element.classList).toContain('tw:no-underline')
@@ -110,7 +110,7 @@ describe('Link', () => {
     })
 
     test('external opens in a new tab and adds the caller\'s hint for screen readers, after a space', async () => {
-      const { element } = await mount(LinkController, {
+      const { element } = await mount(LinkComponent, {
         attributes: { href: 'https://my.remarkable.com' },
         values: EXTERNAL,
         slots: { default: 'my.remarkable.com' }
@@ -123,7 +123,7 @@ describe('Link', () => {
     })
 
     test('an action link renders its leading and trailing icons, hidden from screen readers', async () => {
-      const { element } = await mount(LinkController, {
+      const { element } = await mount(LinkComponent, {
         ...HREF,
         variant: 'action',
         slots: { default: 'All downloads', leadingVisual: { values: { name: 'chevron-left' } }, trailingVisual: { values: { name: 'external' } } }
@@ -138,7 +138,7 @@ describe('Link', () => {
     })
 
     test('urlTooltip adds a tooltip with its address, which describes the link', async () => {
-      const { element } = await mount(LinkController, {
+      const { element } = await mount(LinkComponent, {
         id: 'original',
         attributes: { href: 'https://arxiv.org/abs/1706.03762' },
         values: { urlTooltip: true },
@@ -154,44 +154,44 @@ describe('Link', () => {
     })
 
     test('without urlTooltip, it has no tooltip and describes nothing', async () => {
-      const { element } = await mount(LinkController, { ...HREF, slots: TEXT })
+      const { element } = await mount(LinkComponent, { ...HREF, slots: TEXT })
 
       expect(element.querySelector('[role="tooltip"]')).toBeNull()
       expect(element.hasAttribute('aria-describedby')).toBe(false)
     })
 
     test('without an href, it is refused', () => {
-      const error = errorFrom(() => LinkController.render({ slots: TEXT }))
+      const error = errorFrom(() => LinkComponent.render({ slots: TEXT }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--link')
     })
 
     test('external without a hint, it is refused', () => {
-      const error = errorFrom(() => LinkController.render({ ...HREF, values: { external: true }, slots: TEXT }))
+      const error = errorFrom(() => LinkComponent.render({ ...HREF, values: { external: true }, slots: TEXT }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--link')
     })
 
     test.each(['default', 'muted', 'danger'])('a %s link with an icon is refused', (variant) => {
-      const error = errorFrom(() => LinkController.render({ ...HREF, variant, slots: { ...TEXT, trailingVisual: { values: { name: 'arrow-right' } } } }))
+      const error = errorFrom(() => LinkComponent.render({ ...HREF, variant, slots: { ...TEXT, trailingVisual: { values: { name: 'arrow-right' } } } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--link')
     })
 
     test('an unknown icon name is refused', () => {
-      expect(() => LinkController.render({ ...HREF, variant: 'action', slots: { ...TEXT, leadingVisual: { values: { name: 'unknown' } } } }))
+      expect(() => LinkComponent.render({ ...HREF, variant: 'action', slots: { ...TEXT, leadingVisual: { values: { name: 'unknown' } } } }))
         .toThrow(ArgumentError)
     })
 
     test('without text, it is refused', () => {
-      expect(() => LinkController.render(HREF)).toThrow(ArgumentError)
+      expect(() => LinkComponent.render(HREF)).toThrow(ArgumentError)
     })
 
     test('renders only as a link', () => {
-      expect(() => LinkController.render({ ...HREF, tag: 'button', slots: TEXT })).toThrow(ArgumentError)
+      expect(() => LinkComponent.render({ ...HREF, tag: 'button', slots: TEXT })).toThrow(ArgumentError)
     })
   })
 

@@ -2,7 +2,7 @@
  * Names every component and registers it with Stimulus. The components come
  * from `src/components/index.js`, which scripts/registries.js writes from
  * the files: one namespace per folder, at any depth (`Common`,
- * `Surfaces.Manager.Sections`), one component per `<name>_controller.js` in
+ * `Surfaces.Manager.Sections`), one component per `<name>_component.js` in
  * it (`Common.ProgressBar`). The popup, Storybook and Jest all import it, so
  * all three name and validate components the same way. See
  * docs/design/components.md.

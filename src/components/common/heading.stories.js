@@ -1,8 +1,8 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { EyebrowController } from './eyebrow_controller.js'
-import { HeadingController } from './heading_controller.js'
+import { EyebrowComponent } from './eyebrow_component.js'
+import { HeadingComponent } from './heading_component.js'
 
 export default { title: 'Common/Heading', parameters: { layout: 'fullscreen' } }
 
@@ -22,18 +22,18 @@ const LONG_TITLES = [
 ]
 
 const sizes = () => column(SIZES.map(([size, measures, title]) =>
-  example(`${size} · ${measures}`, HeadingController.render({ size, slots: { default: title } }))))
+  example(`${size} · ${measures}`, HeadingComponent.render({ size, slots: { default: title } }))))
 
 const folder = { values: { name: 'folder' } }
 
 // Each size scales its icon to the title and lines it up with the first line.
 const sizesWithIcons = () => column(SIZES.map(([size, , title]) =>
-  example(`${size} · leading icon`, HeadingController.render({ size, slots: { default: title, leadingVisual: folder } }))))
+  example(`${size} · leading icon`, HeadingComponent.render({ size, slots: { default: title, leadingVisual: folder } }))))
 
 const leadingAndTrailing = () => examples(
-  example('Leading · folder', HeadingController.render({ size: 'small', slots: { default: 'Papers', leadingVisual: folder } })),
-  example('Trailing · external', HeadingController.render({ size: 'small', slots: { default: 'arxiv.org', trailingVisual: { values: { name: 'external' } } } })),
-  example('Both', HeadingController.render({
+  example('Leading · folder', HeadingComponent.render({ size: 'small', slots: { default: 'Papers', leadingVisual: folder } })),
+  example('Trailing · external', HeadingComponent.render({ size: 'small', slots: { default: 'arxiv.org', trailingVisual: { values: { name: 'external' } } } })),
+  example('Both', HeadingComponent.render({
     size: 'small',
     slots: { default: 'Your reMarkable', leadingVisual: { values: { name: 'tablet' } }, trailingVisual: { values: { name: 'check', label: 'Paired' } } }
   })))
@@ -46,7 +46,7 @@ export const Overview = {
     }, appearances(() => html`${group('Sizes', sizes())}${group('With icons', leadingAndTrailing())}`)))
 }
 
-export const Playground = playground(HeadingController, { args: { slots: { default: 'Attention Is All You Need', leadingVisual: { values: { name: 'file' } } } } })
+export const Playground = playground(HeadingComponent, { args: { slots: { default: 'Attention Is All You Need', leadingVisual: { values: { name: 'file' } } } } })
 
 export const Sizes = {
   render: () => showcase(
@@ -59,9 +59,9 @@ export const LevelAndSizeApart = {
       title: 'Level and size apart',
       description: 'The level comes from the outline and never skips one; the size from how much the title should stand out.'
     }, column([
-      example('h1 · small', HeadingController.render({ tag: 'h1', size: 'small', slots: { default: 'Settings' } })),
-      example('h2 · medium', HeadingController.render({ slots: { default: 'Site configurations' } })),
-      example('h3 · large', HeadingController.render({ tag: 'h3', size: 'large', slots: { default: 'arxiv.org' } }))
+      example('h1 · small', HeadingComponent.render({ tag: 'h1', size: 'small', slots: { default: 'Settings' } })),
+      example('h2 · medium', HeadingComponent.render({ slots: { default: 'Site configurations' } })),
+      example('h3 · large', HeadingComponent.render({ tag: 'h3', size: 'large', slots: { default: 'arxiv.org' } }))
     ])))
 }
 
@@ -69,11 +69,11 @@ export const WithAKicker = {
   render: () => showcase(
     section({
       title: 'With a kicker',
-      description: 'An EyebrowController inside the heading, as Primer advises, so the heading reads in one piece.'
-    }, example('h1 · large, with an Eyebrow', HeadingController.render({
+      description: 'An EyebrowComponent inside the heading, as Primer advises, so the heading reads in one piece.'
+    }, example('h1 · large, with an Eyebrow', HeadingComponent.render({
       tag: 'h1',
       size: 'large',
-      slots: { default: html`${EyebrowController.render({ classes: 'tw:block tw:mb-2', slots: { default: 'Step 2 of 4 · Pairing code' } })} Connect YoLeo to your reMarkable` }
+      slots: { default: html`${EyebrowComponent.render({ classes: 'tw:block tw:mb-2', slots: { default: 'Step 2 of 4 · Pairing code' } })} Connect YoLeo to your reMarkable` }
     }))))
 }
 
@@ -81,7 +81,7 @@ export const LongTitlesInFourLanguages = {
   render: () => showcase(
     section({ title: 'Long titles in four languages', description: 'Titles wrap; they are never cut.' },
       examples(...LONG_TITLES.map(([language, title]) =>
-        example(`${language} · small`, html`<div class="tw:w-64">${HeadingController.render({ size: 'small', slots: { default: title } })}</div>`)))))
+        example(`${language} · small`, html`<div class="tw:w-64">${HeadingComponent.render({ size: 'small', slots: { default: title } })}</div>`)))))
 }
 
 export const WithIcons = {
@@ -92,7 +92,7 @@ export const WithIcons = {
     }, leadingAndTrailing()),
     section({ title: 'Sizes', description: 'The icon grows with the title: 32, 28, 24, 20 and 16px.' }, sizesWithIcons()),
     section({ title: 'A long title', description: 'The title wraps beside the icon, never under it.' },
-      example('small · leading icon, 256px wide', html`<div class="tw:w-64">${HeadingController.render({
+      example('small · leading icon, 256px wide', html`<div class="tw:w-64">${HeadingComponent.render({
         size: 'small',
         slots: { default: 'Website-Konfiguration für proceedings.mlr.press', leadingVisual: { values: { name: 'globe' } } }
       })}</div>`)))

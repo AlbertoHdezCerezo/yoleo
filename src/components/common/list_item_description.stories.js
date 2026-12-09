@@ -1,11 +1,11 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { EyebrowController } from './eyebrow_controller.js'
-import { ListController } from './list_controller.js'
-import { ListItemDescriptionController } from './list_item_description_controller.js'
-import { ProgressBarController } from './progress_bar_controller.js'
-import { TextController } from './text_controller.js'
+import { EyebrowComponent } from './eyebrow_component.js'
+import { ListComponent } from './list_component.js'
+import { ListItemDescriptionComponent } from './list_item_description_component.js'
+import { ProgressBarComponent } from './progress_bar_component.js'
+import { TextComponent } from './text_component.js'
 
 export default { title: 'Common/ListItemDescription', parameters: { layout: 'fullscreen' } }
 
@@ -16,14 +16,14 @@ const line = (name, text, options = {}) => ({ ...options, slots: { ...(name && {
 
 /** Lines on their own, stacked as a ListItem stacks them: a flex column with a 6px gap. */
 const lines = (...options) => html`
-  <div class="tw:flex tw:flex-col tw:gap-1.5">${options.map(option => ListItemDescriptionController.render(option))}</div>`
+  <div class="tw:flex tw:flex-col tw:gap-1.5">${options.map(option => ListItemDescriptionComponent.render(option))}</div>`
 
 /** A row with the lines under its title. */
 const row = (id, descriptions) => ({ id, slots: { default: 'Quarterly letter, Q3', descriptions } })
 
-/** Rows in a ListController, as they always sit, 440px wide at most. */
+/** Rows in a ListComponent, as they always sit, 440px wide at most. */
 const rows = (label, items) => html`
-  <div class="tw:w-[440px] tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">${ListController.render({ aria: { label }, slots: { items } })}</div>`
+  <div class="tw:w-[440px] tw:max-w-[calc(100vw-6rem)] tw:border-t tw:border-line">${ListComponent.render({ aria: { label }, slots: { items } })}</div>`
 
 /** The lines on their own, at a narrow details column's width. */
 const onItsOwn = (descriptions) => html`<div class="tw:w-[280px] tw:max-w-[calc(100vw-6rem)]">${lines(...descriptions)}</div>`
@@ -69,7 +69,7 @@ export const Overview = {
   })))
 }
 
-export const Playground = playground(ListItemDescriptionController, {
+export const Playground = playground(ListItemDescriptionComponent, {
   args: { slots: { icon: icon('folder'), default: '/YoLeo/Papers to read/2026/Spring semester' } },
   frame: component => html`<div class="tw:w-[240px] tw:max-w-[calc(100vw-6rem)]">${component}</div>`
 })
@@ -87,7 +87,7 @@ const pane = (width, content) => html`
     <div class="tw:flex tw:flex-col tw:gap-3">${content}</div>
   </div>`
 
-const title = words => TextController.render({ size: 'large', weight: 'semibold', slots: { default: words } })
+const title = words => TextComponent.render({ size: 'large', weight: 'semibold', slots: { default: words } })
 
 export const OnItsOwn = {
   name: 'On its own',
@@ -101,15 +101,15 @@ export const OnItsOwn = {
       ${title('Quarterly letter, Q3')}
       ${lines(FAILED, REASON, LINK, FOLDER)}`)),
     example('Side panel · the current download · 400px, as Ds01', pane('tw:w-[400px]', html`
-      ${EyebrowController.render({ slots: { default: 'Now' } })}
+      ${EyebrowComponent.render({ slots: { default: 'Now' } })}
       ${title('Annual report 2025')}
       ${lines(
         line('link', 'example-corp.com/investors/annual-report-2025.pdf'),
         line('pulse', '3.1 of 4.8 MB', { tone: 'ink', slots: { state: 'Sending' } }),
         line('folder', '/YoLeo/Reports/Annual reports/Example Corp/2025', { path: true }))}
-      ${ProgressBarController.render({ size: 'small', values: { value: 64, label: 'Sending' } })}`)),
+      ${ProgressBarComponent.render({ size: 'small', values: { value: 64, label: 'Sending' } })}`)),
     example('Popup · a finished batch · 480px, as Dp15', pane('tw:w-[480px]', html`
-      ${TextController.render({ font: 'ui', weight: 'semibold', slots: { default: 'Sent again: 2 of 3' } })}
+      ${TextComponent.render({ font: 'ui', weight: 'semibold', slots: { default: 'Sent again: 2 of 3' } })}
       ${lines(
         line('check', 'Slides from the talk, Reading list for the seminar', { tone: 'success', slots: { state: '2 queued' } }),
         line('no-access', 'Quarterly letter, Q3: the website refused access (403)', { tone: 'danger', slots: { state: '1 couldn’t' } }))}`))

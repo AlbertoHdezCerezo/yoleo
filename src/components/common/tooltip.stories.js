@@ -2,8 +2,8 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { IconController } from './icon_controller.js'
-import { TooltipController } from './tooltip_controller.js'
+import { IconComponent } from './icon_component.js'
+import { TooltipComponent } from './tooltip_component.js'
 
 export default { title: 'Common/Tooltip', parameters: { layout: 'fullscreen' } }
 
@@ -12,7 +12,7 @@ export default { title: 'Common/Tooltip', parameters: { layout: 'fullscreen' } }
 const BUTTON = 'tw:h-9 tw:px-3 tw:border tw:border-edge tw:bg-surface tw:text-ink tw:font-ui tw:text-sm'
 const ICON_BUTTON = 'tw:inline-flex tw:size-9 tw:items-center tw:justify-center tw:border tw:border-edge tw:bg-surface tw:text-ink'
 const button = text => html`<button type="button" class=${BUTTON}>${text}</button>`
-const plus = () => IconController.render({ values: { name: 'plus' } })
+const plus = () => IconComponent.render({ values: { name: 'plus' } })
 const iconButton = () => html`<button type="button" class=${ICON_BUTTON}>${plus()}</button>`
 
 // Room for the bubble to open into, so it never covers an example's caption or its neighbour.
@@ -42,24 +42,24 @@ const HOVER_OR_TAB = 'Hover each one, or Tab to it, to see its tooltip.'
 
 const types = () => examples(
   example('Label · names an icon-only button', roomBelow(
-    TooltipController.render({ values: { type: 'label' }, slots: { trigger: iconButton(), default: 'New folder' } }))),
+    TooltipComponent.render({ values: { type: 'label' }, slots: { trigger: iconButton(), default: 'New folder' } }))),
   example('Description · adds to a visible name', roomBelow(
-    TooltipController.render({ slots: { trigger: button('Download'), default: 'Up to 100 MB' } }))))
+    TooltipComponent.render({ slots: { trigger: button('Download'), default: 'Up to 100 MB' } }))))
 
 const LONG_TITLE = 'Annual report 2025: board summary and outlook'
 
 // Ids take a suffix, since Overview shows a panel per appearance on the same page.
 const triggers = idSuffix => examples(
-  example('A link', roomBelow(TooltipController.render({
+  example('A link', roomBelow(TooltipComponent.render({
     slots: {
       trigger: html`<a href="https://example.com/privacy" target="_blank" class="tw:text-ink tw:underline">Privacy policy</a>`,
       default: 'Opens in a new tab'
     }
   }))),
   example('Inside a component · its tooltip slot', roomBelow(host(
-    TooltipController.render({ id: `host-tooltip-${idSuffix}`, slots: { default: 'Up to 100 MB' } }),
+    TooltipComponent.render({ id: `host-tooltip-${idSuffix}`, slots: { default: 'Up to 100 MB' } }),
     { id: `host-tooltip-${idSuffix}` }))),
-  example('Cut text, nothing focusable around it · hover only', roomForTwoLines(TooltipController.render({
+  example('Cut text, nothing focusable around it · hover only', roomForTwoLines(TooltipComponent.render({
     values: { delay: 'medium' },
     slots: { trigger: html`<span class="tw:block tw:w-40 tw:truncate tw:text-sm">${LONG_TITLE}</span>`, default: LONG_TITLE }
   }))))
@@ -80,7 +80,7 @@ export const Overview = {
  * The tooltip as a component's `tooltip` slot renders it, inside its host. A label tooltip names an icon-only
  * host, so give it the button's name ("New folder") when switching to it; a description adds to a named one.
  */
-export const Playground = playground(TooltipController, {
+export const Playground = playground(TooltipComponent, {
   args: { id: 'playground-tooltip', slots: { default: 'Up to 100 MB' } },
   frame: host
 })
@@ -118,7 +118,7 @@ export const Directions = {
       `then shifts inside. ${HOVER_OR_TAB}`
   }, examples(...DIRECTIONS.map(([direction, where]) => example(
     `${direction} · ${where}`,
-    roomAround(TooltipController.render({ values: { direction }, slots: { trigger: button(direction), default: 'Up to 100 MB' } }))))))),
+    roomAround(TooltipComponent.render({ values: { direction }, slots: { trigger: button(direction), default: 'Up to 100 MB' } }))))))),
   play: openFirstTooltip
 }
 
@@ -127,16 +127,16 @@ export const Delays = {
     title: 'Delays',
     description: 'The time between the pointer reaching the trigger and the tooltip showing. Keyboard focus shows it at once.'
   }, examples(
-    example('Short · 50 ms (default)', roomBelow(TooltipController.render({ slots: { trigger: button('Short'), default: 'Shown after 50 ms' } }))),
-    example('Medium · 400 ms', roomBelow(TooltipController.render({ values: { delay: 'medium' }, slots: { trigger: button('Medium'), default: 'Shown after 400 ms' } }))),
-    example('Long · 1200 ms', roomBelow(TooltipController.render({ values: { delay: 'long' }, slots: { trigger: button('Long'), default: 'Shown after 1200 ms' } }))))))
+    example('Short · 50 ms (default)', roomBelow(TooltipComponent.render({ slots: { trigger: button('Short'), default: 'Shown after 50 ms' } }))),
+    example('Medium · 400 ms', roomBelow(TooltipComponent.render({ values: { delay: 'medium' }, slots: { trigger: button('Medium'), default: 'Shown after 400 ms' } }))),
+    example('Long · 1200 ms', roomBelow(TooltipComponent.render({ values: { delay: 'long' }, slots: { trigger: button('Long'), default: 'Shown after 1200 ms' } }))))))
 }
 
 export const LongText = {
   render: () => showcase(section({
     title: 'Long text',
     description: 'One line is the norm; longer text wraps at 240px.'
-  }, examples(example('Wraps at 240px', html`<div class="tw:pb-16">${TooltipController.render({
+  }, examples(example('Wraps at 240px', html`<div class="tw:pb-16">${TooltipComponent.render({
     slots: {
       trigger: button('Download folder'),
       default: 'Each document in the folder is sent to your reMarkable, up to 100 MB in all; larger ones are skipped.'
@@ -150,7 +150,7 @@ export const InsideAClippingContainer = {
     title: 'Inside a clipping container',
     description: 'It opens in the top layer, so a box that hides its overflow (a 480px popup, a scrolling list) never clips it.'
   }, examples(example('In a 48px box with overflow hidden', roomBelow(html`<div class="tw:h-12 tw:overflow-hidden tw:p-1 tw:border tw:border-line">
-    ${TooltipController.render({ slots: { trigger: button('Download'), default: 'Up to 100 MB' } })}
+    ${TooltipComponent.render({ slots: { trigger: button('Download'), default: 'Up to 100 MB' } })}
   </div>`))))),
   play: openFirstTooltip
 }

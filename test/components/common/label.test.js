@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { LabelController } from '../../../src/components/common/label_controller.js'
+import { LabelComponent } from '../../../src/components/common/label_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -38,7 +38,7 @@ class Filters extends BaseComponent {
   }
 
   static template () {
-    return html`${LabelController.render({ ...TOKEN, actions: { remove: this.boundMethodToChildComponent('removeFailedFilter') } })}`
+    return html`${LabelComponent.render({ ...TOKEN, actions: { remove: this.boundMethodToChildComponent('removeFailedFilter') } })}`
   }
 
   removeFailedFilter () {
@@ -72,7 +72,7 @@ describe('Label', () => {
 
   describe('.render', () => {
     test('renders a span with the medium size and the default look, its text, and no button', async () => {
-      const { element } = await mount(LabelController, { slots: { default: 'PDF' } })
+      const { element } = await mount(LabelComponent, { slots: { default: 'PDF' } })
 
       expect(element.localName).toBe('span')
       expect(element.dataset.variant).toBe('default')
@@ -88,7 +88,7 @@ describe('Label', () => {
       ['small', ['tw:h-4.5', 'tw:px-1.25', 'tw:gap-0.75', 'tw:text-[11px]']],
       ['large', ['tw:h-6.5', 'tw:px-2.25', 'tw:gap-1.5', 'tw:text-[13px]']]
     ])('the %s size adds its classes and writes data-size', async (size, classes) => {
-      const { element } = await mount(LabelController, { size, slots: { default: 'PDF' } })
+      const { element } = await mount(LabelComponent, { size, slots: { default: 'PDF' } })
 
       expect(element.dataset.size).toBe(size)
       expect(classesOf(element)).toEqual(expect.arrayContaining(classes))
@@ -101,7 +101,7 @@ describe('Label', () => {
       ['attention', ['tw:border-attention', 'tw:bg-attention-tint', 'tw:text-attention']],
       ['danger', ['tw:border-danger', 'tw:bg-danger-tint', 'tw:text-danger']]
     ])('the %s variant adds its classes and writes data-variant', async (variant, classes) => {
-      const { element } = await mount(LabelController, { variant, slots: { default: 'Waiting', leadingVisual: CHECK } })
+      const { element } = await mount(LabelComponent, { variant, slots: { default: 'Waiting', leadingVisual: CHECK } })
 
       expect(element.dataset.variant).toBe(variant)
       expect(classesOf(element)).toEqual(expect.arrayContaining(classes))
@@ -114,7 +114,7 @@ describe('Label', () => {
       ['attention', 'tw:bg-attention-tint', ['tw:data-[solid=true]:bg-attention', 'tw:data-[solid=true]:text-attention-on']],
       ['danger', 'tw:bg-danger-tint', ['tw:data-[solid=true]:bg-danger', 'tw:data-[solid=true]:text-danger-on']]
     ])('solid %s writes data-solid, keeping its plain tint and its fill behind it', async (variant, tint, fill) => {
-      const { element } = await mount(LabelController, { variant, solid: true, slots: { default: 'Failed', leadingVisual: CHECK } })
+      const { element } = await mount(LabelComponent, { variant, solid: true, slots: { default: 'Failed', leadingVisual: CHECK } })
 
       expect(element.dataset.solid).toBe('true')
       expect(classesOf(element)).toEqual(expect.arrayContaining(fill))
@@ -122,21 +122,21 @@ describe('Label', () => {
     })
 
     test.each(['default', 'pending'])('solid with the %s variant is refused', (variant) => {
-      const error = errorFrom(() => LabelController.render({ variant, solid: true, slots: { default: 'PDF' } }))
+      const error = errorFrom(() => LabelComponent.render({ variant, solid: true, slots: { default: 'PDF' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--label')
     })
 
     test.each(['success', 'attention', 'danger'])('the %s variant without a leading visual is refused', (variant) => {
-      const error = errorFrom(() => LabelController.render({ variant, slots: { default: 'Failed' } }))
+      const error = errorFrom(() => LabelComponent.render({ variant, slots: { default: 'Failed' } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--label')
     })
 
     test('a leading visual is a small icon before the text, hidden from screen readers', async () => {
-      const { element } = await mount(LabelController, { variant: 'danger', slots: { default: 'Failed', leadingVisual: { values: { name: 'no-access' } } } })
+      const { element } = await mount(LabelComponent, { variant: 'danger', slots: { default: 'Failed', leadingVisual: { values: { name: 'no-access' } } } })
       const [icon] = iconsOf(element)
 
       expect(element.firstElementChild).toBe(icon)
@@ -146,7 +146,7 @@ describe('Label', () => {
     })
 
     test('a trailing visual is a small icon after the text, whatever size the caller passed', async () => {
-      const { element } = await mount(LabelController, { slots: { default: 'arxiv.org', trailingVisual: { size: 'medium', values: { name: 'external' } } } })
+      const { element } = await mount(LabelComponent, { slots: { default: 'arxiv.org', trailingVisual: { size: 'medium', values: { name: 'external' } } } })
       const [icon] = iconsOf(element)
 
       expect(element.lastElementChild).toBe(icon)
@@ -157,19 +157,19 @@ describe('Label', () => {
       ['text', 'folder'],
       ['an icon name outside the set', { values: { name: 'rocket' } }]
     ])('refuses %s as a visual', (_, leadingVisual) => {
-      expect(() => LabelController.render({ slots: { default: '/YoLeo/Papers', leadingVisual } })).toThrow(ArgumentError)
+      expect(() => LabelComponent.render({ slots: { default: '/YoLeo/Papers', leadingVisual } })).toThrow(ArgumentError)
     })
 
     test('refuses a missing default slot', () => {
-      expect(() => LabelController.render()).toThrow(ArgumentError)
+      expect(() => LabelComponent.render()).toThrow(ArgumentError)
     })
 
     test('renders only as a span', () => {
-      expect(() => LabelController.render({ tag: 'button', slots: { default: 'PDF' } })).toThrow(ArgumentError)
+      expect(() => LabelComponent.render({ tag: 'button', slots: { default: 'PDF' } })).toThrow(ArgumentError)
     })
 
     test('with removeLabel, adds an extra small invisible IconButton with the x icon, named by a label tooltip of those words', async () => {
-      const { element } = await mount(LabelController, { id: 'failed-filter', ...TOKEN })
+      const { element } = await mount(LabelComponent, { id: 'failed-filter', ...TOKEN })
       const button = removeButtonOf(element)
       const bubble = document.getElementById('failed-filter-remove-tooltip-bubble')
 
@@ -182,7 +182,7 @@ describe('Label', () => {
     })
 
     test('without an id, the remove button points at the bubble from the generated id', async () => {
-      const { element } = await mount(LabelController, TOKEN)
+      const { element } = await mount(LabelComponent, TOKEN)
       const bubbleId = removeButtonOf(element).getAttribute('aria-labelledby')
 
       expect(bubbleId).toBe(`${element.id}-remove-tooltip-bubble`)
@@ -190,7 +190,7 @@ describe('Label', () => {
     })
 
     test('removeLabel with a trailing visual is refused', () => {
-      const error = errorFrom(() => LabelController.render({ ...TOKEN, slots: { ...TOKEN.slots, trailingVisual: CHECK } }))
+      const error = errorFrom(() => LabelComponent.render({ ...TOKEN, slots: { ...TOKEN.slots, trailingVisual: CHECK } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--label')

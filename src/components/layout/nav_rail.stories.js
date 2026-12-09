@@ -1,7 +1,7 @@
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { NavRailController } from './nav_rail_controller.js'
+import { NavRailComponent } from './nav_rail_component.js'
 
 export default { title: 'Layout/NavRail', parameters: { layout: 'fullscreen' } }
 
@@ -49,7 +49,7 @@ const railOptions = ({ name, current = 'downloads', count = 4, cloudState = 'con
   }
 })
 
-const rail = options => NavRailController.render(railOptions(options))
+const rail = options => NavRailComponent.render(railOptions(options))
 
 /**
  * The rail on the left of a surface of the given height, as PopupFrame and
@@ -79,7 +79,7 @@ export const Overview = {
 
 const PLAYGROUND = railOptions({ name: 'YoLeo' })
 
-export const Playground = playground(NavRailController, {
+export const Playground = playground(NavRailComponent, {
   args: { ...PLAYGROUND.values, slots: PLAYGROUND.slots },
   frame: component => surface(component)
 })

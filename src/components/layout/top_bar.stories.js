@@ -1,7 +1,7 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import { TopBarController } from './top_bar_controller.js'
+import { TopBarComponent } from './top_bar_component.js'
 
 export default { title: 'Layout/TopBar', parameters: { layout: 'fullscreen' } }
 
@@ -110,11 +110,11 @@ export const Overview = {
   render: () => showcase(section(
     { title: 'TopBar', description: 'The Manager\'s navigation across the top: the wordmark, the five areas as tabs with their counters, the cloud status and the avatar that opens the profile. During set-up, only the wordmark, "Set up" and a help link.' },
     bothAppearances(appearance => column(
-      example('Areas · Downloads current · Dm01', manager(TopBarController.render(named(areas('downloads'), `areas, ${appearance}`)))),
-      example('Set-up · PairP3', manager(TopBarController.render(named(SETUP, `set-up, ${appearance}`))))))))
+      example('Areas · Downloads current · Dm01', manager(TopBarComponent.render(named(areas('downloads'), `areas, ${appearance}`)))),
+      example('Set-up · PairP3', manager(TopBarComponent.render(named(SETUP, `set-up, ${appearance}`))))))))
 }
 
-export const Playground = playground(TopBarController, {
+export const Playground = playground(TopBarComponent, {
   // Both modes' slots, so switching the mode shows the other bar; each mode reads only its own.
   args: { label: 'YoLeo', profileLabel: 'Profile and preferences', slots: { ...areas('downloads').slots, ...SETUP.slots } },
   frame: bar => manager(bar)
@@ -125,16 +125,16 @@ export const CurrentArea = {
   render: () => showcase(section(
     { title: 'Current area', description: 'Each area current: in ink, underlined the bar\'s full height and marked as the current page. The counters say what is waiting in Downloads and Notices, and leave when there is nothing. A view that switches areas with a press gets buttons that look the same.' },
     group('With counters', column(...AREAS.map(({ key, label }) =>
-      example(`${label} · Downloads 4, Notices 4`, manager(TopBarController.render(named(areas(key), `${label} current, with counters`))))))),
+      example(`${label} · Downloads 4, Notices 4`, manager(TopBarComponent.render(named(areas(key), `${label} current, with counters`))))))),
     group('Without counters', column(...AREAS.map(({ key, label }) =>
-      example(label, manager(TopBarController.render(named(areas(key, {}), `${label} current, without counters`))))))),
+      example(label, manager(TopBarComponent.render(named(areas(key, {}), `${label} current, without counters`))))))),
     group('As buttons', example('Downloads current · buttons instead of links',
-      manager(TopBarController.render(named(withButtonTabs(areas('downloads')), 'tabs as buttons')))))))
+      manager(TopBarComponent.render(named(withButtonTabs(areas('downloads')), 'tabs as buttons')))))))
 }
 
 export const SetUp = {
   name: 'Set-up',
   render: () => showcase(section(
     { title: 'Set-up', description: 'While YoLeo is not yet paired there is nowhere else to go: the wordmark, the muted "Set up" title and the "Help with set-up" link at the far end, as on PairP3.' },
-    bothAppearances(appearance => example('PairP3', manager(TopBarController.render(named(SETUP, appearance)))))))
+    bothAppearances(appearance => example('PairP3', manager(TopBarComponent.render(named(SETUP, appearance)))))))
 }

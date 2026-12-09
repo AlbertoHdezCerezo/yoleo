@@ -5,12 +5,12 @@ import { DownloadConfiguration } from '../../app/models/download_configuration.j
 import { BaseModel } from '../../lib/model/index.js'
 import { Database } from '../../lib/storage/index.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import { PickerFolder } from '../common/folder_picker_controller.js'
-import { HeadingController } from '../common/heading_controller.js'
-import { LinkController } from '../common/link_controller.js'
-import { ListController } from '../common/list_controller.js'
-import { SidePanelPinnedAreaController } from '../layout/side_panel_pinned_area_controller.js'
-import { ConfigurationEditorController } from './configuration_editor_controller.js'
+import { PickerFolder } from '../common/folder_picker_component.js'
+import { HeadingComponent } from '../common/heading_component.js'
+import { LinkComponent } from '../common/link_component.js'
+import { ListComponent } from '../common/list_component.js'
+import { SidePanelPinnedAreaComponent } from '../layout/side_panel_pinned_area_component.js'
+import { ConfigurationEditorComponent } from './configuration_editor_component.js'
 
 export default { title: 'Configurations/ConfigurationEditor', parameters: { layout: 'fullscreen' } }
 
@@ -130,7 +130,7 @@ const options = ({ title, slots = {}, ...variants } = {}) => {
  * @param {string} words
  * @returns {unknown}
  */
-const title = (id, words) => HeadingController.render({ id, tag: 'h3', size: 'xsmall', slots: { default: words } })
+const title = (id, words) => HeadingComponent.render({ id, tag: 'h3', size: 'xsmall', slots: { default: words } })
 
 /**
  * A titled editor, as each place shows it.
@@ -141,7 +141,7 @@ const title = (id, words) => HeadingController.render({ id, tag: 'h3', size: 'xs
  * @returns {import('lit-html').TemplateResult}
  */
 const titled = (id, words, args = {}) => html`
-  <div class="tw:flex tw:flex-col tw:gap-4">${title(id, words)}${ConfigurationEditorController.render(options({ ...args, title: id }))}</div>`
+  <div class="tw:flex tw:flex-col tw:gap-4">${title(id, words)}${ConfigurationEditorComponent.render(options({ ...args, title: id }))}</div>`
 
 /**
  * Content at a surface's width, never wider than a narrow canvas. Width classes are passed written out in full, so
@@ -159,7 +159,7 @@ const card = content => box('tw:w-[424px]', html`<div class="tw:border tw:border
 // Cp03: the popup's Configurations list, its row for arxiv.org opened in place with the editor in it.
 const popupRow = id => box('tw:w-[424px]', html`
   <div class="tw:border tw:border-line tw:bg-page">
-    ${ListController.render({
+    ${ListComponent.render({
       aria: { label: 'Configurations' },
       slots: {
         items: [{
@@ -169,7 +169,7 @@ const popupRow = id => box('tw:w-[424px]', html`
             default: 'arxiv.org',
             leadingVisual: { values: { name: 'globe' } },
             trailingVisual: { values: { name: 'chevron-down' } },
-            extra: html`<div class="tw:pt-3">${ConfigurationEditorController.render(options({ kind: 'site', title: `${id}-title` }))}</div>`
+            extra: html`<div class="tw:pt-3">${ConfigurationEditorComponent.render(options({ kind: 'site', title: `${id}-title` }))}</div>`
           }
         }]
       }
@@ -177,7 +177,7 @@ const popupRow = id => box('tw:w-[424px]', html`
   </div>`)
 
 // Cs02: the side panel's pinned area, 400px wide, with the default's editor under its title.
-const pinned = id => box('tw:w-[400px]', SidePanelPinnedAreaController.render({
+const pinned = id => box('tw:w-[400px]', SidePanelPinnedAreaComponent.render({
   slots: {
     eyebrow: 'Editing',
     close: { values: { label: 'Close the editor' } },
@@ -211,7 +211,7 @@ export const Overview = {
 }
 
 const { values: _, ...playgroundArgs } = options({ kind: 'site' })
-const playgroundStory = playground(ConfigurationEditorController, {
+const playgroundStory = playground(ConfigurationEditorComponent, {
   // the values by name, so each gets its control
   args: { ...VALUES, ...playgroundArgs },
   // the slots hold PickerFolders, not data the Controls panel can edit; submissions is the editor's own
@@ -266,7 +266,7 @@ export const Messages = {
       example('The site already has one (Cp05)', card(titled('messages-taken', 'New site', {
         kind: 'site',
         slots: {
-          site: siteField('arxiv.org', html`arxiv.org already has a configuration. ${LinkController.render({ attributes: { href: '#arxiv-org' }, slots: { default: 'Edit it' } })}`),
+          site: siteField('arxiv.org', html`arxiv.org already has a configuration. ${LinkComponent.render({ attributes: { href: '#arxiv-org' }, slots: { default: 'Edit it' } })}`),
           delete: null,
           submit: submit(true)
         }
@@ -316,7 +316,7 @@ const WORDS = {
     type: 'Enter a number.',
     siteIsAHostName: NOT_A_SITE,
     siteIsRequiredForSites: NOT_A_SITE,
-    siteIsUnique: html`arxiv.org already has a configuration. ${LinkController.render({ attributes: { href: '#arxiv-org' }, slots: { default: 'Edit it' } })}`,
+    siteIsUnique: html`arxiv.org already has a configuration. ${LinkComponent.render({ attributes: { href: '#arxiv-org' }, slots: { default: 'Edit it' } })}`,
     folderPathIsAbsolute: 'Choose a folder from the top of your reMarkable.',
     folderPathHasNoEmptyName: 'Every folder needs a name.',
     sizeLimitIsPositive: WRONG_SIZE,
@@ -359,8 +359,8 @@ const savedConfigurations = async () => {
  * @returns {import('lit-html').TemplateResult}
  */
 const fromModel = (id, words, configuration, values = {}) => {
-  const options = ConfigurationEditorController.optionsFor(configuration, { words: WORDS, folders: folders() })
-  return card(html`<div class="tw:flex tw:flex-col tw:gap-4">${title(id, words)}${ConfigurationEditorController.render({
+  const options = ConfigurationEditorComponent.optionsFor(configuration, { words: WORDS, folders: folders() })
+  return card(html`<div class="tw:flex tw:flex-col tw:gap-4">${title(id, words)}${ConfigurationEditorComponent.render({
     ...options,
     aria: { labelledby: id },
     values: { ...options.values, ...values }

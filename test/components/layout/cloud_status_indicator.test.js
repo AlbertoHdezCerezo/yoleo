@@ -4,7 +4,7 @@
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import * as Layout from '../../../src/components/layout/index.js'
-import { CloudStatusIndicatorController } from '../../../src/components/layout/cloud_status_indicator_controller.js'
+import { CloudStatusIndicatorComponent } from '../../../src/components/layout/cloud_status_indicator_component.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -45,7 +45,7 @@ class Rail extends BaseComponent {
   }
 
   static template () {
-    return html`${CloudStatusIndicatorController.render({
+    return html`${CloudStatusIndicatorComponent.render({
       values: { ...CONNECTED.values, state: this.state },
       actions: { check: this.boundMethodToChildComponent('checkConnection') }
     })}`
@@ -85,7 +85,7 @@ describe('CloudStatusIndicator', () => {
 
   describe('.render', () => {
     test('renders an invisible Button filling it, with the muted tablet icon, connected and in the rail by default', async () => {
-      const { element } = await mount(CloudStatusIndicatorController, CONNECTED)
+      const { element } = await mount(CloudStatusIndicatorComponent, CONNECTED)
       const button = buttonOf(element)
 
       expect(button.dataset.controller).toBe('yo-common--button')
@@ -101,7 +101,7 @@ describe('CloudStatusIndicator', () => {
     })
 
     test.each(Object.entries(DOTS))('%s, writes its state and draws its dot, hidden from screen readers', async (state, [colour, shape]) => {
-      const { element } = await mount(CloudStatusIndicatorController, { values: { ...CONNECTED.values, state } })
+      const { element } = await mount(CloudStatusIndicatorComponent, { values: { ...CONNECTED.values, state } })
 
       expect(element.getAttribute('data-yo-layout--cloud-status-indicator-state-value')).toBe(state)
       expect(dotOf(element).classList).toContain(colour)
@@ -110,13 +110,13 @@ describe('CloudStatusIndicator', () => {
     })
 
     test('in forced colours, draws the dot in the system text colour', async () => {
-      const { element } = await mount(CloudStatusIndicatorController, CONNECTED)
+      const { element } = await mount(CloudStatusIndicatorComponent, CONNECTED)
 
       expect([...dotOf(element).classList]).toEqual(expect.arrayContaining(['tw:forced-colors:forced-color-adjust-none', 'tw:forced-colors:text-[CanvasText]']))
     })
 
     test('checking, writes its state and keeps the tablet icon, with a small spinner, hidden from screen readers, in place of the dot', async () => {
-      const { element } = await mount(CloudStatusIndicatorController, { values: { ...CONNECTED.values, state: 'checking' } })
+      const { element } = await mount(CloudStatusIndicatorComponent, { values: { ...CONNECTED.values, state: 'checking' } })
 
       expect(element.getAttribute('data-yo-layout--cloud-status-indicator-state-value')).toBe('checking')
       expect(iconOf(element).getAttribute('data-yo-common--icon-name-value')).toBe('tablet')
@@ -127,13 +127,13 @@ describe('CloudStatusIndicator', () => {
     })
 
     test('checking, in forced colours, draws the spinner\'s halo in the background colour', async () => {
-      const { element } = await mount(CloudStatusIndicatorController, { values: { ...CONNECTED.values, state: 'checking' } })
+      const { element } = await mount(CloudStatusIndicatorComponent, { values: { ...CONNECTED.values, state: 'checking' } })
 
       expect(spinnerOf(element).classList).toContain('tw:forced-colors:outline-[Canvas]')
     })
 
     test('its button is named by a label tooltip inside it, whose bubble shows the label', async () => {
-      const { element } = await mount(CloudStatusIndicatorController, { ...CONNECTED, id: 'cloud-status' })
+      const { element } = await mount(CloudStatusIndicatorComponent, { ...CONNECTED, id: 'cloud-status' })
       const button = buttonOf(element)
 
       expect(tooltipOf(element).getAttribute('data-yo-common--tooltip-type-value')).toBe('label')
@@ -146,7 +146,7 @@ describe('CloudStatusIndicator', () => {
       ['rail', ['tw:w-full', 'tw:h-14'], 'large', 'e'],
       ['topBar', ['tw:size-10'], 'medium', 's']
     ])('placement %s, sizes the indicator and its icon and opens the tooltip that way', async (placement, size, iconSize, direction) => {
-      const { element } = await mount(CloudStatusIndicatorController, { ...CONNECTED, placement })
+      const { element } = await mount(CloudStatusIndicatorComponent, { ...CONNECTED, placement })
 
       expect(element.dataset.placement).toBe(placement)
       expect([...element.classList]).toEqual(expect.arrayContaining(size))
@@ -155,18 +155,18 @@ describe('CloudStatusIndicator', () => {
     })
 
     test('without a label, raises an ArgumentError', () => {
-      const error = errorFrom(() => CloudStatusIndicatorController.render({}))
+      const error = errorFrom(() => CloudStatusIndicatorComponent.render({}))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-layout--cloud-status-indicator')
     })
 
     test('with a state that is not one of the four, raises an ArgumentError', () => {
-      expect(() => CloudStatusIndicatorController.render({ values: { ...CONNECTED.values, state: 'offline' } })).toThrow(ArgumentError)
+      expect(() => CloudStatusIndicatorComponent.render({ values: { ...CONNECTED.values, state: 'offline' } })).toThrow(ArgumentError)
     })
 
     test('is exported by the layout index', () => {
-      expect(Layout.CloudStatusIndicator).toBe(CloudStatusIndicatorController)
+      expect(Layout.CloudStatusIndicator).toBe(CloudStatusIndicatorComponent)
     })
   })
 

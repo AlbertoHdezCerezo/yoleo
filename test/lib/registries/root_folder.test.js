@@ -13,8 +13,8 @@ afterEach(() => {
   fixture.remove()
 })
 
-const ui = () => new RootFolder({ path: join(fixture.path, 'lib/ui'), suffix: '_controller.js', namespace: 'Ui' })
-const app = (namedRootFolders = [ui()]) => new RootFolder({ path: join(fixture.path, 'app/components'), suffix: '_controller.js', namespace: null, namedRootFolders })
+const ui = () => new RootFolder({ path: join(fixture.path, 'lib/ui'), suffix: '_component.js', namespace: 'Ui' })
+const app = (namedRootFolders = [ui()]) => new RootFolder({ path: join(fixture.path, 'app/components'), suffix: '_component.js', namespace: null, namedRootFolders })
 
 describe('RootFolder', () => {
   describe('#name', () => {
@@ -32,17 +32,17 @@ describe('RootFolder', () => {
 
   describe('#generateExportIndex', () => {
     test('exports the top-level files of a root with a namespace, then its folders', () => {
-      fixture.add('lib/ui/button_controller.js', 'lib/ui/forms/field_controller.js')
+      fixture.add('lib/ui/button_component.js', 'lib/ui/forms/field_component.js')
 
       ui().generateExportIndex()
 
       expect(fixture.index('lib/ui')).toBe(HEADER +
-        "export { ButtonController as Button } from './button_controller.js'\n" +
+        "export { ButtonComponent as Button } from './button_component.js'\n" +
         "export * as Forms from './forms/index.js'\n")
     })
 
     test('exports the folders of a root without a namespace, leaving its top-level files out, then the roots with one', () => {
-      fixture.add('app/components/stray_controller.js', 'app/components/downloads/row_controller.js', 'lib/ui/button_controller.js')
+      fixture.add('app/components/stray_component.js', 'app/components/downloads/row_component.js', 'lib/ui/button_component.js')
 
       app().generateExportIndex()
 
@@ -52,7 +52,7 @@ describe('RootFolder', () => {
     })
 
     test('refuses a root with a namespace named like a folder of the root without one', () => {
-      fixture.add('app/components/ui/row_controller.js', 'lib/ui/button_controller.js')
+      fixture.add('app/components/ui/row_component.js', 'lib/ui/button_component.js')
 
       expect(() => app().generateExportIndex()).toThrow(RegistryError)
     })

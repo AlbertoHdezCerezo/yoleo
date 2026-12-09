@@ -4,11 +4,11 @@ import { appearances, column, example, section, showcase } from '../../../.story
 import { DownloadConfiguration } from '../../app/models/download_configuration.js'
 import { BaseModel } from '../../lib/model/index.js'
 import { Database } from '../../lib/storage/index.js'
-import { PickerFolder } from '../common/folder_picker_controller.js'
-import { ListController } from '../common/list_controller.js'
-import { ListCountBarController } from '../common/list_count_bar_controller.js'
-import { SelectionPanelController } from '../common/selection_panel_controller.js'
-import { ConfigurationEditorController } from './configuration_editor_controller.js'
+import { PickerFolder } from '../common/folder_picker_component.js'
+import { ListComponent } from '../common/list_component.js'
+import { ListCountBarComponent } from '../common/list_count_bar_component.js'
+import { SelectionPanelComponent } from '../common/selection_panel_component.js'
+import { ConfigurationEditorComponent } from './configuration_editor_component.js'
 import SiteConfigurationRow from './site_configuration_row.js'
 
 // No Playground: SiteConfigurationRow is not a component, only the options it gives a ListItem.
@@ -120,7 +120,7 @@ const rowOf = (prefix, configuration, options = {}) => SiteConfigurationRow.opti
 const openRowOf = (prefix, configuration) => rowOf(prefix, configuration, {
   opensInPlace: true,
   expanded: true,
-  editor: ConfigurationEditorController.optionsFor(configuration, { words: EDITOR_WORDS, folders: folders() })
+  editor: ConfigurationEditorComponent.optionsFor(configuration, { words: EDITOR_WORDS, folders: folders() })
 })
 
 /**
@@ -142,7 +142,7 @@ const box = (width, content) => html`<div class="${width} tw:max-w-[calc(100vw-6
  * @returns {import('lit-html').TemplateResult}
  */
 const list = (label, items, width = 'tw:w-[424px]') => box(width, html`
-  <div class="tw:border-t tw:border-line">${ListController.render({ aria: { label }, slots: { items } })}</div>`)
+  <div class="tw:border-t tw:border-line">${ListComponent.render({ aria: { label }, slots: { items } })}</div>`)
 
 /**
  * The Default list, then the Sites list, as the view stacks them (Cp01).
@@ -234,17 +234,17 @@ export const Selecting = {
     const prefix = `selecting-${appearance}`
     return box('tw:w-[424px]', html`
       <div class="tw:relative tw:border-t tw:border-line tw:pb-18">
-        ${ListCountBarController.render({
+        ${ListCountBarComponent.render({
           id: `${prefix}-count`,
           selecting: true,
           values: { countLabel: `${SITES.length} sites`, selectLabel: 'Select', cancelLabel: 'Cancel' }
         })}
-        ${ListController.render({
+        ${ListComponent.render({
           aria: { label: 'Sites' },
           selecting: true,
           slots: { items: SITES.map(site => rowOf(prefix, site, { selected: [CONFIGURATIONS.arxiv, CONFIGURATIONS.neurips].includes(site) })) }
         })}
-        ${SelectionPanelController.render({
+        ${SelectionPanelComponent.render({
           id: `${prefix}-panel`,
           values: {
             selecting: true,

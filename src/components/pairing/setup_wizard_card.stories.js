@@ -3,10 +3,10 @@ import { appearances, column, example, section, showcase } from '../../../.story
 import { Account } from '../../app/models/account.js'
 import { DownloadConfiguration } from '../../app/models/download_configuration.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { LinkController } from '../common/link_controller.js'
-import { TextController } from '../common/text_controller.js'
-import { ManagerPageController } from '../layout/manager_page_controller.js'
-import { SetupWizardCardController } from './setup_wizard_card_controller.js'
+import { LinkComponent } from '../common/link_component.js'
+import { TextComponent } from '../common/text_component.js'
+import { ManagerPageComponent } from '../layout/manager_page_component.js'
+import { SetupWizardCardComponent } from './setup_wizard_card_component.js'
 
 // A Manager tab shows one wizard card at a time: the stories put a light and a dark one, or several steps, on one
 // canvas, so the cards' regions repeat their names.
@@ -26,7 +26,7 @@ const CARD_WIDTH = 'tw:w-130 tw:max-w-[calc(100vw-6rem)] tw:md:max-w-[calc(50vw-
  * @param {object} options SetupWizardCard's options
  * @returns {import('lit-html').TemplateResult} the card at the board's width
  */
-const wizard = options => html`<div class=${CARD_WIDTH}>${SetupWizardCardController.render(options)}</div>`
+const wizard = options => html`<div class=${CARD_WIDTH}>${SetupWizardCardComponent.render(options)}</div>`
 
 /** The step-1 lines, laid out as PairingCodeBlock lays out its instructions. */
 const SIGN_IN_LINES = 'tw:m-0 tw:pl-5 tw:list-decimal tw:flex tw:flex-col tw:gap-1.5 tw:font-ui tw:text-sm tw:leading-5'
@@ -59,8 +59,8 @@ const DEFAULT_CONFIGURATION = new DownloadConfiguration({ kind: 'default', folde
  * @returns {import('lit-html').TemplateResult}
  */
 const signInLines = () => {
-  const line = words => html`<li>${TextController.render({ font: 'ui', size: 'medium', slots: { default: words } })}</li>`
-  const address = LinkController.render({
+  const line = words => html`<li>${TextComponent.render({ font: 'ui', size: 'medium', slots: { default: words } })}</li>`
+  const address = LinkComponent.render({
     attributes: { href: 'https://my.remarkable.com' },
     values: { external: true, externalHint: '(opens in a new tab)' },
     slots: { default: 'my.remarkable.com' }
@@ -108,7 +108,7 @@ const connected = () => ({
   slots: {
     steps: { values: { current: 2, total: 3, title: 'Step 2 of 3 · Connected' } },
     heading: HEADING,
-    connection: SetupWizardCardController.connectionFor(ACCOUNT, { words: WORDS, dateFormat: DATE_FORMAT }),
+    connection: SetupWizardCardComponent.connectionFor(ACCOUNT, { words: WORDS, dateFormat: DATE_FORMAT }),
     primaryAction: { slots: { default: 'Continue' } }
   }
 })
@@ -125,11 +125,11 @@ const done = ({ configuration = DEFAULT_CONFIGURATION } = {}) => ({
     steps: { values: { current: 3, total: 3, title: 'Step 3 of 3 · Done' } },
     heading: 'YoLeo is ready',
     description: 'Documents you send will arrive on the tablets of this reMarkable account.',
-    connection: SetupWizardCardController.connectionFor(ACCOUNT, { words: WORDS, dateFormat: DATE_FORMAT, configuration }),
-    default: TextController.render({
+    connection: SetupWizardCardComponent.connectionFor(ACCOUNT, { words: WORDS, dateFormat: DATE_FORMAT, configuration }),
+    default: TextComponent.render({
       tag: 'p',
       font: 'ui',
-      slots: { default: html`To send a document, right-click a link to a PDF or EPUB and choose ${TextController.render({ font: 'ui', weight: 'semibold', slots: { default: 'Download to reMarkable' } })}.` }
+      slots: { default: html`To send a document, right-click a link to a PDF or EPUB and choose ${TextComponent.render({ font: 'ui', weight: 'semibold', slots: { default: 'Download to reMarkable' } })}.` }
     }),
     secondaryAction: { attributes: { href: '#configurations' }, slots: { default: 'Change where documents go' } },
     primaryAction: { slots: { default: 'Start using YoLeo' } }
@@ -148,7 +148,7 @@ export const Overview = {
 }
 
 // plain words in the content, so the Controls panel can edit them; the stories below show the lines with their Link
-export const Playground = playground(SetupWizardCardController, {
+export const Playground = playground(SetupWizardCardComponent, {
   args: { ...signIn(), slots: { ...signIn().slots, default: 'Sign in at my.remarkable.com, then select Connect.' } }
 })
 
@@ -200,7 +200,7 @@ export const FromTheModel = {
  */
 const page = (card, appearance) => html`
   <div class="tw:relative tw:w-[min(1282px,calc(100vw-3rem))] tw:overflow-x-auto tw:border tw:border-line">
-    <div data-appearance=${appearance} class="tw:h-[800px] tw:w-[1280px]">${ManagerPageController.render({
+    <div data-appearance=${appearance} class="tw:h-[800px] tw:w-[1280px]">${ManagerPageComponent.render({
       mode: 'setup',
       slots: {
         topBar: {
@@ -208,7 +208,7 @@ const page = (card, appearance) => html`
           values: { label: `YoLeo, ${appearance}` },
           slots: { setupTitle: 'Set up', help: { attributes: { href: '#help' }, slots: { default: 'Help with set-up' } } }
         },
-        default: SetupWizardCardController.render(card),
+        default: SetupWizardCardComponent.render(card),
         footer: { values: { version: '0.1.0' }, slots: { default: 'Not an official reMarkable product' } }
       }
     })}</div>
@@ -219,7 +219,7 @@ export const InThePage = {
   parameters: SEVERAL_PAGES,
   render: () => showcase(section({
     title: 'In the page',
-    description: 'The card alone on ManagerPageController’s set-up mode: centred on the sunk background, under the TopBar in ' +
+    description: 'The card alone on ManagerPageComponent’s set-up mode: centred on the sunk background, under the TopBar in ' +
       'its set-up mode, above the footer.'
   }, column(
     example('Step 1 · Sign in (PairP3) · Light', page(signIn(), 'light')),

@@ -1,4 +1,4 @@
-import { ButtonController } from '../common/button_controller.js'
+import { ButtonComponent } from '../common/button_component.js'
 import StateLabel from '../common/state_label.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
 
@@ -131,7 +131,7 @@ export default class NoticeRow {
    */
   #followButtonFor ({ label, press }, describedBy) {
     const icon = this.#followIconName ? { leadingVisual: { values: { name: this.#followIconName } } } : {}
-    return ButtonController.render({ size: 'small', aria: { describedby: describedBy }, slots: { default: label, ...icon }, actions: { press } })
+    return ButtonComponent.render({ size: 'small', aria: { describedby: describedBy }, slots: { default: label, ...icon }, actions: { press } })
   }
 
   /**

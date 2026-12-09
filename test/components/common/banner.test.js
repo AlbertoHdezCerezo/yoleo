@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { BannerController } from '../../../src/components/common/banner_controller.js'
+import { BannerComponent } from '../../../src/components/common/banner_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -48,7 +48,7 @@ class Notices extends BaseComponent {
   }
 
   static template () {
-    return html`${BannerController.render({
+    return html`${BannerComponent.render({
       ...DISMISSIBLE,
       slots: {
         ...DISMISSIBLE.slots,
@@ -96,7 +96,7 @@ describe('Banner', () => {
 
   describe('.render', () => {
     test('renders a boxed section in the default variant, named by an h2 holding the heading', async () => {
-      const { element } = await mount(BannerController, NOTICE)
+      const { element } = await mount(BannerComponent, NOTICE)
 
       expect(element.localName).toBe('section')
       expect(element.dataset.variant).toBe('default')
@@ -109,14 +109,14 @@ describe('Banner', () => {
     })
 
     test('names the heading from the caller\'s id', async () => {
-      const { element } = await mount(BannerController, { ...NOTICE, id: 'not-connected' })
+      const { element } = await mount(BannerComponent, { ...NOTICE, id: 'not-connected' })
 
       expect(element.getAttribute('aria-labelledby')).toBe('not-connected-heading')
       expect(headingOf(element).id).toBe('not-connected-heading')
     })
 
     test('renders the variant\'s info icon as its first child, hidden from screen readers and lowered to the heading', async () => {
-      const { element } = await mount(BannerController, NOTICE)
+      const { element } = await mount(BannerComponent, NOTICE)
 
       expect(element.firstElementChild).toBe(iconOf(element))
       expect(iconNameOf(element)).toBe('info')
@@ -129,7 +129,7 @@ describe('Banner', () => {
       ['attention', 'alert'],
       ['danger', 'no-access']
     ])('the %s variant adds its fill, border and icon colour, and renders the %s icon', async (variant, icon) => {
-      const { element } = await mount(BannerController, { ...NOTICE, variant })
+      const { element } = await mount(BannerComponent, { ...NOTICE, variant })
 
       expect(element.dataset.variant).toBe(variant)
       expect([...element.classList]).toEqual(expect.arrayContaining(VARIANT_LOOK[variant]))
@@ -139,13 +139,13 @@ describe('Banner', () => {
     })
 
     test.each(['h3', 'h4', 'h5', 'h6'])('headingTag %s renders the heading at that level', async (headingTag) => {
-      const { element } = await mount(BannerController, { ...NOTICE, values: { headingTag } })
+      const { element } = await mount(BannerComponent, { ...NOTICE, values: { headingTag } })
 
       expect(headingOf(element).localName).toBe(headingTag)
     })
 
     test('a leading visual replaces the variant\'s icon, lowered the same, and the variant still colours it', async () => {
-      const { element } = await mount(BannerController, {
+      const { element } = await mount(BannerComponent, {
         variant: 'attention', slots: { heading: HEADING, leadingVisual: { values: { name: 'cloud-off' } } }
       })
 
@@ -156,7 +156,7 @@ describe('Banner', () => {
     })
 
     test('flush writes data-flush and swaps the boxed padding for the strip\'s, with only the bottom line', async () => {
-      const { element } = await mount(BannerController, { ...NOTICE, flush: true })
+      const { element } = await mount(BannerComponent, { ...NOTICE, flush: true })
 
       expect(element.dataset.flush).toBe('true')
       expect([...element.classList]).toEqual(expect.arrayContaining(FLUSH_LOOK))
@@ -164,25 +164,25 @@ describe('Banner', () => {
     })
 
     test('without announce, has no role', async () => {
-      const { element } = await mount(BannerController, { ...NOTICE, variant: 'danger' })
+      const { element } = await mount(BannerComponent, { ...NOTICE, variant: 'danger' })
 
       expect(element.hasAttribute('role')).toBe(false)
     })
 
     test('announced, a danger banner is an alert', async () => {
-      const { element } = await mount(BannerController, { ...NOTICE, variant: 'danger', values: { announce: true } })
+      const { element } = await mount(BannerComponent, { ...NOTICE, variant: 'danger', values: { announce: true } })
 
       expect(element.getAttribute('role')).toBe('alert')
     })
 
     test.each(['default', 'success', 'attention'])('announced, a %s banner is a status', async (variant) => {
-      const { element } = await mount(BannerController, { ...NOTICE, variant, values: { announce: true } })
+      const { element } = await mount(BannerComponent, { ...NOTICE, variant, values: { announce: true } })
 
       expect(element.getAttribute('role')).toBe('status')
     })
 
     test('renders neither description, action nor dismiss button unless given', async () => {
-      const { element } = await mount(BannerController, NOTICE)
+      const { element } = await mount(BannerComponent, NOTICE)
 
       expect(element.querySelector('p')).toBeNull()
       expect(actionOf(element)).toBeNull()
@@ -190,7 +190,7 @@ describe('Banner', () => {
     })
 
     test('renders the description under the heading, as a muted paragraph', async () => {
-      const { element } = await mount(BannerController, { slots: { heading: HEADING, description: DESCRIPTION } })
+      const { element } = await mount(BannerComponent, { slots: { heading: HEADING, description: DESCRIPTION } })
       const description = element.querySelector('p')
 
       expect(description.textContent).toBe(DESCRIPTION)
@@ -199,7 +199,7 @@ describe('Banner', () => {
     })
 
     test('renders the primary action as a small Button, whatever size the caller passed', async () => {
-      const { element } = await mount(BannerController, {
+      const { element } = await mount(BannerComponent, {
         slots: { heading: HEADING, primaryAction: { ...PAIR_AGAIN, variant: 'primary', size: 'large' } }
       })
 
@@ -217,7 +217,7 @@ describe('Banner', () => {
     })
 
     test('dismissLabel renders an invisible small IconButton with the x icon, named by those words', async () => {
-      const { element } = await mount(BannerController, DISMISSIBLE)
+      const { element } = await mount(BannerComponent, DISMISSIBLE)
       const button = dismissButtonOf(element)
 
       expect(element.lastElementChild).toBe(button)
@@ -228,7 +228,7 @@ describe('Banner', () => {
     })
 
     test('a danger banner with an action and dismissLabel is refused', () => {
-      const error = errorFrom(() => BannerController.render({
+      const error = errorFrom(() => BannerComponent.render({
         variant: 'danger', values: { dismissLabel: 'Dismiss' }, slots: { heading: HEADING, primaryAction: PAIR_AGAIN }
       }))
 
@@ -242,7 +242,7 @@ describe('Banner', () => {
     ])('accepts %s', (_, { primaryAction, ...args }) => {
       const slots = { heading: HEADING, ...(primaryAction ? { primaryAction: PAIR_AGAIN } : {}) }
 
-      expect(() => BannerController.render({ ...args, slots })).not.toThrow()
+      expect(() => BannerComponent.render({ ...args, slots })).not.toThrow()
     })
 
     // built in the test: components render only once registered
@@ -254,13 +254,13 @@ describe('Banner', () => {
       ['a leading visual outside the icon set', () => ({ slots: { heading: HEADING, leadingVisual: { values: { name: 'rocket' } } } })]
     ])('refuses %s', (_, argsFor) => {
       const args = argsFor()
-      const error = errorFrom(() => BannerController.render(args))
+      const error = errorFrom(() => BannerComponent.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
     })
 
     test('names itself in the errors of its own options', () => {
-      const error = errorFrom(() => BannerController.render({ ...NOTICE, values: { headingTag: 'div' } }))
+      const error = errorFrom(() => BannerComponent.render({ ...NOTICE, values: { headingTag: 'div' } }))
 
       expect(error.component).toBe('yo-common--banner')
     })

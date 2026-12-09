@@ -1,7 +1,7 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { TextController } from './text_controller.js'
+import { TextComponent } from './text_component.js'
 
 export default { title: 'Common/Text', parameters: { layout: 'fullscreen' } }
 
@@ -36,17 +36,17 @@ const LANGUAGES = [
 ]
 
 const sizesIn = (font) => column(SAMPLES[font].map(([size, measures, sample]) =>
-  example(`${size} · ${measures}`, TextController.render({ tag: 'p', font, size, classes: 'tw:max-w-xl', slots: { default: sample } }))))
+  example(`${size} · ${measures}`, TextComponent.render({ tag: 'p', font, size, classes: 'tw:max-w-xl', slots: { default: sample } }))))
 
 const weights = () => examples(...WEIGHTS.map(weight =>
-  example(weight, TextController.render({ font: 'ui', weight, slots: { default: 'Download to reMarkable' } }))))
+  example(weight, TextComponent.render({ font: 'ui', weight, slots: { default: 'Download to reMarkable' } }))))
 
 const tones = () => examples(...TONES.map(tone =>
-  example(tone, TextController.render({ font: 'ui', tone, slots: { default: tone } }))))
+  example(tone, TextComponent.render({ font: 'ui', tone, slots: { default: tone } }))))
 
 const sizesColumn = (tabular) => html`
   <div class="tw:flex tw:flex-col tw:items-end tw:w-24">
-    ${SIZES_IN_A_COLUMN.map(size => TextController.render({ tabular, slots: { default: size } }))}
+    ${SIZES_IN_A_COLUMN.map(size => TextComponent.render({ tabular, slots: { default: size } }))}
   </div>`
 
 const numbers = () => examples(
@@ -56,8 +56,8 @@ const numbers = () => examples(
 const boxed = (content) => html`<div class="tw:w-64">${content}</div>`
 
 const longTexts = () => column(LONG_TEXTS.map(([name, text]) => examples(
-  example(`oneLine · ${name}`, boxed(TextController.render({ tag: 'p', truncate: 'oneLine', slots: { default: text } }))),
-  example(`twoLines · ${name}`, boxed(TextController.render({ tag: 'p', size: 'large', truncate: 'twoLines', slots: { default: text } }))))))
+  example(`oneLine · ${name}`, boxed(TextComponent.render({ tag: 'p', truncate: 'oneLine', slots: { default: text } }))),
+  example(`twoLines · ${name}`, boxed(TextComponent.render({ tag: 'p', size: 'large', truncate: 'twoLines', slots: { default: text } }))))))
 
 export const Overview = {
   render: () => showcase(
@@ -73,7 +73,7 @@ export const Overview = {
       ${group('Long texts', longTexts())}`)))
 }
 
-export const Playground = playground(TextController, { args: { slots: { default: SAMPLES.content[1][2] } } })
+export const Playground = playground(TextComponent, { args: { slots: { default: SAMPLES.content[1][2] } } })
 
 export const ContentText = {
   render: () => showcase(
@@ -115,7 +115,7 @@ export const RoomForFourLanguages = {
     section({ title: 'Room for four languages', description: 'The same line in English, German, French and Spanish (CU-1).' },
       examples(...LANGUAGES.map(([language, action, details]) => example(language, boxed(html`
         <div class="tw:flex tw:flex-col tw:gap-1">
-          ${TextController.render({ font: 'ui', slots: { default: action } })}
-          ${TextController.render({ size: 'small', tone: 'muted', tabular: true, slots: { default: details } })}
+          ${TextComponent.render({ font: 'ui', slots: { default: action } })}
+          ${TextComponent.render({ size: 'small', tone: 'muted', tabular: true, slots: { default: details } })}
         </div>`))))))
 }

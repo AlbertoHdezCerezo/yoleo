@@ -3,8 +3,8 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { SelectController } from '../../../src/components/common/select_controller.js'
-import { BOX, SIZE, STATES } from '../../../src/components/common/text_input_controller.js'
+import { SelectComponent } from '../../../src/components/common/select_component.js'
+import { BOX, SIZE, STATES } from '../../../src/components/common/text_input_component.js'
 import { BaseComponent } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -48,7 +48,7 @@ class LanguageStep extends BaseComponent {
   }
 
   static template () {
-    return SelectController.render({ ...LANGUAGE, values: { label: 'Language', value: 'en' }, actions: { change: this.boundMethodToChildComponent('applyLanguage') } })
+    return SelectComponent.render({ ...LANGUAGE, values: { label: 'Language', value: 'en' }, actions: { change: this.boundMethodToChildComponent('applyLanguage') } })
   }
 
   applyLanguage (event) { applied.push(event.target.value) }
@@ -80,7 +80,7 @@ describe('Select', () => {
 
   describe('.render', () => {
     test('renders a div in TextInput\'s group, with the defaults in data attributes', async () => {
-      const { element } = await mount(SelectController, LANGUAGE)
+      const { element } = await mount(SelectComponent, LANGUAGE)
 
       expect(element.localName).toBe('div')
       expect(element.classList).toContain('tw:group/text-input')
@@ -88,7 +88,7 @@ describe('Select', () => {
     })
 
     test('holds a select with one option per item, in order, and the chevron', async () => {
-      const { element } = await mount(SelectController, LANGUAGE)
+      const { element } = await mount(SelectComponent, LANGUAGE)
       const options = optionsOf(element)
 
       expect(element.querySelectorAll('select')).toHaveLength(1)
@@ -102,21 +102,21 @@ describe('Select', () => {
     })
 
     test('the chosen option is selected, and is the select\'s value', async () => {
-      const { element } = await mount(SelectController, { ...LANGUAGE, values: { label: 'Language', value: 'fr' } })
+      const { element } = await mount(SelectComponent, { ...LANGUAGE, values: { label: 'Language', value: 'fr' } })
 
       expect(optionsOf(element).map(option => option.hasAttribute('selected'))).toEqual([false, false, true, false])
       expect(selectOf(element).value).toBe('fr')
     })
 
     test('without a value, the first option is chosen', async () => {
-      const { element } = await mount(SelectController, LANGUAGE)
+      const { element } = await mount(SelectComponent, LANGUAGE)
 
       expect(optionsOf(element).some(option => option.hasAttribute('selected'))).toBe(false)
       expect(selectOf(element).value).toBe('en')
     })
 
     test('the select is drawn as TextInput\'s box, with room for the chevron instead of its right padding', async () => {
-      const { element } = await mount(SelectController, LANGUAGE)
+      const { element } = await mount(SelectComponent, LANGUAGE)
       const select = selectOf(element)
 
       ;[BOX, SIZE, STATES, 'tw:pr-9 tw:cursor-pointer'].flatMap(classesOf)
@@ -125,19 +125,19 @@ describe('Select', () => {
     })
 
     test.each(['small', 'medium', 'large'])('%s sets data-size', async (size) => {
-      const { element } = await mount(SelectController, { ...LANGUAGE, size })
+      const { element } = await mount(SelectComponent, { ...LANGUAGE, size })
 
       expect(element.dataset.size).toBe(size)
     })
 
     test('label names the select', async () => {
-      const { element } = await mount(SelectController, LANGUAGE)
+      const { element } = await mount(SelectComponent, LANGUAGE)
 
       expect(selectOf(element).getAttribute('aria-label')).toBe('Language')
     })
 
     test('inputId, describedby and required tie the select to a label elsewhere', async () => {
-      const { element } = await mount(SelectController, {
+      const { element } = await mount(SelectComponent, {
         ...LANGUAGE, values: { inputId: 'language', describedby: 'language-caption', required: true }
       })
       const select = selectOf(element)
@@ -149,7 +149,7 @@ describe('Select', () => {
     })
 
     test('without a state, the select has no ARIA state and is not disabled', async () => {
-      const { element } = await mount(SelectController, LANGUAGE)
+      const { element } = await mount(SelectComponent, LANGUAGE)
       const select = selectOf(element)
 
       expect(select.hasAttribute('aria-invalid')).toBe(false)
@@ -158,14 +158,14 @@ describe('Select', () => {
     })
 
     test('invalid: the element says so, which turns the edge red, and the select is aria-invalid', async () => {
-      const { element } = await mount(SelectController, { ...LANGUAGE, invalid: true })
+      const { element } = await mount(SelectComponent, { ...LANGUAGE, invalid: true })
 
       expect(element.dataset.invalid).toBe('true')
       expect(selectOf(element).getAttribute('aria-invalid')).toBe('true')
     })
 
     test('inactive: the element says so, which the look and the chevron\'s hint colour sit behind, and the select is disabled', async () => {
-      const { element } = await mount(SelectController, { ...LANGUAGE, inactive: true })
+      const { element } = await mount(SelectComponent, { ...LANGUAGE, inactive: true })
       const select = selectOf(element)
 
       expect(element.dataset.inactive).toBe('true')
@@ -175,7 +175,7 @@ describe('Select', () => {
     })
 
     test('with neither a label nor an inputId, it is refused', () => {
-      const error = errorFrom(() => SelectController.render({ slots: { options: LANGUAGES } }))
+      const error = errorFrom(() => SelectComponent.render({ slots: { options: LANGUAGES } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--select')
@@ -185,14 +185,14 @@ describe('Select', () => {
       ['no options', []],
       ['one option', LANGUAGES.slice(0, 1)]
     ])('with %s, it is refused', (_, options) => {
-      const error = errorFrom(() => SelectController.render({ ...LANGUAGE, slots: { options } }))
+      const error = errorFrom(() => SelectComponent.render({ ...LANGUAGE, slots: { options } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--select')
     })
 
     test('an option that is not a SelectOption\'s is refused', () => {
-      const error = errorFrom(() => SelectController.render({ ...LANGUAGE, slots: { options: [...LANGUAGES, { values: { name: 'globe' } }] } }))
+      const error = errorFrom(() => SelectComponent.render({ ...LANGUAGE, slots: { options: [...LANGUAGES, { values: { name: 'globe' } }] } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
     })
@@ -208,7 +208,7 @@ describe('Select', () => {
       ['a trailing action', { slots: { options: LANGUAGES, trailingAction: { values: { label: 'Clear' }, slots: { icon: { values: { name: 'x' } } } } } }],
       ['an input action', { actions: { input: { identifier: 'yo-test--language-step', method: 'applyLanguage' } } }]
     ])('with TextInput\'s %s, it is refused', (_, options) => {
-      const error = errorFrom(() => SelectController.render({ ...LANGUAGE, ...options }))
+      const error = errorFrom(() => SelectComponent.render({ ...LANGUAGE, ...options }))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--select')
@@ -217,9 +217,9 @@ describe('Select', () => {
 
   describe('#valueValueChanged', () => {
     test('a new value moves selected and chooses its option', async () => {
-      const { element } = await mount(SelectController, { ...LANGUAGE, values: { label: 'Language', value: 'en' } })
+      const { element } = await mount(SelectComponent, { ...LANGUAGE, values: { label: 'Language', value: 'en' } })
 
-      render(SelectController.render({ ...LANGUAGE, values: { label: 'Language', value: 'de' } }), element.parentElement)
+      render(SelectComponent.render({ ...LANGUAGE, values: { label: 'Language', value: 'de' } }), element.parentElement)
       await nextTick()
 
       expect(optionsOf(element).map(option => option.hasAttribute('selected'))).toEqual([false, true, false, false])
@@ -227,10 +227,10 @@ describe('Select', () => {
     })
 
     test('rendering again with the same value keeps the user\'s choice', async () => {
-      const { element } = await mount(SelectController, { ...LANGUAGE, values: { label: 'Language', value: 'en' } })
+      const { element } = await mount(SelectComponent, { ...LANGUAGE, values: { label: 'Language', value: 'en' } })
       selectOf(element).value = 'es'
 
-      render(SelectController.render({ ...LANGUAGE, size: 'large', values: { label: 'Language', value: 'en' } }), element.parentElement)
+      render(SelectComponent.render({ ...LANGUAGE, size: 'large', values: { label: 'Language', value: 'en' } }), element.parentElement)
       await nextTick()
 
       expect(element.dataset.size).toBe('large')
@@ -239,8 +239,8 @@ describe('Select', () => {
   })
 
   describe('#invalidValue', () => {
-    test('set by the SelectController itself, renders it again', async () => {
-      const { element, component } = await mount(SelectController, LANGUAGE)
+    test('set by the SelectComponent itself, renders it again', async () => {
+      const { element, component } = await mount(SelectComponent, LANGUAGE)
       const reported = []
       component.application.handleError = (error) => reported.push(error)
 
@@ -254,8 +254,8 @@ describe('Select', () => {
   })
 
   describe('#inactiveValue', () => {
-    test('set by the SelectController itself, disables the select', async () => {
-      const { element, component } = await mount(SelectController, LANGUAGE)
+    test('set by the SelectComponent itself, disables the select', async () => {
+      const { element, component } = await mount(SelectComponent, LANGUAGE)
 
       component.inactiveValue = true
       await nextTick()

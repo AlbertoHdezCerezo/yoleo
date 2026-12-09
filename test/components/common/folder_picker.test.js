@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
-import { FolderPickerController, PickerFolder } from '../../../src/components/common/folder_picker_controller.js'
+import { FolderPickerComponent, PickerFolder } from '../../../src/components/common/folder_picker_component.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
 import { mount } from '../../support/components.js'
@@ -74,7 +74,7 @@ const record = (element, action) => {
 
 /** Mounts a field and opens its popover from the button. */
 const mountOpen = async (args) => {
-  const mounted = await mount(FolderPickerController, args)
+  const mounted = await mount(FolderPickerComponent, args)
   buttonOf(mounted.element).click()
   await nextTick()
   return mounted
@@ -97,24 +97,24 @@ describe('FolderPicker', () => {
       ['as a field without a label or an input id', field({ values: { label: '' } })],
       ['unavailable without a message', field({ unavailable: true })]
     ])('%s raises an ArgumentError', (_, args) => {
-      const error = errorFrom(() => FolderPickerController.render(args))
+      const error = errorFrom(() => FolderPickerComponent.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--folder-picker')
     })
 
     test('as a tree, needs no label', () => {
-      expect(() => FolderPickerController.render(tree())).not.toThrow()
+      expect(() => FolderPickerComponent.render(tree())).not.toThrow()
     })
 
     test('as a field named by FormControl, needs no label', () => {
-      expect(() => FolderPickerController.render(field({ values: { label: '', inputId: 'folder-input' } }))).not.toThrow()
+      expect(() => FolderPickerComponent.render(field({ values: { label: '', inputId: 'folder-input' } }))).not.toThrow()
     })
   })
 
   describe('.render', () => {
     test('a field renders the button with the path, pointing at the tree in a closed popover', async () => {
-      const { element } = await mount(FolderPickerController, field())
+      const { element } = await mount(FolderPickerComponent, field())
       const button = buttonOf(element)
 
       expect(button.textContent.trim()).toBe('/YoLeo')
@@ -129,7 +129,7 @@ describe('FolderPicker', () => {
     })
 
     test('a tree renders the folders named by the tree label and described by the hint, with no button', async () => {
-      const { element } = await mount(FolderPickerController, tree())
+      const { element } = await mount(FolderPickerComponent, tree())
       const treeElement = treeOf(element)
 
       expect(buttonOf(element)).toBeNull()
@@ -140,7 +140,7 @@ describe('FolderPicker', () => {
     })
 
     test('opens the folders above the chosen one and marks it', async () => {
-      const { element } = await mount(FolderPickerController, tree({ values: { selectedId: 'yoleo-papers' } }))
+      const { element } = await mount(FolderPickerComponent, tree({ values: { selectedId: 'yoleo-papers' } }))
 
       expect(namesOf(element)).toEqual(['My files', 'Books', 'Papers', 'YoLeo', 'Papers'])
       expect(itemOf(element, 'yoleo').getAttribute('aria-expanded')).toBe('true')
@@ -148,7 +148,7 @@ describe('FolderPicker', () => {
     })
 
     test('a folder with children not listed yet shows the loading row when opened', async () => {
-      const { element } = await mount(FolderPickerController, tree())
+      const { element } = await mount(FolderPickerComponent, tree())
       chevronOf(itemOf(element, 'books')).dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
       await nextTick()
 
@@ -156,7 +156,7 @@ describe('FolderPicker', () => {
     })
 
     test('loading shows the top level open with its loading row', async () => {
-      const { element } = await mount(FolderPickerController, tree({
+      const { element } = await mount(FolderPickerComponent, tree({
         loading: true,
         props: { folders: [new PickerFolder({ id: 'root', name: 'My files', path: '/', hasChildren: true })] }
       }))
@@ -166,7 +166,7 @@ describe('FolderPicker', () => {
     })
 
     test('the input id and description land on the button; required is accepted, since ARIA allows no aria-required on a button', async () => {
-      const { element } = await mount(FolderPickerController, field({ values: { label: '', inputId: 'folder-input', describedby: 'folder-caption', required: true } }))
+      const { element } = await mount(FolderPickerComponent, field({ values: { label: '', inputId: 'folder-input', describedby: 'folder-caption', required: true } }))
       const button = buttonOf(element)
 
       expect(button.id).toBe('folder-input')
@@ -176,7 +176,7 @@ describe('FolderPicker', () => {
     })
 
     test('labelledby names the button by that element and the path after it', async () => {
-      const { element } = await mount(FolderPickerController, field({ values: { label: '', inputId: 'folder-input', labelledby: 'folder-label' } }))
+      const { element } = await mount(FolderPickerComponent, field({ values: { label: '', inputId: 'folder-input', labelledby: 'folder-label' } }))
       const button = buttonOf(element)
 
       expect(button.getAttribute('aria-labelledby')).toBe('folder-label folder-path')
@@ -185,14 +185,14 @@ describe('FolderPicker', () => {
     })
 
     test('invalid marks the button', async () => {
-      const { element } = await mount(FolderPickerController, field({ invalid: true }))
+      const { element } = await mount(FolderPickerComponent, field({ invalid: true }))
 
       expect(element.dataset.invalid).toBe('true')
       expect(buttonOf(element).getAttribute('aria-invalid')).toBe('true')
     })
 
     test('inactive keeps the button in the Tab order, aria-disabled, and does not open', async () => {
-      const { element } = await mount(FolderPickerController, field({ inactive: true }))
+      const { element } = await mount(FolderPickerComponent, field({ inactive: true }))
       const button = buttonOf(element)
       button.click()
       await nextTick()
@@ -205,14 +205,14 @@ describe('FolderPicker', () => {
     })
 
     test('inactive, it is not marked invalid', async () => {
-      const { element } = await mount(FolderPickerController, field({ inactive: true, invalid: true }))
+      const { element } = await mount(FolderPickerComponent, field({ inactive: true, invalid: true }))
 
       expect(buttonOf(element).hasAttribute('aria-invalid')).toBe(false)
     })
 
     test('unavailable keeps the path, shows the message describing the button, and does not open', async () => {
       const message = 'Your reMarkable can\'t be reached, so its folders can\'t be listed.'
-      const { element } = await mount(FolderPickerController, field({ unavailable: true, values: { describedby: 'folder-caption' }, slots: { unavailableMessage: message } }))
+      const { element } = await mount(FolderPickerComponent, field({ unavailable: true, values: { describedby: 'folder-caption' }, slots: { unavailableMessage: message } }))
       const button = buttonOf(element)
       button.click()
       await nextTick()
@@ -258,7 +258,7 @@ describe('FolderPicker', () => {
 
   describe('#openValueChanged', () => {
     test('open: true from the caller opens the popover', async () => {
-      const { element } = await mount(FolderPickerController, field({ values: { open: true } }))
+      const { element } = await mount(FolderPickerComponent, field({ values: { open: true } }))
       await nextTick()
 
       expect(isPopoverOpen(popoverOf(element))).toBe(true)
@@ -299,7 +299,7 @@ describe('FolderPicker', () => {
     })
 
     test('choosing the folder that held the choice, or one outside it, leaves it open', async () => {
-      const { element } = await mount(FolderPickerController, tree({ values: { selectedId: 'yoleo-papers' } }))
+      const { element } = await mount(FolderPickerComponent, tree({ values: { selectedId: 'yoleo-papers' } }))
       rowOf(itemOf(element, 'yoleo')).click()
       await nextTick()
 
@@ -313,7 +313,7 @@ describe('FolderPicker', () => {
     })
 
     test('a folder the user closed stays closed after the next choice', async () => {
-      const { element } = await mount(FolderPickerController, tree({ values: { selectedId: 'yoleo-papers' } }))
+      const { element } = await mount(FolderPickerComponent, tree({ values: { selectedId: 'yoleo-papers' } }))
       chevronOf(itemOf(element, 'yoleo')).dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
       await nextTick()
       rowOf(itemOf(element, 'papers')).click()
@@ -323,7 +323,7 @@ describe('FolderPicker', () => {
     })
 
     test('in a tree, marks the folder chosen', async () => {
-      const { element } = await mount(FolderPickerController, tree())
+      const { element } = await mount(FolderPickerComponent, tree())
       const chosen = record(element, 'choose')
       rowOf(itemOf(element, 'yoleo')).click()
       await nextTick()
@@ -362,7 +362,7 @@ describe('FolderPicker', () => {
     }
 
     test('opening a folder whose children are not listed runs expand with its id, once', async () => {
-      const { element } = await mount(FolderPickerController, tree())
+      const { element } = await mount(FolderPickerComponent, tree())
       const expanded = record(element, 'expand')
       await openBooks(element)
       await openBooks(element)
@@ -372,7 +372,7 @@ describe('FolderPicker', () => {
     })
 
     test('opening a folder whose children are listed runs nothing', async () => {
-      const { element } = await mount(FolderPickerController, tree())
+      const { element } = await mount(FolderPickerComponent, tree())
       const expanded = record(element, 'expand')
       chevronOf(itemOf(element, 'yoleo')).dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
       await nextTick()
@@ -381,7 +381,7 @@ describe('FolderPicker', () => {
     })
 
     test('rendered again with the listed children, shows them in place of the loading row', async () => {
-      const { element } = await mount(FolderPickerController, tree())
+      const { element } = await mount(FolderPickerComponent, tree())
       await openBooks(element)
       const folders = sheetFolders()
       folders[0].children[0] = new PickerFolder({
@@ -390,7 +390,7 @@ describe('FolderPicker', () => {
         path: '/Books',
         children: [new PickerFolder({ id: 'novels', name: 'Novels', path: '/Books/Novels', children: [] })]
       })
-      render(FolderPickerController.render(tree({ props: { folders } })), element.parentElement)
+      render(FolderPickerComponent.render(tree({ props: { folders } })), element.parentElement)
       await nextTick()
 
       expect(itemOf(element, 'books').textContent).not.toContain('Loading folders')

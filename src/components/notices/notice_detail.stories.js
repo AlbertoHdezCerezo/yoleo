@@ -1,11 +1,11 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import { ListController } from '../common/list_controller.js'
-import { AreaHeaderController } from '../layout/area_header_controller.js'
-import { ListDetailLayoutController } from '../layout/list_detail_layout_controller.js'
-import { SidePanelPinnedAreaController } from '../layout/side_panel_pinned_area_controller.js'
-import { NoticeDetailController } from './notice_detail_controller.js'
+import { ListComponent } from '../common/list_component.js'
+import { AreaHeaderComponent } from '../layout/area_header_component.js'
+import { ListDetailLayoutComponent } from '../layout/list_detail_layout_component.js'
+import { SidePanelPinnedAreaComponent } from '../layout/side_panel_pinned_area_component.js'
+import { NoticeDetailComponent } from './notice_detail_component.js'
 
 export default { title: 'Notices/NoticeDetail', parameters: { layout: 'fullscreen' } }
 
@@ -135,8 +135,8 @@ const SIDE_PANEL = 'tw:w-[336px] tw:max-w-[calc(100vw-6rem)]'
  */
 const pane = (width, content) => html`<div class="${width} tw:md:max-w-[calc(50vw-5rem)]">${content}</div>`
 
-const managerPane = notice => pane(MANAGER, NoticeDetailController.render(detailOptions(notice, 'manager')))
-const sidePanelPane = notice => pane(SIDE_PANEL, NoticeDetailController.render(detailOptions(notice, 'sidePanel')))
+const managerPane = notice => pane(MANAGER, NoticeDetailComponent.render(detailOptions(notice, 'manager')))
+const sidePanelPane = notice => pane(SIDE_PANEL, NoticeDetailComponent.render(detailOptions(notice, 'sidePanel')))
 
 export const Overview = {
   render: () => showcase(section({
@@ -152,7 +152,7 @@ export const Overview = {
 // The playground takes the values as arguments of their own.
 const { values: PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS } = detailOptions(NOTICES.failed, 'manager')
 
-export const Playground = playground(NoticeDetailController, {
+export const Playground = playground(NoticeDetailComponent, {
   args: { ...PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS },
   frame: component => html`<div class=${MANAGER}>${component}</div>`
 })
@@ -181,9 +181,9 @@ export const Kinds = {
 const managerSplit = detail => html`
   <div class="tw:max-w-full tw:overflow-x-auto">
     <div class="tw:flex tw:h-[520px] tw:w-[1120px] tw:flex-col tw:border tw:border-line tw:bg-page">
-      ${ListDetailLayoutController.render({
+      ${ListDetailLayoutComponent.render({
         slots: {
-          list: ListController.render({
+          list: ListComponent.render({
             aria: { label: 'Notices' },
             slots: {
               items: [
@@ -215,20 +215,20 @@ export const Surfaces = {
     // The popup's drill-in is the view's: the header and a plain box at the popup's width stand in for its frame.
     example('Popup · drill-in', html`
       <div class="tw:w-[480px] tw:max-w-[calc(100vw-6rem)] tw:flex tw:flex-col tw:gap-4 tw:border tw:border-line tw:bg-surface tw:px-8 tw:py-6">
-        ${AreaHeaderController.render({ slots: { title: 'Notice', back: { values: { label: 'Back to notices' } } } })}
-        ${NoticeDetailController.render(detailOptions(NOTICES.failed, 'popup'))}
+        ${AreaHeaderComponent.render({ slots: { title: 'Notice', back: { values: { label: 'Back to notices' } } } })}
+        ${NoticeDetailComponent.render(detailOptions(NOTICES.failed, 'popup'))}
       </div>`),
     example('Side panel · pinned "Selected" area (Ns01)', html`
       <div class="tw:w-[400px] tw:max-w-[calc(100vw-6rem)] tw:border tw:border-line tw:bg-page">
-        ${SidePanelPinnedAreaController.render({
+        ${SidePanelPinnedAreaComponent.render({
           slots: {
             eyebrow: 'Selected',
             close: { values: { label: 'Close details' } },
-            default: NoticeDetailController.render(detailOptions(NOTICES.failed, 'sidePanel'))
+            default: NoticeDetailComponent.render(detailOptions(NOTICES.failed, 'sidePanel'))
           }
         })}
       </div>`)),
-  example('Manager · detail pane (Nm01)', managerSplit(NoticeDetailController.render(detailOptions(NOTICES.failed, 'manager')))))
+  example('Manager · detail pane (Nm01)', managerSplit(NoticeDetailComponent.render(detailOptions(NOTICES.failed, 'manager')))))
   )
 }
 
@@ -239,7 +239,7 @@ export const LongTexts = {
     description: 'A long title is cut after two lines; the message is shown in full and wraps. The card cuts the ' +
       'download\'s title and link on one line, and the buttons wrap onto a second row when the side panel runs out of room.'
   }, column(
-    example('Manager (Nm13)', pane(MANAGER, NoticeDetailController.render(detailOptions(NOTICES.long, 'manager')))),
-    example('Side panel', pane(SIDE_PANEL, NoticeDetailController.render(detailOptions(NOTICES.long, 'sidePanel')))))
+    example('Manager (Nm13)', pane(MANAGER, NoticeDetailComponent.render(detailOptions(NOTICES.long, 'manager')))),
+    example('Side panel', pane(SIDE_PANEL, NoticeDetailComponent.render(detailOptions(NOTICES.long, 'sidePanel')))))
   ))
 }

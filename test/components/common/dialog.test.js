@@ -3,7 +3,7 @@
  */
 import { Application } from '@hotwired/stimulus'
 import { html, render } from 'lit-html'
-import { DialogController } from '../../../src/components/common/dialog_controller.js'
+import { DialogComponent } from '../../../src/components/common/dialog_component.js'
 import { BaseComponent, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { register } from '../../../src/lib/ui_framework/registry.js'
@@ -48,7 +48,7 @@ class Renaming extends BaseComponent {
   static template () {
     return html`
       <button type="button" class="trigger">Rename</button>
-      ${DialogController.render({ ...RENAMING, values: { open: this.renaming }, actions: { close: this.boundMethodToChildComponent('stopRenaming') } })}`
+      ${DialogComponent.render({ ...RENAMING, values: { open: this.renaming }, actions: { close: this.boundMethodToChildComponent('stopRenaming') } })}`
   }
 
   stopRenaming () {
@@ -84,7 +84,7 @@ describe('Dialog', () => {
 
   describe('.render', () => {
     test('renders a closed modal <dialog> with the base and medium classes, named by its h2 heading', async () => {
-      const { element } = await mount(DialogController, RENAMING)
+      const { element } = await mount(DialogComponent, RENAMING)
       const heading = headingOf(element)
 
       expect(element.localName).toBe('dialog')
@@ -100,19 +100,19 @@ describe('Dialog', () => {
     })
 
     test('a closed dialog has no flex class that would show it: only the open one is flex', async () => {
-      const { element } = await mount(DialogController, RENAMING)
+      const { element } = await mount(DialogComponent, RENAMING)
 
       expect(element.classList.contains('tw:flex')).toBe(false)
     })
 
     test('the backdrop behind it is the theme\'s backdrop token', async () => {
-      const { element } = await mount(DialogController, RENAMING)
+      const { element } = await mount(DialogComponent, RENAMING)
 
       expect(element.classList.contains('tw:backdrop:bg-backdrop')).toBe(true)
     })
 
     test.each(Object.entries(WIDTHS))('size %s writes its data-size and its width', async (size, width) => {
-      const { element } = await mount(DialogController, { ...RENAMING, size })
+      const { element } = await mount(DialogComponent, { ...RENAMING, size })
 
       expect(element.dataset.size).toBe(size)
       expect(element.classList.contains(width)).toBe(true)
@@ -120,7 +120,7 @@ describe('Dialog', () => {
     })
 
     test('the subtitle is a small muted paragraph under the heading, which describes the dialog', async () => {
-      const { element } = await mount(DialogController, { slots: { ...RENAMING.slots, subtitle: 'The name changes on your reMarkable too.' } })
+      const { element } = await mount(DialogComponent, { slots: { ...RENAMING.slots, subtitle: 'The name changes on your reMarkable too.' } })
       const subtitle = element.querySelector('p')
 
       expect(subtitle.dataset.component).toBe('common--text')
@@ -132,14 +132,14 @@ describe('Dialog', () => {
     })
 
     test('without a subtitle, nothing describes it', async () => {
-      const { element } = await mount(DialogController, RENAMING)
+      const { element } = await mount(DialogComponent, RENAMING)
 
       expect(element.querySelector('p')).toBeNull()
       expect(element.hasAttribute('aria-describedby')).toBe(false)
     })
 
     test('the default slot is the body, between the header and the footer', async () => {
-      const { element } = await mount(DialogController, { slots: { ...RENAMING.slots, default: html`<input class="name">` } })
+      const { element } = await mount(DialogComponent, { slots: { ...RENAMING.slots, default: html`<input class="name">` } })
 
       expect(element.children).toHaveLength(3)
       expect(element.children[1].querySelector('input.name')).not.toBeNull()
@@ -147,13 +147,13 @@ describe('Dialog', () => {
     })
 
     test('without the default slot, no body is drawn', async () => {
-      const { element } = await mount(DialogController, RENAMING)
+      const { element } = await mount(DialogComponent, RENAMING)
 
       expect(element.children).toHaveLength(2)
     })
 
     test('the footer holds the buttons in the order given', async () => {
-      const { element } = await mount(DialogController, RENAMING)
+      const { element } = await mount(DialogComponent, RENAMING)
       const buttons = [...footerOf(element).children]
 
       expect(buttons.map(button => button.dataset.component)).toEqual(['common--button', 'common--button'])
@@ -162,7 +162,7 @@ describe('Dialog', () => {
     })
 
     test('closeLabel shows an invisible small IconButton with the x icon, named by that label', async () => {
-      const { element } = await mount(DialogController, { ...RENAMING, values: { closeLabel: 'Close' } })
+      const { element } = await mount(DialogComponent, { ...RENAMING, values: { closeLabel: 'Close' } })
       const close = closeButtonOf(element)
 
       expect(close.dataset.variant).toBe('invisible')
@@ -172,7 +172,7 @@ describe('Dialog', () => {
     })
 
     test('without closeLabel, there is no close button', async () => {
-      const { element } = await mount(DialogController, RENAMING)
+      const { element } = await mount(DialogComponent, RENAMING)
 
       expect(closeButtonOf(element)).toBeNull()
     })
@@ -182,7 +182,7 @@ describe('Dialog', () => {
       ['the buttons are missing', { slots: { heading: 'Rename document' } }],
       ['there are more than three buttons', { slots: { heading: 'Rename document', buttons: [CANCEL, CANCEL, CANCEL, RENAME] } }]
     ])('raises an ArgumentError naming the component when %s', (_, args) => {
-      const error = errorFrom(() => DialogController.render(args))
+      const error = errorFrom(() => DialogComponent.render(args))
 
       expect(error).toBeInstanceOf(ArgumentError)
       expect(error.component).toBe('yo-common--dialog')
@@ -191,7 +191,7 @@ describe('Dialog', () => {
 
   describe('#openValueChanged', () => {
     test('open: true opens it as a modal and focuses the element marked autofocus', async () => {
-      const { element } = await mount(DialogController, {
+      const { element } = await mount(DialogComponent, {
         values: { open: true },
         slots: { heading: 'Remove 3 downloads?', default: html`<input class="first"><input class="chosen" autofocus>`, buttons: [CANCEL] }
       })
@@ -201,7 +201,7 @@ describe('Dialog', () => {
     })
 
     test('without autofocus, it focuses the first focusable element in the body, not the close button', async () => {
-      const { element } = await mount(DialogController, {
+      const { element } = await mount(DialogComponent, {
         values: { open: true, closeLabel: 'Close' },
         slots: { ...RENAMING.slots, default: html`<p>Pick a name.</p><input class="name">` }
       })
@@ -210,7 +210,7 @@ describe('Dialog', () => {
     })
 
     test('a hidden input in the body is not where focus starts', async () => {
-      const { element } = await mount(DialogController, {
+      const { element } = await mount(DialogComponent, {
         values: { open: true },
         slots: { ...RENAMING.slots, default: html`<input type="hidden" name="id" value="1"><input class="name">` }
       })
@@ -219,13 +219,13 @@ describe('Dialog', () => {
     })
 
     test('with nothing focusable in the body, it focuses the first footer button, the safe one', async () => {
-      const { element } = await mount(DialogController, { ...RENAMING, values: { open: true }, slots: { ...RENAMING.slots, default: 'Nothing to fill in.' } })
+      const { element } = await mount(DialogComponent, { ...RENAMING, values: { open: true }, slots: { ...RENAMING.slots, default: 'Nothing to fill in.' } })
 
       expect(document.activeElement).toBe(footerOf(element).firstElementChild)
     })
 
     test('open: false closes it', async () => {
-      const { element, component } = await mount(DialogController, { ...RENAMING, values: { open: true } })
+      const { element, component } = await mount(DialogComponent, { ...RENAMING, values: { open: true } })
 
       component.openValue = false
       await nextTick()
@@ -245,7 +245,7 @@ describe('Dialog', () => {
       await nextTick()
 
       expect(dialog.open).toBe(false)
-      expect(view.application.getControllerForElementAndIdentifier(dialog, DialogController.identifier).openValue).toBe(false)
+      expect(view.application.getControllerForElementAndIdentifier(dialog, DialogComponent.identifier).openValue).toBe(false)
       expect(view.renamingValue).toBe(false)
       expect(closings).toBe(1)
     })
@@ -291,7 +291,7 @@ describe('Dialog', () => {
 
   describe('#dismiss', () => {
     test('pressing the close button closes the dialog', async () => {
-      const { element } = await mount(DialogController, { ...RENAMING, values: { open: true, closeLabel: 'Close' } })
+      const { element } = await mount(DialogComponent, { ...RENAMING, values: { open: true, closeLabel: 'Close' } })
 
       closeButtonOf(element).click()
       await nextTick()

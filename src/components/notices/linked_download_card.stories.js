@@ -1,9 +1,9 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import { SidePanelPinnedAreaController } from '../layout/side_panel_pinned_area_controller.js'
-import { LinkedDownloadCardController } from './linked_download_card_controller.js'
-import { NoticeDetailController } from './notice_detail_controller.js'
+import { SidePanelPinnedAreaComponent } from '../layout/side_panel_pinned_area_component.js'
+import { LinkedDownloadCardComponent } from './linked_download_card_component.js'
+import { NoticeDetailComponent } from './notice_detail_component.js'
 
 export default { title: 'Notices/LinkedDownloadCard', parameters: { layout: 'fullscreen' } }
 
@@ -52,7 +52,7 @@ const narrow = (content) => html`<div class="tw:w-[336px] tw:max-w-[calc(100vw-6
  * @param {string} surface NoticeDetail's
  * @returns {import('lit-html').TemplateResult}
  */
-const noticeDetail = (options, surface) => NoticeDetailController.render({
+const noticeDetail = (options, surface) => NoticeDetailComponent.render({
   surface,
   values: { kind: 'failed', linkedDownloadLabel: 'The download' },
   slots: {
@@ -75,14 +75,14 @@ export const Overview = {
     description: 'The card inside a notice\'s details that shows the download it is about: its thumbnail, title, link ' +
       'and state line. It only shows; the notice\'s buttons act.'
   }, appearances(() => examples(
-    example('Failed · 2 attempts', narrow(LinkedDownloadCardController.render(cardOptions(FAILED)))),
-    example('On your reMarkable · /YoLeo', narrow(LinkedDownloadCardController.render(cardOptions(ON_YOUR_REMARKABLE))))
+    example('Failed · 2 attempts', narrow(LinkedDownloadCardComponent.render(cardOptions(FAILED)))),
+    example('On your reMarkable · /YoLeo', narrow(LinkedDownloadCardComponent.render(cardOptions(ON_YOUR_REMARKABLE))))
   ))))
 }
 
 const { values: PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS } = cardOptions(FAILED)
 
-export const Playground = playground(LinkedDownloadCardController, {
+export const Playground = playground(LinkedDownloadCardComponent, {
   args: { ...PLAYGROUND_VALUES, ...PLAYGROUND_OPTIONS },
   frame: component => narrow(component)
 })
@@ -93,16 +93,16 @@ export const States = {
       title: 'States',
       description: 'The state line takes its icon and tone from StateLabel; the word says what the colour shows.'
     }, appearances(() => examples(
-      example('Failed · 2 attempts', narrow(LinkedDownloadCardController.render(cardOptions(FAILED)))),
-      example('Interrupted · attempt 1', narrow(LinkedDownloadCardController.render(cardOptions(INTERRUPTED)))),
-      example('On your reMarkable · /YoLeo', narrow(LinkedDownloadCardController.render(cardOptions(ON_YOUR_REMARKABLE))))
+      example('Failed · 2 attempts', narrow(LinkedDownloadCardComponent.render(cardOptions(FAILED)))),
+      example('Interrupted · attempt 1', narrow(LinkedDownloadCardComponent.render(cardOptions(INTERRUPTED)))),
+      example('On your reMarkable · /YoLeo', narrow(LinkedDownloadCardComponent.render(cardOptions(ON_YOUR_REMARKABLE))))
     ))),
     section({
       title: 'Format tile and facts',
       description: 'With a format, the thumbnail is the format tile instead of the sheet; without facts, the state\'s word stands alone.'
     }, appearances(() => examples(
-      example('Format · EPUB', narrow(LinkedDownloadCardController.render(cardOptions(FAILED, LETTER, 'EPUB')))),
-      example('No facts · Failed', narrow(LinkedDownloadCardController.render(cardOptions({ state: 'failed', word: 'Failed' }))))
+      example('Format · EPUB', narrow(LinkedDownloadCardComponent.render(cardOptions(FAILED, LETTER, 'EPUB')))),
+      example('No facts · Failed', narrow(LinkedDownloadCardComponent.render(cardOptions({ state: 'failed', word: 'Failed' }))))
     ))))
 }
 
@@ -120,7 +120,7 @@ export const InANotice = {
       <div class="tw:w-[560px] tw:max-w-[calc(100vw-6rem)] tw:bg-page tw:p-6">${noticeDetail(cardOptions(FAILED, LONG), 'manager')}</div>`),
     example('Side panel · the pinned area · 400px, as Ns01', html`
       <div class="tw:w-[400px] tw:max-w-[calc(100vw-6rem)]">
-        ${SidePanelPinnedAreaController.render({
+        ${SidePanelPinnedAreaComponent.render({
           slots: {
             eyebrow: 'Selected',
             close: { values: { label: 'Close the notice’s details' } },

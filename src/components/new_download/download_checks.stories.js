@@ -1,11 +1,11 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { ButtonController } from '../common/button_controller.js'
-import { FormControlController } from '../common/form_control_controller.js'
-import { LinkController } from '../common/link_controller.js'
-import { DownloadCheckController } from './download_check_controller.js'
-import { DownloadChecksController } from './download_checks_controller.js'
+import { ButtonComponent } from '../common/button_component.js'
+import { FormControlComponent } from '../common/form_control_component.js'
+import { LinkComponent } from '../common/link_component.js'
+import { DownloadCheckComponent } from './download_check_component.js'
+import { DownloadChecksComponent } from './download_checks_component.js'
 
 export default { title: 'NewDownload/DownloadChecks', parameters: { layout: 'fullscreen' } }
 
@@ -24,7 +24,7 @@ const CHECKS = {
     slots: {
       title: 'YoLeo can’t send this format yet',
       get default () {
-        return html`It sends PDF and EPUB; this is a Word document (DOCX). ${LinkController.render({ attributes: { href: '#support' }, slots: { default: 'Ask for this format' } })}`
+        return html`It sends PDF and EPUB; this is a Word document (DOCX). ${LinkComponent.render({ attributes: { href: '#support' }, slots: { default: 'Ask for this format' } })}`
       }
     }
   },
@@ -44,7 +44,7 @@ const CHECKS = {
     slots: {
       title: 'Larger than your limit for arxiv.org',
       get default () {
-        return html`48 MB; the limit is 20 MB. ${LinkController.render({ attributes: { href: '#configurations' }, slots: { default: 'Change it in Configurations' } })}`
+        return html`48 MB; the limit is 20 MB. ${LinkComponent.render({ attributes: { href: '#configurations' }, slots: { default: 'Change it in Configurations' } })}`
       }
     }
   }
@@ -78,7 +78,7 @@ const box = (width, content) => html`<div class=${width}>${content}</div>`
  * @param {...object} checks DownloadCheck options, in the order the view gives
  * @returns {import('lit-html').TemplateResult}
  */
-const checks = (...items) => DownloadChecksController.render({ values: { label: LABEL }, slots: { checks: items } })
+const checks = (...items) => DownloadChecksComponent.render({ values: { label: LABEL }, slots: { checks: items } })
 
 const overview = () => html`
   ${group('One check', examples(example('Fn15 · sent before', box(WIDTHS.popup, checks(CHECKS.sentBefore)))))}
@@ -93,12 +93,12 @@ export const Overview = {
   }, appearances(overview)))
 }
 
-export const Playground = playground(DownloadChecksController, {
+export const Playground = playground(DownloadChecksComponent, {
   args: { label: LABEL, slots: { checks: [CHECKS.couldNotRead, CHECKS.sentBefore] } },
   frame: component => box(WIDTHS.manager, component)
 })
 
-export const CheckPlayground = playground(DownloadCheckController, {
+export const CheckPlayground = playground(DownloadCheckComponent, {
   args: { slots: CHECKS.sentBefore.slots },
   // A check is a list item: it sits in the box's list.
   frame: component => box(WIDTHS.manager, html`<ul class="tw:m-0 tw:list-none tw:border tw:border-line tw:bg-surface tw:p-0">${component}</ul>`)
@@ -137,7 +137,7 @@ export const Checks = {
 const form = ({ items, button }) => html`
   <div class="tw:flex tw:flex-col tw:gap-7">
     <div class="tw:flex tw:flex-col tw:gap-2">
-      ${FormControlController.render({
+      ${FormControlComponent.render({
         layout: 'horizontal',
         labelWidth: 'narrow',
         slots: { label: 'Name', textInput: { variant: 'inPlace', values: { value: 'Attention Is All You Need' } } }
@@ -147,8 +147,8 @@ const form = ({ items, button }) => html`
         <span class="tw:min-w-0 tw:flex-1 tw:truncate tw:px-2 tw:font-content tw:text-sm">/YoLeo</span>
       </div>
     </div>
-    ${DownloadChecksController.render({ values: { label: LABEL }, slots: { checks: items } })}
-    ${ButtonController.render({ block: true, ...button })}
+    ${DownloadChecksComponent.render({ values: { label: LABEL }, slots: { checks: items } })}
+    ${ButtonComponent.render({ block: true, ...button })}
   </div>`
 
 const DOWNLOAD_AGAIN = { variant: 'primary', slots: { default: 'Download again', leadingVisual: { values: { name: 'download' } } } }
@@ -169,8 +169,8 @@ const widgetCard = ({ items, button }) => html`
       <span class="tw:text-[11px] tw:text-ink-muted">Send to reMarkable</span>
     </div>
     <div class="tw:flex tw:flex-col tw:gap-4 tw:p-4">
-      ${DownloadChecksController.render({ values: { label: LABEL }, slots: { checks: items } })}
-      ${ButtonController.render({ block: true, ...button })}
+      ${DownloadChecksComponent.render({ values: { label: LABEL }, slots: { checks: items } })}
+      ${ButtonComponent.render({ block: true, ...button })}
     </div>
   </div>`
 

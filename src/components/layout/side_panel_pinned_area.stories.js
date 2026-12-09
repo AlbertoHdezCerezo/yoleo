@@ -1,17 +1,17 @@
 import { html, nothing } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import { ButtonController } from '../common/button_controller.js'
-import { DescriptionListController } from '../common/description_list_controller.js'
-import { PickerFolder } from '../common/folder_picker_controller.js'
-import { HeadingController } from '../common/heading_controller.js'
-import { IconController } from '../common/icon_controller.js'
-import { ListController } from '../common/list_controller.js'
-import { ProgressBarController } from '../common/progress_bar_controller.js'
-import { TextController } from '../common/text_controller.js'
-import { TextInputController } from '../common/text_input_controller.js'
-import { ConfigurationEditorController } from '../configurations/configuration_editor_controller.js'
-import { SidePanelPinnedAreaController } from './side_panel_pinned_area_controller.js'
+import { ButtonComponent } from '../common/button_component.js'
+import { DescriptionListComponent } from '../common/description_list_component.js'
+import { PickerFolder } from '../common/folder_picker_component.js'
+import { HeadingComponent } from '../common/heading_component.js'
+import { IconComponent } from '../common/icon_component.js'
+import { ListComponent } from '../common/list_component.js'
+import { ProgressBarComponent } from '../common/progress_bar_component.js'
+import { TextComponent } from '../common/text_component.js'
+import { TextInputComponent } from '../common/text_input_component.js'
+import { ConfigurationEditorComponent } from '../configurations/configuration_editor_component.js'
+import { SidePanelPinnedAreaComponent } from './side_panel_pinned_area_component.js'
 
 export default { title: 'Layout/SidePanelPinnedArea', parameters: { layout: 'fullscreen' } }
 
@@ -34,11 +34,11 @@ const PANEL_WIDTH = `${WIDTH} tw:md:max-w-[calc(50vw-5rem)]`
 const sidePanel = ({ area, pinned, rows, width = WIDTH }) => html`
   <div class="${width} tw:flex tw:flex-col tw:border tw:border-line tw:bg-page">
     <div class="tw:border-b tw:border-line tw:bg-surface tw:px-8 tw:py-5">
-      ${HeadingController.render({ tag: 'h3', size: 'small', slots: { default: area } })}
+      ${HeadingComponent.render({ tag: 'h3', size: 'small', slots: { default: area } })}
     </div>
     ${pinned}
     ${rows.length
-      ? ListController.render({ aria: { label: area }, slots: { items: rows.map(title => ({ slots: { default: title } })) } })
+      ? ListComponent.render({ aria: { label: area }, slots: { items: rows.map(title => ({ slots: { default: title } })) } })
       : nothing}
   </div>`
 
@@ -67,8 +67,8 @@ const thumbnail = (size) => html`
  */
 const fact = (icon, words) => html`
   <div class="tw:flex tw:min-w-0 tw:items-center tw:gap-2.5 tw:text-ink-muted">
-    ${IconController.render({ classes: 'tw:shrink-0', values: { name: icon } })}
-    ${TextController.render({ font: 'ui', size: 'small', tone: 'muted', truncate: 'oneLine', slots: { default: words } })}
+    ${IconComponent.render({ classes: 'tw:shrink-0', values: { name: icon } })}
+    ${TextComponent.render({ font: 'ui', size: 'small', tone: 'muted', truncate: 'oneLine', slots: { default: words } })}
   </div>`
 
 /**
@@ -84,7 +84,7 @@ const documentSummary = ({ size, title, lines }) => html`
   <div class="tw:flex tw:gap-4">
     ${thumbnail(size)}
     <div class="tw:flex tw:min-w-0 tw:flex-1 tw:flex-col tw:gap-1.5">
-      ${TextController.render({ size: 'large', weight: 'semibold', truncate: 'twoLines', slots: { default: title } })}
+      ${TextComponent.render({ size: 'large', weight: 'semibold', truncate: 'twoLines', slots: { default: title } })}
       ${lines}
     </div>
   </div>`
@@ -95,7 +95,7 @@ const documentSummary = ({ size, title, lines }) => html`
  */
 const buttons = (buttons) => html`
   <div class="tw:flex tw:flex-wrap tw:gap-2">
-    ${buttons.map(([label, icon, variant]) => ButtonController.render({
+    ${buttons.map(([label, icon, variant]) => ButtonComponent.render({
       size: 'small', variant, slots: { default: label, leadingVisual: { values: { name: icon } } }
     }))}
   </div>`
@@ -104,7 +104,7 @@ const buttons = (buttons) => html`
  * @param {Array<[string, string]>} items each term and value
  * @returns {import('lit-html').TemplateResult}
  */
-const details = (items) => DescriptionListController.render({
+const details = (items) => DescriptionListComponent.render({
   size: 'small',
   slots: { items: items.map(([term, value]) => ({ slots: { term, default: value } })) }
 })
@@ -113,7 +113,7 @@ const DOWNLOADS = ['Quarterly letter, Q3', 'Field notes on reading', 'Attention 
 const DOCUMENTS = ['Annual report 2025', 'Field notes on reading', 'Quarterly letter, Q3']
 
 // The Downloads view's ticket (not written yet) fills these. Ds01: the current download, no Close.
-const currentDownload = () => SidePanelPinnedAreaController.render({
+const currentDownload = () => SidePanelPinnedAreaComponent.render({
   slots: {
     eyebrow: 'Now',
     default: documentSummary({
@@ -123,8 +123,8 @@ const currentDownload = () => SidePanelPinnedAreaController.render({
         fact('link', 'example-corp.com/investors/annual-report-2025.pdf'),
         fact('upload', 'Sending · 3.1 of 4.8 MB'),
         html`<div class="tw:flex tw:items-center tw:gap-3 tw:pl-6.5">
-          <div class="tw:flex-1">${ProgressBarController.render({ size: 'small', values: { value: 64, label: 'Sending' } })}</div>
-          ${TextController.render({ font: 'ui', size: 'small', tabular: true, slots: { default: '64%' } })}
+          <div class="tw:flex-1">${ProgressBarComponent.render({ size: 'small', values: { value: 64, label: 'Sending' } })}</div>
+          ${TextComponent.render({ font: 'ui', size: 'small', tabular: true, slots: { default: '64%' } })}
         </div>`
       ]
     })
@@ -132,7 +132,7 @@ const currentDownload = () => SidePanelPinnedAreaController.render({
 })
 
 // Ds03: a chosen download, with Close.
-const chosenDownload = () => SidePanelPinnedAreaController.render({
+const chosenDownload = () => SidePanelPinnedAreaComponent.render({
   slots: {
     eyebrow: 'Selected',
     close: { values: { label: 'Close the download’s details' } },
@@ -149,7 +149,7 @@ const chosenDownload = () => SidePanelPinnedAreaController.render({
 })
 
 // The Documents view's ticket (not written yet). Os01: a chosen document, with Close.
-const chosenDocument = () => SidePanelPinnedAreaController.render({
+const chosenDocument = () => SidePanelPinnedAreaComponent.render({
   slots: {
     eyebrow: 'Selected',
     close: { values: { label: 'Close the document’s details' } },
@@ -163,15 +163,15 @@ const chosenDocument = () => SidePanelPinnedAreaController.render({
 
 // Cs02: the configuration editor, with Close. The board has no eyebrow, its row holds the configuration's name; here
 // the eyebrow says what the block is and the name heads the editor, which it names.
-const configurationEditor = () => SidePanelPinnedAreaController.render({
+const configurationEditor = () => SidePanelPinnedAreaComponent.render({
   slots: {
     eyebrow: 'Editing',
     close: { values: { label: 'Close the editor' } },
     default: html`<div class="tw:flex tw:flex-col tw:gap-5">
-      ${HeadingController.render({
+      ${HeadingComponent.render({
         id: 'configuration-default-title', tag: 'h4', size: 'small', slots: { default: 'Default', leadingVisual: { values: { name: 'star' } } }
       })}
-      ${ConfigurationEditorController.render({
+      ${ConfigurationEditorComponent.render({
         values: { sizeLimitLabel: 'Size limit', noLimitText: 'No limit', unitText: 'MB', formatsLabel: 'Formats' },
         aria: { labelledby: 'configuration-default-title' },
         slots: {
@@ -203,13 +203,13 @@ const configurationEditor = () => SidePanelPinnedAreaController.render({
 })
 
 // The New download view's ticket (not written yet). Sx02: the document on the page, no Close.
-const newDownloadPreview = () => SidePanelPinnedAreaController.render({
+const newDownloadPreview = () => SidePanelPinnedAreaComponent.render({
   slots: {
     eyebrow: 'On this page',
     default: html`<div class="tw:flex tw:flex-col tw:gap-6">
       ${documentSummary({ size: 'tw:w-18 tw:h-24', title: 'Attention Is All You Need', lines: [fact('file', 'PDF · 2.2 MB · 15 pages'), fact('globe', 'arxiv.org')] })}
-      ${TextInputController.render({ size: 'small', values: { label: 'Name', value: 'Attention Is All You Need' } })}
-      ${ButtonController.render({ variant: 'primary', block: true, slots: { default: 'Download to reMarkable', leadingVisual: { values: { name: 'download' } } } })}
+      ${TextInputComponent.render({ size: 'small', values: { label: 'Name', value: 'Attention Is All You Need' } })}
+      ${ButtonComponent.render({ variant: 'primary', block: true, slots: { default: 'Download to reMarkable', leadingVisual: { values: { name: 'download' } } } })}
     </div>`
   }
 })
@@ -233,7 +233,7 @@ export const Overview = {
     }))))))
 }
 
-export const Playground = playground(SidePanelPinnedAreaController, {
+export const Playground = playground(SidePanelPinnedAreaComponent, {
   args: {
     slots: {
       eyebrow: 'Selected',

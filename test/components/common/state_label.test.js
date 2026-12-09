@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 import { icons } from '../../../src/components/common/icons.js'
-import { LabelController } from '../../../src/components/common/label_controller.js'
-import { ListItemDescriptionController } from '../../../src/components/common/list_item_description_controller.js'
+import { LabelComponent } from '../../../src/components/common/label_component.js'
+import { ListItemDescriptionComponent } from '../../../src/components/common/list_item_description_component.js'
 import StateLabel from '../../../src/components/common/state_label.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../support/components.js'
@@ -166,7 +166,7 @@ describe('StateLabel', () => {
     test('gives the options of a line that starts with the state\'s icon and word, in its tone', async () => {
       const options = StateLabel.forDownload('failed').descriptionWith({ word: 'Failed', facts: 'PDF · 4.8 MB · /YoLeo' })
 
-      const { element } = await mount(ListItemDescriptionController, options)
+      const { element } = await mount(ListItemDescriptionComponent, options)
 
       expect(element.dataset.tone).toBe('danger')
       expect(shapesOf(iconOf(element))).toBe(icons['no-access'])
@@ -178,7 +178,7 @@ describe('StateLabel', () => {
     test('without facts, gives a line with the word alone', async () => {
       const options = StateLabel.forDocument('gone').descriptionWith({ word: 'Gone from your reMarkable' })
 
-      const { element } = await mount(ListItemDescriptionController, options)
+      const { element } = await mount(ListItemDescriptionComponent, options)
 
       expect(element.dataset.tone).toBe('danger')
       expect(textOf(element).textContent.trim()).toBe('Gone from your reMarkable')
@@ -187,7 +187,7 @@ describe('StateLabel', () => {
     test('adds nothing else, so a caller can add other options on top', async () => {
       const options = StateLabel.forDocument('onYourRemarkable').descriptionWith({ word: 'On your reMarkable', facts: 'PDF · 12 pages · 2 h ago' })
 
-      const { element } = await mount(ListItemDescriptionController, { ...options, wrap: true })
+      const { element } = await mount(ListItemDescriptionComponent, { ...options, wrap: true })
 
       expect(Object.keys(options)).toEqual(['tone', 'slots'])
       expect(Object.keys(options.slots)).toEqual(['icon', 'state', 'default'])
@@ -203,8 +203,8 @@ describe('StateLabel', () => {
       ['interrupted', 'attention', 'false', 'pulse'],
       ['failed', 'danger', 'true', 'no-access'],
       ['onYourRemarkable', 'success', 'true', 'check']
-    ])('gives a %s download a %s LabelController, solid %s, led by the %s icon', async (state, variant, solid, icon) => {
-      const { element } = await mount(LabelController, StateLabel.forDownload(state).labelWith({ word: 'Word' }))
+    ])('gives a %s download a %s LabelComponent, solid %s, led by the %s icon', async (state, variant, solid, icon) => {
+      const { element } = await mount(LabelComponent, StateLabel.forDownload(state).labelWith({ word: 'Word' }))
 
       expect(element.dataset.variant).toBe(variant)
       expect(element.dataset.solid).toBe(solid)

@@ -9,7 +9,7 @@ const HEADER = '// Written by scripts/registries.js from the files in this folde
  *
  * @example
  * new IndexFile({ namespaceFolder }).dumpToIndexJsFile()
- * // export { LayoutController as Layout } from './layout_controller.js'
+ * // export { LayoutComponent as Layout } from './layout_component.js'
  * // export * as Sections from './sections/index.js'
  */
 export class IndexFile {

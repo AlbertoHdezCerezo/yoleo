@@ -2,10 +2,10 @@ import { html, nothing, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import { BannerController } from './banner_controller.js'
-import { ButtonController } from './button_controller.js'
-import { HeadingController } from './heading_controller.js'
-import { TextController } from './text_controller.js'
+import { BannerComponent } from './banner_component.js'
+import { ButtonComponent } from './button_component.js'
+import { HeadingComponent } from './heading_component.js'
+import { TextComponent } from './text_component.js'
 
 export default { title: 'Common/Banner', parameters: { layout: 'fullscreen' } }
 
@@ -92,7 +92,7 @@ const button = (label, options = {}) => ({ ...options, slots: { default: label, 
  */
 const variantBanner = (variant, { headingTag, set = 'sheet' }) => {
   const { heading, description, action, dismissible } = EXAMPLES[set][variant]
-  return BannerController.render({
+  return BannerComponent.render({
     variant,
     values: { headingTag, dismissLabel: dismissible ? 'Dismiss' : '' },
     slots: { heading, description, primaryAction: action }
@@ -122,10 +122,10 @@ const SETS = { light: 'sheet', dark: 'screens' }
 const view = ({ title, headingTag, banner, row = 'Annual report 2025.pdf', width = WIDTH }) => html`
   <div class="${width} tw:border tw:border-line tw:bg-page">
     <div class="tw:border-b tw:border-line tw:bg-surface tw:px-8 tw:py-5">
-      ${HeadingController.render({ tag: headingTag, size: 'small', slots: { default: title } })}
+      ${HeadingComponent.render({ tag: headingTag, size: 'small', slots: { default: title } })}
     </div>
     ${banner}
-    <div class="tw:px-8 tw:py-4">${TextController.render({ tag: 'p', size: 'small', slots: { default: row } })}</div>
+    <div class="tw:px-8 tw:py-4">${TextComponent.render({ tag: 'p', size: 'small', slots: { default: row } })}</div>
   </div>`
 
 const below = headingTag => `h${Number(headingTag.slice(1)) + 1}`
@@ -135,7 +135,7 @@ const interrupted = (headingTag, width) => view({
   title: 'Downloads',
   headingTag,
   width,
-  banner: BannerController.render({
+  banner: BannerComponent.render({
     variant: 'attention',
     flush: true,
     values: { headingTag: below(headingTag) },
@@ -152,7 +152,7 @@ const notConnected = (headingTag, width) => view({
   title: 'Downloads',
   headingTag,
   width,
-  banner: BannerController.render({
+  banner: BannerComponent.render({
     variant: 'attention',
     flush: true,
     values: { headingTag: below(headingTag) },
@@ -170,7 +170,7 @@ const noAccess = (headingTag, width) => view({
   headingTag,
   width,
   row: 'Folder · /YoLeo',
-  banner: BannerController.render({
+  banner: BannerComponent.render({
     variant: 'danger',
     flush: true,
     values: { headingTag: below(headingTag) },
@@ -190,7 +190,7 @@ const flush = (headingTag) => column(
 const withAnAction = (headingTag) => column(
   example('Attention · a default button', box(variantBanner('attention', { headingTag }))),
   example('Danger · a primary button, the only way out', box(variantBanner('danger', { headingTag }))),
-  example('Default · with a leading icon in the button', box(BannerController.render({
+  example('Default · with a leading icon in the button', box(BannerComponent.render({
     values: { headingTag },
     slots: {
       heading: '3 downloads are waiting',
@@ -199,24 +199,24 @@ const withAnAction = (headingTag) => column(
   }))))
 
 const customIcons = (headingTag) => column(
-  example('Attention · pulse, for interrupted downloads', box(BannerController.render({
+  example('Attention · pulse, for interrupted downloads', box(BannerComponent.render({
     variant: 'attention',
     values: { headingTag },
     slots: { heading: '2 downloads were interrupted when the browser closed', leadingVisual: { values: { name: 'pulse' } } }
   }))),
-  example('Attention · cloud-off, for not connected', box(BannerController.render({
+  example('Attention · cloud-off, for not connected', box(BannerComponent.render({
     variant: 'attention',
     values: { headingTag },
     slots: { heading: 'Not connected to the reMarkable cloud', leadingVisual: { values: { name: 'cloud-off' } } }
   }))))
 
 const longText = (headingTag) => column(
-  example('English · heading and description wrap beside the icon', html`<div class=${NARROW}>${BannerController.render({
+  example('English · heading and description wrap beside the icon', html`<div class=${NARROW}>${BannerComponent.render({
     variant: 'danger',
     values: { headingTag },
     slots: COULD_NOT_REACH
   })}</div>`),
-  example('German · longer words', html`<div class=${NARROW}>${BannerController.render({
+  example('German · longer words', html`<div class=${NARROW}>${BannerComponent.render({
     variant: 'attention',
     attributes: { lang: 'de' },
     values: { headingTag, dismissLabel: 'Ausblenden' },
@@ -243,17 +243,17 @@ const documents = (id) => {
         if (detail.hadFocus) document.getElementById(`${id}-title`).focus()
       }}>
       <div class="tw:border-b tw:border-line tw:bg-surface tw:px-8 tw:py-5">
-        ${HeadingController.render({ id: `${id}-title`, tag: 'h3', size: 'small', attributes: { tabindex: '-1' }, slots: { default: 'Documents' } })}
+        ${HeadingComponent.render({ id: `${id}-title`, tag: 'h3', size: 'small', attributes: { tabindex: '-1' }, slots: { default: 'Documents' } })}
       </div>
       ${shown
-        ? BannerController.render({
+        ? BannerComponent.render({
           variant: 'attention',
           flush: true,
           values: { headingTag: 'h4', dismissLabel: 'Dismiss' },
           slots: { heading: EXAMPLES.sheet.attention.heading, description: EXAMPLES.sheet.attention.description }
         })
         : nothing}
-      <div class="tw:px-8 tw:py-4">${TextController.render({ tag: 'p', size: 'small', slots: { default: 'Annual report 2025.pdf' } })}</div>
+      <div class="tw:px-8 tw:py-4">${TextComponent.render({ tag: 'p', size: 'small', slots: { default: 'Annual report 2025.pdf' } })}</div>
     </div>`, container)
   draw(true)
   return container
@@ -272,10 +272,10 @@ const pairing = () => {
   const draw = (failed) => render(html`
     <div class="tw:flex ${WIDTH} tw:flex-col tw:items-start tw:gap-4">
       ${failed
-        ? BannerController.render({ variant: 'danger', values: { announce: true, headingTag: 'h3' }, slots: COULD_NOT_REACH })
+        ? BannerComponent.render({ variant: 'danger', values: { announce: true, headingTag: 'h3' }, slots: COULD_NOT_REACH })
         : nothing}
       <div class="tw:contents" @click=${() => draw(true)}>
-        ${ButtonController.render({ variant: 'primary', slots: { default: 'Connect' } })}
+        ${ButtonComponent.render({ variant: 'primary', slots: { default: 'Connect' } })}
       </div>
     </div>`, container)
   draw(false)
@@ -298,7 +298,7 @@ export const Overview = {
         : column(example('Attention · not connected (Dp17)', notConnected('h4', PANEL_WIDTH))))}`)))
 }
 
-export const Playground = playground(BannerController, {
+export const Playground = playground(BannerComponent, {
   args: { slots: { heading: EXAMPLES.sheet.attention.heading, description: EXAMPLES.sheet.attention.description } },
   frame: (banner) => box(banner)
 })
@@ -323,7 +323,7 @@ export const WithAnAction = {
   name: 'With an action',
   render: () => showcase(section({
     title: 'With an action',
-    description: 'One button that fixes it, always small, in any ButtonController variant: primary for a danger banner’s only way out.'
+    description: 'One button that fixes it, always small, in any ButtonComponent variant: primary for a danger banner’s only way out.'
   }, withAnAction('h3')))
 }
 

@@ -5,7 +5,7 @@ class ComponentsRegistry {}
 
 const definition = (...roots) => {
   const registryDefinition = new RegistryDefinition(ComponentsRegistry)
-  registryDefinition.declareSuffix('_controller.js')
+  registryDefinition.declareSuffix('_component.js')
   roots.forEach((root) => registryDefinition.declareRoot(root))
   return registryDefinition
 }
@@ -18,7 +18,7 @@ describe('RegistryDefinition', () => {
       const copy = original.copy(class extends ComponentsRegistry {})
       copy.declareRoot({ folder: 'lib/ui', namespace: 'Ui' })
 
-      expect(copy.suffix).toBe('_controller.js')
+      expect(copy.suffix).toBe('_component.js')
       expect(copy.roots.map(({ folder }) => folder)).toEqual(['app/components', 'lib/ui'])
       expect(original.roots).toHaveLength(1)
     })

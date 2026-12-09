@@ -2,7 +2,7 @@ import { html, render } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, group, section, showcase } from '../../../.storybook/showcase.js'
-import { ToggleController } from './toggle_controller.js'
+import { ToggleComponent } from './toggle_component.js'
 
 export default { title: 'Common/Toggle', parameters: { layout: 'fullscreen' } }
 
@@ -27,7 +27,7 @@ const setting = ({ id, label, checked = false, inactive = false, words = true })
   const draw = on => render(html`
     <div class=${ROW} @yo-common--toggle:change=${({ detail }) => draw(detail.checked)}>
       <span id=${`${id}-label`} class="tw:min-w-0 tw:text-sm tw:text-ink">${label}</span>
-      ${ToggleController.render({ id, inactive, values: { checked: on, ...(words && WORDS) }, aria: { labelledby: `${id}-label` } })}
+      ${ToggleComponent.render({ id, inactive, values: { checked: on, ...(words && WORDS) }, aria: { labelledby: `${id}-label` } })}
     </div>`, container)
   draw(checked)
   return container
@@ -65,7 +65,7 @@ export const Overview = {
       ${group('Preferences', preferences(appearance))}`)))
 }
 
-export const Playground = playground(ToggleController, {
+export const Playground = playground(ToggleComponent, {
   args: { ...WORDS, id: 'playground-toggle', aria: { labelledby: 'playground-toggle-label' } },
   // The switch only asks for the other state: change checked from the Controls panel.
   frame: toggle => html`

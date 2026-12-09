@@ -1,12 +1,12 @@
 import { playground } from '../../../.storybook/playground.js'
 import { group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { ButtonController } from '../common/button_controller.js'
-import { DescriptionListController } from '../common/description_list_controller.js'
-import { HeadingController } from '../common/heading_controller.js'
-import { ListController } from '../common/list_controller.js'
-import { TextController } from '../common/text_controller.js'
-import { ListDetailLayoutController } from './list_detail_layout_controller.js'
+import { ButtonComponent } from '../common/button_component.js'
+import { DescriptionListComponent } from '../common/description_list_component.js'
+import { HeadingComponent } from '../common/heading_component.js'
+import { ListComponent } from '../common/list_component.js'
+import { TextComponent } from '../common/text_component.js'
+import { ListDetailLayoutComponent } from './list_detail_layout_component.js'
 
 export default { title: 'Layout/ListDetailLayout', parameters: { layout: 'fullscreen' } }
 
@@ -50,7 +50,7 @@ const downloadRows = (prefix, rows, current) => rows.map(([key, title, link, fac
 }))
 
 /** The list column's content: in the views, SearchFilterBar (#216) above the area's list; here only the list. */
-const list = (label, items) => ListController.render({ aria: { label }, slots: { items } })
+const list = (label, items) => ListComponent.render({ aria: { label }, slots: { items } })
 
 const downloads = (prefix, current) => list('Downloads', downloadRows(prefix, DOWNLOADS, current))
 const documents = prefix => list('Documents', DOCUMENTS.map(([key, title, folder, facts]) => ({
@@ -93,11 +93,11 @@ const downloadDetails = (logLines = 3) => html`
     <div class="tw:flex tw:gap-4">
       <div aria-hidden="true" class="tw:h-32 tw:w-24 tw:shrink-0 tw:border tw:border-line tw:bg-surface"></div>
       <div class="tw:flex tw:min-w-0 tw:flex-col tw:gap-1.5">
-        ${HeadingController.render({ size: 'medium', slots: { default: 'Quarterly letter, Q3' } })}
-        ${TextController.render({ tone: 'danger', size: 'small', slots: { default: 'Failed: the site asked for a sign-in.' } })}
+        ${HeadingComponent.render({ size: 'medium', slots: { default: 'Quarterly letter, Q3' } })}
+        ${TextComponent.render({ tone: 'danger', size: 'small', slots: { default: 'Failed: the site asked for a sign-in.' } })}
       </div>
     </div>
-    ${DescriptionListController.render({
+    ${DescriptionListComponent.render({
       slots: {
         items: [
           { truncate: true, slots: { term: 'Link', default: 'letters.example.org/2026/q3/quarterly-letter.pdf' } },
@@ -109,7 +109,7 @@ const downloadDetails = (logLines = 3) => html`
     <ol class="tw:m-0 tw:flex tw:flex-col tw:gap-2 tw:pl-5 tw:text-sm tw:text-ink-muted">
       ${Array.from({ length: logLines }, (_, index) => html`<li>10:${String(index).padStart(2, '0')} · Tried the link again; the site still asked for a sign-in.</li>`)}
     </ol>
-    <div>${ButtonController.render({ size: 'small', slots: { default: 'Try again', leadingVisual: icon('retry') } })}</div>
+    <div>${ButtonComponent.render({ size: 'small', slots: { default: 'Try again', leadingVisual: icon('retry') } })}</div>
   </div>`
 
 /**
@@ -159,7 +159,7 @@ export const Overview = {
     }, APPEARANCES.map(([appearance, label]) => group(label, managerScreen({
       appearance,
       area: 'Downloads',
-      layout: ListDetailLayoutController.render({
+      layout: ListDetailLayoutComponent.render({
         slots: { list: downloads(`overview-${appearance}`, 'letter'), detail: downloadDetails(), placeholder: placeholder('downloads') }
       })
     })))),
@@ -169,12 +169,12 @@ export const Overview = {
     }, APPEARANCES.map(([appearance, label]) => group(label, managerScreen({
       appearance,
       area: 'Configurations',
-      layout: ListDetailLayoutController.render({ slots: { list: configurations(`overview-configurations-${appearance}`), placeholder: placeholder('configurations') } })
+      layout: ListDetailLayoutComponent.render({ slots: { list: configurations(`overview-configurations-${appearance}`), placeholder: placeholder('configurations') } })
     }))))
   )
 }
 
-export const Playground = playground(ListDetailLayoutController, {
+export const Playground = playground(ListDetailLayoutComponent, {
   args: { slots: { list: downloads('playground'), detail: null, placeholder: placeholder('downloads') } },
   frame: layout => place(layout, 'tw:h-[560px]')
 })
@@ -185,11 +185,11 @@ export const NothingChosen = {
     title: 'Nothing chosen',
     description: 'Each area\'s placeholder while no item is open: a normal Blankslate, the same size in every area.'
   },
-  group('Downloads', place(ListDetailLayoutController.render({ slots: { list: downloads('nothing-downloads'), placeholder: placeholder('downloads') } }))),
-  group('Documents', place(ListDetailLayoutController.render({ slots: { list: documents('nothing-documents'), placeholder: placeholder('documents') } }))),
-  group('Notices', place(ListDetailLayoutController.render({ slots: { list: notices('nothing-notices'), placeholder: placeholder('notices') } }))),
-  group('Configurations', place(ListDetailLayoutController.render({ slots: { list: configurations('nothing-configurations'), placeholder: placeholder('configurations') } }))),
-  group('New download', place(ListDetailLayoutController.render({ slots: { list: documents('nothing-new-download'), placeholder: placeholder('newDownload') } })))
+  group('Downloads', place(ListDetailLayoutComponent.render({ slots: { list: downloads('nothing-downloads'), placeholder: placeholder('downloads') } }))),
+  group('Documents', place(ListDetailLayoutComponent.render({ slots: { list: documents('nothing-documents'), placeholder: placeholder('documents') } }))),
+  group('Notices', place(ListDetailLayoutComponent.render({ slots: { list: notices('nothing-notices'), placeholder: placeholder('notices') } }))),
+  group('Configurations', place(ListDetailLayoutComponent.render({ slots: { list: configurations('nothing-configurations'), placeholder: placeholder('configurations') } }))),
+  group('New download', place(ListDetailLayoutComponent.render({ slots: { list: documents('nothing-new-download'), placeholder: placeholder('newDownload') } })))
   ))
 }
 
@@ -204,7 +204,7 @@ export const LongList = {
   }, managerScreen({
     appearance: 'light',
     area: 'Downloads',
-    layout: ListDetailLayoutController.render({
+    layout: ListDetailLayoutComponent.render({
       slots: { list: list('Downloads', downloadRows('long', LONG_DOWNLOADS, 'letter-0')), detail: downloadDetails(40), placeholder: placeholder('downloads') }
     })
   })))

@@ -35,10 +35,10 @@ base_component.js                             BaseComponent: render() for a pare
 A component is a class that extends `BaseComponent`. Everything about it is declared in a `static {}` block. The class body holds its `static template()`, what goes inside its element, and its own methods, including one per action.
 
 ```js
-// src/components/common/button_controller.js → identifier "yo-common--button" (#32)
+// src/components/common/button_component.js → identifier "yo-common--button" (#32)
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 
-export class ButtonController extends BaseComponent {
+export class ButtonComponent extends BaseComponent {
   static {
     this.defaultTag('button', { allowed: ['button', 'a'] })
 
@@ -155,7 +155,7 @@ Arguments: `tag`, `id`, any declared variant by name (yes/no ones as booleans), 
 
 `render()` builds one `HtmlTag` in layers and returns its lit-html template, so the component lives on that element and there is no wrapper. The parent's template only places that element, empty, with the component's directive on it; the directive writes its attributes and the template inside, and keeps them up to date (see "Updates"):
 
-1. **Identity, always inferred, never declared.** The identifier comes from the file path (#32: `src/components/common/button_controller.js` → `yo-common--button`). It is kept in the class's own definition, so a subclass never inherits its parent's: until the registry gives it one, rendering it raises a `DeclarationError` instead of rendering it as its parent. From it come `data-component="common--button"` and `data-controller`. A caller can't pass either.
+1. **Identity, always inferred, never declared.** The identifier comes from the file path (#32: `src/components/common/button_component.js` → `yo-common--button`). It is kept in the class's own definition, so a subclass never inherits its parent's: until the registry gives it one, rendering it raises a `DeclarationError` instead of rendering it as its parent. From it come `data-component="common--button"` and `data-controller`. A caller can't pass either.
 2. **Declarations.** Base classes, the chosen variants' classes; attributes, ARIA and data; each variant's data attribute and value; the values the caller passed; the component's own actions.
 3. **The caller's arguments, last.** Classes are merged, so the caller can add a class or switch one off (`{ 'tw:shadow-hard': false }`); the id, attributes and data are added or replace the declared ones. ARIA too, except an id or token list (`labelledby`, `describedby`, `controls`, `owns`, `flowto`, `relevant`), whose values are joined to the declared ones; `null` removes an attribute.
 4. **The template, inside.** The element is rendered with the component's `template()` inside it (see "The template").
@@ -329,7 +329,7 @@ Validations run everywhere, production included, for now.
 
 ## Folders
 
-Each folder under `src/components/` is a namespace, so it is part of every identifier inside it: `downloads/download_attempt_controller.js` is `yo-downloads--download-attempt`, `Downloads.DownloadAttempt`, and its stories are titled `Downloads/DownloadAttempt`. The folders follow the application's sections as the user sees them, not the surface that shows them: one component serves the popup, the side panel and the Manager alike, and only its size or spacing changes between them.
+Each folder under `src/components/` is a namespace, so it is part of every identifier inside it: `downloads/download_attempt_component.js` is `yo-downloads--download-attempt`, `Downloads.DownloadAttempt`, and its stories are titled `Downloads/DownloadAttempt`. The folders follow the application's sections as the user sees them, not the surface that shows them: one component serves the popup, the side panel and the Manager alike, and only its size or spacing changes between them.
 
 | Folder | What goes in it |
 |---|---|
@@ -340,7 +340,7 @@ Each folder under `src/components/` is a namespace, so it is part of every ident
 
 - A component that speaks an area's words (an attempt, a step, a configuration) goes in that area's folder. It moves to `common/` only when a second area needs it, in a PR of its own.
 - An area's folder is created with its first component, not before.
-- A child component a parent renders through a slot sits next to it and starts with its name (`log_line_controller.js` next to `log_controller.js`).
+- A child component a parent renders through a slot sits next to it and starts with its name (`log_line_component.js` next to `log_component.js`).
 - No folder per surface (`popup/`, `side_panel/`, `manager/`). The pages that put components together live with their entry point, as the popup does in `src/app/initializers/`.
 - Tests mirror the folders (`test/components/downloads/download_attempt.test.js`).
 
@@ -351,28 +351,28 @@ Components are never listed by hand: adding one is adding its file. The componen
 ```js
 class ComponentsRegistry extends BaseRegistry {
   static {
-    this.files('_controller.js')   // the entry files: each exports one class named after it
+    this.files('_component.js')   // the entry files: each exports one class named after it
     this.root('components')        // under src/; without a namespace, its folders are the namespaces
   }
 }
 ```
 
-Every `<name>_controller.js` exports its class under the file's name (`export class ProgressBarController`), the rule the managers and GraphQL operations follow too. A folder's index re-exports each entry file without the suffix (`ProgressBar`), and then each subfolder as a namespace named after it. Folders nest as deep as they need: `surfaces/manager/sections/downloads_section_controller.js` is `Surfaces.Manager.Sections.DownloadsSection`. A folder with no entry file at any depth (`common/mixins/`) gets no index and is no namespace, and a file whose name doesn't end with the suffix (a story, `icons.js`) or starts with `base_` (a base class kept next to the others) is no entry.
+Every `<name>_component.js` exports its class under the file's name (`export class ProgressBarComponent`), the rule the managers and GraphQL operations follow too. A folder's index re-exports each entry file without the suffix (`ProgressBar`), and then each subfolder as a namespace named after it. Folders nest as deep as they need: `surfaces/manager/sections/downloads_section_component.js` is `Surfaces.Manager.Sections.DownloadsSection`. A folder with no entry file at any depth (`common/mixins/`) gets no index and is no namespace, and a file whose name doesn't end with the suffix (a story, `icons.js`) or starts with `base_` (a base class kept next to the others) is no entry.
 
 ```js
 // src/components/index.js (written)
 export * as Common from './common/index.js'
 // src/components/common/index.js (written): its entry files, by name without the suffix, then its subfolders
-export { IconController as Icon } from './icon_controller.js'
-export { ProgressBarController as ProgressBar } from './progress_bar_controller.js'
+export { IconComponent as Icon } from './icon_component.js'
+export { ProgressBarComponent as ProgressBar } from './progress_bar_component.js'
 ```
 
-A registry can declare more than one root folder, and one index still exports them all. A root without a namespace, as `src/components/` is today, exports its folders as the namespaces at the top and leaves out any file at its top level. A root with a namespace exports its top-level files under it: once the base components move to `src/lib/ui_framework/components/`, declared with `namespace: 'Ui'`, `button_controller.js` there is `Ui.Button`, and the index of the root without a namespace re-exports it after its folders:
+A registry can declare more than one root folder, and one index still exports them all. A root without a namespace, as `src/components/` is today, exports its folders as the namespaces at the top and leaves out any file at its top level. A root with a namespace exports its top-level files under it: once the base components move to `src/lib/ui_framework/components/`, declared with `namespace: 'Ui'`, `button_component.js` there is `Ui.Button`, and the index of the root without a namespace re-exports it after its folders:
 
 ```js
 class ComponentsRegistry extends BaseRegistry {
   static {
-    this.files('_controller.js')
+    this.files('_component.js')
     this.root('lib/ui_framework/components', { namespace: 'Ui' })
     this.root('app/components')
   }
@@ -382,9 +382,9 @@ export * as Surfaces from './surfaces/index.js'
 export * as Ui from '../../lib/ui_framework/components/index.js'
 ```
 
-A registry declares its files and at least one root, at most one of them without a namespace, and no namespace twice; otherwise writing it raises a `DeclarationError`. Two exports of one index can't share a name either: an entry file next to a folder of its name (`forms_controller.js` and `forms/`), or a root's namespace next to a folder of that name, raises a `RegistryError` naming the folder and the names.
+A registry declares its files and at least one root, at most one of them without a namespace, and no namespace twice; otherwise writing it raises a `DeclarationError`. Two exports of one index can't share a name either: an entry file next to a folder of its name (`forms_component.js` and `forms/`), or a root's namespace next to a folder of that name, raises a `RegistryError` naming the folder and the names.
 
-Views place a component through its namespace: `import * as Common from '../common/index.js'`, then `Common.Icon.render(…)`. Components inside a namespace import each other's files directly (`import { IconController } from './icon_controller.js'`), never through its index, so there are no import cycles. Child components a parent renders through a slot (`Common.ProgressBarSegment`) are in the namespace too.
+Views place a component through its namespace: `import * as Common from '../common/index.js'`, then `Common.Icon.render(…)`. Components inside a namespace import each other's files directly (`import { IconComponent } from './icon_component.js'`), never through its index, so there are no import cycles. Child components a parent renders through a slot (`Common.ProgressBarSegment`) are in the namespace too.
 
 The popup (`src/app/initializers/popup.js`), Storybook (`.storybook/preview.js`, one Stimulus application for every story) and Jest (`mount()` in `test/support/components.js`) all register the same index with one function, `register()` in `src/lib/ui_framework/registry.js`:
 
@@ -393,9 +393,9 @@ import * as Components from '../components/index.js'
 register(Application.start(), Components)
 ```
 
-It gives each component its identifier from its namespaces and name, which come from its path, joined by `--`: `Common.ProgressBar` (`common/progress_bar_controller.js`) is `yo-common--progress-bar`, and `Surfaces.Manager.Sections.DownloadsSection` is `yo-surfaces--manager--sections--downloads-section`. Then it validates the definition (`definition.validate()`, a `DeclarationError` when it is wrong) and registers the component with Stimulus.
+It gives each component its identifier from its namespaces and name, which come from its path, joined by `--`: `Common.ProgressBar` (`common/progress_bar_component.js`) is `yo-common--progress-bar`, and `Surfaces.Manager.Sections.DownloadsSection` is `yo-surfaces--manager--sections--downloads-section`. Then it validates the definition (`definition.validate()`, a `DeclarationError` when it is wrong) and registers the component with Stimulus.
 
-Behaviour several components share, but that is not a component, is an instance mixin in the namespace's `mixins/` folder (`common/mixins/floating.js`, which keeps a popover next to its anchor). A component attaches it in its `static {}` block with `Object.defineProperties(this.prototype, Object.getOwnPropertyDescriptors(Floating))`. The registries only index `<name>_controller.js` files, so a mixin is never registered, and its folder, holding no component, is no namespace.
+Behaviour several components share, but that is not a component, is an instance mixin in the namespace's `mixins/` folder (`common/mixins/floating.js`, which keeps a popover next to its anchor). A component attaches it in its `static {}` block with `Object.defineProperties(this.prototype, Object.getOwnPropertyDescriptors(Floating))`. The registries only index `<name>_component.js` files, so a mixin is never registered, and its folder, holding no component, is no namespace.
 
 A component's story sits next to it (`src/components/common/button.stories.js`), and its test mirrors the source tree under `test/` (`test/components/common/button.test.js`). Both place the component through `render()`, exactly as a parent's template does. Stories are built as "Stories" below says; a test mounts it:
 

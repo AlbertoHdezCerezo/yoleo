@@ -2,10 +2,10 @@ import { html } from 'lit-html'
 import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import { PickerFolder } from '../common/folder_picker_controller.js'
-import { LinkController } from '../common/link_controller.js'
-import { LinkMarkController } from './link_mark_controller.js'
-import { WidgetCardController } from './widget_card_controller.js'
+import { PickerFolder } from '../common/folder_picker_component.js'
+import { LinkComponent } from '../common/link_component.js'
+import { LinkMarkComponent } from './link_mark_component.js'
+import { WidgetCardComponent } from './widget_card_component.js'
 
 export default { title: 'NewDownload/WidgetCard', parameters: { layout: 'fullscreen' } }
 
@@ -92,7 +92,7 @@ const TOO_LARGE = {
   slots: {
     title: `Larger than your limit for ${SITE}`,
     get default () {
-      return html`48 MB; the limit is 20 MB. ${LinkController.render({ attributes: { href: '#configurations' }, slots: { default: 'Change it in Configurations' } })}`
+      return html`48 MB; the limit is 20 MB. ${LinkComponent.render({ attributes: { href: '#configurations' }, slots: { default: 'Change it in Configurations' } })}`
     }
   }
 }
@@ -158,7 +158,7 @@ const NO_ACCESS = {
  */
 const options = (body, options = {}) => ({ ...options, values: HEADER, slots: { menu: MENU, ...body } })
 
-const card = (body, args) => WidgetCardController.render(options(body, args))
+const card = (body, args) => WidgetCardComponent.render(options(body, args))
 
 // The card's form is a landmark named by the document's title, and axe wants every landmark's name to be unique on the
 // page. The view shows one card, so the names repeat only because these stories put several cards side by side.
@@ -176,7 +176,7 @@ export const Overview = {
     example('Not set up yet (Wx20)', card({ emptyState: NOT_SET_UP }))))))
 }
 
-export const Playground = playground(WidgetCardController, {
+export const Playground = playground(WidgetCardComponent, {
   args: { ...HEADER, slots: { menu: MENU, form: form() } },
   // the slots hold PickerFolders and getters, not data the Controls panel can edit
   argTypes: { slots: { table: { disable: true } } }
@@ -279,11 +279,11 @@ const article = (prefix, { title = TITLE, body = { form: form() } } = {}) => htm
     <h3 class="tw:m-0 tw:mb-2 tw:text-xl">Reading list</h3>
     <p class="tw:m-0">This week we read three papers on language models.</p>
     <ul class="tw:m-0 tw:mt-2 tw:pl-5">
-      <li><a href="#${prefix}-first">${title}</a>${LinkMarkController.render({
+      <li><a href="#${prefix}-first">${title}</a>${LinkMarkComponent.render({
         id: `${prefix}-first-mark`,
         expanded: true,
         values: { label: 'Send to reMarkable with YoLeo' }
-      })}<span class="tw:relative"><span class="${UNDER_THE_MARK}">${WidgetCardController.render(options(body))}</span></span> (PDF, 2.1 MB)</li>
+      })}<span class="tw:relative"><span class="${UNDER_THE_MARK}">${WidgetCardComponent.render(options(body))}</span></span> (PDF, 2.1 MB)</li>
       <li><a href="#${prefix}-bert">BERT: Pre-training of Deep Bidirectional Transformers</a> (PDF, 760 KB)</li>
       <li><a href="#${prefix}-scaling">Scaling Laws for Neural Language Models</a> (PDF, 1.4 MB)</li>
     </ul>

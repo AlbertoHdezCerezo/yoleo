@@ -1,8 +1,8 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
-import { EyebrowController } from '../common/eyebrow_controller.js'
-import { DownloadOutcomeController } from './download_outcome_controller.js'
+import { EyebrowComponent } from '../common/eyebrow_component.js'
+import { DownloadOutcomeComponent } from './download_outcome_component.js'
 
 export default { title: 'NewDownload/DownloadOutcome', parameters: { layout: 'fullscreen' } }
 
@@ -18,7 +18,7 @@ const CLOSE_THE_WINDOW = 'You can close this window: YoLeo carries on and tells 
 const KEEP_READING = 'You can keep reading: YoLeo carries on and tells you when it’s on your reMarkable.'
 const SLOTS = { title: 'Download started', details: DETAILS, default: CLOSE_THE_WINDOW, follow: 'Follow it in YoLeo' }
 
-const outcome = (options = {}) => DownloadOutcomeController.render({ ...options, slots: { ...SLOTS, ...options.slots } })
+const outcome = (options = {}) => DownloadOutcomeComponent.render({ ...options, slots: { ...SLOTS, ...options.slots } })
 
 /**
  * Content at a surface's width, never wider than a narrow canvas. Width
@@ -51,7 +51,7 @@ const panel = ({ width, padding }) => box(width, html`
 // Mx06: the Manager's New download pane, the outcome under the pane's eyebrow.
 const managerPane = () => box('tw:w-[600px]', html`
   <div class="tw:flex tw:flex-col tw:gap-7 tw:border tw:border-line tw:bg-page tw:px-10 tw:pt-6 tw:pb-8">
-    ${EyebrowController.render({ slots: { default: 'Paste a link' } })}
+    ${EyebrowComponent.render({ slots: { default: 'Paste a link' } })}
     ${outcome()}
   </div>`)
 
@@ -79,7 +79,7 @@ export const Overview = {
   }, appearances(overview)))
 }
 
-export const Playground = playground(DownloadOutcomeController, {
+export const Playground = playground(DownloadOutcomeComponent, {
   args: { slots: SLOTS },
   frame: (component) => box('tw:w-[416px]', component)
 })

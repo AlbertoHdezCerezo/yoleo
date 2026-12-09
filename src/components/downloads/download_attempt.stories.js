@@ -1,6 +1,6 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
-import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
+import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
 import DownloadAttempt from './download_attempt_controller.js'
 import {
   attemptOptions, CANCELLED_ATTEMPT, FAILED_AFTER_RETRIES, FAILED_NO_ACCOUNT, FAILED_SIGN_IN, FAILED_TOO_LARGE,
@@ -87,4 +87,22 @@ export const ManyAttempts = {
     card(siteDown(5, '09:30'), false),
     card(siteDown(4, '09:12'), false),
     card(siteDown(3, '08:55'), false))))))
+}
+
+/**
+ * At the side panel's narrowest, inside its padding.
+ *
+ * @param {unknown} content
+ * @returns {import('lit-html').TemplateResult}
+ */
+const narrow = (content) => html`<div class="tw:w-[280px]">${content}</div>`
+
+export const Narrow = {
+  render: () => showcase(section({
+    title: 'Narrow',
+    description: 'At 280px, the side panel\'s narrowest: the details and every step\'s state line wrap, so a reason is ' +
+      'never cut off, and in a step narrower than 240px each log line\'s time stacks above its message.'
+  }, examples(
+    example('Failed · the file is too large', narrow(card(FAILED_TOO_LARGE))),
+    example('Running · third attempt, sending', narrow(card(RUNNING_AGAIN))))))
 }

@@ -14,6 +14,12 @@ import DownloadAttempt from './download_attempt_controller.js'
 /** How many attempts show before "Show N older attempts". */
 const SHOWN_ATTEMPTS = 4
 
+/** The DocumentThumbnail size each surface shows, as DocumentDetail's. */
+const THUMBNAIL_SIZES = { popup: 'medium', sidePanel: 'medium', manager: 'large' }
+
+/** The title's Heading size on each surface, as DocumentDetail's. */
+const TITLE_SIZES = { popup: 'xsmall', sidePanel: 'xsmall', manager: 'small' }
+
 /** @typedef {import('../../app/models/download.js').Download} Download */
 /** @typedef {import('../../app/models/attempt.js').Attempt} Attempt */
 
@@ -26,8 +32,9 @@ const SHOWN_ATTEMPTS = 4
  * @property {string} attempts the Attempts tab's words
  * @property {(count: number) => string} showOlder the button's words for the older attempts ("Show 2 older
  *   attempts")
- * @property {(facts: { state: string, attempts: number, folderPath: string | null }) => string} stateFacts what
- *   follows the state's word ("2 attempts"): its state, how many attempts started, and the latest one's folder
+ * @property {(facts: { state: string, attempts: number, folderPath: string | null }) => string | null} stateFacts
+ *   what follows the state's word ("2 attempts"), or null for the word alone: its state, how many attempts started,
+ *   and the latest one's folder
  * @property {{ name: string, folder: string, format: { term: string, value: (format: string) => string }, configuration: { term: string, value: (configuration: object) => string }, requested: { term: string, value: (at: string) => string } }} details
  *   the DescriptionList's terms and the words of its values; the format also labels the thumbnail ("PDF")
  * @property {{ heading: string, description: string }} empty the blank slate while no attempt has started
@@ -36,24 +43,27 @@ const SHOWN_ATTEMPTS = 4
  */
 
 /**
- * The Manager's download detail pane, for ListDetailLayout's detail slot:
- * the document's heading (a DocumentThumbnail, the title, a state line
- * from StateLabel, its icon and word in the state's tone, then its facts,
- * and the link), its DescriptionList, then an UnderlineNav
- * whose one tab, "Attempts", counts the attempts. Its panel holds one
- * DownloadAttempt card per attempt, newest first, with only the newest open;
- * past four, the older ones wait behind a "Show N older attempts" button. A
- * download with no attempts yet shows a Blankslate instead. It has no
- * actions of its own: they live in the area's header.
+ * Everything about one download, the one details pattern of every surface
+ * (as DocumentDetail): the Manager's detail pane, the side panel's pinned
+ * "Selected" area and the popup's drill-in. Top to bottom: the document's
+ * heading (a DocumentThumbnail, the title, cut after two lines, a state
+ * line from StateLabel, its icon and word in the state's tone, then its
+ * facts if any, and the link), the download's buttons in a wrapping row,
+ * its DescriptionList, then an UnderlineNav whose one tab, "Attempts",
+ * counts the attempts. Its panel holds one DownloadAttempt card per
+ * attempt, newest first, with only the newest open; past four, the older
+ * ones wait behind a "Show N older attempts" button. A download with no
+ * attempts yet shows a Blankslate instead.
  *
- * Every word comes from the caller, translated and formatted. The title is
- * an `h2`, under the area header's `h1`; the cards' and the blank slate's
- * headings are `h3`.
+ * The surface sets the thumbnail's and the title's sizes; the pane sets
+ * every button small. Every word and every button comes from the caller,
+ * translated and formatted. The title is an `h2`, under the area header's
+ * `h1`; the cards' and the blank slate's headings are `h3`.
  *
- * **From the model.** `DownloadDetail.optionsFor(download, attempts, { id, words })`
+ * **From the model.** `DownloadDetail.optionsFor(download, attempts, { id, surface, words, buttons })`
  * gives the options for a Download and its Attempts
- * (`src/app/models/download.js`, `attempt.js`): the view passes the words
- * and the formats.
+ * (`src/app/models/download.js`, `attempt.js`): the view passes the
+ * surface, the words, the formats and the download's buttons.
  *
  * **Attempts.** `attempts` takes DownloadAttempt options, each with its
  * `id`: the cards are keyed by it, so a card keeps its folding, and a
@@ -67,13 +77,22 @@ const SHOWN_ATTEMPTS = 4
  * is one more entry in each.
  *
  * @example
- * // from the model
- * DownloadDetail.render(DownloadDetail.optionsFor(download, await download.attempts(), { id: `download-${download.id}`, words }))
+ * // from the model, on the popup, with the download's buttons
+ * DownloadDetail.render(DownloadDetail.optionsFor(download, await download.attempts(), {
+ *   id: `download-${download.id}`,
+ *   surface: 'popup',
+ *   words,
+ *   buttons: [
+ *     { variant: 'primary', slots: { default: 'Try again', leadingVisual: { values: { name: 'retry' } } }, actions: { press: this.boundMethodToChildComponent('restart') } },
+ *     { tag: 'a', attributes: { href: download.link, target: '_blank' }, slots: { default: 'Open the link', leadingVisual: { values: { name: 'external' } } } }
+ *   ]
+ * }))
  *
  * @example
  * // the same options, passed directly
  * DownloadDetail.render({
  *   id: `download-${download.id}`,
+ *   surface: 'manager',
  *   values: { state: 'failed', format: 'PDF', navLabel: 'Download', attemptsLabel: 'Attempts', showOlderLabel: 'Show 2 older attempts' },
  *   slots: {
  *     title: 'Quarterly letter, Q3',
@@ -99,6 +118,8 @@ export default class DownloadDetail extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
     this.classes('tw:flex tw:flex-col tw:gap-6 tw:min-w-0 tw:text-ink')
+    // Its look is the thumbnail's and the title's sizes, which the template passes them.
+    this.variants('surface', { popup: '', sidePanel: '', manager: '' }, { default: 'popup' })
     this.value('state', StimulusValueTypes.String, { default: 'queued', in: StateLabel.downloadStates })
     this.value('format', StimulusValueTypes.String, { default: '' })
     this.value('navLabel', StimulusValueTypes.String, { default: '' })
@@ -108,10 +129,11 @@ export default class DownloadDetail extends BaseComponent {
     this.value('showingOlder', StimulusValueTypes.Boolean, { default: false })
     this.target('attempts')
     this.rendersOne('title', { required: true })
-    // the state's word, then the facts after it
+    // the state's word, then the facts after it, if any
     this.rendersOne('state', { required: true })
-    this.rendersOne('stateFacts', { required: true })
+    this.rendersOne('stateFacts')
     this.rendersOne('link', { required: true })
+    this.rendersMany('buttons', { component: Button })
     this.rendersOne('details', { component: DescriptionList, required: true })
     // DownloadAttempt options rather than a typed slot: the pane keys the cards by their id, which a typed slot hides.
     this.rendersMany('attempts')
@@ -127,17 +149,20 @@ export default class DownloadDetail extends BaseComponent {
    * read the document found, and when it was asked for; and each attempt that started is a card from
    * `DownloadAttempt.optionsFor`, newest first, keyed `<id>-attempt-<number>`.
    * A queued attempt has not started, so it has no card: with none started,
-   * the blank slate shows. The view passes the words and the formats.
+   * the blank slate shows. The view passes the surface, the words, the
+   * formats and the download's buttons.
    *
    * @param {Download} download
    * @param {Attempt[]} attempts its attempts, from `download.attempts()`
    * @param {object} options
    * @param {string} options.id the pane's id, which its cards' ids start with
+   * @param {string} [options.surface] `popup` (the default), `sidePanel` or `manager`
    * @param {DownloadDetailWords} options.words
+   * @param {object[]} [options.buttons] Button options, the download's actions in the caller's order
    * @returns {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} the pane's
    *   options
    */
-  static optionsFor (download, attempts, { id, words }) {
+  static optionsFor (download, attempts, { id, surface = 'popup', words, buttons = [] }) {
     const newestFirst = attempts.toSorted((one, other) => other.number - one.number)
     const started = newestFirst.filter(attempt => attempt.state !== AttemptState.QUEUED)
     const latest = newestFirst.at(0) ?? null
@@ -149,6 +174,7 @@ export default class DownloadDetail extends BaseComponent {
 
     return {
       id,
+      surface,
       values: {
         state: download.state,
         format: format === null ? '' : details.format.value(format),
@@ -161,6 +187,7 @@ export default class DownloadDetail extends BaseComponent {
         state: words.attempt.states[download.state],
         stateFacts: words.stateFacts({ state: download.state, attempts: started.length, folderPath }),
         link: download.link,
+        buttons,
         details: {
           slots: {
             items: [
@@ -221,7 +248,7 @@ export default class DownloadDetail extends BaseComponent {
   }
 
   /**
-   * The document's heading and details, then the tabs.
+   * The document's heading, the buttons and the details, then the tabs.
    *
    * @this {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
    * @returns {import('lit-html').TemplateResult}
@@ -229,6 +256,7 @@ export default class DownloadDetail extends BaseComponent {
   static template () {
     return html`
       ${DownloadDetail.headingFor(this)}
+      ${DownloadDetail.buttonsFor(this)}
       ${this.slots.details.render({ size: 'small' })}
       ${UnderlineNav.render({
         id: `${this.id}-nav`,
@@ -247,13 +275,27 @@ export default class DownloadDetail extends BaseComponent {
     const { title, state, stateFacts, link } = detail.slots
     return html`
       <div class="tw:flex tw:gap-4">
-        ${DocumentThumbnail.render({ size: 'medium', classes: 'tw:shrink-0', values: { format: detail.format } })}
+        ${DocumentThumbnail.render({ size: THUMBNAIL_SIZES[detail.surface], classes: 'tw:shrink-0', values: { format: detail.format } })}
         <div class="tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0">
-          ${Heading.render({ tag: 'h2', size: 'small', slots: { default: title } })}
+          ${Heading.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title } })}
           ${ListItemDescription.render({ ...StateLabel.forDownload(detail.state).descriptionWith({ word: state, facts: stateFacts }), wrap: true })}
           ${Text.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', classes: 'tw:wrap-anywhere', slots: { default: link } })}
         </div>
       </div>`
+  }
+
+  /**
+   * The buttons, small, in the caller's order, in a row that wraps; no row
+   * without buttons, so the gap above the details stays one.
+   *
+   * @param {import('../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} detail
+   * @returns {import('lit-html').TemplateResult | typeof nothing}
+   */
+  static buttonsFor (detail) {
+    const { buttons } = detail.slots
+    if (buttons.length === 0) return nothing
+    // A button keeps no state of its own, so it can follow its place rather than a key.
+    return html`<div class="tw:flex tw:flex-wrap tw:gap-2">${buttons.map(button => button.render({ size: 'small' }))}</div>`
   }
 
   /**

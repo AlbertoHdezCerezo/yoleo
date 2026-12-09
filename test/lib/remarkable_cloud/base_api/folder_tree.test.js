@@ -1,6 +1,6 @@
-import { FolderTree } from '../../../src/app/cloud/index.js'
-import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
-import { FakeApi, FakeCloud } from '../../support/remarkable_cloud/fake_api.js'
+import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
+import { FolderTree } from '../../../../src/lib/remarkable_cloud/base_api/folder_tree.js'
+import { FakeApi, FakeCloud } from '../../../support/remarkable_cloud/fake_api.js'
 
 /** The tree of a fake cloud's folders, made from paths whose names are all different, and each folder by name. */
 async function aTree (paths) {
@@ -10,7 +10,7 @@ async function aTree (paths) {
   return { tree: new FolderTree(folders), named: name => folders.find(folder => folder.name === name) }
 }
 
-/** @returns {object} what the folder picker reads of a TreeFolder */
+/** @returns {object} what a TreeFolder gives */
 const shown = ({ id, name, path, hasChildren }) => ({ id, name, path, hasChildren })
 
 describe('FolderTree', () => {

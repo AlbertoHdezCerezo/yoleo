@@ -1,5 +1,6 @@
 import { LOG_CONTEXT } from '../log_context.js'
 import { notImplemented } from './errors.js'
+import { FolderTree } from './folder_tree.js'
 
 /** @typedef {import('./folder.js').Folder} Folder */
 /** @typedef {import('./document.js').Document} Document */
@@ -13,6 +14,7 @@ const PATH_SEPARATOR = '/'
  *
  * @example
  * const folder = await account.fileSystem.findFolderByPath('/Books')
+ * const tree = await account.fileSystem.folderTree()   // tree.childrenOf(null): the top level
  * const document = await account.fileSystem.findDocumentById(id)
  * const documents = await account.fileSystem.findDocumentsByIds(ids)   // same order as ids
  */
@@ -49,6 +51,16 @@ export class FileSystem {
    */
   async listFolders () {
     throw notImplemented(this, 'listFolders()')
+  }
+
+  /**
+   * Every folder of the library, outside the trash, as a tree: from
+   * `listFolders()`, so every API has it.
+   *
+   * @returns {Promise<FolderTree>}
+   */
+  async folderTree () {
+    return new FolderTree(await this.listFolders())
   }
 
   /**

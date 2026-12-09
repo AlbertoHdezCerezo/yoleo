@@ -1,7 +1,7 @@
-import { CloudConnection } from '../cloud/index.js'
 import { FETCH_CONCURRENCY, FetchStage } from '../downloads/stages/fetch_stage.js'
 import { ParseStage } from '../downloads/stages/parse_stage.js'
 import { SEND_CONCURRENCY, SendStage } from '../downloads/stages/send_stage.js'
+import { RemarkableCloudConnection } from '../utils/remarkable_cloud_connection.js'
 import { BackgroundWorker } from '../workers/background_worker.js'
 import { Lane } from '../workers/lane.js'
 import { FileParser } from '../../lib/files/index.js'
@@ -50,7 +50,7 @@ export const startBackground = ({ browser, managers, indexedDB = globalThis.inde
   BaseModel.useDatabase(openDatabase({ indexedDB, logger }))
   const router = new EventRouter({ runtime: browser.runtime, logger })
   const broadcaster = new EventBroadcaster({ runtime: browser.runtime, logger })
-  const cloud = new CloudConnection({ connect, logger })
+  const cloud = new RemarkableCloudConnection({ connect, logger })
   const transfers = transferHost({ cloud, fetch, logger })
   const worker = downloadWorker({ transfers, siteAccess: new SiteAccess({ permissions: browser.permissions }), logger })
   new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()
@@ -86,7 +86,7 @@ function downloadWorker ({ transfers, siteAccess, logger }) {
  * folder list knows (docs/design/transfer.md, "The transfer host").
  *
  * @param {object} options
- * @param {CloudConnection} options.cloud
+ * @param {RemarkableCloudConnection} options.cloud
  * @param {typeof fetch} options.fetch
  * @param {Logger} options.logger
  * @returns {TransferHost}
@@ -96,7 +96,7 @@ function transferHost ({ cloud, fetch, logger }) {
     downloader: new Downloader({ fetch, logger }),
     parser: new FileParser(),
     uploader: new Uploader({ logger }),
-    connect: () => cloud.account(),
+    connect: () => cloud.browserSignedInAccount(),
     logger
   })
 }

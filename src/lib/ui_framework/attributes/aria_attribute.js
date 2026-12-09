@@ -41,7 +41,7 @@ export class AriaAttribute extends BaseAttribute {
     this.#definition = Definitions.Aria.for(this.#key)
     this.#value = value === null || value === undefined
       ? null
-      : this.#definition.coerceValue(value, this.domAttributeName)
+      : this.coerceWith(this.#definition, value)
   }
 
   /** @returns {string} */

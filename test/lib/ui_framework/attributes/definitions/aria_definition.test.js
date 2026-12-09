@@ -1,8 +1,9 @@
 import ariaQuery from 'aria-query'
-import { AttributeError } from '../../../../../src/lib/ui_framework/errors.js'
+import { IncompatibleValueError } from '../../../../../src/lib/ui_framework/errors.js'
 import { BaseAriaDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/aria_definition.js'
 
 const anAttributeError = (fields) => expect.objectContaining({ name: 'AttributeError', ...fields })
+const anIncompatibleValueError = (fields) => expect.objectContaining({ name: 'IncompatibleValueError', ...fields })
 
 // Attributes aria-query knows that YoLeo refuses on purpose: deprecated in
 // ARIA 1.2, or only in the ARIA 1.3 draft.
@@ -26,7 +27,7 @@ const supported = [...ariaQuery.aria.entries()]
   .filter(([key]) => !LEFT_OUT.includes(key))
 
 const definition = key => BaseAriaDefinition.for(key)
-const coerce = (key, value) => definition(key).coerceValue(value, `aria-${key}`)
+const coerce = (key, value) => definition(key).coerceValue(value)
 const coercing = (key, value) => () => coerce(key, value)
 
 describe('BaseAriaDefinition', () => {
@@ -70,12 +71,11 @@ describe('BaseAriaDefinition', () => {
     })
   })
 
-  describe('#invalidValueError', () => {
-    test('carries the attribute and the value given', () => {
-      const error = definition('busy').invalidValueError('yes', 'aria-busy')
+  describe('#incompatibleValueError', () => {
+    test('carries the value given', () => {
+      const error = definition('busy').incompatibleValueError('yes')
 
-      expect(error).toBeInstanceOf(AttributeError)
-      expect(error.attribute).toBe('aria-busy')
+      expect(error).toBeInstanceOf(IncompatibleValueError)
       expect(error.value).toBe('yes')
     })
   })
@@ -91,7 +91,7 @@ describe('BooleanAriaDefinition', () => {
     )
 
     test('refuses anything else', () => {
-      expect(coercing('busy', 'true')).toThrow(anAttributeError({ attribute: 'aria-busy', value: 'true' }))
+      expect(coercing('busy', 'true')).toThrow(anIncompatibleValueError({ value: 'true' }))
     })
   })
 })
@@ -104,7 +104,7 @@ describe('BooleanOrUndefinedAriaDefinition', () => {
     })
 
     test('refuses anything else', () => {
-      expect(coercing('expanded', 1)).toThrow(anAttributeError({ attribute: 'aria-expanded', value: 1 }))
+      expect(coercing('expanded', 1)).toThrow(anIncompatibleValueError({ value: 1 }))
     })
   })
 })
@@ -118,7 +118,7 @@ describe('TristateAriaDefinition', () => {
     })
 
     test('refuses anything else', () => {
-      expect(coercing('checked', 'partly')).toThrow(anAttributeError({ attribute: 'aria-checked', value: 'partly' }))
+      expect(coercing('checked', 'partly')).toThrow(anIncompatibleValueError({ value: 'partly' }))
     })
   })
 })
@@ -143,8 +143,8 @@ describe('TokenAriaDefinition', () => {
     })
 
     test('refuses a token that is not in the list', () => {
-      expect(coercing('current', 'today')).toThrow(anAttributeError({ attribute: 'aria-current', value: 'today' }))
-      expect(coercing('live', true)).toThrow(anAttributeError({ attribute: 'aria-live', value: true }))
+      expect(coercing('current', 'today')).toThrow(anIncompatibleValueError({ value: 'today' }))
+      expect(coercing('live', true)).toThrow(anIncompatibleValueError({ value: true }))
     })
   })
 
@@ -163,7 +163,7 @@ describe('TokenListAriaDefinition', () => {
     })
 
     test('refuses an unknown token', () => {
-      expect(coercing('relevant', 'additions changes')).toThrow(anAttributeError({ attribute: 'aria-relevant', value: 'additions changes' }))
+      expect(coercing('relevant', 'additions changes')).toThrow(anIncompatibleValueError({ value: 'additions changes' }))
     })
   })
 
@@ -181,8 +181,8 @@ describe('IdAriaDefinition', () => {
     })
 
     test('refuses several ids or an empty one', () => {
-      expect(coercing('activedescendant', 'a b')).toThrow(anAttributeError({ attribute: 'aria-activedescendant', value: 'a b' }))
-      expect(coercing('errormessage', '')).toThrow(anAttributeError({ attribute: 'aria-errormessage', value: '' }))
+      expect(coercing('activedescendant', 'a b')).toThrow(anIncompatibleValueError({ value: 'a b' }))
+      expect(coercing('errormessage', '')).toThrow(anIncompatibleValueError({ value: '' }))
     })
   })
 
@@ -203,9 +203,9 @@ describe('IdListAriaDefinition', () => {
     )
 
     test('refuses an empty list or ids that are not strings', () => {
-      expect(coercing('labelledby', [])).toThrow(anAttributeError({ attribute: 'aria-labelledby', value: [] }))
-      expect(coercing('controls', [1])).toThrow(anAttributeError({ attribute: 'aria-controls', value: [1] }))
-      expect(coercing('owns', ' ')).toThrow(anAttributeError({ attribute: 'aria-owns', value: ' ' }))
+      expect(coercing('labelledby', [])).toThrow(anIncompatibleValueError({ value: [] }))
+      expect(coercing('controls', [1])).toThrow(anIncompatibleValueError({ value: [1] }))
+      expect(coercing('owns', ' ')).toThrow(anIncompatibleValueError({ value: ' ' }))
     })
   })
 
@@ -225,8 +225,8 @@ describe('IntegerAriaDefinition', () => {
     )
 
     test('refuses anything else', () => {
-      expect(coercing('level', 1.5)).toThrow(anAttributeError({ attribute: 'aria-level', value: 1.5 }))
-      expect(coercing('level', '2')).toThrow(anAttributeError({ attribute: 'aria-level', value: '2' }))
+      expect(coercing('level', 1.5)).toThrow(anIncompatibleValueError({ value: 1.5 }))
+      expect(coercing('level', '2')).toThrow(anIncompatibleValueError({ value: '2' }))
     })
   })
 })
@@ -238,7 +238,7 @@ describe('NumberAriaDefinition', () => {
     })
 
     test('refuses a value that is not a finite number', () => {
-      expect(coercing('valuenow', NaN)).toThrow(anAttributeError({ attribute: 'aria-valuenow', value: NaN }))
+      expect(coercing('valuenow', NaN)).toThrow(anIncompatibleValueError({ value: NaN }))
     })
   })
 })
@@ -252,7 +252,7 @@ describe('StringAriaDefinition', () => {
     )
 
     test('refuses a value that is not a string', () => {
-      expect(coercing('label', 42)).toThrow(anAttributeError({ attribute: 'aria-label', value: 42 }))
+      expect(coercing('label', 42)).toThrow(anIncompatibleValueError({ value: 42 }))
     })
   })
 })

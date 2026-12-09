@@ -1,4 +1,5 @@
 import { BaseAttribute } from '../../../../src/lib/ui_framework/attributes/base_attribute.js'
+import { AttributeError, IncompatibleValueError } from '../../../../src/lib/ui_framework/errors.js'
 
 class TitleAttribute extends BaseAttribute {
   #title
@@ -18,6 +19,14 @@ class HeadersAttribute extends TitleAttribute {
 }
 
 class Incomplete extends BaseAttribute {}
+
+// A definition that accepts "ok" only, refusing anything else with the fields given.
+const definitionRefusingWith = (fields) => ({
+  coerceValue (value) {
+    if (value === 'ok') return 'ok'
+    throw new IncompatibleValueError({ message: 'expects "ok"', ...fields })
+  }
+})
 
 describe('BaseAttribute', () => {
   describe('#domAttributeName', () => {
@@ -56,6 +65,35 @@ describe('BaseAttribute', () => {
     test('returns null when its own value is null, removing the earlier values', () => {
       expect(new HeadersAttribute(null).combine('a b')).toBeNull()
       expect(new TitleAttribute(null).combine('Open')).toBeNull()
+    })
+  })
+
+  describe('#coerceWith', () => {
+    const title = new TitleAttribute('x')
+
+    test('returns the value as the definition writes it', () => {
+      expect(title.coerceWith(definitionRefusingWith({}), 'ok')).toBe('ok')
+    })
+
+    test('turns a refused value into an AttributeError naming the attribute', () => {
+      expect(() => title.coerceWith(definitionRefusingWith({ value: 'no' }), 'no'))
+        .toThrow(expect.objectContaining({ name: 'AttributeError', attribute: 'title', value: 'no' }))
+    })
+
+    test('keeps only the fields the definition gave', () => {
+      expect.assertions(2)
+      try {
+        title.coerceWith(definitionRefusingWith({ scheme: 'javascript:' }), 'javascript:secret')
+      } catch (error) {
+        expect(error.scheme).toBe('javascript:')
+        expect(Object.values(error)).not.toContain('javascript:secret')
+      }
+    })
+
+    test('lets any other error through', () => {
+      const failing = { coerceValue () { throw new TypeError('broken') } }
+      expect(() => title.coerceWith(failing, 'ok')).toThrow(TypeError)
+      expect(() => title.coerceWith(failing, 'ok')).not.toThrow(AttributeError)
     })
   })
 })

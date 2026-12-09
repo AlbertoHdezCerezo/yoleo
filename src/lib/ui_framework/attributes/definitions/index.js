@@ -7,8 +7,8 @@
  * @example
  * import * as Definitions from './definitions/index.js'
  *
- * Definitions.Aria.for('busy').coerceValue(true, 'aria-busy') // 'true'
- * Definitions.Html.for('hidden').coerceValue(true, 'hidden')  // ''
+ * Definitions.Aria.for('busy').coerceValue(true)  // 'true'
+ * Definitions.Html.for('hidden').coerceValue(true) // ''
  */
 export { BaseAriaDefinition as Aria } from './aria_definition.js'
 export { BaseHtmlDefinition as Html } from './html_definition.js'

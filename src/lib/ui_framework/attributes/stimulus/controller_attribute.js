@@ -20,7 +20,7 @@ export class StimulusControllerAttribute extends DataAttribute {
    */
   constructor (identifier) {
     super('controller')
-    this.#identifier = Definitions.Stimulus.Controller.coerceValue(identifier, this.domAttributeName)
+    this.#identifier = this.coerceWith(Definitions.Stimulus.Controller, identifier)
   }
 
   /** @returns {string} */

@@ -1,9 +1,10 @@
-import { AttributeError } from '../../../../../src/lib/ui_framework/errors.js'
+import { AttributeError, IncompatibleValueError } from '../../../../../src/lib/ui_framework/errors.js'
 import { BaseHtmlDefinition } from '../../../../../src/lib/ui_framework/attributes/definitions/html_definition.js'
 
 const definition = name => BaseHtmlDefinition.for(name)
 const lookingUp = name => () => definition(name)
 const anAttributeError = (fields) => expect.objectContaining({ name: 'AttributeError', ...fields })
+const anIncompatibleValueError = (fields) => expect.objectContaining({ name: 'IncompatibleValueError', ...fields })
 
 describe('BaseHtmlDefinition', () => {
   describe('.for', () => {
@@ -64,10 +65,10 @@ describe('BaseHtmlDefinition', () => {
 describe('BooleanHtmlDefinition', () => {
   describe('#coerceValue', () => {
     test('is "" for a truthy value and null for a falsy one, never "false"', () => {
-      expect(definition('disabled').coerceValue(true, 'disabled')).toBe('')
-      expect(definition('disabled').coerceValue('disabled', 'disabled')).toBe('')
-      expect(definition('disabled').coerceValue(false, 'disabled')).toBeNull()
-      expect(definition('disabled').coerceValue(0, 'disabled')).toBeNull()
+      expect(definition('disabled').coerceValue(true)).toBe('')
+      expect(definition('disabled').coerceValue('disabled')).toBe('')
+      expect(definition('disabled').coerceValue(false)).toBeNull()
+      expect(definition('disabled').coerceValue(0)).toBeNull()
     })
   })
 
@@ -81,9 +82,9 @@ describe('BooleanHtmlDefinition', () => {
 describe('TextHtmlDefinition', () => {
   describe('#coerceValue', () => {
     test('writes the value as text', () => {
-      expect(definition('type').coerceValue('button', 'type')).toBe('button')
-      expect(definition('tabindex').coerceValue(-1, 'tabindex')).toBe('-1')
-      expect(definition('draggable').coerceValue(false, 'draggable')).toBe('false')
+      expect(definition('type').coerceValue('button')).toBe('button')
+      expect(definition('tabindex').coerceValue(-1)).toBe('-1')
+      expect(definition('draggable').coerceValue(false)).toBe('false')
     })
   })
 
@@ -95,7 +96,7 @@ describe('TextHtmlDefinition', () => {
 })
 
 describe('UrlHtmlDefinition', () => {
-  const coerce = (name, value) => definition(name).coerceValue(value, name)
+  const coerce = (name, value) => definition(name).coerceValue(value)
   const coercing = (name, value) => () => coerce(name, value)
 
   describe('#coerceValue', () => {
@@ -147,7 +148,7 @@ describe('UrlHtmlDefinition', () => {
       ['formaction', 'javascript:alert(1)', 'javascript:'],
       ['formaction', 'blob:https://example.com/0123-4567', 'blob:']
     ])('%s refuses %j, naming the %s scheme', (name, value, scheme) => {
-      expect(coercing(name, value)).toThrow(anAttributeError({ attribute: name, scheme }))
+      expect(coercing(name, value)).toThrow(anIncompatibleValueError({ scheme }))
     })
 
     test.each([
@@ -155,20 +156,19 @@ describe('UrlHtmlDefinition', () => {
       'data:image/svg+xml,<svg onload="alert(1)"/>',
       'data:,plain text'
     ])('src refuses the data: URL %j that is not a PNG, JPEG, GIF or WebP image', (value) => {
-      expect(coercing('src', value)).toThrow(anAttributeError({ attribute: 'src', scheme: 'data:' }))
+      expect(coercing('src', value)).toThrow(anIncompatibleValueError({ scheme: 'data:' }))
     })
 
     test('refuses a value that is not a valid URL', () => {
-      expect(coercing('href', 'http://[')).toThrow(anAttributeError({ attribute: 'href' }))
+      expect(coercing('href', 'http://[')).toThrow(IncompatibleValueError)
     })
 
-    test('puts the attribute and the scheme on the error, and never the value', () => {
-      expect.assertions(4)
+    test('puts the scheme on the error, and never the value', () => {
+      expect.assertions(3)
       const value = 'javascript:fetch("https://example.com/?token=secret")'
       try {
         coerce('href', value)
       } catch (error) {
-        expect(error.attribute).toBe('href')
         expect(error.scheme).toBe('javascript:')
         expect(Object.values(error)).not.toContain(value)
         expect(error.message).not.toContain('secret')

@@ -10,11 +10,11 @@ describe('StimulusControllerDefinition', () => {
 
   describe('#coerceValue', () => {
     test('returns the identifier', () => {
-      expect(controllerDefinition.coerceValue('yo-ui--button', 'data-controller')).toBe('yo-ui--button')
+      expect(controllerDefinition.coerceValue('yo-ui--button')).toBe('yo-ui--button')
     })
 
     test('refuses an invalid identifier', () => {
-      expect(() => controllerDefinition.coerceValue('Yo_UI-button', 'data-controller')).toThrow(AttributeError)
+      expect(() => controllerDefinition.coerceValue('Yo_UI-button')).toThrow(AttributeError)
     })
   })
 })

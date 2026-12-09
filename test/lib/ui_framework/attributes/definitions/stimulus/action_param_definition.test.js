@@ -1,7 +1,5 @@
-import { AttributeError } from '../../../../../../src/lib/ui_framework/errors.js'
+import { IncompatibleValueError } from '../../../../../../src/lib/ui_framework/errors.js'
 import { actionParamDefinition } from '../../../../../../src/lib/ui_framework/attributes/definitions/stimulus/action_param_definition.js'
-
-const NAME = 'data-yo-downloads--list-id-param'
 
 describe('StimulusActionParamDefinition', () => {
   describe('#acceptsMultipleValues', () => {
@@ -21,12 +19,12 @@ describe('StimulusActionParamDefinition', () => {
       ['text that reads as a boolean', 'true', '"true"'],
       ['text that reads as null', 'null', '"null"']
     ])('writes %s so Stimulus reads it back unchanged', (_, value, written) => {
-      expect(actionParamDefinition.coerceValue(value, NAME)).toBe(written)
+      expect(actionParamDefinition.coerceValue(value)).toBe(written)
     })
 
     test.each([undefined, null, NaN, () => {}, new Date(0)])('refuses %p', (value) => {
-      expect(() => actionParamDefinition.coerceValue(value, NAME))
-        .toThrow(AttributeError)
+      expect(() => actionParamDefinition.coerceValue(value))
+        .toThrow(IncompatibleValueError)
     })
   })
 })

@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { Page } from '../../../src/app/pages/page.js'
+import { Page } from '../../../src/lib/browser/index.js'
 
 const snapshot = (overrides = {}) => ({
   html: '<html><head></head><body><a href="papers/first-fixture.pdf">First paper</a></body></html>',

@@ -1,4 +1,4 @@
-import { DocumentDomScanner } from '../../lib/link_scraper/index.js'
+import { DocumentDomScanner } from '../link_scraper/index.js'
 
 /**
  * A web page the reader has open, as YoLeo copied it: an inert document,
@@ -46,7 +46,7 @@ export class Page {
    * A copy has YoLeo's address and is always HTML, so the scanner reads the
    * page's own address and media type, to list a page that is itself a PDF.
    *
-   * @returns {import('../../lib/link_scraper/index.js').DocumentLink[]} its document links, in page order
+   * @returns {import('../link_scraper/index.js').DocumentLink[]} its document links, in page order
    */
   links () {
     return new DocumentDomScanner(this.document, { url: this.url, contentType: this.contentType }).scan()

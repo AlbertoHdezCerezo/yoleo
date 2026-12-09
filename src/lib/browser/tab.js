@@ -1,4 +1,4 @@
-import { extensionApi } from '../../lib/browser/index.js'
+import { extensionApi } from './extension_api.js'
 import { PageUnreadableError } from './errors.js'
 import { Page } from './page.js'
 
@@ -23,7 +23,7 @@ const WEB_PROTOCOLS = Object.freeze(['http:', 'https:'])
  * the reader's: never logged (SE-5).
  *
  * @example
- * const tab = await Tab.active()   // in the popup or the side panel
+ * const tab = await Tab.active()   // in an extension page that is no tab, such as a popup
  * tab.isWebPage                    // true
  * (await tab.page()).links()       // its DocumentLinks
  */
@@ -31,7 +31,7 @@ export class Tab {
   /**
    * @param {object} [dependencies]
    * @param {object} [dependencies.tabs] the browser's `tabs` API unless given
-   * @returns {Promise<Tab | null>} the tab of YoLeo's page that asks, the Manager's; `null` in the popup and the side panel, which are no tabs
+   * @returns {Promise<Tab | null>} the tab of the extension page that asks; `null` in a page that is no tab, such as a popup or a side panel
    */
   static async current ({ tabs = extensionApi().tabs } = {}) {
     const tab = await tabs.getCurrent()

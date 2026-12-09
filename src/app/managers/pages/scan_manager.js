@@ -1,5 +1,5 @@
-import { NoPageError, PageUnreadableError } from '../../pages/errors.js'
-import { Tab } from '../../pages/tab.js'
+import { PageUnreadableError, Tab } from '../../../lib/browser/index.js'
+import { NoPageError } from './errors.js'
 
 /**
  * Finds the documents linked from the page the reader is on (UC5, DL-1), for

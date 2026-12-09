@@ -32,6 +32,12 @@ function aConnection (cloud = new FakeCloud()) {
   return { cloud, store, connects, connection: new RemarkableCloudConnection({ connect, logger: new Logger({ store }) }) }
 }
 
+/** Clears YoLeo's account, whose access was lost, and connects the one with this id, as the user would (PA-6). */
+async function connectAgain (cloudAccountId) {
+  await (await Account.current()).clear()
+  return Account.connect({ cloudAccountId })
+}
+
 /** @returns {string[]} every log line, its text and its context */
 const logged = store => store.list().map(({ content, context }) => `${content} ${JSON.stringify(context)}`)
 
@@ -51,37 +57,6 @@ describe('RemarkableCloudConnection', () => {
     })
   })
 
-  describe('#browserSignedInAccount', () => {
-    test('connects once for two calls at once, and resolves both with the signed-in account', async () => {
-      const { cloud, connects, connection } = aConnection()
-
-      const [first, second] = await Promise.all([connection.browserSignedInAccount(), connection.browserSignedInAccount()])
-
-      expect(connects).toHaveLength(1)
-      expect(first).toBe(second)
-      expect(first.id).toBe(cloud.accountId)
-    })
-
-    test('reuses the account it connected to', async () => {
-      const { connects, connection } = aConnection()
-      const first = await connection.browserSignedInAccount()
-
-      expect(await connection.browserSignedInAccount()).toBe(first)
-      expect(connects).toHaveLength(1)
-    })
-
-    test('connects again after a failure', async () => {
-      const { cloud, connects, connection } = aConnection()
-      cloud.goOffline()
-
-      expect(await rejectionOf(connection.browserSignedInAccount())).toBeInstanceOf(BaseApi.NetworkError)
-
-      cloud.goOnline()
-      expect((await connection.browserSignedInAccount()).id).toBe(cloud.accountId)
-      expect(connects).toHaveLength(2)
-    })
-  })
-
   describe('#connectedRemarkableCloudAccount', () => {
     test('raises a NoAccountError when YoLeo has no connected account, without calling the cloud', async () => {
       const { connects, connection } = aConnection()
@@ -94,8 +69,40 @@ describe('RemarkableCloudConnection', () => {
       const { cloud, connection } = aConnection()
       await Account.connect({ cloudAccountId: cloud.accountId })
 
-      expect(await connection.connectedRemarkableCloudAccount()).toBe(await connection.browserSignedInAccount())
+      expect((await connection.connectedRemarkableCloudAccount()).id).toBe(cloud.accountId)
       expect((await Account.connected()).status).toBe('connected')
+    })
+
+    test('connects once for two calls at once, and resolves both with the same account', async () => {
+      const { cloud, connects, connection } = aConnection()
+      await Account.connect({ cloudAccountId: cloud.accountId })
+
+      const [first, second] = await Promise.all([connection.connectedRemarkableCloudAccount(), connection.connectedRemarkableCloudAccount()])
+
+      expect(connects).toHaveLength(1)
+      expect(first).toBe(second)
+    })
+
+    test('reuses the account it connected to', async () => {
+      const { cloud, connects, connection } = aConnection()
+      await Account.connect({ cloudAccountId: cloud.accountId })
+      const first = await connection.connectedRemarkableCloudAccount()
+
+      expect(await connection.connectedRemarkableCloudAccount()).toBe(first)
+      expect(connects).toHaveLength(1)
+    })
+
+    test('raises the NetworkError when it cannot connect, keeps the account connected, and connects again next time', async () => {
+      const { cloud, connects, connection } = aConnection()
+      await Account.connect({ cloudAccountId: cloud.accountId })
+      cloud.goOffline()
+
+      expect(await rejectionOf(connection.connectedRemarkableCloudAccount())).toBeInstanceOf(BaseApi.NetworkError)
+      expect((await Account.current()).status).toBe('connected')
+
+      cloud.goOnline()
+      expect((await connection.connectedRemarkableCloudAccount()).id).toBe(cloud.accountId)
+      expect(connects).toHaveLength(2)
     })
 
     test('records the access as lost, signed out, and raises the AccessLostError when nobody is signed in', async () => {
@@ -119,7 +126,16 @@ describe('RemarkableCloudConnection', () => {
       expect(error).toBeInstanceOf(BaseApi.AccessLostError)
       expect(error.reason).toBe('another-account')
       expect(await Account.current()).toMatchObject({ status: 'accessLost', accessLostReason: 'another-account' })
-      await connection.browserSignedInAccount()
+      expect(connects).toHaveLength(2)
+    })
+
+    test('connects again after the access was lost, once YoLeo is connected again', async () => {
+      const { cloud, connects, connection } = aConnection()
+      await Account.connect({ cloudAccountId: OTHER_CLOUD_ACCOUNT_ID })
+      await rejectionOf(connection.connectedRemarkableCloudAccount())
+      await connectAgain(cloud.accountId)
+
+      expect((await connection.connectedRemarkableCloudAccount()).id).toBe(cloud.accountId)
       expect(connects).toHaveLength(3)
     })
 
@@ -172,14 +188,15 @@ describe('RemarkableCloudConnection', () => {
     test('records the access as lost when the check finds it lost, and connects again next time', async () => {
       const { cloud, connects, connection } = aConnection()
       await Account.connect({ cloudAccountId: cloud.accountId })
-      await connection.browserSignedInAccount()
+      await connection.connectedRemarkableCloudAccount()
       cloud.failNext('Account#checkConnectivity', new FakeApi.AccessLostError('signed out', { reason: 'signed-out' }))
 
       const error = await rejectionOf(connection.checkConnectivity())
 
       expect(error).toBeInstanceOf(BaseApi.AccessLostError)
       expect(await Account.current()).toMatchObject({ status: 'accessLost', accessLostReason: 'signed-out' })
-      await connection.browserSignedInAccount()
+      await connectAgain(cloud.accountId)
+      await connection.connectedRemarkableCloudAccount()
       expect(connects).toHaveLength(2)
     })
 

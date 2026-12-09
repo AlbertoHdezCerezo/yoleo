@@ -41,7 +41,7 @@ What the background shares with every manager (`this.services`, [managers.md](ma
 
 ```js
 const cloud = new RemarkableCloudConnection({ connect: WebApi.connect, logger })
-const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.browserSignedInAccount(), logger })
+const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.connectedRemarkableCloudAccount(), logger })
 const worker = new BackgroundWorker({ logger, lanes: [fetching, sending] })   // their stages use transfers
 new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()
 ```
@@ -56,10 +56,9 @@ Connecting to the cloud account costs requests, so the background keeps one conn
 
 | Method | What it does |
 |---|---|
-| `connectedRemarkableCloudAccount()` | The browser's signed-in reMarkable cloud account, validated against YoLeo's `Account.connected()` (below). What a manager uses. |
+| `connectedRemarkableCloudAccount()` | The browser's signed-in reMarkable cloud account, validated against YoLeo's `Account.connected()` (below): connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. What a manager and the transfer host use. |
 | `checkConnectivity()` | That account's `checkConnectivity()` ([remarkable-cloud.md](remarkable-cloud.md#checking-connectivity)), for Cloud.ConnectivityCheck ([managers.md](managers.md#the-cloud-and-folders-managers)). A lost access the check finds is recorded as `connectedRemarkableCloudAccount()` records it (below). |
 | `RemarkableCloudConnection.instantiate()` | A connection of a page's own, with `WebApi.connect` and its logs in memory, for the managers that run in the page and ask the cloud ([managers.md](managers.md#the-cloud-and-folders-managers)). It is not the background's, so it does not know the folders the background just created. |
-| `browserSignedInAccount()` | The browser's signed-in `WebApi.Account`, whoever it is, unchecked: connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. Public only for the transfer host, for now (below). |
 
 `connectedRemarkableCloudAccount()` (and so `checkConnectivity()`) refuses to read a library that is not the connected account's:
 
@@ -71,7 +70,7 @@ Logs name the outcome only (connected, could not connect and the error's name, a
 
 ### `transfers`: the transfer host
 
-The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `RemarkableCloudConnection` (`connect: () => cloud.browserSignedInAccount()`): for now it sends with the browser's signed-in account, unchecked. It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
+The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch`, a `FileParser` and an `Uploader`, connecting through the `RemarkableCloudConnection` (`connect: () => cloud.connectedRemarkableCloudAccount()`): it connects only to YoLeo's account, so a download never reaches another reMarkable account signed in to the browser, and a lost access found when connecting is recorded on YoLeo's account ([PA-5](../requirements/functional-requirements.md#pa-5)), as for a manager. With no YoLeo account connected when the host connects, the send fails for `NO_ACCOUNT`. The host keeps the account it connected to, and connects again only after an `AccessLostError`. Before every send it checks again that the kept account is still the job's (#140), but a lost access found there is recorded on YoLeo's account only at the next send, when the host connects again. It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
 
 ### `worker`: the BackgroundWorker
 

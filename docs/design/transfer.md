@@ -100,7 +100,7 @@ What it does:
 - Sends the file with `folder.upload(file, { name, onProgress })`, turning the cloud's fraction (0 to 1) into `{ done, total }` bytes of the file's size, so the send stage reports progress as the fetch stage does (DL-12). The last call has `done` equal to `total`.
 - Returns the new `Document`.
 
-What it does not do: decide what a failure means to the user, know whether there is an account (`NO_ACCOUNT`, DL-15), or stop once sending has started (the design does not allow it). Those are the send stage's.
+What it does not do: decide what a failure means to the user, know whether there is an account (`NO_ACCOUNT`, DL-15; the background's `connect` throws `NoAccountError` without one, which the send stage reads, [downloads.md](downloads.md)), or stop once sending has started (the design does not allow it). Those are the send stage's.
 
 ### Sending one at a time
 
@@ -133,7 +133,7 @@ The transfer host is where a job's file lives while a download runs: it fetches 
 
 ```js
 // background
-const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.browserSignedInAccount(), logger })
+const transfers = new TransferHost({ downloader, parser: new FileParser(), uploader, connect: () => cloud.connectedRemarkableCloudAccount(), logger })
 
 const file = await transfers.download('attempt-1', link, { maxBytes, signal, onProgress })
 file.size; file.type          // a HeldFile: the bytes stay in the host

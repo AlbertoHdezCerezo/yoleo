@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals'
 import { SEND_CONCURRENCY, SendStage } from '../../../../src/app/downloads/stages/send_stage.js'
+import { NoAccountError } from '../../../../src/app/models/errors.js'
 import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
 import { Pipeline, StageFailure } from '../../../../src/lib/pipeline/index.js'
 import { BaseApi } from '../../../../src/lib/remarkable_cloud/base_api/base_api.js'
@@ -171,6 +172,7 @@ describe('SendStage', () => {
 
     describe('when the send fails', () => {
       test.each([
+        ['NO_ACCOUNT', 'the account disconnected since the download was queued', new NoAccountError('no account'), true, { kind: 'NoAccountError' }],
         ['NO_CONNECTION', 'a network error while offline', new WebApi.NetworkError('no connection'), false, { kind: 'WebApi.NetworkError' }],
         ['CLOUD_UNREACHABLE', 'a network error while online', new WebApi.NetworkError('HTTP 503'), true, { kind: 'WebApi.NetworkError' }],
         [

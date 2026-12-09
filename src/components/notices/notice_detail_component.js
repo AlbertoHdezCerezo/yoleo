@@ -74,7 +74,7 @@ export class NoticeDetailComponent extends BaseComponent {
    * @returns {boolean}
    */
   static linkedDownloadNeedsItsLabel ({ linkedDownloadLabel, slots }) {
-    return !slots.linkedDownload || linkedDownloadLabel !== ''
+    return !slots.linkedDownload.filled || linkedDownloadLabel !== ''
   }
 
   /**
@@ -86,7 +86,7 @@ export class NoticeDetailComponent extends BaseComponent {
   static template () {
     return html`
       ${NoticeDetailComponent.headingFor(this)}
-      ${TextComponent.render({ tag: 'p', font: 'ui', size: 'medium', classes: 'tw:wrap-break-word', slots: { default: this.slots.message } })}
+      ${TextComponent.render({ tag: 'p', font: 'ui', size: 'medium', classes: 'tw:wrap-break-word', slots: { default: this.slots.message.render() } })}
       ${NoticeDetailComponent.buttonsFor(this)}
       ${NoticeDetailComponent.linkedDownloadFor(this)}`
   }
@@ -101,8 +101,8 @@ export class NoticeDetailComponent extends BaseComponent {
     const { title, kind, time } = detail.slots
     return html`
       <div class="tw:flex tw:flex-col tw:gap-2 tw:min-w-0">
-        ${HeadingComponent.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title } })}
-        ${ListItemDescriptionComponent.render({ ...StateLabel.forNotice(detail.kind).descriptionWith({ word: kind, facts: time }), wrap: true })}
+        ${HeadingComponent.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title.render() } })}
+        ${ListItemDescriptionComponent.render({ ...StateLabel.forNotice(detail.kind).descriptionWith({ word: kind.render(), facts: time.render() }), wrap: true })}
       </div>`
   }
 
@@ -128,7 +128,7 @@ export class NoticeDetailComponent extends BaseComponent {
    */
   static linkedDownloadFor (detail) {
     const { linkedDownload } = detail.slots
-    if (!linkedDownload) return nothing
+    if (!linkedDownload.filled) return nothing
     return html`
       <div class="tw:flex tw:flex-col tw:gap-3">
         <h3 class="tw:m-0 tw:flex">${EyebrowComponent.render({ slots: { default: detail.linkedDownloadLabel } })}</h3>

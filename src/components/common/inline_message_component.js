@@ -48,6 +48,6 @@ export class InlineMessageComponent extends BaseComponent {
     const icon = { default: 'info', success: 'check', attention: 'alert', danger: 'no-access' }[this.variant]
     return html`
       ${IconComponent.render({ values: { name: icon }, classes: { 'tw:size-4': false, 'tw:size-3.5': true, 'tw:mt-px': true } })}
-      <span>${this.slots.default}</span>`
+      <span>${this.slots.default.render()}</span>`
   }
 }

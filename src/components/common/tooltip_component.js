@@ -91,7 +91,7 @@ export class TooltipComponent extends BaseComponent {
         this.stimulus.action('scroll', 'followAnchor', { target: 'window', options: ['capture', 'passive'] })
       ]
     })
-    return html`${this.slots.trigger}${bubble.render(this.slots.default)}`
+    return html`${this.slots.trigger.render()}${bubble.render(this.slots.default.render())}`
   }
 
   /** @type {Element | undefined} the element the tooltip belongs to: hovered, and the bubble placed next to it */

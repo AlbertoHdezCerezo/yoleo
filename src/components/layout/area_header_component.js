@@ -59,10 +59,10 @@ export class AreaHeaderComponent extends BaseComponent {
 
     this.rendersOne('title', { required: true })
     // IconButton options without the look and the icon: the header adds them
-    this.rendersOne('back', { component: IconButtonComponent, completedInTemplate: true })
+    this.rendersOne('back', { component: IconButtonComponent })
     this.rendersMany('buttons', { component: ButtonComponent })
     // Menu options without the trigger: the header adds it
-    this.rendersOne('menu', { component: MenuComponent, completedInTemplate: true })
+    this.rendersOne('menu', { component: MenuComponent })
 
     this.validates('menuMustHaveALabel')
   }
@@ -74,7 +74,7 @@ export class AreaHeaderComponent extends BaseComponent {
    * @returns {boolean}
    */
   static menuMustHaveALabel ({ menuLabel, slots }) {
-    return !slots.menu || menuLabel !== ''
+    return !slots.menu.filled || menuLabel !== ''
   }
 
   /**
@@ -89,7 +89,7 @@ export class AreaHeaderComponent extends BaseComponent {
     const { back, buttons, menu } = this.slots
     const end = this.htmlTag('div', { classes: 'tw:ml-auto tw:flex tw:items-center tw:gap-2' })
     return html`
-      ${back?.render({
+      ${back.render({
         variant: 'invisible',
         size: 'small',
         classes: 'tw:-ml-2',
@@ -98,7 +98,7 @@ export class AreaHeaderComponent extends BaseComponent {
       ${AreaHeaderComponent.titleFor(this)}
       ${end.render(html`
         ${buttons.map(button => button.render({ size: 'small' }))}
-        ${menu?.render({
+        ${menu.render({
           values: { align: 'end' },
           slots: {
             iconButton: { variant: 'invisible', size: 'small', values: { label: this.menuLabel }, slots: { icon: { values: { name: 'more' } } } }
@@ -115,7 +115,7 @@ export class AreaHeaderComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static titleFor (renderArguments) {
-    const title = renderArguments.slots.title
+    const title = renderArguments.slots.title.render()
     if (renderArguments.size === 'large') {
       return HeadingComponent.render({ tag: 'h1', size: 'large', classes: TITLE_WRAP, slots: { default: title } })
     }

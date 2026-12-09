@@ -150,7 +150,7 @@ export class PageDocumentListComponent extends BaseComponent {
    * @returns {boolean} whether a list without rows says why
    */
   static otherStatusesNeedANote ({ status, slots }) {
-    return status === 'found' || slots.note != null
+    return status === 'found' || slots.note.filled
   }
 
   /**
@@ -160,7 +160,7 @@ export class PageDocumentListComponent extends BaseComponent {
    * @returns {boolean}
    */
   static onlyThePopupOpensRowsInPlace ({ surface, collapsible, slots }) {
-    return surface === 'popup' || !(collapsible || slots.form)
+    return surface === 'popup' || !(collapsible || slots.form.filled)
   }
 
   /**
@@ -168,7 +168,7 @@ export class PageDocumentListComponent extends BaseComponent {
    * @returns {boolean} whether the form has an open row to sit in
    */
   static formNeedsAnOpenRow ({ slots }) {
-    return !slots.form || slots.documents.some(isOpen)
+    return !slots.form.filled || slots.documents.some(row => isOpen(row.render()))
   }
 
   /**
@@ -242,8 +242,9 @@ export class PageDocumentListComponent extends BaseComponent {
    */
   static rowsFor (list) {
     const popup = list.surface === 'popup'
-    const form = list.slots.form?.render({ surface: 'popup' })
-    const items = list.slots.documents.map(row => {
+    const form = list.slots.form.render({ surface: 'popup' })
+    // each row is a ListItem's options, which the list completes
+    const items = list.slots.documents.map(document => document.render()).map(row => {
       const open = popup && isOpen(row)
       const current = popup ? open : Boolean(row.current)
       const chevron = open ? 'chevron-down' : 'chevron-right'
@@ -273,10 +274,10 @@ export class PageDocumentListComponent extends BaseComponent {
   static noteFor (list) {
     const visual = list.status === 'looking'
       ? SpinnerComponent.render({ classes: 'tw:mt-0.5' })
-      : list.slots.noteIcon?.render({ classes: 'tw:mt-0.5' }) ?? nothing
+      : list.slots.noteIcon.render({ classes: 'tw:mt-0.5' })
     return html`
       <div role="status" class="tw:px-8 tw:pb-6 tw:flex tw:items-start tw:gap-3 tw:text-ink-muted">
-        ${visual}${TextComponent.render({ font: 'ui', size: 'mediumSmall', tone: 'muted', classes: 'tw:flex-1', slots: { default: list.slots.note } })}
+        ${visual}${TextComponent.render({ font: 'ui', size: 'mediumSmall', tone: 'muted', classes: 'tw:flex-1', slots: { default: list.slots.note.render() } })}
       </div>`
   }
 

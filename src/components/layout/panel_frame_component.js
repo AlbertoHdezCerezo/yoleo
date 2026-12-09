@@ -59,7 +59,7 @@ export class PanelFrameComponent extends BaseComponent {
    * @returns {boolean}
    */
   static pinnedOnlyInTheSidePanel ({ surface, slots }) {
-    return !slots.pinned || surface === 'sidePanel'
+    return !slots.pinned.filled || surface === 'sidePanel'
   }
 
   /**
@@ -77,11 +77,11 @@ export class PanelFrameComponent extends BaseComponent {
     const content = this.htmlTag('div', { classes: 'tw:relative tw:flex-1 tw:overflow-y-auto' })
     return html`
       ${row.render(html`
-        ${rail}
+        ${rail.render()}
         ${main.render(html`
           ${header.render({ size: 'small' })}
-          ${pinned}
-          ${content.render(html`${banner?.render({ flush: true })}${this.slots.default}`)}`)}`)}
+          ${pinned.render()}
+          ${content.render(html`${banner.render({ flush: true })}${this.slots.default.render()}`)}`)}`)}
       ${footer.render({ surface: this.surface })}`
   }
 }

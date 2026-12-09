@@ -392,7 +392,7 @@ export class DownloadAttemptComponent extends BaseComponent {
    * @returns {boolean}
    */
   static progressOnlyWhileGoing ({ slots, state }) {
-    return !slots.progress || GOING.includes(state)
+    return !slots.progress.filled || GOING.includes(state)
   }
 
   /**
@@ -402,7 +402,7 @@ export class DownloadAttemptComponent extends BaseComponent {
    * @returns {boolean}
    */
   static progressMustHaveItsWords ({ slots, progressText }) {
-    return !slots.progress || progressText !== ''
+    return !slots.progress.filled || progressText !== ''
   }
 
   /**
@@ -412,7 +412,7 @@ export class DownloadAttemptComponent extends BaseComponent {
    * @returns {boolean}
    */
   static stepsMustHaveARow ({ slots }) {
-    return slots.steps.length > 0 || Boolean(slots.notReached)
+    return slots.steps.length > 0 || slots.notReached.filled
   }
 
   /**
@@ -424,7 +424,7 @@ export class DownloadAttemptComponent extends BaseComponent {
   static template () {
     const live = this.htmlTag('span', { aria: { live: 'polite' }, classes: 'tw:sr-only' })
     const announcement = this.announcing && ANNOUNCED.includes(this.state)
-      ? html`${this.slots.heading}: ${this.slots.state}`
+      ? html`${this.slots.heading.render()}: ${this.slots.state.render()}`
       : nothing
     return html`
       ${DownloadAttemptComponent.headerFor(this)}
@@ -442,7 +442,7 @@ export class DownloadAttemptComponent extends BaseComponent {
    */
   static headerFor (attempt) {
     const { progress, details } = attempt.slots
-    const bar = progress
+    const bar = progress.filled
       ? html`
         <div class="tw:flex tw:items-center tw:gap-2.5">
           ${progress.render({ paused: attempt.state === 'paused', values: { valueText: attempt.progressText } })}
@@ -452,12 +452,12 @@ export class DownloadAttemptComponent extends BaseComponent {
     return html`
       <header class="tw:flex tw:flex-col tw:gap-3 tw:px-5 tw:py-4 tw:bg-page tw:border-b tw:border-line">
         <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-x-2.5 tw:gap-y-1">
-          ${HeadingComponent.render({ id: `${attempt.id}-heading`, tag: attempt.headingTag, size: 'xsmall', slots: { default: attempt.slots.heading } })}
-          ${LabelComponent.render(StateLabel.forDownload(attempt.state).labelWith({ word: attempt.slots.state }))}
-          ${TextComponent.render({ font: 'ui', size: 'small', tone: 'muted', tabular: true, classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.time } })}
+          ${HeadingComponent.render({ id: `${attempt.id}-heading`, tag: attempt.headingTag, size: 'xsmall', slots: { default: attempt.slots.heading.render() } })}
+          ${LabelComponent.render(StateLabel.forDownload(attempt.state).labelWith({ word: attempt.slots.state.render() }))}
+          ${TextComponent.render({ font: 'ui', size: 'small', tone: 'muted', tabular: true, classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.time.render() } })}
         </div>
         ${bar}
-        ${details ? details.render({ size: 'small' }) : nothing}
+        ${details.render({ size: 'small' })}
       </header>`
   }
 
@@ -479,7 +479,7 @@ export class DownloadAttemptComponent extends BaseComponent {
       slots: {
         leadingVisual: { values: { name: attempt.open ? 'chevron-down' : 'chevron-right' } },
         default: html`${attempt.open ? attempt.hideLabel : attempt.showLabel} ${TextComponent.render({
-          font: 'ui', size: 'small', tone: 'muted', classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.summary }
+          font: 'ui', size: 'small', tone: 'muted', classes: { 'tw:ml-auto': true }, slots: { default: attempt.slots.summary.render() }
         })}`
       },
       actions: { press: attempt.boundMethodToChildComponent('toggle') }
@@ -494,7 +494,9 @@ export class DownloadAttemptComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static stepsFor (attempt) {
-    const { steps, notReached } = attempt.slots
+    // each step, and the step not reached, is a ListItem's options, which the rows complete
+    const steps = attempt.slots.steps.map(step => step.render())
+    const notReached = attempt.slots.notReached.filled ? attempt.slots.notReached.render() : undefined
     const lastReached = steps.length - 1
     const rows = steps.map((step, index) => {
       const expanded = (index === lastReached) !== attempt.toggledSteps.includes(index)

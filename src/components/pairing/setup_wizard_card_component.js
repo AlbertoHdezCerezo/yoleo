@@ -124,7 +124,7 @@ export class SetupWizardCardComponent extends BaseComponent {
    * @returns {boolean}
    */
   static connectionNeedsATitle ({ connectionTitle, slots }) {
-    return !slots.connection || Boolean(connectionTitle)
+    return !slots.connection.filled || Boolean(connectionTitle)
   }
 
   /**
@@ -180,22 +180,22 @@ export class SetupWizardCardComponent extends BaseComponent {
     const headingId = `${this.id}-heading`
     const primaryAction = this.slots.primaryAction.render({ variant: 'primary', loading: this.busy, attributes: { type: 'submit' } })
     // a Link takes the font around it: the interface's 14px, as the button and the step's lines
-    const secondaryAction = this.busy || !this.slots.secondaryAction
+    const secondaryAction = this.busy || !this.slots.secondaryAction.filled
       ? null
       : TextComponent.render({ font: 'ui', classes: AT_THE_START, slots: { default: this.slots.secondaryAction.render({ variant: 'muted' }) } })
     const parts = html`
-      ${HeadingComponent.render({ tag: 'h1', id: headingId, attributes: { tabindex: '-1' }, slots: { default: this.slots.heading } })}
-      ${this.slots.description ? TextComponent.render({ tag: 'p', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
-      ${this.slots.connection ? SetupWizardCardComponent.#connectionPanelFor(this) : nothing}
-      ${this.slots.default ?? nothing}
-      ${this.slots.banner?.render({ values: { announce: true } }) ?? nothing}`
+      ${HeadingComponent.render({ tag: 'h1', id: headingId, attributes: { tabindex: '-1' }, slots: { default: this.slots.heading.render() } })}
+      ${this.slots.description.filled ? TextComponent.render({ tag: 'p', tone: 'muted', slots: { default: this.slots.description.render() } }) : nothing}
+      ${this.slots.connection.filled ? SetupWizardCardComponent.#connectionPanelFor(this) : nothing}
+      ${this.slots.default.render()}
+      ${this.slots.banner.render({ values: { announce: true } })}`
     return CardComponent.render({
       tag: 'section',
       padding: 'spacious',
       aria: { labelledby: headingId },
       slots: {
         default: this.htmlTag('div', { classes: BODY }).render(html`
-          ${this.slots.steps}
+          ${this.slots.steps.render()}
           ${this.htmlTag('div', { classes: PARTS }).render(parts)}`),
         footer: html`${secondaryAction ?? nothing}${primaryAction}`
       }

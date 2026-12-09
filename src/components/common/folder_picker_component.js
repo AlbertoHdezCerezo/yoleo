@@ -210,7 +210,7 @@ export class FolderPickerComponent extends BaseComponent {
    * @returns {boolean}
    */
   static unavailableNeedsAMessage ({ unavailable, slots }) {
-    return !unavailable || Boolean(slots.unavailableMessage)
+    return !unavailable || slots.unavailableMessage.filled
   }
 
   /**
@@ -302,7 +302,7 @@ export class FolderPickerComponent extends BaseComponent {
    */
   static unavailableMessage (picker, id) {
     // lined up with the path, inside the button's padding
-    return InlineMessageComponent.render({ id, tag: 'p', variant: 'attention', classes: 'tw:px-2', slots: { default: picker.slots.unavailableMessage } })
+    return InlineMessageComponent.render({ id, tag: 'p', variant: 'attention', classes: 'tw:px-2', slots: { default: picker.slots.unavailableMessage.render() } })
   }
 
   /**
@@ -332,7 +332,7 @@ export class FolderPickerComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static hint (picker, classes = '') {
-    return TextComponent.render({ tag: 'p', id: `${picker.id}-hint`, font: 'ui', size: 'small', tone: 'muted', classes, slots: { default: picker.slots.hint } })
+    return TextComponent.render({ tag: 'p', id: `${picker.id}-hint`, font: 'ui', size: 'small', tone: 'muted', classes, slots: { default: picker.slots.hint.render() } })
   }
 
   /**

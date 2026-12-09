@@ -124,7 +124,7 @@ function documentLines (preview) {
   const site = preview.site === ''
     ? nothing
     : TextComponent.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', truncate: 'oneLine', slots: { default: preview.site } })
-  const details = preview.slots.details?.render({ size: 'small', classes: 'tw:pt-2' }) ?? nothing
+  const details = preview.slots.details.render({ size: 'small', classes: 'tw:pt-2' })
   return html`${title.render(preview.title)}${facts}${site}${details}`
 }
 

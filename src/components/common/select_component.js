@@ -58,7 +58,7 @@ export class SelectComponent extends TextInputComponent {
    */
   static cannotTakeTextInputOnlyOptions ({ variant, readonly, type, placeholder, inputmode, slots, actions }) {
     return variant !== 'inPlace' && !readonly && type === 'text' && placeholder === '' && inputmode === 'none' &&
-      !slots.leadingVisual && !slots.trailingVisual && !slots.trailingAction && !actions.input
+      !slots.leadingVisual.filled && !slots.trailingVisual.filled && !slots.trailingAction.filled && !actions.input
   }
 
   static template () {

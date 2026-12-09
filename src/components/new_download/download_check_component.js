@@ -47,14 +47,14 @@ export class DownloadCheckComponent extends BaseComponent {
           font: 'ui',
           size: 'mediumSmall',
           weight: 'semibold',
-          slots: { default: this.slots.title }
+          slots: { default: this.slots.title.render() }
         })}
         ${TextComponent.render({
           font: 'ui',
           size: 'small',
           tone: 'muted',
           classes: { 'tw:data-[font=ui]:leading-4': false },
-          slots: { default: this.slots.default }
+          slots: { default: this.slots.default.render() }
         })}
       </span>`
   }

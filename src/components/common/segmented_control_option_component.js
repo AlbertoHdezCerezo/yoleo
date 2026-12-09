@@ -57,7 +57,7 @@ export class SegmentedControlOptionComponent extends BaseComponent {
         'tw:aria-[current=true]:focus-visible:outline-on-ink',
       stimulus: [this.stimulus.action('click', 'requestChoose')]
     })
-    return button.render(html`${this.slots.icon}<span>${this.slots.default}</span>`)
+    return button.render(html`${this.slots.icon.render()}<span>${this.slots.default.render()}</span>`)
   }
 
   /** The button's click: asks the control to choose this option, unless it is already chosen. */

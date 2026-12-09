@@ -39,7 +39,7 @@ export class CheckboxGroupComponent extends BaseComponent {
     this.rendersMany('checkboxes', { component: CheckboxComponent, required: true })
     // the caption's and the message's ids, built from the element's id: the caller's or the generated one
     this.aria({
-      describedby: ({ id, slots }) => [slots.caption && `${id}-caption`, slots.validation && `${id}-validation`]
+      describedby: ({ id, slots }) => [slots.caption.filled && `${id}-caption`, slots.validation.filled && `${id}-validation`]
         .filter(Boolean).join(' ') || null
     })
     this.actions({ change: 'change' })
@@ -54,7 +54,7 @@ export class CheckboxGroupComponent extends BaseComponent {
    * @returns {boolean}
    */
   static mustHaveALabelOrALabelledby ({ slots, aria }) {
-    return Boolean(slots.label || aria?.labelledby)
+    return Boolean(slots.label.filled || aria?.labelledby)
   }
 
   /**
@@ -67,21 +67,21 @@ export class CheckboxGroupComponent extends BaseComponent {
    */
   static template () {
     // a flex legend, so the Text's line alone sets its height
-    const legend = this.slots.label && this.htmlTag('legend', { classes: 'tw:flex tw:p-0 tw:mb-2' })
+    const legend = this.slots.label.filled && this.htmlTag('legend', { classes: 'tw:flex tw:p-0 tw:mb-2' })
     const boxes = this.htmlTag('div', {
       classes: 'tw:flex tw:flex-col tw:gap-2.5 tw:[[data-direction=horizontal]>&]:flex-row ' +
         'tw:[[data-direction=horizontal]>&]:flex-wrap tw:[[data-direction=horizontal]>&]:gap-3'
     })
-    const caption = this.slots.caption &&
-      TextComponent.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption } })
+    const caption = this.slots.caption.filled &&
+      TextComponent.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption.render() } })
     // An inactive group makes every box inactive; otherwise each box keeps its own. lit reuses the boxes by
     // position and a box keeps the state the user gave it, so a caller must not reorder or filter them.
-    const checkboxes = this.slots.checkboxes.map(checkbox => (this.inactive ? checkbox.render({ inactive: true }) : checkbox))
+    const checkboxes = this.slots.checkboxes.map(checkbox => checkbox.render(this.inactive ? { inactive: true } : {}))
     return html`
-      ${legend ? legend.render(TextComponent.render({ font: 'ui', weight: 'semibold', slots: { default: this.slots.label } })) : nothing}
+      ${legend ? legend.render(TextComponent.render({ font: 'ui', weight: 'semibold', slots: { default: this.slots.label.render() } })) : nothing}
       ${boxes.render(checkboxes)}
       ${caption || nothing}
-      ${this.slots.validation?.render({ id: `${this.id}-validation` }) ?? nothing}`
+      ${this.slots.validation.render({ id: `${this.id}-validation` })}`
   }
 
   /** The change action's own method, before the caller's: nothing to do, each box keeps its own state. */

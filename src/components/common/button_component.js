@@ -101,7 +101,7 @@ export class ButtonComponent extends BaseComponent {
     this.aria({
       disabled: ({ inactive, loading }) => (inactive || loading) || null,
       // the tooltip's bubble, built from the element's id: the caller's or the generated one
-      describedby: ({ id, slots }) => (slots.tooltip ? `${id}-tooltip-bubble` : null)
+      describedby: ({ id, slots }) => (slots.tooltip.filled ? `${id}-tooltip-bubble` : null)
     })
     this.actions({ press: 'click' })
 
@@ -146,13 +146,13 @@ export class ButtonComponent extends BaseComponent {
     })
     // The live region is always there, empty at rest, so screen readers announce the words when loading starts.
     return html`
-      ${this.loading ? SpinnerComponent.render() : this.slots.leadingVisual ?? nothing}
-      <span>${this.slots.default}</span>
-      ${this.slots.trailingVisual ?? nothing}
+      ${this.loading ? SpinnerComponent.render() : this.slots.leadingVisual.render()}
+      <span>${this.slots.default.render()}</span>
+      ${this.slots.trailingVisual.render()}
       ${count || nothing}
       ${action ? action.render(IconComponent.render({ values: { name: 'chevron-down' } })) : nothing}
       <span class="tw:sr-only" aria-live="polite">${this.loading ? this.loadingAnnouncement : nothing}</span>
-      ${this.slots.tooltip?.render({ id: `${this.id}-tooltip`, classes: TOOLTIP_CURSOR }) ?? nothing}`
+      ${this.slots.tooltip.render({ id: `${this.id}-tooltip`, classes: TOOLTIP_CURSOR })}`
   }
 
   /**

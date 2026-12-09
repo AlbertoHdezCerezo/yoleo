@@ -58,7 +58,7 @@ export class LogLineComponent extends BaseComponent {
       ? IconComponent.render({ values: { name: 'alert' }, classes: { 'tw:shrink-0': true, 'tw:mt-px': true } })
       : nothing
     return html`
-      <time datetime=${this.datetime} class="tw:text-ink-muted tw:font-normal tw:tabular-nums">${this.slots.time}</time>
-      <span class="tw:min-w-0 tw:flex tw:items-start tw:gap-1.5 tw:[overflow-wrap:anywhere]">${icon}<span>${this.slots.default}</span></span>`
+      <time datetime=${this.datetime} class="tw:text-ink-muted tw:font-normal tw:tabular-nums">${this.slots.time.render()}</time>
+      <span class="tw:min-w-0 tw:flex tw:items-start tw:gap-1.5 tw:[overflow-wrap:anywhere]">${icon}<span>${this.slots.default.render()}</span></span>`
   }
 }

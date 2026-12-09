@@ -61,7 +61,7 @@ export class MenuItemComponent extends BaseComponent {
    * @returns {boolean}
    */
   static inactiveMustSayWhy ({ inactive, slots }) {
-    return !inactive || Boolean(slots.description)
+    return !inactive || slots.description.filled
   }
 
   /**
@@ -71,7 +71,7 @@ export class MenuItemComponent extends BaseComponent {
    * @returns {boolean}
    */
   static choicesHaveNoLeadingVisual ({ selection, slots }) {
-    return selection === 'none' || !slots.leadingVisual
+    return selection === 'none' || !slots.leadingVisual.filled
   }
 
   /**
@@ -87,11 +87,11 @@ export class MenuItemComponent extends BaseComponent {
     return html`
       ${MenuItemComponent.visualFor(this)}
       <span class="tw:flex tw:flex-col tw:min-w-0 tw:flex-1">
-        ${this.htmlTag('span', { id: `${this.id}-label`, classes: 'tw:truncate' }).render(this.slots.default)}
-        ${this.slots.description ? TextComponent.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.description } }) : nothing}
+        ${this.htmlTag('span', { id: `${this.id}-label`, classes: 'tw:truncate' }).render(this.slots.default.render())}
+        ${this.slots.description.filled ? TextComponent.render({ font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.description.render() } }) : nothing}
       </span>
-      ${this.slots.trailingText
-        ? TextComponent.render({ font: 'ui', size: 'small', tone: 'hint', tabular: true, classes: 'tw:ml-auto tw:pl-4', slots: { default: this.slots.trailingText } })
+      ${this.slots.trailingText.filled
+        ? TextComponent.render({ font: 'ui', size: 'small', tone: 'hint', tabular: true, classes: 'tw:ml-auto tw:pl-4', slots: { default: this.slots.trailingText.render() } })
         : nothing}`
   }
 
@@ -118,7 +118,7 @@ export class MenuItemComponent extends BaseComponent {
           'tw:[[aria-checked=false][aria-disabled=true]>&]:bg-page tw:[[aria-disabled=true]>&]:border-line'
       }).render()
     }
-    return slots.leadingVisual ? slots.leadingVisual.render({ classes: 'tw:mt-0.5' }) : nothing
+    return slots.leadingVisual.filled ? slots.leadingVisual.render({ classes: 'tw:mt-0.5' }) : nothing
   }
 
   /**

@@ -1,9 +1,19 @@
 import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_component.js'
 import { ComponentDefinition } from '../../../../src/lib/ui_framework/component/definition.js'
 import { ComponentRenderArguments } from '../../../../src/lib/ui_framework/component/render_arguments.js'
+import { ComponentSlot } from '../../../../src/lib/ui_framework/component/slots/component_slot.js'
+import { Slot } from '../../../../src/lib/ui_framework/component/slots/slot.js'
+import { SlotDeclaration } from '../../../../src/lib/ui_framework/component/slots/slot_declaration.js'
 import { VariantDefinition } from '../../../../src/lib/ui_framework/component/variant_definition.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
+
+class Hint extends BaseComponent {
+  static {
+    this.identifier = 'yo-common--hint'
+    this.rendersOne('default')
+  }
+}
 
 const start = { identifier: 'yo-downloads--new-download', method: 'start' }
 
@@ -15,8 +25,8 @@ const button = () => {
   definition.declareValue('count', StimulusValueTypes.Number)
   definition.declareValue('align', StimulusValueTypes.String, { default: 'start', in: ['start', 'end'] })
   definition.declareProp('download')
-  definition.declareSlot({ name: 'default', many: false, required: true })
-  definition.declareSlot({ name: 'items', many: true, required: true })
+  definition.declareSlot(new SlotDeclaration('default', { required: true }))
+  definition.declareSlot(new SlotDeclaration('items', { many: true, required: true }))
   definition.declareActions({ press: 'click' })
   return { identifier: 'yo-common--button', definition }
 }
@@ -96,7 +106,7 @@ describe('ComponentRenderArguments', () => {
     test('passes the values, variants, props and slots by name, defaults filled in, to each validation', () => {
       const received = []
       class Recorder {
-        static busyCannotBeSmall ({ busy, size, download, slots }) { return received.push({ busy, size, download, items: slots.items }) > 0 }
+        static busyCannotBeSmall ({ busy, size, download, slots }) { return received.push({ busy, size, download, items: slots.items.map(item => item.render()) }) > 0 }
       }
 
       new ComponentRenderArguments(withValidations(Recorder), { slots, busy: true, props: { download: 'paper' } }) // eslint-disable-line no-new -- built only to run the validations
@@ -121,18 +131,27 @@ describe('ComponentRenderArguments', () => {
   describe('#slots', () => {
     const card = () => {
       const definition = new ComponentDefinition(class Card {})
-      definition.declareSlot({ name: 'heading', many: false, required: false })
-      definition.declareSlot({ name: 'actions', many: true, required: false })
+      definition.declareSlot(new SlotDeclaration('heading'))
+      definition.declareSlot(new SlotDeclaration('actions', { many: true }))
+      definition.declareSlot(new SlotDeclaration('hint', { component: Hint }))
       return { identifier: 'yo-common--card', definition }
     }
 
-    test('has every declared slot, an unfilled one as undefined or an empty list', () => {
-      expect(new ComponentRenderArguments(card(), {}).slots).toEqual({ heading: undefined, actions: [] })
+    test('has every declared slot, an unfilled one empty or an empty list', () => {
+      const { heading, actions, hint } = new ComponentRenderArguments(card(), {}).slots
+
+      expect(heading).toBeInstanceOf(Slot)
+      expect(heading.filled).toBe(false)
+      expect(hint).toBeInstanceOf(ComponentSlot)
+      expect(hint.filled).toBe(false)
+      expect(actions).toEqual([])
     })
 
     test('has what the caller passed in a filled slot', () => {
-      expect(new ComponentRenderArguments(card(), { slots: { heading: 'Recent', actions: ['Retry'] } }).slots)
-        .toEqual({ heading: 'Recent', actions: ['Retry'] })
+      const { heading, actions } = new ComponentRenderArguments(card(), { slots: { heading: 'Recent', actions: ['Retry'] } }).slots
+
+      expect(heading.render()).toBe('Recent')
+      expect(actions.map(action => action.render())).toEqual(['Retry'])
     })
   })
 
@@ -147,20 +166,13 @@ describe('ComponentRenderArguments', () => {
     actions: { press: start }
   }
 
-  describe.each(Object.keys(passed))('#%s', (name) => {
+  describe.each(Object.keys(passed).filter(name => name !== 'slots'))('#%s', (name) => {
     test('is the caller\'s argument', () => {
       expect(new ComponentRenderArguments(button(), passed)[name]).toEqual(passed[name])
     })
   })
 
   describe('#withId', () => {
-    class Hint extends BaseComponent {
-      static {
-        this.identifier = 'yo-common--hint'
-        this.rendersOne('default')
-      }
-    }
-
     class Field extends BaseComponent {
       static {
         this.identifier = 'yo-common--field'
@@ -183,7 +195,7 @@ describe('ComponentRenderArguments', () => {
       expect(withId.values).toEqual({ label: 'Name' })
     })
 
-    test('keeps the slots, without rendering the typed ones again', () => {
+    test('keeps the slots, without building them again', () => {
       const original = field()
 
       expect(original.withId('name').slots).toBe(original.slots)

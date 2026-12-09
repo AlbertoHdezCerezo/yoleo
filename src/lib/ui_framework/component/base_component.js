@@ -44,15 +44,15 @@ export class BaseComponent extends Controller {
    * @param {import('./render_arguments.js').PassedRenderArguments} [passed]
    * @returns {import('lit-html').TemplateResult}
    * @throws {import('../errors.js').ArgumentError} when the caller passes something the component does not declare, or a value it
-   *   refuses, including in a slot its template completes
+   *   refuses, including in a slot typed to a component, which its template renders
    * @throws {import('../../declarations/index.js').DeclarationError} when the component is not registered yet
    */
   static render (passed = {}) {
     const renderArguments = new ComponentRenderArguments(this, passed)
-    // The template completes those slots, which validates them: run here, a caller's mistake raises in the
-    // caller's render, before anything is written, rather than while lit writes the caller's element. The
+    // The template renders the typed slots, which validates their options: run here, a caller's mistake raises
+    // in the caller's render, before anything is written, rather than while lit writes the caller's element. The
     // directive gives the element its id later: a stand-in, never written, lets the template build ids from it.
-    if (this.definition.slots.some(slot => slot.completedInTemplate)) {
+    if (this.definition.slotDeclarations.some(({ name, component }) => component && filledIn(renderArguments.slots[name]))) {
       this.template.call(renderArguments.withId(renderArguments.id ?? `${this.identifier}-validation`))
     }
     const htmlTag = componentHtmlTagFor(this, renderArguments)
@@ -67,7 +67,7 @@ export class BaseComponent extends Controller {
    *
    * @example
    * static template () {
-   *   return html`<span id="${this.id}-label">${this.slots.default}</span>${this.busy ? Spinner.render() : nothing}`
+   *   return html`<span id="${this.id}-label">${this.slots.default.render()}</span>${this.busy ? Spinner.render() : nothing}`
    * }
    *
    * @this {ComponentRenderArguments}
@@ -133,4 +133,12 @@ export class BaseComponent extends Controller {
   #currentValues () {
     return Object.fromEntries(this.#directive.valueNames.map(name => [name, this[`${name}Value`]]))
   }
+}
+
+/**
+ * @param {import('./slots/slot.js').Slot | import('./slots/slot.js').Slot[]} slot a slot, or a `rendersMany`'s parts
+ * @returns {boolean} whether the caller filled it
+ */
+function filledIn (slot) {
+  return [slot].flat().some(part => part.filled)
 }

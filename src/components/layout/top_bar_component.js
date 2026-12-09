@@ -88,7 +88,7 @@ export class TopBarComponent extends BaseComponent {
    * @returns {boolean}
    */
   static areasNeedTabsCloudStatusAndAvatar ({ mode, slots }) {
-    return mode !== 'areas' || (slots.tabs.length > 0 && Boolean(slots.cloudStatus) && Boolean(slots.avatar))
+    return mode !== 'areas' || (slots.tabs.length > 0 && slots.cloudStatus.filled && slots.avatar.filled)
   }
 
   /**
@@ -106,7 +106,7 @@ export class TopBarComponent extends BaseComponent {
    * @returns {boolean}
    */
   static setupNeedsATitleAndHelp ({ mode, slots }) {
-    return mode !== 'setup' || (Boolean(slots.setupTitle) && Boolean(slots.help))
+    return mode !== 'setup' || (slots.setupTitle.filled && slots.help.filled)
   }
 
   /**
@@ -131,7 +131,7 @@ export class TopBarComponent extends BaseComponent {
     const { tabs, cloudStatus } = renderArguments.slots
     // Tabs keep no state of their own, so lit reusing them by position needs no repeat().
     return html`
-      ${tabs}
+      ${tabs.map(tab => tab.render())}
       ${cloudStatus.render({ placement: 'topBar', classes: 'tw:ml-auto' })}
       ${TopBarComponent.profileButton(renderArguments)}`
   }
@@ -172,7 +172,7 @@ export class TopBarComponent extends BaseComponent {
    */
   static setupParts ({ slots }) {
     return html`
-      ${TextComponent.render({ font: 'ui', tone: 'muted', weight: 'medium', slots: { default: slots.setupTitle } })}
+      ${TextComponent.render({ font: 'ui', tone: 'muted', weight: 'medium', slots: { default: slots.setupTitle.render() } })}
       ${slots.help.render({ variant: 'muted', classes: 'tw:ml-auto' })}`
   }
 

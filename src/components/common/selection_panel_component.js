@@ -92,7 +92,7 @@ export class SelectionPanelComponent extends BaseComponent {
     this.value('cancelled', StimulusValueTypes.Boolean, { default: false })
 
     // Menu options without the trigger: the panel adds it
-    this.rendersOne('menu', { component: MenuComponent, required: true, completedInTemplate: true })
+    this.rendersOne('menu', { component: MenuComponent, required: true })
     this.target('toolbar')
     this.actions({
       selectAll: 'yo-common--selection-panel:select-all',

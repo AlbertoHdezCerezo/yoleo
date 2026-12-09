@@ -132,7 +132,7 @@ export class TextInputComponent extends BaseComponent {
    * @returns {boolean}
    */
   static trailingVisualCannotHaveATrailingAction ({ slots }) {
-    return !(slots.trailingVisual && slots.trailingAction)
+    return !(slots.trailingVisual.filled && slots.trailingAction.filled)
   }
 
   /**
@@ -145,12 +145,11 @@ export class TextInputComponent extends BaseComponent {
    */
   static inPlaceHasNoSizeOrVisuals ({ variant, size, slots }) {
     return variant !== 'inPlace' ||
-      (size === 'medium' && !slots.leadingVisual && !slots.trailingVisual && !slots.trailingAction)
+      (size === 'medium' && !slots.leadingVisual.filled && !slots.trailingVisual.filled && !slots.trailingAction.filled)
   }
 
   static template () {
     const inPlace = this.variant === 'inPlace'
-    const action = this.slots.trailingAction
     const input = this.htmlTag('input', {
       id: this.inputId || null,
       attributes: {
@@ -170,16 +169,16 @@ export class TextInputComponent extends BaseComponent {
         describedby: this.describedby || null
       },
       // room for the visuals
-      data: { leading: Boolean(this.slots.leadingVisual), trailing: Boolean(this.slots.trailingVisual || action) },
+      data: { leading: this.slots.leadingVisual.filled, trailing: this.slots.trailingVisual.filled || this.slots.trailingAction.filled },
       classes: inPlace ? IN_PLACE : `${BOX} ${SIZE} ${RIGHT} ${STATES}`,
       stimulus: [this.stimulus.target('input')]
     })
     return html`
       ${input.render()}
-      ${this.slots.leadingVisual?.render({ classes: `${VISUAL} tw:left-3` }) ?? nothing}
-      ${this.slots.trailingVisual?.render({ classes: `${VISUAL} tw:right-3` }) ?? nothing}
+      ${this.slots.leadingVisual.render({ classes: `${VISUAL} tw:left-3` })}
+      ${this.slots.trailingVisual.render({ classes: `${VISUAL} tw:right-3` })}
       ${inPlace ? IconComponent.render({ values: { name: 'pencil' }, classes: `${VISUAL} tw:right-2` }) : nothing}
-      ${action?.render({ variant: 'invisible', size: 'small', inactive: this.inactive, classes: ACTION }) ?? nothing}`
+      ${this.slots.trailingAction.render({ variant: 'invisible', size: 'small', inactive: this.inactive, classes: ACTION })}`
   }
 
   /**

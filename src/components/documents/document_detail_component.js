@@ -95,8 +95,8 @@ export class DocumentDetailComponent extends BaseComponent {
       <div class="tw:flex tw:gap-4">
         ${DocumentThumbnailComponent.render({ size: THUMBNAIL_SIZES[detail.surface], values: { format: detail.format } })}
         <div class="tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0">
-          ${HeadingComponent.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title } })}
-          ${ListItemDescriptionComponent.render({ ...StateLabel.forDocument(detail.state).descriptionWith({ word: state, facts: stateFacts }), wrap: true })}
+          ${HeadingComponent.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title.render() } })}
+          ${ListItemDescriptionComponent.render({ ...StateLabel.forDocument(detail.state).descriptionWith({ word: state.render(), facts: stateFacts.render() }), wrap: true })}
         </div>
       </div>`
   }

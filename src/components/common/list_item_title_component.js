@@ -50,11 +50,11 @@ export class ListItemTitleComponent extends TextComponent {
     const words = this.htmlTag('span', {
       classes: 'tw:min-w-0 tw:line-clamp-2 tw:wrap-break-word',
       stimulus: [this.stimulus.target('words')]
-    }).render(this.slots.default)
+    }).render(this.slots.default.render())
     // In a template of its own: the plain words and the tooltip's are built the same way, so lit would otherwise
     // reuse the words' element for the tooltip instead of replacing it.
     const title = this.truncated
-      ? html`${TooltipComponent.render({ id: `${this.id}-tooltip`, values: { delay: 'medium' }, slots: { trigger: words, default: this.slots.default } })}`
+      ? html`${TooltipComponent.render({ id: `${this.id}-tooltip`, values: { delay: 'medium' }, slots: { trigger: words, default: this.slots.default.render() } })}`
       : words
     return html`${word}${title}`
   }

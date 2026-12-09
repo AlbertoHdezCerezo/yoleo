@@ -34,6 +34,6 @@ export class LogComponent extends BaseComponent {
 
   // Placed by position, not keyed: a log only grows at its end, so each line keeps its element.
   static template () {
-    return html`${this.slots.lines}`
+    return html`${this.slots.lines.map(slot => slot.render())}`
   }
 }

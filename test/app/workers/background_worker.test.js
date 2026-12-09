@@ -4,7 +4,7 @@ import { Job } from '../../../src/app/models/job.js'
 import { BackgroundWorker } from '../../../src/app/workers/background_worker.js'
 import { Lane } from '../../../src/app/workers/lane.js'
 import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 import { BaseStage, InterruptionRefusedError, Pipeline } from '../../../src/lib/pipeline/index.js'
 import { Database, RecordNotFoundError } from '../../../src/lib/storage/index.js'
 

@@ -1,4 +1,4 @@
-import { BaseModel } from '../../lib/model/index.js'
+import { BaseModel } from '../../lib/models/index.js'
 import { DefaultDownloadConfigurationError } from './errors.js'
 
 const DEFAULT = 'default'

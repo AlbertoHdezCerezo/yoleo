@@ -1,5 +1,5 @@
 /**
- * Base class of the errors the model library raises; a model's wrong
+ * Base class of the errors the models library raises; a model's wrong
  * declarations raise the declarations library's DeclarationError instead.
  *
  * @example

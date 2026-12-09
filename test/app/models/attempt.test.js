@@ -5,7 +5,7 @@ import { Attempt } from '../../../src/app/models/attempt.js'
 import { Download } from '../../../src/app/models/download.js'
 import { DownloadStateError } from '../../../src/app/models/errors.js'
 import { Job } from '../../../src/app/models/job.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 import { JobFailure } from '../../../src/lib/pipeline/job_failure.js'
 import { Database } from '../../../src/lib/storage/index.js'
 

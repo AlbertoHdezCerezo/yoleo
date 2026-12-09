@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 
 import { ShowManager } from '../../../../src/app/managers/profile/show_manager.js'
 import { Account } from '../../../../src/app/models/account.js'
-import { BaseModel } from '../../../../src/lib/model/index.js'
+import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 
 const CLOUD_ACCOUNT_ID = 'auth0|reader-fixture'

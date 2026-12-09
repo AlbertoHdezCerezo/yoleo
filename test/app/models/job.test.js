@@ -1,7 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb'
 
 import { Job } from '../../../src/app/models/job.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 import { JobFailure } from '../../../src/lib/pipeline/job_failure.js'
 import { Database } from '../../../src/lib/storage/index.js'
 

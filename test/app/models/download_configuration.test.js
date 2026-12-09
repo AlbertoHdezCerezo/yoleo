@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
 import { DefaultDownloadConfigurationError, DomainError } from '../../../src/app/models/errors.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
 
 const SITE = 'arxiv.org'

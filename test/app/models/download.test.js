@@ -5,7 +5,7 @@ import { Attempt } from '../../../src/app/models/attempt.js'
 import { Download } from '../../../src/app/models/download.js'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
 import { DownloadStateError } from '../../../src/app/models/errors.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
 
 const LINK = 'https://example.com/papers/attention.pdf'

@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { Job } from '../../../src/app/models/job.js'
 import { Lane } from '../../../src/app/workers/lane.js'
 import { RunningJob } from '../../../src/app/workers/running_job.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 import { BaseStage, Pipeline } from '../../../src/lib/pipeline/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
 

@@ -1,4 +1,4 @@
-import { BaseModel } from '../../lib/model/index.js'
+import { BaseModel } from '../../lib/models/index.js'
 import { AccountAlreadyConnectedError, AccountStateError, NoAccountError } from './errors.js'
 
 /** The statuses of the account in use: connected, or waiting for the user to clear it (PA-6). */

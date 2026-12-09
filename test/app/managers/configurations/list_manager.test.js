@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 
 import { ListManager } from '../../../../src/app/managers/configurations/list_manager.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
-import { BaseModel } from '../../../../src/lib/model/index.js'
+import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 
 async function storedSite (site) {

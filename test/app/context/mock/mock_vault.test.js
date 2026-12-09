@@ -6,7 +6,7 @@ import { MockFixtures } from '../../../../src/app/context/mock/mock_fixtures.js'
 import { MockVault } from '../../../../src/app/context/mock/mock_vault.js'
 import { ListManager } from '../../../../src/app/managers/configurations/list_manager.js'
 import { Download } from '../../../../src/app/models/download.js'
-import { BaseModel } from '../../../../src/lib/model/index.js'
+import { BaseModel } from '../../../../src/lib/models/index.js'
 
 describe('MockVault', () => {
   let indexedDB

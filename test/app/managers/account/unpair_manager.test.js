@@ -7,7 +7,7 @@ import { Account } from '../../../../src/app/models/account.js'
 import { NoAccountError } from '../../../../src/app/models/errors.js'
 import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
 import { MessageClient } from '../../../../src/lib/messaging/index.js'
-import { BaseModel } from '../../../../src/lib/model/index.js'
+import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 import { FakeBrowser } from '../../../support/browser/fake_runtime.js'
 

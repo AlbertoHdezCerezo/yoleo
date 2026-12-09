@@ -1,5 +1,5 @@
 import { JobFailure } from '../../lib/pipeline/job_failure.js'
-import { BaseModel } from '../../lib/model/index.js'
+import { BaseModel } from '../../lib/models/index.js'
 import { Account } from './account.js'
 import { ATTEMPT_STATES, AttemptState, FINISHED_ATTEMPT_STATES } from './attempt_states.js'
 import { Download } from './download.js'

@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs'
 
 import { DATABASE_STORES } from '../../../src/app/models/database_schema.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 
 const MODELS = new URL('../../../src/app/models/', import.meta.url)
 

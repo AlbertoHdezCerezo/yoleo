@@ -216,7 +216,7 @@ const sampleConfigurations = () => [
 ]
 
 /**
- * @param {import('../../../lib/model/index.js').BaseModel} model
+ * @param {import('../../../lib/models/index.js').BaseModel} model
  * @returns {Promise<void>}
  * @throws {ContextError} when it does not validate: a bug in the fixture
  */

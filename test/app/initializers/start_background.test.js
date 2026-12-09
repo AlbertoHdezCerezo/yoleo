@@ -5,7 +5,7 @@ import { DATABASE_STORES, DATABASE_VERSION } from '../../../src/app/models/datab
 import { startBackground } from '../../../src/app/initializers/start_background.js'
 import { BaseEvent, EventFailed, INTERNAL_REASON } from '../../../src/lib/events/index.js'
 import { BaseManager } from '../../../src/lib/managers/index.js'
-import { BaseModel } from '../../../src/lib/model/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
 import { FakePermissions } from '../../support/browser/fake_permissions.js'
 import { FakeBrowser } from '../../support/browser/fake_runtime.js'

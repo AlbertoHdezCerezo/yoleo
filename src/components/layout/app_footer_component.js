@@ -35,6 +35,6 @@ export class AppFooterComponent extends BaseComponent {
     return html`
       ${TextComponent.render({ size: 'small', weight: 'semibold', classes: { 'tw:text-ink': false }, slots: { default: WORDMARK } })}
       <span>${this.version}</span>
-      <span class="tw:ml-auto tw:text-right">${this.slots.default}</span>`
+      <span class="tw:ml-auto tw:text-right">${this.slots.default.render()}</span>`
   }
 }

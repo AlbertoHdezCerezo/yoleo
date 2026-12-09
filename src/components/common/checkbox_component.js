@@ -84,7 +84,7 @@ export class CheckboxComponent extends BaseComponent {
       attributes: { type: 'checkbox', name: this.name || null, value: this.value || null, checked: this.checked },
       aria: {
         labelledby: labelId,
-        describedby: this.slots.caption ? captionId : null,
+        describedby: this.slots.caption.filled ? captionId : null,
         disabled: this.inactive || null,
         invalid: this.invalid || null
       },
@@ -92,12 +92,12 @@ export class CheckboxComponent extends BaseComponent {
       stimulus: [this.stimulus.target('input'), this.stimulus.action('click', 'guard')]
     })
     if (this.labelVisuallyHidden) {
-      return html`${input.render()}${this.htmlTag('span', { id: labelId, classes: 'tw:sr-only' }).render(this.slots.default)}`
+      return html`${input.render()}${this.htmlTag('span', { id: labelId, classes: 'tw:sr-only' }).render(this.slots.default.render())}`
     }
     // the label text takes its colour from the label, so inactive greys it
-    const label = TextComponent.render({ id: labelId, font: 'ui', classes: { 'tw:text-ink': false }, slots: { default: this.slots.default } })
-    const caption = this.slots.caption &&
-      TextComponent.render({ id: captionId, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption } })
+    const label = TextComponent.render({ id: labelId, font: 'ui', classes: { 'tw:text-ink': false }, slots: { default: this.slots.default.render() } })
+    const caption = this.slots.caption.filled &&
+      TextComponent.render({ id: captionId, font: 'ui', size: 'small', tone: 'muted', slots: { default: this.slots.caption.render() } })
     return html`
       ${input.render()}
       <span class="tw:flex tw:flex-col">${label}${caption || nothing}</span>`

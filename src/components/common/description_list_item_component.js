@@ -31,7 +31,7 @@ export class DescriptionListItemComponent extends BaseComponent {
 
   static template () {
     return html`
-      <dt class="tw:flex">${TextComponent.render({ font: 'ui', size: 'mediumSmall', weight: 'semibold', tone: 'muted', classes: SMALL_LIST_TERM, slots: { default: this.slots.term } })}</dt>
-      <dd class="tw:m-0 tw:min-w-0 tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-3 tw:gap-y-1 tw:font-content tw:text-[15px] tw:leading-5 tw:text-ink tw:[overflow-wrap:anywhere] tw:group-data-[size=small]/dl:text-sm">${this.slots.default}</dd>`
+      <dt class="tw:flex">${TextComponent.render({ font: 'ui', size: 'mediumSmall', weight: 'semibold', tone: 'muted', classes: SMALL_LIST_TERM, slots: { default: this.slots.term.render() } })}</dt>
+      <dd class="tw:m-0 tw:min-w-0 tw:flex tw:flex-wrap tw:items-baseline tw:gap-x-3 tw:gap-y-1 tw:font-content tw:text-[15px] tw:leading-5 tw:text-ink tw:[overflow-wrap:anywhere] tw:group-data-[size=small]/dl:text-sm">${this.slots.default.render()}</dd>`
   }
 }

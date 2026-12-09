@@ -1,4 +1,4 @@
-import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import { BlankslateComponent } from '../common/blankslate_component.js'
 import { ButtonComponent } from '../common/button_component.js'
 import { IconButtonComponent } from '../common/icon_button_component.js'
@@ -112,7 +112,7 @@ export class WidgetCardComponent extends BaseComponent {
     this.value('closeLabel', StimulusValueTypes.String, { default: '' })
 
     // Menu options without the trigger: the card adds it
-    this.rendersOne('menu', { component: MenuComponent, required: true, completedInTemplate: true })
+    this.rendersOne('menu', { component: MenuComponent, required: true })
     this.rendersOne('form', { component: DownloadFormComponent })
     this.rendersOne('checks', { component: DownloadChecksComponent })
     this.rendersOne('retry', { component: ButtonComponent })
@@ -131,7 +131,7 @@ export class WidgetCardComponent extends BaseComponent {
    * @returns {boolean}
    */
   static mustHaveExactlyOneBody ({ slots }) {
-    return BODIES.filter(name => slots[name]).length === 1
+    return BODIES.filter(name => slots[name].filled).length === 1
   }
 
   /**
@@ -141,7 +141,7 @@ export class WidgetCardComponent extends BaseComponent {
    * @returns {boolean}
    */
   static retryNeedsChecks ({ slots }) {
-    return !slots.retry || Boolean(slots.checks)
+    return !slots.retry.filled || slots.checks.filled
   }
 
   /**
@@ -173,18 +173,18 @@ export class WidgetCardComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    // completed whatever the body, so render() validates the caller's menu (see "Slots" in docs/design/components.md)
+    // rendered whatever the body, so render() validates the caller's menu (see "Slots" in docs/design/components.md)
     const menu = this.slots.menu.render({
       id: `${this.id}-menu`,
       values: { align: 'end' },
       slots: { iconButton: { variant: 'invisible', size: 'small', values: { label: this.menuLabel }, slots: { icon: MORE_ICON } } }
     })
     const { form, checks, retry, emptyState } = this.slots
-    const body = emptyState
+    const body = emptyState.filled
       ? emptyState.render({ size: 'narrow' })
-      : this.htmlTag('div', { classes: BODY }).render(form
+      : this.htmlTag('div', { classes: BODY }).render(form.filled
         ? form.render({ surface: 'widget' })
-        : html`${checks}${retry ? retry.render({ variant: 'default', block: true }) : nothing}`)
+        : html`${checks.render()}${retry.render({ variant: 'default', block: true })}`)
     return html`
       ${this.htmlTag('span', { classes: ARROW, aria: { hidden: true } }).render()}
       ${this.htmlTag('div', { classes: HEADER }).render(html`

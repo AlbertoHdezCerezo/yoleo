@@ -73,10 +73,10 @@ export class DownloadOutcomeComponent extends BaseComponent {
     return html`
       <div class="tw:flex tw:items-center tw:gap-3">
         ${badge.render(IconComponent.render({ values: { name: 'check' } }))}
-        ${TextComponent.render({ font: 'ui', weight: 'semibold', tone: 'success', slots: { default: this.slots.title } })}
+        ${TextComponent.render({ font: 'ui', weight: 'semibold', tone: 'success', slots: { default: this.slots.title.render() } })}
       </div>
       ${this.slots.details.render({ size: 'small', classes: TERM_COLUMN })}
-      ${TextComponent.render({ tag: 'p', font: 'ui', size: 'mediumSmall', tone: 'muted', slots: { default: this.slots.default } })}
+      ${TextComponent.render({ tag: 'p', font: 'ui', size: 'mediumSmall', tone: 'muted', slots: { default: this.slots.default.render() } })}
       ${this.slots.follow.render(FOLLOW_OPTIONS)}`
   }
 }

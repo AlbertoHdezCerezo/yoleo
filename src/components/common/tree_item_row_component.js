@@ -25,7 +25,7 @@ export const ROW_ICON = 'tw:text-ink-muted tw:group-data-[selected=true]:text-on
  * TreeItemRow.render({
  *   selected: this.selected,
  *   values: { level: this.level, hasChildren: this.hasChildren, expanded: this.expanded, labelId: `${this.id}-label` },
- *   slots: { default: this.slots.default, icon: this.slots.icon?.render({ classes: ROW_ICON }) },
+ *   slots: { default: this.slots.default.render(), icon: this.slots.icon.render({ classes: ROW_ICON }) },
  *   actions: { choose: this.boundMethodToChildComponent('choose'), toggle: this.boundMethodToChildComponent('toggle') }
  * })
  */
@@ -69,19 +69,19 @@ export class TreeItemRowComponent extends BaseComponent {
       id: this.labelId || null,
       classes: 'tw:truncate',
       stimulus: [this.stimulus.target('label')]
-    }).render(this.slots.default)
+    }).render(this.slots.default.render())
     // In a template of its own: the plain label and the tooltip are both spans built the same way, so lit would
     // otherwise reuse the label's element for the tooltip instead of replacing it.
     const name = this.truncated
       ? html`${TooltipComponent.render({
         id: `${this.id}-name`,
         values: { delay: 'medium' },
-        slots: { trigger: label, default: this.slots.default }
+        slots: { trigger: label, default: this.slots.default.render() }
       })}`
       : label
     return html`
       ${disclosure.render(chevron)}
-      ${this.slots.icon}
+      ${this.slots.icon.render()}
       ${name}`
   }
 

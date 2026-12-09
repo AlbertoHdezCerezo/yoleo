@@ -66,7 +66,7 @@ export class ManagerPageComponent extends BaseComponent {
    * @returns {boolean}
    */
   static areaNeedsAHeader ({ mode, slots }) {
-    return mode !== 'area' || Boolean(slots.header)
+    return mode !== 'area' || slots.header.filled
   }
 
   /**
@@ -77,7 +77,7 @@ export class ManagerPageComponent extends BaseComponent {
    * @returns {boolean}
    */
   static setupHasNoHeaderOrBanner ({ mode, slots }) {
-    return mode !== 'setup' || (!slots.header && !slots.banner)
+    return mode !== 'setup' || (!slots.header.filled && !slots.banner.filled)
   }
 
   /**
@@ -89,7 +89,7 @@ export class ManagerPageComponent extends BaseComponent {
   static template () {
     const { topBar, footer } = this.slots
     return html`
-      ${topBar}
+      ${topBar.render()}
       ${this.mode === 'setup' ? ManagerPageComponent.setupMain(this) : ManagerPageComponent.areaMain(this)}
       ${footer.render({ surface: 'manager' })}`
   }
@@ -109,8 +109,8 @@ export class ManagerPageComponent extends BaseComponent {
     const contentHolder = renderArguments.htmlTag('div', { classes: 'tw:flex-1 tw:flex tw:min-h-0' })
     return holder.render(main.render(html`
       ${header.render({ size: 'large' })}
-      ${banner?.render({ flush: true })}
-      ${contentHolder.render(content)}`))
+      ${banner.render({ flush: true })}
+      ${contentHolder.render(content.render())}`))
   }
 
   /**
@@ -121,6 +121,6 @@ export class ManagerPageComponent extends BaseComponent {
    */
   static setupMain (renderArguments) {
     const main = renderArguments.htmlTag('main', { classes: 'tw:flex-1 tw:flex tw:items-center tw:justify-center tw:min-h-0 tw:bg-sunk' })
-    return main.render(renderArguments.slots.default)
+    return main.render(renderArguments.slots.default.render())
   }
 }

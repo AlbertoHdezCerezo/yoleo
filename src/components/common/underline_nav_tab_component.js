@@ -46,6 +46,6 @@ export class UnderlineNavTabComponent extends BaseComponent {
 
   static template () {
     // The space keeps the name "Attempts 3", not "Attempts3"; the flex row drops it from the look.
-    return html`<span>${this.slots.default}</span> ${this.slots.counter}`
+    return html`<span>${this.slots.default.render()}</span> ${this.slots.counter.render()}`
   }
 }

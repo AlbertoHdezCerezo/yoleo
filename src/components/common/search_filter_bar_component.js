@@ -52,7 +52,7 @@ export class SearchFilterBarComponent extends BaseComponent {
     this.value('clearLabel', StimulusValueTypes.String, { default: '' })
 
     // Menu options without the trigger: the bar adds it
-    this.rendersOne('menu', { component: MenuComponent, completedInTemplate: true })
+    this.rendersOne('menu', { component: MenuComponent })
     // Label options without the size: the bar makes them small
     this.rendersMany('tokens', { component: LabelComponent })
 
@@ -80,7 +80,7 @@ export class SearchFilterBarComponent extends BaseComponent {
    * @returns {boolean}
    */
   static filterNeedsALabel ({ filterLabel, slots }) {
-    return !slots.menu || filterLabel !== ''
+    return !slots.menu.filled || filterLabel !== ''
   }
 
   /**
@@ -111,7 +111,7 @@ export class SearchFilterBarComponent extends BaseComponent {
     return html`
       <div class="tw:flex tw:gap-2">
         ${search}
-        ${menu?.render({
+        ${menu.render({
           // Menu names its trigger `${id}-trigger`
           id: `${this.id}-filter`,
           values: { align: 'end' },
@@ -122,7 +122,7 @@ export class SearchFilterBarComponent extends BaseComponent {
               slots: { default: this.filterLabel, leadingVisual: { values: { name: 'filter' } } }
             }
           }
-        }) ?? nothing}
+        })}
       </div>
       ${tokens.length > 0 ? SearchFilterBarComponent.tokensRowFor(this) : nothing}`
   }

@@ -71,7 +71,7 @@ export class MenuComponent extends BaseComponent {
    * @returns {boolean}
    */
   static mustHaveExactlyOneTrigger ({ slots }) {
-    return Boolean(slots.button) !== Boolean(slots.iconButton)
+    return slots.button.filled !== slots.iconButton.filled
   }
 
   /**
@@ -87,7 +87,7 @@ export class MenuComponent extends BaseComponent {
       id: listId,
       attributes: { role: 'menu', popover: 'auto' },
       // named by the trigger's name source: a Button's own words, an IconButton's label tooltip bubble
-      aria: { labelledby: this.slots.iconButton ? `${triggerId}-tooltip-bubble` : triggerId },
+      aria: { labelledby: this.slots.iconButton.filled ? `${triggerId}-tooltip-bubble` : triggerId },
       // The browser hides a closed popover with display: none; `open:` (:popover-open) keeps it so.
       // Fixed in the top layer by the browser; Floating sets its top and left. At most the window less
       // WINDOW_MARGIN on each side, scrolling when a long menu needs more.
@@ -109,19 +109,19 @@ export class MenuComponent extends BaseComponent {
         attributes: { popovertarget: listId },
         aria: { haspopup: 'menu', expanded: this.open, controls: listId }
       })}
-      ${list.render(this.slots.groups.map((group, index) => html`${index > 0 ? divider : nothing}${group}`))}`
+      ${list.render(this.slots.groups.map((group, index) => html`${index > 0 ? divider : nothing}${group.render()}`))}`
   }
 
   /**
    * The filled trigger slot rendered again with the menu's options on top
    * of the caller's, and the chevron on a Button.
    *
-   * @param {Record<string, import('../../lib/ui_framework/component/slots.js').TypedSlot | undefined>} slots
+   * @param {Record<string, import('../../lib/ui_framework/component/slots/component_slot.js').ComponentSlot>} slots
    * @param {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} options
    * @returns {import('lit-html').TemplateResult}
    */
   static trigger ({ button, iconButton }, options) {
-    return button ? button.render({ ...options, trailingAction: true }) : iconButton.render(options)
+    return button.filled ? button.render({ ...options, trailingAction: true }) : iconButton.render(options)
   }
 
   /**

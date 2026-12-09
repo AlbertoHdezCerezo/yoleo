@@ -55,8 +55,8 @@ export class ConfirmationDialogComponent extends BaseComponent {
 
   static template () {
     const dialogId = `${this.id}-dialog`
-    const subtitleId = this.slots.subtitle && `${dialogId}-subtitle`
-    const bodyId = this.slots.default && `${dialogId}-body`
+    const subtitleId = this.slots.subtitle.filled && `${dialogId}-subtitle`
+    const bodyId = this.slots.default.filled && `${dialogId}-body`
     return DialogComponent.render({
       id: dialogId,
       size: 'small',
@@ -65,18 +65,18 @@ export class ConfirmationDialogComponent extends BaseComponent {
       // The consequence is read with the question.
       aria: { describedby: [subtitleId, bodyId].filter(Boolean).join(' ') || null },
       slots: {
-        heading: this.slots.heading,
-        subtitle: this.slots.subtitle,
-        default: this.slots.default,
+        heading: this.slots.heading.render(),
+        subtitle: this.slots.subtitle.render(),
+        default: this.slots.default.render(),
         buttons: [
           {
             attributes: { autofocus: true },
-            slots: { default: this.slots.cancelButton },
+            slots: { default: this.slots.cancelButton.render() },
             actions: { press: this.boundMethodToChildComponent('requestCancel') }
           },
           {
             variant: 'danger',
-            slots: { default: this.slots.confirmButton },
+            slots: { default: this.slots.confirmButton.render() },
             actions: { press: this.boundMethodToChildComponent('requestConfirm') }
           }
         ]

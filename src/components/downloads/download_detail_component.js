@@ -197,7 +197,7 @@ export class DownloadDetailComponent extends BaseComponent {
    * @returns {boolean}
    */
   static attemptsMustHaveTheirIds ({ slots }) {
-    return slots.attempts.every(attempt => Boolean(attempt.id))
+    return slots.attempts.every(attempt => Boolean(attempt.render().id))
   }
 
   /**
@@ -207,7 +207,7 @@ export class DownloadDetailComponent extends BaseComponent {
    * @returns {boolean}
    */
   static noAttemptsMustSaySo ({ slots }) {
-    return slots.attempts.length > 0 || Boolean(slots.empty)
+    return slots.attempts.length > 0 || slots.empty.filled
   }
 
   /**
@@ -249,9 +249,9 @@ export class DownloadDetailComponent extends BaseComponent {
       <div class="tw:flex tw:gap-4">
         ${DocumentThumbnailComponent.render({ size: 'medium', classes: 'tw:shrink-0', values: { format: detail.format } })}
         <div class="tw:flex tw:flex-col tw:gap-1.5 tw:min-w-0">
-          ${HeadingComponent.render({ tag: 'h2', size: 'small', slots: { default: title } })}
-          ${ListItemDescriptionComponent.render({ ...StateLabel.forDownload(detail.state).descriptionWith({ word: state, facts: stateFacts }), wrap: true })}
-          ${TextComponent.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', classes: 'tw:wrap-anywhere', slots: { default: link } })}
+          ${HeadingComponent.render({ tag: 'h2', size: 'small', slots: { default: title.render() } })}
+          ${ListItemDescriptionComponent.render({ ...StateLabel.forDownload(detail.state).descriptionWith({ word: state.render(), facts: stateFacts.render() }), wrap: true })}
+          ${TextComponent.render({ tag: 'p', font: 'ui', size: 'small', tone: 'muted', classes: 'tw:wrap-anywhere', slots: { default: link.render() } })}
         </div>
       </div>`
   }
@@ -284,8 +284,9 @@ export class DownloadDetailComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static attemptsFor (detail) {
-    const { attempts, empty } = detail.slots
-    if (attempts.length === 0) return empty.render({ border: true, values: { headingTag: 'h3' } })
+    // each attempt is a DownloadAttempt's options, which the cards complete
+    const attempts = detail.slots.attempts.map(attempt => attempt.render())
+    if (attempts.length === 0) return detail.slots.empty.render({ border: true, values: { headingTag: 'h3' } })
 
     const folded = attempts.length > SHOWN_ATTEMPTS && !detail.showingOlder
     // One keyed list, the older cards hidden rather than left out, so a card keeps its element when a newer attempt

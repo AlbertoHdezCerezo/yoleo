@@ -33,15 +33,6 @@ const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimul
  */
 
 /**
- * @typedef {object} SlotDeclaration
- * @property {string} name
- * @property {boolean} many a repeated part (`rendersMany`) rather than one (`rendersOne`)
- * @property {boolean} required
- * @property {Function} [component] the component the slot is typed to
- * @property {boolean} [completedInTemplate] its options are completed by the template, so they are validated whole only then
- */
-
-/**
  * Everything a component declares in its static block: its tag, values,
  * variants, props, classes, attributes, ARIA, data, targets, slots, actions
  * and validations. The DSL (ComponentDefinitionDsl) writes it; the component
@@ -79,8 +70,8 @@ export class ComponentDefinition extends BaseDefinition {
   #data = {}
   /** @type {string[]} */
   #targets = []
-  /** @type {SlotDeclaration[]} */
-  #slots = []
+  /** @type {import('./slots/slot_declaration.js').SlotDeclaration[]} */
+  #slotDeclarations = []
   /** @type {Record<string, string[]>} action name → the events that trigger it */
   #actions = {}
   /** @type {string[]} the names of the component's static methods that validate its render arguments */
@@ -102,7 +93,7 @@ export class ComponentDefinition extends BaseDefinition {
     copy.#aria = { ...this.#aria }
     copy.#data = { ...this.#data }
     copy.#targets = [...this.#targets]
-    copy.#slots = [...this.#slots]
+    copy.#slotDeclarations = [...this.#slotDeclarations]
     copy.#actions = { ...this.#actions }
     copy.#validations = [...this.#validations]
     return copy
@@ -185,9 +176,9 @@ export class ComponentDefinition extends BaseDefinition {
     this.#targets.push(name)
   }
 
-  /** @param {SlotDeclaration} slot */
-  declareSlot (slot) {
-    this.#slots.push(slot)
+  /** @param {import('./slots/slot_declaration.js').SlotDeclaration} slotDeclaration */
+  declareSlot (slotDeclaration) {
+    this.#slotDeclarations.push(slotDeclaration)
   }
 
   /** @param {Record<string, string | string[]>} actions added to, or replacing, the declared ones */
@@ -234,9 +225,21 @@ export class ComponentDefinition extends BaseDefinition {
     return this.#targets
   }
 
-  /** @returns {SlotDeclaration[]} */
-  get slots () {
-    return this.#slots
+  /** @returns {import('./slots/slot_declaration.js').SlotDeclaration[]} */
+  get slotDeclarations () {
+    return this.#slotDeclarations
+  }
+
+  /**
+   * What a template reads as `this.slots`: every declared slot by name, so a
+   * template never has to check whether one exists.
+   *
+   * @param {Record<string, unknown>} optionsPerSlotName the caller's `slots`
+   * @returns {Record<string, import('./slots/slot.js').Slot | import('./slots/slot.js').Slot[]>}
+   */
+  instantiateComponentSlots (optionsPerSlotName) {
+    return Object.fromEntries(this.#slotDeclarations
+      .map(slotDeclaration => [slotDeclaration.name, slotDeclaration.instantiate(optionsPerSlotName[slotDeclaration.name])]))
   }
 
   /** @returns {Record<string, string[]>} action name → the events that trigger it */
@@ -315,7 +318,6 @@ export class ComponentDefinition extends BaseDefinition {
     this.#valueVariantAndPropNamesMustBeUnique()
     this.#targetNamesMustBeUnique()
     this.#slotNamesMustBeUnique()
-    this.#slotsCompletedInTemplateMustBeTyped()
     this.#valueVariantAndPropNamesCannotBeRenderArguments()
     this.#valueVariantAndPropNamesCannotBeRenderArgumentsMembers()
     this.#dataCannotOverwriteWhatTheFrameworkWrites()
@@ -344,14 +346,7 @@ export class ComponentDefinition extends BaseDefinition {
   }
 
   #slotNamesMustBeUnique () {
-    this.#namesMustBeUnique('slot', this.#slots.map(slot => slot.name))
-  }
-
-  // only a component's options can be completed
-  #slotsCompletedInTemplateMustBeTyped () {
-    this.#slots
-      .filter(({ completedInTemplate, component }) => completedInTemplate && !component)
-      .forEach(({ name }) => this.raiseDslDeclarationErrorWith(`slot "${name}" is completed in the template but not typed to a component`))
+    this.#namesMustBeUnique('slot', this.#slotDeclarations.map(slotDeclaration => slotDeclaration.name))
   }
 
   #valueVariantAndPropNamesCannotBeRenderArguments () {

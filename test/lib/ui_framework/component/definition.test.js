@@ -2,6 +2,7 @@ import { BaseComponent } from '../../../../src/lib/ui_framework/component/base_c
 import { ComponentDefinition } from '../../../../src/lib/ui_framework/component/definition.js'
 import { ComponentRenderArguments } from '../../../../src/lib/ui_framework/component/render_arguments.js'
 import { VariantDefinition } from '../../../../src/lib/ui_framework/component/variant_definition.js'
+import { SlotDeclaration } from '../../../../src/lib/ui_framework/component/slots/slot_declaration.js'
 import { DeclarationError } from '../../../../src/lib/declarations/index.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
@@ -214,11 +215,23 @@ describe('ComponentDefinition', () => {
   })
 
   describe('#declareSlot', () => {
-    test('lists the slots, in order', () => {
-      definition.declareSlot({ name: 'default', many: false, required: true })
-      definition.declareSlot({ name: 'items', many: true, required: false })
+    test('lists the slot declarations, in order', () => {
+      definition.declareSlot(new SlotDeclaration('default', { required: true }))
+      definition.declareSlot(new SlotDeclaration('items', { many: true }))
 
-      expect(definition.slots.map(slot => slot.name)).toEqual(['default', 'items'])
+      expect(definition.slotDeclarations.map(slotDeclaration => slotDeclaration.name)).toEqual(['default', 'items'])
+    })
+  })
+
+  describe('#instantiateComponentSlots', () => {
+    test('instantiates every declared slot by name, from what the caller passed for it', () => {
+      definition.declareSlot(new SlotDeclaration('default'))
+      definition.declareSlot(new SlotDeclaration('items', { many: true }))
+
+      const { default: label, items } = definition.instantiateComponentSlots({ default: 'Download' })
+
+      expect(label.render()).toBe('Download')
+      expect(items).toEqual([])
     })
   })
 
@@ -295,7 +308,6 @@ describe('ComponentDefinition', () => {
       ['a prop with the name of a value', (c) => { c.value('items', StimulusValueTypes.Array); c.prop('items') }],
       ['a target declared twice', (c) => { c.target('panel'); c.target('panel') }],
       ['a slot declared twice', (c) => { c.rendersOne('icon'); c.rendersMany('icon') }],
-      ['a slot completed in the template that is not typed to a component', (c) => c.rendersOne('menu', { completedInTemplate: true })],
       ['a value named after a render argument', (c) => c.value('classes', StimulusValueTypes.String)],
       ['a prop named after a render argument', (c) => c.prop('tag')],
       ['a variant named after a render argument', (c) => c.variants('data', { a: '' }, { default: 'a' })],

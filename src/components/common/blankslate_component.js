@@ -67,25 +67,25 @@ export class BlankslateComponent extends BaseComponent {
   static template () {
     const { visual, heading, description, primaryAction, secondaryAction } = this.slots
     const narrow = this.size === 'narrow'
-    const visualHolder = visual && this.htmlTag('span', { classes: 'tw:flex tw:items-center tw:justify-center tw:mb-1' })
-    const actions = (primaryAction || secondaryAction) &&
+    const visualHolder = visual.filled && this.htmlTag('span', { classes: 'tw:flex tw:items-center tw:justify-center tw:mb-1' })
+    const actions = (primaryAction.filled || secondaryAction.filled) &&
       this.htmlTag('div', { classes: 'tw:flex tw:flex-wrap tw:justify-center tw:gap-3' })
     return html`
       ${visualHolder ? visualHolder.render(visual.render({ size: 'medium', classes: VISUAL_CLASSES })) : nothing}
-      ${HeadingComponent.render({ tag: this.headingTag, size: HEADING_SIZES[this.size], slots: { default: heading } })}
-      ${description
+      ${HeadingComponent.render({ tag: this.headingTag, size: HEADING_SIZES[this.size], slots: { default: heading.render() } })}
+      ${description.filled
         ? TextComponent.render({
           tag: 'p',
           tone: 'muted',
           size: narrow ? 'small' : 'medium',
           classes: 'tw:max-w-[380px]',
-          slots: { default: description }
+          slots: { default: description.render() }
         })
         : nothing}
       ${actions
         ? actions.render(html`
-          ${primaryAction ? primaryAction.render({ variant: 'primary', size: 'small' }) : nothing}
-          ${secondaryAction ? secondaryAction.render({ variant: 'default', size: 'small' }) : nothing}`)
+          ${primaryAction.render({ variant: 'primary', size: 'small' })}
+          ${secondaryAction.render({ variant: 'default', size: 'small' })}`)
         : nothing}`
   }
 }

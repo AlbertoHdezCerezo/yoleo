@@ -82,7 +82,7 @@ export class NavRailComponent extends BaseComponent {
     return html`
       ${NavRailComponent.profileButton(this)}
       <span class="tw:shrink-0 tw:w-7 tw:h-px tw:bg-line" aria-hidden="true"></span>
-      ${items}
+      ${items.map(item => item.render())}
       ${cloudStatus.render({ placement: 'rail', classes: 'tw:mt-auto' })}`
   }
 

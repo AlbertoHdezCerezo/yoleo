@@ -17,7 +17,7 @@ class Badge extends BaseComponent {
   }
 
   static template () {
-    return html`${this.count} ${this.label} ${this.slots.default}`
+    return html`${this.count} ${this.label} ${this.slots.default.render()}`
   }
 }
 

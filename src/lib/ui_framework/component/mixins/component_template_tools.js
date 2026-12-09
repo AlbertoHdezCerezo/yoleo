@@ -16,7 +16,7 @@ import { ComponentStimulusAttributes, boundMethodOf } from '../stimulus_attribut
  * @example
  * static template () {
  *   const list = this.htmlTag('ul', { stimulus: [this.stimulus.target('list'), this.stimulus.action('keydown', 'move')] })
- *   return html`${list.render(this.slots.items)}
+ *   return html`${list.render(this.slots.items.map(item => item.render()))}
  *     ${Button.render({ slots: { default: 'Clear' }, actions: { press: this.boundMethodToChildComponent('clear') } })}`
  * }
  */
@@ -25,7 +25,7 @@ export const ComponentTemplateTools = {
    * An element to place inside the template. Its errors name the component.
    *
    * @example
-   * this.htmlTag('p', { id: `${this.id}-hint`, classes: 'tw:text-xs' }).render(this.slots.hint)
+   * this.htmlTag('p', { id: `${this.id}-hint`, classes: 'tw:text-xs' }).render(this.slots.hint.render())
    *
    * @param {string} name the tag name
    * @param {import('../../html/html_tag.js').HtmlTagArguments} [options]

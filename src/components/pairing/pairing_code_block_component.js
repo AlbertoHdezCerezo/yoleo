@@ -66,7 +66,7 @@ export class PairingCodeBlockComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const lines = this.slots.instructions.map(line => html`<li>${TextComponent.render({ font: 'ui', size: 'medium', slots: { default: line } })}</li>`)
+    const lines = this.slots.instructions.map(line => html`<li>${TextComponent.render({ font: 'ui', size: 'medium', slots: { default: line.render() } })}</li>`)
     return html`
       ${this.htmlTag('ol', { classes: INSTRUCTIONS }).render(lines)}
       ${this.slots.code.render({ id: `${this.id}-code` })}`

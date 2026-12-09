@@ -55,7 +55,7 @@ export class CardComponent extends BaseComponent {
     // aria-labelledby lists, so the caller's name would otherwise be added to the heading's.
     this.aria({
       labelledby: ({ id, tag, slots, aria }) =>
-        (tag === 'section' && slots.heading && !namedByTheCaller(aria) ? `${id}-heading` : null)
+        (tag === 'section' && slots.heading.filled && !namedByTheCaller(aria) ? `${id}-heading` : null)
     })
 
     this.validates('sectionMustBeNamed', 'headerTrailingNeedsAHeading')
@@ -68,7 +68,7 @@ export class CardComponent extends BaseComponent {
    * @returns {boolean}
    */
   static sectionMustBeNamed ({ tag, slots, aria }) {
-    return tag !== 'section' || Boolean(slots.heading) || namedByTheCaller(aria)
+    return tag !== 'section' || slots.heading.filled || namedByTheCaller(aria)
   }
 
   /**
@@ -78,25 +78,25 @@ export class CardComponent extends BaseComponent {
    * @returns {boolean}
    */
   static headerTrailingNeedsAHeading ({ slots }) {
-    return !slots.headerTrailing || Boolean(slots.heading)
+    return !slots.headerTrailing.filled || slots.heading.filled
   }
 
   static template () {
-    const header = this.slots.heading && this.htmlTag('div', {
+    const header = this.slots.heading.filled && this.htmlTag('div', {
       classes: 'tw:flex tw:items-start tw:justify-between tw:gap-4 tw:px-(--yo-card-pad) tw:pt-(--yo-card-pad) tw:pb-(--yo-card-gap)'
     })
-    const heading = this.slots.heading &&
-      HeadingComponent.render({ id: `${this.id}-heading`, tag: this.headingTag, size: 'xsmall', slots: { default: this.slots.heading } })
+    const heading = this.slots.heading.filled &&
+      HeadingComponent.render({ id: `${this.id}-heading`, tag: this.headingTag, size: 'xsmall', slots: { default: this.slots.heading.render() } })
     // The body has its top padding only as the first section, when there is no header.
     const body = this.htmlTag('div', {
       classes: 'tw:flex tw:flex-col tw:gap-(--yo-card-gap) tw:px-(--yo-card-pad) tw:pb-(--yo-card-pad) tw:first:pt-(--yo-card-pad)'
     })
-    const footer = this.slots.footer && this.htmlTag('div', {
+    const footer = this.slots.footer.filled && this.htmlTag('div', {
       classes: 'tw:flex tw:items-center tw:justify-end tw:gap-3 tw:border-t tw:border-line tw:px-(--yo-card-pad) tw:py-(--yo-card-gap)'
     })
     return html`
-      ${header ? header.render(html`${heading}${this.slots.headerTrailing}`) : nothing}
-      ${body.render(this.slots.default)}
-      ${footer ? footer.render(this.slots.footer) : nothing}`
+      ${header ? header.render(html`${heading}${this.slots.headerTrailing.render()}`) : nothing}
+      ${body.render(this.slots.default.render())}
+      ${footer ? footer.render(this.slots.footer.render()) : nothing}`
   }
 }

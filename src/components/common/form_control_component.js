@@ -96,10 +96,10 @@ export class FormControlComponent extends BaseComponent {
     this.value('touched', StimulusValueTypes.Boolean)
     this.rendersOne('label', { required: true })
     // completed by the template with the input's id the label points at, which the control's own rule needs
-    this.rendersOne('textInput', { component: TextInputComponent, completedInTemplate: true })
-    this.rendersOne('select', { component: SelectComponent, completedInTemplate: true })
-    this.rendersOne('codeInput', { component: CodeInputComponent, completedInTemplate: true })
-    this.rendersOne('folderPicker', { component: FolderPickerComponent, completedInTemplate: true })
+    this.rendersOne('textInput', { component: TextInputComponent })
+    this.rendersOne('select', { component: SelectComponent })
+    this.rendersOne('codeInput', { component: CodeInputComponent })
+    this.rendersOne('folderPicker', { component: FolderPickerComponent })
     this.rendersOne('caption')
     this.rendersOne('validation', { component: InlineMessageComponent })
     this.actions({ change: 'change' })
@@ -114,7 +114,7 @@ export class FormControlComponent extends BaseComponent {
    * @returns {boolean}
    */
   static mustHaveExactlyOneControl ({ slots }) {
-    return [slots.textInput, slots.select, slots.codeInput, slots.folderPicker].filter(Boolean).length === 1
+    return [slots.textInput, slots.select, slots.codeInput, slots.folderPicker].filter(slot => slot.filled).length === 1
   }
 
   /**
@@ -129,10 +129,10 @@ export class FormControlComponent extends BaseComponent {
     const horizontal = this.layout === 'horizontal'
     const inputId = `${this.id}-input`
     const labelId = `${this.id}-label`
-    const control = this.slots.textInput ?? this.slots.select ?? this.slots.codeInput ?? this.slots.folderPicker
+    const control = [this.slots.textInput, this.slots.select, this.slots.codeInput, this.slots.folderPicker].find(slot => slot.filled)
     // before the user is done with the field, or while it is inactive, a message the view passes waits
-    const message = this.touched && !this.inactive ? this.slots.validation : undefined
-    const describedby = [this.slots.caption && `${this.id}-caption`, message && `${this.id}-validation`]
+    const messageShown = this.touched && !this.inactive && this.slots.validation.filled
+    const describedby = [this.slots.caption.filled && `${this.id}-caption`, messageShown && `${this.id}-validation`]
       .filter(Boolean).join(' ')
 
     // a flex label, so the Text's line alone sets its height: small and muted beside the field, or above it
@@ -142,18 +142,18 @@ export class FormControlComponent extends BaseComponent {
       weight: 'semibold',
       size: horizontal ? 'small' : 'medium',
       tone: horizontal ? 'muted' : 'default',
-      slots: { default: html`${this.slots.label}${this.required ? REQUIRED_MARK : nothing}` }
+      slots: { default: html`${this.slots.label.render()}${this.required ? REQUIRED_MARK : nothing}` }
     })
     // the folder picker's button takes its name from the label and its path (#259); an input's value needs no name
-    const values = { inputId, describedby, required: this.required, ...(this.slots.folderPicker ? { labelledby: labelId } : {}) }
+    const values = { inputId, describedby, required: this.required, ...(this.slots.folderPicker.filled ? { labelledby: labelId } : {}) }
     const under = horizontal ? 'tw:col-start-2' : 'tw:self-start'
-    const caption = this.slots.caption &&
-      TextComponent.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', classes: under, slots: { default: this.slots.caption } })
+    const caption = this.slots.caption.filled &&
+      TextComponent.render({ tag: 'p', id: `${this.id}-caption`, font: 'ui', size: 'small', tone: 'muted', classes: under, slots: { default: this.slots.caption.render() } })
     return html`
       ${label.render(labelText)}
-      ${control.render({ inactive: this.inactive, invalid: this.invalid && Boolean(message), values })}
+      ${control.render({ inactive: this.inactive, invalid: this.invalid && messageShown, values })}
       ${caption || nothing}
-      ${message?.render({ id: `${this.id}-validation`, classes: under }) ?? nothing}`
+      ${messageShown ? this.slots.validation.render({ id: `${this.id}-validation`, classes: under }) : nothing}`
   }
 
   /** The `change` action's own method, before the caller's: the user changed the field and left it, so its message may show. */

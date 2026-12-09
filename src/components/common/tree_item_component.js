@@ -109,7 +109,7 @@ export class TreeItemComponent extends BaseComponent {
       ${TreeItemRowComponent.render({
         selected: this.selected,
         values: { level: this.level, hasChildren: this.hasChildren, expanded: this.expanded, labelId: `${this.id}-label` },
-        slots: { default: this.slots.default, icon: this.slots.icon?.render({ classes: ROW_ICON }) },
+        slots: { default: this.slots.default.render(), icon: this.slots.icon.render({ classes: ROW_ICON }) },
         actions: { choose: this.boundMethodToChildComponent('choose'), toggle: this.boundMethodToChildComponent('toggle') }
       })}
       ${this.expanded ? TreeItemComponent.group(this) : nothing}`
@@ -139,9 +139,9 @@ export class TreeItemComponent extends BaseComponent {
    */
   static groupContent (item) {
     if (item.loading) return TreeItemComponent.statusRow(item, 'loadingRow', SpinnerComponent.render(), item.loadingText)
-    if (item.slots.error) {
+    if (item.slots.error.filled) {
       const icon = IconComponent.render({ classes: 'tw:text-danger', values: { name: 'no-access' } })
-      return TreeItemComponent.statusRow(item, 'errorRow', icon, item.slots.error)
+      return TreeItemComponent.statusRow(item, 'errorRow', icon, item.slots.error.render())
     }
     if (item.slots.items.length === 0) return nothing
     return TreeItemComponent.children(item)

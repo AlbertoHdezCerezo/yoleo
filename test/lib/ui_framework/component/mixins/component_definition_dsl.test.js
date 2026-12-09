@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus'
 import { ComponentDefinitionDsl } from '../../../../../src/lib/ui_framework/component/mixins/component_definition_dsl.js'
 import { ComponentDefinition } from '../../../../../src/lib/ui_framework/component/definition.js'
+import { SlotDeclaration } from '../../../../../src/lib/ui_framework/component/slots/slot_declaration.js'
 import { VariantDefinition } from '../../../../../src/lib/ui_framework/component/variant_definition.js'
 import { DeclarationError } from '../../../../../src/lib/declarations/index.js'
 import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/index.js'
@@ -153,13 +154,18 @@ describe('ComponentDefinitionDsl', () => {
 
   describe('.rendersOne', () => {
     test('declares a slot for one part', () => {
-      expect(Button.definition.slots[0]).toEqual({ name: 'default', many: false, required: true, component: undefined, completedInTemplate: false })
+      const [slotDeclaration] = Button.definition.slotDeclarations
+
+      expect(slotDeclaration).toBeInstanceOf(SlotDeclaration)
+      expect([slotDeclaration.name, slotDeclaration.many, slotDeclaration.required, slotDeclaration.component]).toEqual(['default', false, true, undefined])
     })
   })
 
   describe('.rendersMany', () => {
     test('declares a slot for a repeated part, optional by default', () => {
-      expect(Button.definition.slots[1]).toEqual({ name: 'items', many: true, required: false, component: undefined })
+      const slotDeclaration = Button.definition.slotDeclarations[1]
+
+      expect([slotDeclaration.name, slotDeclaration.many, slotDeclaration.required, slotDeclaration.component]).toEqual(['items', true, false, undefined])
     })
   })
 

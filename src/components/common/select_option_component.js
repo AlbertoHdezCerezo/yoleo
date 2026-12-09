@@ -51,10 +51,10 @@ export class SelectOptionComponent extends BaseComponent {
    * @returns {boolean}
    */
   static labelMustBeText ({ slots }) {
-    return typeof slots.default === 'string'
+    return typeof slots.default.render() === 'string'
   }
 
   static template () {
-    return html`${this.slots.default}`
+    return html`${this.slots.default.render()}`
   }
 }

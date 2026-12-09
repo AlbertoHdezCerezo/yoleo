@@ -1,4 +1,4 @@
-import { BaseComponent, html, nothing } from '../../lib/ui_framework/index.js'
+import { BaseComponent, html } from '../../lib/ui_framework/index.js'
 import { EyebrowComponent } from '../common/eyebrow_component.js'
 import { IconButtonComponent } from '../common/icon_button_component.js'
 
@@ -39,7 +39,7 @@ export class SidePanelPinnedAreaComponent extends BaseComponent {
     this.classes('tw:shrink-0 tw:flex tw:flex-col tw:gap-4 tw:bg-surface tw:border-b-2 tw:border-edge tw:px-8 tw:py-6 tw:text-ink')
     this.rendersOne('eyebrow', { component: EyebrowComponent, required: true })
     // The caller passes the label and the press; the area adds the look and the icon, which IconButton requires.
-    this.rendersOne('close', { component: IconButtonComponent, completedInTemplate: true })
+    this.rendersOne('close', { component: IconButtonComponent })
     this.rendersOne('default', { required: true })
     // The eyebrow's id is built from the element's id: the caller's or the generated one.
     this.aria({ labelledby: ({ id }) => `${id}-eyebrow` })
@@ -55,8 +55,8 @@ export class SidePanelPinnedAreaComponent extends BaseComponent {
     return html`
       <div class="tw:flex tw:min-h-7.5 tw:items-center tw:justify-between tw:gap-3">
         ${this.slots.eyebrow.render({ id: `${this.id}-eyebrow` })}
-        ${this.slots.close?.render({ variant: 'invisible', size: 'small', slots: { icon: { values: { name: 'x' } } } }) ?? nothing}
+        ${this.slots.close.render({ variant: 'invisible', size: 'small', slots: { icon: { values: { name: 'x' } } } })}
       </div>
-      <div>${this.slots.default}</div>`
+      <div>${this.slots.default.render()}</div>`
   }
 }

@@ -150,11 +150,11 @@ export class ConfigurationEditorComponent extends BaseComponent {
     this.rendersOne('site', { component: FormControlComponent })
     this.rendersOne('folder', { component: FormControlComponent, required: true })
     // completed by the template with the Size limit label, which names the switch
-    this.rendersOne('sizeLimit', { component: ToggleComponent, required: true, completedInTemplate: true })
+    this.rendersOne('sizeLimit', { component: ToggleComponent, required: true })
     this.rendersOne('sizeLimitInput', { component: TextInputComponent })
     this.rendersOne('sizeLimitValidation', { component: InlineMessageComponent })
     // completed by the template with the Formats label, which names the group
-    this.rendersOne('formats', { component: CheckboxGroupComponent, required: true, completedInTemplate: true })
+    this.rendersOne('formats', { component: CheckboxGroupComponent, required: true })
     this.rendersOne('submit', { component: ButtonComponent, required: true })
     this.rendersOne('cancel', { component: ButtonComponent, required: true })
     this.rendersOne('delete', { component: ButtonComponent })
@@ -322,7 +322,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * @returns {boolean} whether a site's configuration has its Site field
    */
   static siteNeedsItsSiteField ({ kind, slots }) {
-    return kind !== 'site' || Boolean(slots.site)
+    return kind !== 'site' || slots.site.filled
   }
 
   /**
@@ -332,7 +332,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * @returns {boolean}
    */
   static defaultHasNoSiteField ({ kind, slots }) {
-    return kind !== 'default' || !slots.site
+    return kind !== 'default' || !slots.site.filled
   }
 
   /**
@@ -342,7 +342,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * @returns {boolean}
    */
   static defaultHasNoDelete ({ kind, slots }) {
-    return kind !== 'default' || !slots.delete
+    return kind !== 'default' || !slots.delete.filled
   }
 
   /**
@@ -350,7 +350,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * @returns {boolean} whether a size limit has its number field
    */
   static sizeLimitedNeedsItsInput ({ sizeLimited, slots }) {
-    return !sizeLimited || Boolean(slots.sizeLimitInput)
+    return !sizeLimited || slots.sizeLimitInput.filled
   }
 
   /**
@@ -362,7 +362,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
   static template () {
     const sizeLimitLabelId = `${this.id}-size-limit-label`
     const formatsLabelId = `${this.id}-formats-label`
-    // completed whatever the editor's values, so render() validates the caller's switch and group (see "Slots" in docs/design/components.md)
+    // rendered whatever the editor's values, so render() validates the caller's switch and group (see "Slots" in docs/design/components.md)
     const sizeLimit = this.slots.sizeLimit.render({ aria: { labelledby: sizeLimitLabelId } })
     const formats = this.slots.formats.render({ direction: 'horizontal', aria: { labelledby: formatsLabelId } })
 
@@ -375,10 +375,10 @@ export class ConfigurationEditorComponent extends BaseComponent {
     const buttons = html`
       ${this.slots.submit.render({ variant: 'primary', size: 'small', attributes: { type: 'submit' } })}
       ${this.slots.cancel.render({ variant: 'invisible', size: 'small' })}
-      ${this.slots.delete?.render({ variant: 'invisible', size: 'small', classes: AT_THE_END }) ?? nothing}`
+      ${this.slots.delete.render({ variant: 'invisible', size: 'small', classes: AT_THE_END })}`
     return html`
       ${this.htmlTag('div', { classes: FIELDS }).render(html`
-        ${this.slots.site ? field(this.slots.site, 'site') : nothing}
+        ${this.slots.site.filled ? field(this.slots.site, 'site') : nothing}
         ${field(this.slots.folder, 'folder')}
         ${row.render(html`${label(sizeLimitLabelId, this.sizeLimitLabel)}${ConfigurationEditorComponent.sizeLimitFor(this, sizeLimit)}`)}
         ${row.render(html`${label(formatsLabelId, this.formatsLabel, ON_THE_FIRST_LINE)}${formats}`)}`)}
@@ -402,11 +402,11 @@ export class ConfigurationEditorComponent extends BaseComponent {
     const input = editor.slots.sizeLimitInput.render({
       size: 'small',
       classes: SIZE_LIMIT_INPUT,
-      values: { describedby: message ? messageId : '' }
+      values: { describedby: message.filled ? messageId : '' }
     })
     return html`
       <div class=${SIZE_LIMIT}>${sizeLimit}<div class=${SIZE_LIMIT_FIELD}>${input}${words(editor.unitText)}</div></div>
-      ${message?.render({ id: messageId, classes: UNDER_THE_FIELD }) ?? nothing}`
+      ${message.render({ id: messageId, classes: UNDER_THE_FIELD })}`
   }
 
   /**

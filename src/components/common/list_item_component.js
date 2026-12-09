@@ -125,7 +125,7 @@ export class ListItemComponent extends BaseComponent {
    * @returns {boolean}
    */
   static cannotHaveBothLeadingVisualAndThumbnail ({ slots }) {
-    return !(slots.leadingVisual && slots.thumbnail)
+    return !(slots.leadingVisual.filled && slots.thumbnail.filled)
   }
 
   /**
@@ -165,7 +165,7 @@ export class ListItemComponent extends BaseComponent {
    * @returns {boolean}
    */
   static panelNeedsAnExpandableRow ({ expandable, slots }) {
-    return !slots.panel || expandable
+    return !slots.panel.filled || expandable
   }
 
   /**
@@ -182,21 +182,21 @@ export class ListItemComponent extends BaseComponent {
     const bar = this.htmlTag('span', { aria: { hidden: true }, classes: 'tw:absolute tw:inset-y-0 tw:left-0 tw:w-1 tw:bg-ink' })
     const square = this.htmlTag('span', { aria: { hidden: true }, classes: 'tw:absolute tw:left-3 tw:top-[26px] tw:size-2 tw:bg-ink' })
     // a cover gives the row a little more room; the row holds the title button's stretch, so the panel stays out of it
-    const row = this.htmlTag('div', { classes: thumbnail ? 'tw:relative tw:flex tw:gap-4 tw:px-8 tw:py-5' : 'tw:relative tw:flex tw:gap-3 tw:px-8 tw:py-4' })
+    const row = this.htmlTag('div', { classes: thumbnail.filled ? 'tw:relative tw:flex tw:gap-4 tw:px-8 tw:py-5' : 'tw:relative tw:flex tw:gap-3 tw:px-8 tw:py-4' })
     const titleLine = html`<div class="tw:flex tw:items-start tw:gap-2 tw:pb-0.5 tw:group-data-[dimmed=true]/item:opacity-70">${ListItemComponent.titleFor(this)}${ListItemComponent.trailingFor(this)}</div>`
-    const extraLine = extra
-      ? html`<div class="tw:grid tw:grid-cols-[16px_minmax(0,1fr)] tw:gap-x-2.5"><span></span><div class=${ABOVE_THE_ROW}>${extra}</div></div>`
+    const extraLine = extra.filled
+      ? html`<div class="tw:grid tw:grid-cols-[16px_minmax(0,1fr)] tw:gap-x-2.5"><span></span><div class=${ABOVE_THE_ROW}>${extra.render()}</div></div>`
       : nothing
     return html`
       ${this.current ? bar.render() : nothing}
       ${this.marker ? square.render() : nothing}
       ${row.render(html`
         ${ListItemComponent.checkboxFor(this)}
-        ${leadingVisual ? html`<span class=${VISUAL_HOLDER}>${leadingVisual}</span>` : nothing}
-        ${thumbnail ? html`<div class="tw:w-14 tw:shrink-0">${thumbnail}</div>` : nothing}
-        <div class="tw:flex-1 tw:min-w-0 tw:flex tw:flex-col tw:gap-1.5">${titleLine}${descriptions}${extraLine}</div>
-        ${trailingVisual ? html`<span class=${VISUAL_HOLDER}>${trailingVisual}</span>` : nothing}`)}
-      ${ListItemComponent.showsPanel(this) ? html`<div id="${this.id}-panel" class="tw:px-8 tw:pt-2 tw:pb-7">${panel}</div>` : nothing}`
+        ${leadingVisual.filled ? html`<span class=${VISUAL_HOLDER}>${leadingVisual.render()}</span>` : nothing}
+        ${thumbnail.filled ? html`<div class="tw:w-14 tw:shrink-0">${thumbnail.render()}</div>` : nothing}
+        <div class="tw:flex-1 tw:min-w-0 tw:flex tw:flex-col tw:gap-1.5">${titleLine}${descriptions.map(description => description.render())}${extraLine}</div>
+        ${trailingVisual.filled ? html`<span class=${VISUAL_HOLDER}>${trailingVisual.render()}</span>` : nothing}`)}
+      ${ListItemComponent.showsPanel(this) ? html`<div id="${this.id}-panel" class="tw:px-8 tw:pt-2 tw:pb-7">${panel.render()}</div>` : nothing}`
   }
 
   /**
@@ -235,7 +235,7 @@ export class ListItemComponent extends BaseComponent {
       weight: item.marker ? 'semibold' : 'normal',
       classes: `tw:flex-1 ${ABOVE_THE_ROW}`,
       values: { marker: item.marker },
-      slots: { default: item.slots.default }
+      slots: { default: item.slots.default.render() }
     })
     if (!item.interactive || item.selecting) return title
     const button = item.htmlTag('button', {
@@ -260,7 +260,7 @@ export class ListItemComponent extends BaseComponent {
    * @returns {boolean}
    */
   static showsPanel (item) {
-    return Boolean(item.slots.panel) && item.expanded && !item.selecting
+    return item.slots.panel.filled && item.expanded && !item.selecting
   }
 
   /**
@@ -273,14 +273,14 @@ export class ListItemComponent extends BaseComponent {
    */
   static trailingFor (item) {
     const { trailingActions, trailingMenu } = item.slots
-    if (item.selecting || (trailingActions.length === 0 && !trailingMenu)) return nothing
+    if (item.selecting || (trailingActions.length === 0 && !trailingMenu.filled)) return nothing
     const actions = trailingActions.map(action => action.render({ variant: 'invisible', size: 'small', aria: { describedby: `${item.id}-title` } }))
-    const line = trailingActions.length > 0 && trailingMenu
+    const line = trailingActions.length > 0 && trailingMenu.filled
       ? html`<span aria-hidden="true" class="tw:w-px tw:h-4 tw:mx-1.5 tw:bg-line"></span>`
       : nothing
     return html`
       <div class="${ABOVE_THE_ROW} tw:shrink-0 tw:flex tw:items-center tw:gap-1 tw:-mr-2 tw:-mt-0.5">
-        ${actions}${line}${trailingMenu ?? nothing}
+        ${actions}${line}${trailingMenu.render()}
       </div>`
   }
 

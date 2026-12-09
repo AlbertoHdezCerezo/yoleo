@@ -92,7 +92,7 @@ export class DownloadFormComponent extends BaseComponent {
     this.rendersOne('name', { component: FormControlComponent })
     this.rendersOne('folder', { component: FormControlComponent })
     // completed by the template with the Folder field's label, which names the group
-    this.rendersOne('flags', { component: CheckboxGroupComponent, completedInTemplate: true })
+    this.rendersOne('flags', { component: CheckboxGroupComponent })
     this.rendersOne('checks', { component: DownloadChecksComponent })
     this.rendersOne('note', { component: InlineMessageComponent })
     this.rendersOne('submit', { component: ButtonComponent })
@@ -124,7 +124,7 @@ export class DownloadFormComponent extends BaseComponent {
    * @returns {boolean} whether a started form has the outcome to show
    */
   static startedNeedsTheOutcome ({ phase, slots }) {
-    return phase !== 'started' || Boolean(slots.outcome)
+    return phase !== 'started' || slots.outcome.filled
   }
 
   /**
@@ -136,8 +136,8 @@ export class DownloadFormComponent extends BaseComponent {
    */
   static template () {
     const starting = this.phase === 'starting'
-    // completed whatever the phase, so render() validates the caller's flags (see "Slots" in docs/design/components.md)
-    const flags = this.slots.flags?.render({ inactive: starting, aria: { labelledby: `${this.id}-folder-label` } })
+    // rendered whatever the phase, so render() validates the caller's flags (see "Slots" in docs/design/components.md)
+    const flags = this.slots.flags.render({ inactive: starting, aria: { labelledby: `${this.id}-folder-label` } })
     if (this.phase === 'started') {
       return this.slots.outcome.render({ id: `${this.id}-outcome`, spacing: OUTCOME_SPACINGS[this.surface] })
     }
@@ -159,9 +159,9 @@ export class DownloadFormComponent extends BaseComponent {
     return html`
       ${preview}
       ${this.htmlTag('div', { classes: BODY }).render(html`
-        ${this.htmlTag('div', { classes: FIELDS }).render(html`${field(this.slots.name, 'name')}${field(this.slots.folder, 'folder')}${flags ? this.htmlTag('div', { classes: FLAGS }).render(flags) : nothing}`)}
-        ${this.slots.checks ?? nothing}
-        ${this.slots.note ?? nothing}
+        ${this.htmlTag('div', { classes: FIELDS }).render(html`${field(this.slots.name, 'name')}${field(this.slots.folder, 'folder')}${this.slots.flags.filled ? this.htmlTag('div', { classes: FLAGS }).render(flags) : nothing}`)}
+        ${this.slots.checks.render()}
+        ${this.slots.note.render()}
         ${submit}`)}`
   }
 
@@ -224,5 +224,5 @@ export class DownloadFormComponent extends BaseComponent {
  * @returns {boolean} whether the Name and Folder fields and the button are there
  */
 function hasItsFieldsAndButton ({ name, folder, submit }) {
-  return Boolean(name && folder && submit)
+  return name.filled && folder.filled && submit.filled
 }

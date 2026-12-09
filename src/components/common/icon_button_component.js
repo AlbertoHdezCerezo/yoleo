@@ -65,9 +65,9 @@ export class IconButtonComponent extends BaseComponent {
     // The name is the label tooltip's bubble; with a `tooltip` slot, the label, and that tooltip describes it.
     this.aria({
       disabled: ({ inactive, loading }) => (inactive || loading) || null,
-      labelledby: ({ id, slots }) => (slots.tooltip ? null : `${id}-tooltip-bubble`),
-      label: ({ label, slots }) => (slots.tooltip ? label : null),
-      describedby: ({ id, slots }) => (slots.tooltip ? `${id}-tooltip-bubble` : null)
+      labelledby: ({ id, slots }) => (slots.tooltip.filled ? null : `${id}-tooltip-bubble`),
+      label: ({ label, slots }) => (slots.tooltip.filled ? label : null),
+      describedby: ({ id, slots }) => (slots.tooltip.filled ? `${id}-tooltip-bubble` : null)
     })
     this.actions({ press: 'click' })
 
@@ -111,7 +111,7 @@ export class IconButtonComponent extends BaseComponent {
   // The live region is always there, empty at rest, so screen readers announce the words when loading starts.
   static template () {
     return html`
-      ${this.loading ? SpinnerComponent.render() : this.slots.icon}
+      ${this.loading ? SpinnerComponent.render() : this.slots.icon.render()}
       <span class="tw:sr-only" aria-live="polite">${this.loading ? this.loadingAnnouncement : nothing}</span>
       ${IconButtonComponent.tooltipFor(this)}`
   }
@@ -125,7 +125,7 @@ export class IconButtonComponent extends BaseComponent {
    */
   static tooltipFor ({ id, label, tooltipDirection, slots }) {
     const options = { id: `${id}-tooltip`, classes: TOOLTIP_CURSOR }
-    return slots.tooltip
+    return slots.tooltip.filled
       ? slots.tooltip.render({ ...options, values: { type: 'description', direction: tooltipDirection } })
       : TooltipComponent.render({ ...options, values: { type: 'label', direction: tooltipDirection }, slots: { default: label } })
   }

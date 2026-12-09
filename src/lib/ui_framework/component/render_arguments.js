@@ -1,7 +1,6 @@
 import { ArgumentError, describe } from '../errors.js'
 import { FRAMEWORK_DATA } from './definition.js'
 import { ComponentTemplateTools } from './mixins/component_template_tools.js'
-import { slotsFor } from './slots.js'
 
 /**
  * A parent's method, named for a child's `actions` with
@@ -73,7 +72,7 @@ export class ComponentRenderArguments {
   #data
   /** @type {Record<string, unknown>} the slots the caller passed, as passed */
   #slotsArguments
-  /** @type {Record<string, unknown>} what the template reads as `this.slots` */
+  /** @type {Record<string, import('./slots/slot.js').Slot | import('./slots/slot.js').Slot[]>} what the template reads as `this.slots` */
   #slots
   /** @type {Record<string, BoundMethod | BoundMethod[]>} */
   #actions
@@ -85,8 +84,7 @@ export class ComponentRenderArguments {
    * @param {PassedRenderArguments} [passed]
    * @param {ComponentRenderArguments} [validated] render arguments already built from the same arguments but
    *   the id (see `withId`): their validations of the caller's arguments and their slots are reused
-   * @throws {ArgumentError} when the caller passes something the definition does not declare, or a value it
-   *   refuses, including a typed slot's options its component refuses
+   * @throws {ArgumentError} when the caller passes something the definition does not declare, or a value it refuses
    */
   constructor ({ identifier, definition }, passed = {}, validated = undefined) {
     const { tag, id, values = {}, props = {}, classes, attributes, aria, data = {}, slots = {}, actions = {}, ...variants } = passed
@@ -116,11 +114,9 @@ export class ComponentRenderArguments {
       this.#actionsMustBeDeclared()
       this.#valuesAndVariantsMustBeOfTheirType()
       this.#valuesAndVariantsMustBeOneOfTheirAllowedValues()
+      this.#slots = definition.instantiateComponentSlots(slots)
       this.#requiredSlotsMustBeFilled()
       this.#dataCannotOverwriteWhatTheFrameworkWrites()
-
-      // Rendering the typed slots validates their options against their components.
-      this.#slots = slotsFor(definition, slots)
     }
 
     // Read by name by the definition's functions; the definition reserves the
@@ -187,11 +183,11 @@ export class ComponentRenderArguments {
 
   /**
    * Every declared slot by name, so a template never has to check whether
-   * one exists: `undefined` for an unfilled `rendersOne` and `[]` for an
-   * unfilled `rendersMany`. A slot typed to a component comes rendered as
-   * that component, and renders again with extra options (see slots.js).
+   * one exists: a Slot for a `rendersOne` (a ComponentSlot when typed to a
+   * component), filled or not, and an array of them for a `rendersMany`
+   * (see slots/).
    *
-   * @returns {Record<string, unknown>}
+   * @returns {Record<string, import('./slots/slot.js').Slot | import('./slots/slot.js').Slot[]>}
    */
   get slots () {
     return this.#slots
@@ -204,7 +200,7 @@ export class ComponentRenderArguments {
 
   /**
    * The same arguments with another id, without validating the caller's
-   * arguments or rendering the typed slots again: the component's directive
+   * arguments or building the slots again: the component's directive
    * uses it to give the element its generated id. The component's own
    * validations run again, since a rule can read the id.
    *
@@ -236,7 +232,7 @@ export class ComponentRenderArguments {
   }
 
   #slotsMustBeDeclared () {
-    this.#namesMustBeDeclared('slot', this.#slotsArguments, this.#definition.slots.map(slot => slot.name))
+    this.#namesMustBeDeclared('slot', this.#slotsArguments, this.#definition.slotDeclarations.map(slotDeclaration => slotDeclaration.name))
   }
 
   #actionsMustBeDeclared () {
@@ -256,8 +252,8 @@ export class ComponentRenderArguments {
   }
 
   #requiredSlotsMustBeFilled () {
-    this.#definition.slots
-      .filter(({ required, name, many }) => required && !(many ? this.#slotsArguments[name]?.length > 0 : this.#slotsArguments[name] != null))
+    this.#definition.slotDeclarations
+      .filter(({ required, name, many }) => required && !(many ? this.#slots[name].length > 0 : this.#slots[name].filled))
       .forEach(({ name }) => this.#fail(`slot "${name}" is required`))
   }
 

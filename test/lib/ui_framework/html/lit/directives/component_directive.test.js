@@ -124,7 +124,7 @@ describe('componentDirective', () => {
   })
 
   describe('#update, giving the element an id', () => {
-    test('builds the render arguments once: a typed slot\'s component renders once', () => {
+    test('builds the render arguments once: a typed slot\'s component renders once in render()\'s check and once in the element', () => {
       let rendered = 0
       class Hint extends BaseComponent {
         static {
@@ -144,13 +144,13 @@ describe('componentDirective', () => {
         }
 
         static template () {
-          return this.slots.hint
+          return this.slots.hint.render()
         }
       }
 
       parentRenders(Labelled.render({ slots: { hint: 'Up to 100 characters' } }))
 
-      expect(rendered).toBe(1)
+      expect(rendered).toBe(2)
     })
 
     class Field extends BaseComponent {
@@ -236,7 +236,7 @@ describe('componentDirective', () => {
       expect(element.querySelector('span').textContent).toBe('1')
     })
 
-    test('throws before writing anything when its new values give a child an incomplete slot completed in the template', () => {
+    test('throws before writing anything when its new values give a child a typed slot its component refuses', () => {
       class Picker extends BaseComponent {
         static {
           this.identifier = 'yo-common--picker'
@@ -245,14 +245,14 @@ describe('componentDirective', () => {
         }
 
         static template () {
-          return html`${this.slots.trigger}${this.slots.items}`
+          return html`${this.slots.trigger.render()}${this.slots.items.map(item => item.render())}`
         }
       }
 
       class Toolbar extends BaseComponent {
         static {
           this.identifier = 'yo-common--toolbar'
-          this.rendersOne('picker', { component: Picker, completedInTemplate: true })
+          this.rendersOne('picker', { component: Picker })
         }
 
         static template () {

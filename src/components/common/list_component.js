@@ -43,7 +43,7 @@ export class ListComponent extends BaseComponent {
     this.value('busy', StimulusValueTypes.Boolean, { default: false })
     this.aria({ busy: ({ busy }) => busy || null })
     // ListItem options without `selecting`: the list adds it
-    this.rendersMany('items', { component: ListItemComponent, completedInTemplate: true })
+    this.rendersMany('items', { component: ListItemComponent })
   }
 
   /**

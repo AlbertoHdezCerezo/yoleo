@@ -1,5 +1,6 @@
 import { definitionDsl } from '../../../declarations/index.js'
 import { ComponentDefinition } from '../definition.js'
+import { SlotDeclaration } from '../slots/slot_declaration.js'
 import { VariantDefinition } from '../variant_definition.js'
 
 /**
@@ -150,16 +151,15 @@ export const ComponentDefinitionDsl = definitionDsl(ComponentDefinition, {
   },
 
   /**
-   * A slot for one part; `default` is the main content. A slot
-   * `completedInTemplate`, typed to a component, takes part of that
-   * component's options: the template adds the rest with `.render(extra)`
-   * (see slots.js), and `render()` runs the template once to validate them.
+   * A slot for one part; `default` is the main content. A slot typed to a
+   * component takes that component's options, which the template may
+   * complete with `.render(extra)` (see slots/component_slot.js).
    *
    * @param {string} name
-   * @param {{ required?: boolean, component?: Function, completedInTemplate?: boolean }} [options]
+   * @param {{ required?: boolean, component?: Function }} [options]
    */
-  rendersOne (name, { required = false, component, completedInTemplate = false } = {}) {
-    this.definition.declareSlot({ name, many: false, required, component, completedInTemplate })
+  rendersOne (name, { required = false, component } = {}) {
+    this.definition.declareSlot(new SlotDeclaration(name, { required, component }))
   },
 
   /**
@@ -169,7 +169,7 @@ export const ComponentDefinitionDsl = definitionDsl(ComponentDefinition, {
    * @param {{ required?: boolean, component?: Function }} [options]
    */
   rendersMany (name, { required = false, component } = {}) {
-    this.definition.declareSlot({ name, many: true, required, component })
+    this.definition.declareSlot(new SlotDeclaration(name, { many: true, required, component }))
   },
 
   /**

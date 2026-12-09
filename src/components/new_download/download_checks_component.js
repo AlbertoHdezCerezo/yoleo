@@ -56,6 +56,6 @@ export class DownloadChecksComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    return html`<ul class="tw:m-0 tw:list-none tw:divide-y tw:divide-line tw:p-0">${this.slots.checks}</ul>`
+    return html`<ul class="tw:m-0 tw:list-none tw:divide-y tw:divide-line tw:p-0">${this.slots.checks.map(slot => slot.render())}</ul>`
   }
 }

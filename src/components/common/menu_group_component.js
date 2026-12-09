@@ -37,14 +37,14 @@ export class MenuGroupComponent extends BaseComponent {
    */
   static template () {
     const items = this.slots.items.map(item => item.render({ values: { selection: this.selectionVariant } }))
-    if (!this.slots.title) return html`${items}`
+    if (!this.slots.title.filled) return html`${items}`
     const titleId = `${this.id}-title`
     // hidden itself: screen readers hear it once, as the group's name
     const title = EyebrowComponent.render({
       id: titleId,
       aria: { hidden: true },
       classes: 'tw:block tw:px-3 tw:pt-2.5 tw:pb-1',
-      slots: { default: this.slots.title }
+      slots: { default: this.slots.title.render() }
     })
     const group = this.htmlTag('div', { attributes: { role: 'group' }, aria: { labelledby: titleId }, classes: 'tw:flex tw:flex-col' })
     return html`${title}${group.render(items)}`

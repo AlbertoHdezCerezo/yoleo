@@ -61,9 +61,9 @@ export class LinkedDownloadCardComponent extends BaseComponent {
           <div class="tw:flex tw:gap-3">
             ${DocumentThumbnailComponent.render({ size: 'xsmall', values: { format: this.format } })}
             <div class="tw:flex-1 tw:min-w-0 tw:flex tw:flex-col tw:gap-1.5">
-              ${TextComponent.render({ size: 'large', truncate: 'oneLine', slots: { default: title } })}
-              ${ListItemDescriptionComponent.render({ slots: { icon: { values: { name: 'link' } }, default: link } })}
-              ${ListItemDescriptionComponent.render(StateLabel.forDownload(this.state).descriptionWith({ word: state, facts: stateFacts }))}
+              ${TextComponent.render({ size: 'large', truncate: 'oneLine', slots: { default: title.render() } })}
+              ${ListItemDescriptionComponent.render({ slots: { icon: { values: { name: 'link' } }, default: link.render() } })}
+              ${ListItemDescriptionComponent.render(StateLabel.forDownload(this.state).descriptionWith({ word: state.render(), facts: stateFacts.render() }))}
             </div>
           </div>`
       }

@@ -51,6 +51,6 @@ export class ListDetailLayoutComponent extends BaseComponent {
     const pane = this.htmlTag('div', { classes: 'tw:flex-1 tw:min-w-0 tw:overflow-y-auto tw:px-10 tw:py-8' })
     // The placeholder gets a holder as tall as the pane, so it sits in the middle; a detail starts at the top.
     const placeholderHolder = this.htmlTag('div', { classes: 'tw:flex tw:min-h-full tw:flex-col tw:justify-center' })
-    return html`${column.render(list)}${pane.render(detail ?? placeholderHolder.render(placeholder.render({ size: PLACEHOLDER_SIZE })))}`
+    return html`${column.render(list.render())}${pane.render(detail.filled ? detail.render() : placeholderHolder.render(placeholder.render({ size: PLACEHOLDER_SIZE })))}`
   }
 }

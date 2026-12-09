@@ -19,7 +19,7 @@ class Host extends BaseComponent {
   }
 
   static template () {
-    return html`Download${this.slots.tooltip?.render({ id: `${this.id}-tooltip` })}`
+    return html`Download${this.slots.tooltip.render({ id: `${this.id}-tooltip` })}`
   }
 }
 

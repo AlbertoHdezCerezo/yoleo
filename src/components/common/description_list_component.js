@@ -36,6 +36,6 @@ export class DescriptionListComponent extends BaseComponent {
   }
 
   static template () {
-    return html`${this.slots.items}`
+    return html`${this.slots.items.map(slot => slot.render())}`
   }
 }

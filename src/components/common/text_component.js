@@ -55,6 +55,6 @@ export class TextComponent extends BaseComponent {
   }
 
   static template () {
-    return this.slots.default
+    return this.slots.default.render()
   }
 }

@@ -32,6 +32,6 @@ export class UnderlineNavPanelComponent extends BaseComponent {
   }
 
   static template () {
-    return html`${this.slots.default}`
+    return html`${this.slots.default.render()}`
   }
 }

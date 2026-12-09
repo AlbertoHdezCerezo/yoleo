@@ -90,7 +90,7 @@ export class ListItemDescriptionComponent extends BaseComponent {
    * @returns {boolean}
    */
   static iconNeedsItsColumn ({ iconColumn, slots }) {
-    return iconColumn || slots.icon == null
+    return iconColumn || !slots.icon.filled
   }
 
   /**
@@ -111,7 +111,7 @@ export class ListItemDescriptionComponent extends BaseComponent {
    * @returns {boolean}
    */
   static wordsMustBeGiven ({ slots, path }) {
-    return slots.default != null || (slots.state != null && !path)
+    return slots.default.filled || (slots.state.filled && !path)
   }
 
   /**
@@ -123,18 +123,18 @@ export class ListItemDescriptionComponent extends BaseComponent {
    * @returns {import('lit-html').TemplateResult}
    */
   static template () {
-    const separator = this.slots.default == null ? nothing : ' · '
-    const state = this.slots.state
-      ? html`${TextComponent.render({ size: 'small', tone: this.tone === 'ink' ? 'default' : this.tone, slots: { default: this.slots.state } })}${separator}`
+    const separator = !this.slots.default.filled ? nothing : ' · '
+    const state = this.slots.state.filled
+      ? html`${TextComponent.render({ size: 'small', tone: this.tone === 'ink' ? 'default' : this.tone, slots: { default: this.slots.state.render() } })}${separator}`
       : nothing
     return html`
-      ${this.iconColumn ? html`<span class="tw:flex">${this.slots.icon ?? nothing}</span>` : nothing}
+      ${this.iconColumn ? html`<span class="tw:flex">${this.slots.icon.render()}</span>` : nothing}
       ${TextComponent.render({
         size: 'small',
         tone: 'muted',
         tabular: true,
         truncate: this.wrap ? 'none' : 'oneLine',
-        slots: { default: html`${state}${this.path ? ListItemDescriptionComponent.pathFor(this) : this.slots.default}` }
+        slots: { default: html`${state}${this.path ? ListItemDescriptionComponent.pathFor(this) : this.slots.default.render()}` }
       })}`
   }
 
@@ -146,7 +146,7 @@ export class ListItemDescriptionComponent extends BaseComponent {
    * @returns {import('lit-html/directive.js').DirectiveResult}
    */
   static pathFor (line) {
-    const path = line.slots.default
+    const path = line.slots.default.render()
     const shortened = line.htmlTag('span', { aria: { hidden: true }, stimulus: [line.stimulus.target('shortenedPath')] })
     const whole = line.htmlTag('span', { classes: 'tw:sr-only', stimulus: [line.stimulus.target('wholePath')] })
     return keyed(path, html`${shortened.render(line.shortenedPath || path)}${whole.render(path)}`)

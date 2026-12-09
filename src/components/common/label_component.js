@@ -1,4 +1,4 @@
-import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import { IconComponent } from './icon_component.js'
 import { IconButtonComponent } from './icon_button_component.js'
 
@@ -90,7 +90,7 @@ export class LabelComponent extends BaseComponent {
    * @returns {boolean}
    */
   static statesHaveALeadingVisual ({ variant, slots }) {
-    return !STATES.includes(variant) || Boolean(slots.leadingVisual)
+    return !STATES.includes(variant) || slots.leadingVisual.filled
   }
 
   /**
@@ -100,20 +100,20 @@ export class LabelComponent extends BaseComponent {
    * @returns {boolean}
    */
   static tokenCannotHaveATrailingVisual ({ removeLabel, slots }) {
-    return !removeLabel || !slots.trailingVisual
+    return !removeLabel || !slots.trailingVisual.filled
   }
 
   /**
-   * @param {import('../../lib/ui_framework/component/slots.js').TypedSlot | undefined} icon a visual slot
+   * @param {import('../../lib/ui_framework/component/slots/component_slot.js').ComponentSlot} icon a visual slot
    * @returns {unknown} the slot's Icon at the small size, whatever the caller passed
    */
   static smallIcon (icon) {
-    return icon?.render({ size: 'small' }) ?? nothing
+    return icon.render({ size: 'small' })
   }
 
   static template () {
     const { default: text, leadingVisual, trailingVisual } = this.slots
-    const label = html`${LabelComponent.smallIcon(leadingVisual)}${text}${LabelComponent.smallIcon(trailingVisual)}`
+    const label = html`${LabelComponent.smallIcon(leadingVisual)}${text.render()}${LabelComponent.smallIcon(trailingVisual)}`
     if (!this.removeLabel) return label
 
     // An invisible IconButton at the 24px target size, flush with a small token's right edge (filter tokens are

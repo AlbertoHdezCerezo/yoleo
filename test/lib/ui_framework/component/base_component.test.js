@@ -75,7 +75,7 @@ const label = { slots: { default: 'Download' } }
 
 describe('BaseComponent', () => {
   describe('.render', () => {
-    describe('with a slot completed in the template', () => {
+    describe('with a slot typed to a component', () => {
       class Picker extends BaseComponent {
         static {
           this.identifier = 'yo-common--picker'
@@ -87,14 +87,14 @@ describe('BaseComponent', () => {
         static alignMustBeASide ({ align }) { return ['start', 'end'].includes(align) }
 
         static template () {
-          return this.slots.trigger
+          return this.slots.trigger.render()
         }
       }
 
       class Toolbar extends BaseComponent {
         static {
           this.identifier = 'yo-common--toolbar'
-          this.rendersOne('picker', { component: Picker, completedInTemplate: true })
+          this.rendersOne('picker', { component: Picker })
         }
 
         static template () {
@@ -116,7 +116,7 @@ describe('BaseComponent', () => {
         class Labelled extends BaseComponent {
           static {
             this.identifier = 'yo-common--labelled'
-            this.rendersOne('item', { component: Item, completedInTemplate: true })
+            this.rendersOne('item', { component: Item })
           }
 
           static template () {
@@ -440,7 +440,7 @@ describe('BaseComponent', () => {
         expect(() => Button.render({ slots: { default: null } })).toThrow(ArgumentError)
       })
 
-      test('refuses options a typed slot\'s component refuses, even when the template does not place it', () => {
+      test('refuses options a typed slot\'s component refuses, in render()', () => {
         class Hint extends BaseComponent {
           static { this.identifier = 'yo-common--hint' }
         }
@@ -448,6 +448,10 @@ describe('BaseComponent', () => {
           static {
             this.identifier = 'yo-common--field'
             this.rendersOne('hint', { component: Hint })
+          }
+
+          static template () {
+            return this.slots.hint.render()
           }
         }
 
@@ -558,9 +562,9 @@ describe('BaseComponent', () => {
 
       static template () {
         return html`
-          <h3 id="${this.id}-heading">${this.slots.heading ?? this.download.title}</h3>
+          <h3 id="${this.id}-heading">${this.slots.heading.filled ? this.slots.heading.render() : this.download.title}</h3>
           <p>${this.count} files</p>
-          ${this.open ? html`<ul>${this.slots.details.map(detail => html`<li>${detail}</li>`)}</ul>` : nothing}`
+          ${this.open ? html`<ul>${this.slots.details.map(detail => html`<li>${detail.render()}</li>`)}</ul>` : nothing}`
       }
     }
 
@@ -604,7 +608,7 @@ describe('BaseComponent', () => {
         }
 
         static template () {
-          return this.slots.default
+          return this.slots.default.render()
         }
       }
 
@@ -615,7 +619,7 @@ describe('BaseComponent', () => {
         }
 
         static template () {
-          return this.slots.hint?.render({ id: `${this.id}-hint` })
+          return this.slots.hint.render({ id: `${this.id}-hint` })
         }
       }
 
@@ -704,7 +708,7 @@ describe('BaseComponent', () => {
       }
 
       static template () {
-        return html`<span>${this.busy ? 'Downloading…' : this.slots.default}</span>`
+        return html`<span>${this.busy ? 'Downloading…' : this.slots.default.render()}</span>`
       }
 
       press (event) {
@@ -726,7 +730,7 @@ describe('BaseComponent', () => {
           aria: { expanded: this.open },
           stimulus: [this.stimulus.action('click', 'toggle')]
         })
-        return html`${toggle.render('Options')}${this.open ? html`<p>${this.slots.default}</p>` : nothing}`
+        return html`${toggle.render('Options')}${this.open ? html`<p>${this.slots.default.render()}</p>` : nothing}`
       }
 
       toggle () { this.openValue = !this.openValue }

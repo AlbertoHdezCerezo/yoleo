@@ -98,13 +98,13 @@ export class LinkComponent extends BaseComponent {
    * @returns {boolean}
    */
   static onlyActionLinksCanHaveVisuals ({ variant, slots }) {
-    return variant === 'action' || !(slots.leadingVisual || slots.trailingVisual)
+    return variant === 'action' || !(slots.leadingVisual.filled || slots.trailingVisual.filled)
   }
 
   static template () {
     // The hint starts with a space, so screen readers don't read it as one word with the text; inside the
     // hidden span, the space isn't underlined after the visible text.
-    return html`${this.slots.leadingVisual}${this.slots.default}${this.slots.trailingVisual}${this.external
+    return html`${this.slots.leadingVisual.render()}${this.slots.default.render()}${this.slots.trailingVisual.render()}${this.external
       ? html`<span class="tw:sr-only"> ${this.externalHint}</span>`
       : nothing}${this.urlTooltip ? addressTooltip(this) : nothing}`
   }

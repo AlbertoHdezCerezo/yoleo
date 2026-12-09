@@ -82,9 +82,9 @@ export class CurrentDownloadCardComponent extends BaseComponent {
     return html`
       ${DocumentThumbnailComponent.render({ size: 'small', values: { format: this.format } })}
       <div class="tw:flex-1 tw:min-w-0 tw:flex tw:flex-col tw:gap-1.5">
-        ${HeadingComponent.render({ tag: 'h2', size: 'xsmall', classes: 'tw:truncate', slots: { default: title } })}
-        ${ListItemDescriptionComponent.render({ slots: { icon: { values: { name: 'link' } }, default: link } })}
-        ${ListItemDescriptionComponent.render(StateLabel.forDownload(this.state).descriptionWith({ word: state, facts: stateFacts }))}
+        ${HeadingComponent.render({ tag: 'h2', size: 'xsmall', classes: 'tw:truncate', slots: { default: title.render() } })}
+        ${ListItemDescriptionComponent.render({ slots: { icon: { values: { name: 'link' } }, default: link.render() } })}
+        ${ListItemDescriptionComponent.render(StateLabel.forDownload(this.state).descriptionWith({ word: state.render(), facts: stateFacts.render() }))}
         ${CurrentDownloadCardComponent.barFor(this)}
       </div>`
   }

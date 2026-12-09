@@ -1,5 +1,5 @@
-import { DocumentThumbnailComponent } from '../common/document_thumbnail_component.js'
-import StateLabel from '../common/state_label.js'
+import { DocumentThumbnailComponent } from '../../lib/ui_framework/components/document_thumbnail_component.js'
+import StateLabel from '../../lib/ui_framework/components/state_label.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
 
 /**
@@ -43,7 +43,7 @@ const ACTION_ICONS = Object.freeze({
  * a row in select mode shows its checkbox instead of its actions and More.
  *
  * @example
- * Common.List.render({
+ * Ui.List.render({
  *   aria: { label: 'Documents' },
  *   selecting: this.selecting,
  *   slots: {

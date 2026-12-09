@@ -8,6 +8,7 @@ export default {
   framework: '@storybook/html-vite',
   stories: [
     '../stories/**/*.stories.js',
+    '../src/lib/ui_framework/components/**/*.stories.js',
     '../src/components/**/*.stories.js'
   ],
   addons: [

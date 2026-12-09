@@ -64,11 +64,11 @@ describe('HtmlTag', () => {
       const element = renderInto(HtmlTag.from({
         tag: 'div',
         data: { section: 'downloads' },
-        stimulus: [new Attributes.Stimulus.Controller('yo-common--button')]
+        stimulus: [new Attributes.Stimulus.Controller('yo-ui--button')]
       }).render())
 
       expect(element.getAttributeNames()).toEqual(['data-section', 'data-controller'])
-      expect(element.getAttribute('data-controller')).toBe('yo-common--button')
+      expect(element.getAttribute('data-controller')).toBe('yo-ui--button')
     })
 
     test('validates the values through the attribute classes', () => {
@@ -96,12 +96,12 @@ describe('HtmlTag', () => {
     })
 
     test('joins Stimulus attributes that accept multiple values', () => {
-      const action = (method) => new Attributes.Stimulus.Action({ event: 'click', identifier: 'yo-common--menu', method })
+      const action = (method) => new Attributes.Stimulus.Action({ event: 'click', identifier: 'yo-ui--menu', method })
       const element = renderInto(HtmlTag.from({ tag: 'button', stimulus: [action('close')] })
         .merge({ stimulus: [action('choose')] })
         .render())
 
-      expect(element.dataset.action).toBe('click->yo-common--menu#close click->yo-common--menu#choose')
+      expect(element.dataset.action).toBe('click->yo-ui--menu#close click->yo-ui--menu#choose')
     })
 
     test('replaces the id, and null removes it', () => {

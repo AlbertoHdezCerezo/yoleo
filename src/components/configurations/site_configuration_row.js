@@ -45,7 +45,7 @@ const KIND_ICONS = Object.freeze({ default: 'star', site: 'globe' })
  *
  * @example
  * // the popup's Sites list, arxiv.org open in place (Cp03)
- * Common.List.render({
+ * Ui.List.render({
  *   aria: { label: 'Sites' },
  *   selecting: this.selecting,
  *   slots: {

@@ -9,7 +9,7 @@ import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/index.js
 
 class Tooltip extends BaseComponent {
   static {
-    this.identifier = 'yo-common--tooltip'
+    this.identifier = 'yo-ui--tooltip'
     this.value('type', StimulusValueTypes.String, { default: 'description' })
     this.rendersOne('default')
     this.actions({ show: 'mouseenter' })
@@ -25,7 +25,7 @@ class Tooltip extends BaseComponent {
 // A menu-like part whose trigger its parent's template adds.
 class Picker extends BaseComponent {
   static {
-    this.identifier = 'yo-common--picker'
+    this.identifier = 'yo-ui--picker'
     this.value('align', StimulusValueTypes.String, { default: 'start' })
     this.rendersOne('trigger', { required: true })
   }
@@ -42,7 +42,7 @@ const elementOf = (content) => {
   return container.firstElementChild
 }
 
-const typeValue = element => element.getAttribute('data-yo-common--tooltip-type-value')
+const typeValue = element => element.getAttribute('data-yo-ui--tooltip-type-value')
 
 describe('ComponentSlot', () => {
   describe('#hasContent', () => {
@@ -59,7 +59,7 @@ describe('ComponentSlot', () => {
     test('renders its component with the caller\'s options', () => {
       const element = elementOf(new ComponentSlot(Tooltip, { values: { type: 'label' }, slots: { default: 'Pause' } }).render())
 
-      expect(element.dataset.controller).toBe('yo-common--tooltip')
+      expect(element.dataset.controller).toBe('yo-ui--tooltip')
       expect(typeValue(element)).toBe('label')
       expect(element.textContent).toBe('Pause')
     })
@@ -70,7 +70,7 @@ describe('ComponentSlot', () => {
     ])('takes %s as the component\'s default slot', (_, content) => {
       const element = elementOf(new ComponentSlot(Tooltip, content).render())
 
-      expect(element.dataset.controller).toBe('yo-common--tooltip')
+      expect(element.dataset.controller).toBe('yo-ui--tooltip')
       expect(element.textContent).toBe('Up to 100 MB')
     })
 
@@ -97,7 +97,7 @@ describe('ComponentSlot', () => {
       expect(typeValue(element)).toBe('label')
       expect(element.textContent).toBe('Up to 100 MB')
       expect(element.dataset.action).toBe(
-        'mouseenter->yo-common--tooltip#show mouseenter->yo-downloads--new-download#start mouseenter->yo-downloads--new-download#pause'
+        'mouseenter->yo-ui--tooltip#show mouseenter->yo-downloads--new-download#start mouseenter->yo-downloads--new-download#pause'
       )
     })
 
@@ -110,7 +110,7 @@ describe('ComponentSlot', () => {
     test('completes the caller\'s options, such as a required part its component refuses without', () => {
       const element = elementOf(new ComponentSlot(Picker, { values: { align: 'end' } }).render({ slots: { trigger: 'Actions' } }))
 
-      expect(element.dataset.controller).toBe('yo-common--picker')
+      expect(element.dataset.controller).toBe('yo-ui--picker')
       expect(element.textContent).toBe('Actions')
     })
 

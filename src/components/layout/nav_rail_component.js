@@ -1,6 +1,6 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { AvatarComponent } from '../common/avatar_component.js'
-import { ButtonComponent, BUTTON_SIZES } from '../common/button_component.js'
+import { AvatarComponent } from '../../lib/ui_framework/components/avatar_component.js'
+import { ButtonComponent, BUTTON_SIZES } from '../../lib/ui_framework/components/button_component.js'
 import { CloudStatusIndicatorComponent } from './cloud_status_indicator_component.js'
 import { NavRailItemComponent } from './nav_rail_item_component.js'
 

@@ -2,14 +2,14 @@ import { AttributeError } from '../errors.js'
 import { BaseAttribute } from './base_attribute.js'
 
 // camelCase (`testId`), kebab-case (`test-id`) or both
-// (`yo-common--button-busy-value`): lower case after every dash.
+// (`yo-ui--button-busy-value`): lower case after every dash.
 const KEY = /^[a-z][a-zA-Z0-9]*(?:-+[a-z0-9][a-zA-Z0-9]*)*$/
 
 /**
  * A `data-*` attribute. The key is the part after `data-`: camelCase keys
  * become kebab-case (`testId` → `data-test-id`), and kebab-case keys are kept
  * as they are, which lets subclasses (the Stimulus attributes) build names
- * such as `data-yo-common--button-busy-value`.
+ * such as `data-yo-ui--button-busy-value`.
  *
  * Values are written as strings (`false` → `"false"`); `null` or `undefined`
  * leaves the attribute out.

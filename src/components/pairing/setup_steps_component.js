@@ -1,6 +1,6 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { EyebrowComponent } from '../common/eyebrow_component.js'
-import { ProgressBarComponent } from '../common/progress_bar_component.js'
+import { EyebrowComponent } from '../../lib/ui_framework/components/eyebrow_component.js'
+import { ProgressBarComponent } from '../../lib/ui_framework/components/progress_bar_component.js'
 
 /** The board's 6px bar, in place of the small bar's 4px. */
 const STEP_BAR_HEIGHT = { 'tw:h-1': false, 'tw:h-1.5': true }

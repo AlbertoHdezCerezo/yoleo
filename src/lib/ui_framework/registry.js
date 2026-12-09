@@ -1,9 +1,9 @@
 /**
  * Names every component and registers it with Stimulus. The components come
  * from `src/components/index.js`, which scripts/registries.js writes from
- * the files: one namespace per folder, at any depth (`Common`,
- * `Surfaces.Manager.Sections`), one component per `<name>_component.js` in
- * it (`Common.ProgressBar`). The popup, Storybook and Jest all import it, so
+ * the files: one namespace per folder, at any depth (`Surfaces.Manager.Sections`),
+ * or the one a root declares (`Ui`), one component per `<name>_component.js` in
+ * it (`Ui.ProgressBar`). The popup, Storybook and Jest all import it, so
  * all three name and validate components the same way. See
  * docs/design/components.md.
  */
@@ -21,7 +21,7 @@ const kebabCase = (pascalCase) => pascalCase.replace(/(?<!^)([A-Z])/g, '-$1').to
 
 /**
  * Gives each component its identifier, `yo-` and its namespaces and name
- * joined by `--` (`Common.ProgressBar` is `yo-common--progress-bar`,
+ * joined by `--` (`Ui.ProgressBar` is `yo-ui--progress-bar`,
  * `Surfaces.Manager.Sections.DownloadsSection` is
  * `yo-surfaces--manager--sections--downloads-section`), validates its
  * definition and registers it with the Stimulus application.

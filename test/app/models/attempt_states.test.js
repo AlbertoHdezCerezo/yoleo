@@ -1,5 +1,5 @@
 import { ATTEMPT_STATES, FINISHED_ATTEMPT_STATES } from '../../../src/app/models/attempt_states.js'
-import StateLabel from '../../../src/components/common/state_label.js'
+import StateLabel from '../../../src/lib/ui_framework/components/state_label.js'
 
 describe('ATTEMPT_STATES', () => {
   test('are the states StateLabel draws for a download', () => {

@@ -126,7 +126,7 @@ describe('PanelFrame', () => {
       const content = contentOf(element)
       const [banner, list] = content.children
 
-      expect(banner.dataset.component).toBe('common--banner')
+      expect(banner.dataset.component).toBe('ui--banner')
       expect(banner.dataset.flush).toBe('true')
       expect(banner.dataset.variant).toBe('attention')
       expect(banner.querySelector('h2').textContent).toBe('Not connected to the reMarkable cloud')
@@ -138,7 +138,7 @@ describe('PanelFrame', () => {
       const [, pinned, content] = mainOf(element).children
 
       expect(pinned.dataset.component).toBe('layout--side-panel-pinned-area')
-      expect(content.firstElementChild.dataset.component).toBe('common--banner')
+      expect(content.firstElementChild.dataset.component).toBe('ui--banner')
     })
 
     test.each([
@@ -147,7 +147,7 @@ describe('PanelFrame', () => {
     ])('with the banner %s, the content holds only the area\'s own', async (_, banner) => {
       const { element } = await mount(PanelFrameComponent, { slots: { ...SLOTS, ...banner } })
 
-      expect(componentOf(element, 'common--banner')).toBeNull()
+      expect(componentOf(element, 'ui--banner')).toBeNull()
       expect(contentOf(element).children).toHaveLength(1)
     })
 

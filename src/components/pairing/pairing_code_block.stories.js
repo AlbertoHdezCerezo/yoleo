@@ -2,8 +2,8 @@ import { expect, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { CardComponent } from '../common/card_component.js'
-import { LinkComponent } from '../common/link_component.js'
+import { CardComponent } from '../../lib/ui_framework/components/card_component.js'
+import { LinkComponent } from '../../lib/ui_framework/components/link_component.js'
 import { PairingCodeBlockComponent } from './pairing_code_block_component.js'
 
 export default { title: 'Pairing/PairingCodeBlock', parameters: { layout: 'fullscreen' } }

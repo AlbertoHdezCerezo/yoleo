@@ -1,9 +1,9 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { DescriptionListComponent } from '../common/description_list_component.js'
-import { DocumentThumbnailComponent } from '../common/document_thumbnail_component.js'
-import { SkeletonComponent } from '../common/skeleton_component.js'
-import { SpinnerComponent } from '../common/spinner_component.js'
-import { TextComponent } from '../common/text_component.js'
+import { DescriptionListComponent } from '../../lib/ui_framework/components/description_list_component.js'
+import { DocumentThumbnailComponent } from '../../lib/ui_framework/components/document_thumbnail_component.js'
+import { SkeletonComponent } from '../../lib/ui_framework/components/skeleton_component.js'
+import { SpinnerComponent } from '../../lib/ui_framework/components/spinner_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 
 /** The DocumentThumbnailComponent size each preview size shows (#203). */
 const THUMBNAIL_SIZES = { small: 'xsmall', medium: 'medium', large: 'large' }

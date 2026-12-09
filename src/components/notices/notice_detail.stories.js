@@ -1,7 +1,7 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import { ListComponent } from '../common/list_component.js'
+import { ListComponent } from '../../lib/ui_framework/components/list_component.js'
 import { AreaHeaderComponent } from '../layout/area_header_component.js'
 import { ListDetailLayoutComponent } from '../layout/list_detail_layout_component.js'
 import { SidePanelPinnedAreaComponent } from '../layout/side_panel_pinned_area_component.js'

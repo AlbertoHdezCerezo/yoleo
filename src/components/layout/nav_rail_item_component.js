@@ -1,8 +1,8 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { ButtonComponent } from '../common/button_component.js'
-import { CounterComponent } from '../common/counter_component.js'
-import { IconComponent } from '../common/icon_component.js'
-import { TooltipComponent } from '../common/tooltip_component.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import { CounterComponent } from '../../lib/ui_framework/components/counter_component.js'
+import { IconComponent } from '../../lib/ui_framework/components/icon_component.js'
+import { TooltipComponent } from '../../lib/ui_framework/components/tooltip_component.js'
 
 /**
  * One area of the NavRail, a square the rail's width: its 20px icon, named

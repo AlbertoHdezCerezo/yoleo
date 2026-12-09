@@ -26,7 +26,7 @@ const errorFrom = (attempt) => {
   }
 }
 
-const componentsOf = (element, name) => [...element.querySelectorAll(`[data-component="common--${name}"]`)]
+const componentsOf = (element, name) => [...element.querySelectorAll(`[data-component="ui--${name}"]`)]
 const componentOf = (element, name) => componentsOf(element, name)[0]
 const columnOf = element => element.children[1]
 
@@ -38,7 +38,7 @@ describe('DocumentPreview', () => {
       const [title, facts, site] = column.children
 
       expect(element.dataset).toMatchObject({ size: 'medium', reading: 'false' })
-      expect(thumbnail.dataset).toMatchObject({ component: 'common--document-thumbnail', size: 'medium', loading: 'false' })
+      expect(thumbnail.dataset).toMatchObject({ component: 'ui--document-thumbnail', size: 'medium', loading: 'false' })
       expect(column.children).toHaveLength(3)
       expect(title.textContent).toBe(TITLE)
       expect(facts.textContent).toBe('PDF · 2.2 MB · 15 pages')
@@ -87,7 +87,7 @@ describe('DocumentPreview', () => {
       const details = columnOf(element).lastElementChild
 
       expect(columnOf(element).children).toHaveLength(4)
-      expect(details.dataset).toMatchObject({ component: 'common--description-list', size: 'small' })
+      expect(details.dataset).toMatchObject({ component: 'ui--description-list', size: 'small' })
       expect([...details.querySelectorAll('dt')].map(term => term.textContent)).toEqual(['File', 'Author'])
     })
 

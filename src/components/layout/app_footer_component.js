@@ -1,5 +1,5 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { TextComponent } from '../common/text_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 
 // The product's name, the only words the footer writes itself.
 const WORDMARK = 'YoLeo'

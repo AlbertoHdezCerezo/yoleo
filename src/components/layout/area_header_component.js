@@ -1,9 +1,9 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { ButtonComponent } from '../common/button_component.js'
-import { HeadingComponent } from '../common/heading_component.js'
-import { IconButtonComponent } from '../common/icon_button_component.js'
-import { MenuComponent } from '../common/menu_component.js'
-import { TextComponent } from '../common/text_component.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import { HeadingComponent } from '../../lib/ui_framework/components/heading_component.js'
+import { IconButtonComponent } from '../../lib/ui_framework/components/icon_button_component.js'
+import { MenuComponent } from '../../lib/ui_framework/components/menu_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 
 /** A title wider than the whole bar wraps, even inside a word, rather than being cut. */
 const TITLE_WRAP = 'tw:min-w-0 tw:wrap-break-word'

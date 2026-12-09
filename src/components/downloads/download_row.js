@@ -1,6 +1,6 @@
-import { ProgressBarComponent } from '../common/progress_bar_component.js'
-import StateLabel from '../common/state_label.js'
-import { TextComponent } from '../common/text_component.js'
+import { ProgressBarComponent } from '../../lib/ui_framework/components/progress_bar_component.js'
+import StateLabel from '../../lib/ui_framework/components/state_label.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 import { html } from '../../lib/ui_framework/index.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
 
@@ -49,7 +49,7 @@ const ACTION_ICONS = Object.freeze({
  * a row in select mode shows its checkbox instead of its actions and More.
  *
  * @example
- * Common.List.render({
+ * Ui.List.render({
  *   aria: { label: 'Downloads' },
  *   selecting: this.selecting,
  *   slots: {

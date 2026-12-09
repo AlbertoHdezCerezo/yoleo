@@ -1,10 +1,10 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { ButtonComponent } from '../common/button_component.js'
-import { EyebrowComponent } from '../common/eyebrow_component.js'
-import { HeadingComponent } from '../common/heading_component.js'
-import { ListItemDescriptionComponent } from '../common/list_item_description_component.js'
-import StateLabel from '../common/state_label.js'
-import { TextComponent } from '../common/text_component.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import { EyebrowComponent } from '../../lib/ui_framework/components/eyebrow_component.js'
+import { HeadingComponent } from '../../lib/ui_framework/components/heading_component.js'
+import { ListItemDescriptionComponent } from '../../lib/ui_framework/components/list_item_description_component.js'
+import StateLabel from '../../lib/ui_framework/components/state_label.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 import { LinkedDownloadCardComponent } from './linked_download_card_component.js'
 
 /** The title's HeadingComponent size on each surface: the boards' 17px and 22px, in the library's sizes, as DocumentDetail. */

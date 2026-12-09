@@ -17,7 +17,7 @@ const card = ({ values = {}, slots = {} } = {}) => ({
   }
 })
 
-const linesOf = element => [...element.querySelectorAll('[data-component="common--list-item-description"]')]
+const linesOf = element => [...element.querySelectorAll('[data-component="ui--list-item-description"]')]
 const barOf = element => element.querySelector('[role="progressbar"]')
 const percentageOf = element => barOf(element).nextElementSibling
 
@@ -25,14 +25,14 @@ describe('CurrentDownloadCard', () => {
   describe('.render', () => {
     test('renders a small DocumentThumbnail with the format, the title as an h2, the link line and the state line', async () => {
       const { element } = await mount(CurrentDownloadCardComponent, card())
-      const thumbnail = element.querySelector('[data-component="common--document-thumbnail"]')
+      const thumbnail = element.querySelector('[data-component="ui--document-thumbnail"]')
       const [link, state] = linesOf(element)
 
       expect(thumbnail.dataset.size).toBe('small')
-      expect(thumbnail.getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('PDF')
+      expect(thumbnail.getAttribute('data-yo-ui--document-thumbnail-format-value')).toBe('PDF')
       expect(element.querySelector('h2').textContent.trim()).toBe('Annual report 2025')
       expect(link.textContent.trim()).toBe('example-corp.com/investors/annual-report-2025.pdf')
-      expect(link.querySelector('[data-component="common--icon"]').getAttribute('data-yo-common--icon-name-value')).toBe('link')
+      expect(link.querySelector('[data-component="ui--icon"]').getAttribute('data-yo-ui--icon-name-value')).toBe('link')
       expect(state.textContent.trim()).toBe('Sending · 3.1 of 4.8 MB')
     })
 
@@ -46,14 +46,14 @@ describe('CurrentDownloadCard', () => {
       const [, line] = linesOf(element)
 
       expect(line.dataset.tone).toBe(tone)
-      expect(line.querySelector('[data-component="common--icon"]').getAttribute('data-yo-common--icon-name-value')).toBe(icon)
+      expect(line.querySelector('[data-component="ui--icon"]').getAttribute('data-yo-ui--icon-name-value')).toBe(icon)
     })
 
     test('draws the plain sheet without a format', async () => {
       const { element } = await mount(CurrentDownloadCardComponent, card({ values: { format: '' } }))
-      const thumbnail = element.querySelector('[data-component="common--document-thumbnail"]')
+      const thumbnail = element.querySelector('[data-component="ui--document-thumbnail"]')
 
-      expect(thumbnail.getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('')
+      expect(thumbnail.getAttribute('data-yo-ui--document-thumbnail-format-value')).toBe('')
     })
 
     test('renders the bar small, with its value, its name and the percentage as its value text', async () => {

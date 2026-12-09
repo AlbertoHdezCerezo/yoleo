@@ -18,7 +18,7 @@ const errorFrom = (render) => {
 }
 
 const iconOf = element => element.firstElementChild
-const iconNameOf = element => iconOf(element).getAttribute('data-yo-common--icon-name-value')
+const iconNameOf = element => iconOf(element).getAttribute('data-yo-ui--icon-name-value')
 const titleOf = element => element.lastElementChild.firstElementChild
 const sentenceOf = element => element.lastElementChild.lastElementChild
 
@@ -30,15 +30,15 @@ describe('DownloadCheck', () => {
       expect(element.localName).toBe('li')
       expect(element.dataset.tone).toBe('attention')
       expect([...element.classList]).toEqual(expect.arrayContaining(['tw:flex', 'tw:gap-2.5', 'tw:px-3', 'tw:py-2.5']))
-      expect(iconOf(element).dataset.controller).toBe('yo-common--icon')
+      expect(iconOf(element).dataset.controller).toBe('yo-ui--icon')
       expect(iconNameOf(element)).toBe('alert')
       expect(titleOf(element).textContent).toBe(SENT_BEFORE.title)
       expect(sentenceOf(element).textContent).toBe(SENT_BEFORE.default)
     })
 
     test.each([
-      ['attention', 'alert', 'tw:*:data-[component=common--icon]:text-attention', 'tw:*:data-[component=common--icon]:text-danger'],
-      ['danger', 'no-access', 'tw:*:data-[component=common--icon]:text-danger', 'tw:*:data-[component=common--icon]:text-attention']
+      ['attention', 'alert', 'tw:*:data-[component=ui--icon]:text-attention', 'tw:*:data-[component=ui--icon]:text-danger'],
+      ['danger', 'no-access', 'tw:*:data-[component=ui--icon]:text-danger', 'tw:*:data-[component=ui--icon]:text-attention']
     ])('the %s tone draws the %s icon in its colour', async (tone, icon, colour, otherColour) => {
       const { element } = await mount(DownloadCheckComponent, { tone, slots: COULD_NOT_READ })
 

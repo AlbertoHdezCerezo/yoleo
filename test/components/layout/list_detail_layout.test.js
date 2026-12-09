@@ -29,7 +29,7 @@ const errorFrom = (render) => {
   }
 }
 
-const blankslatesIn = element => [...element.querySelectorAll('[data-component="common--blankslate"]')]
+const blankslatesIn = element => [...element.querySelectorAll('[data-component="ui--blankslate"]')]
 
 describe('ListDetailLayout', () => {
   describe('.render', () => {
@@ -117,7 +117,7 @@ describe('ListDetailLayout', () => {
       const error = errorFrom(() => ListDetailLayoutComponent.render({ slots: { list: LIST, placeholder: { slots: { description: 'Its details appear here.' } } } }))
 
       expect(error).toBeInstanceOf(ArgumentError)
-      expect(error.component).toBe('yo-common--blankslate')
+      expect(error.component).toBe('yo-ui--blankslate')
     })
   })
 })

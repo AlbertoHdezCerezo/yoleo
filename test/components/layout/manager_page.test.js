@@ -103,7 +103,7 @@ describe('ManagerPage', () => {
       test('the banner is flush whatever the caller passes', async () => {
         const { element } = await mount(ManagerPageComponent, withSlots(AREA, { banner: { ...BANNER, flush: false } }))
 
-        expect(componentIn(element, 'common--banner').dataset.flush).toBe('true')
+        expect(componentIn(element, 'ui--banner').dataset.flush).toBe('true')
       })
 
       test('renders a banner flush between the header and the content', async () => {
@@ -111,7 +111,7 @@ describe('ManagerPage', () => {
         const [header, banner, contentHolder] = element.querySelector('main').children
 
         expect(header.dataset.component).toBe('layout--area-header')
-        expect(banner.dataset.component).toBe('common--banner')
+        expect(banner.dataset.component).toBe('ui--banner')
         expect(banner.dataset.flush).toBe('true')
         expect(banner.dataset.variant).toBe('attention')
         expect(banner.querySelector('h2').textContent).toBe('Not connected to the reMarkable cloud')
@@ -125,7 +125,7 @@ describe('ManagerPage', () => {
         const { element } = await mount(ManagerPageComponent, withSlots(AREA, slots))
 
         expect(element.querySelector('main').children).toHaveLength(2)
-        expect(componentIn(element, 'common--banner')).toBeNull()
+        expect(componentIn(element, 'ui--banner')).toBeNull()
       })
     })
 

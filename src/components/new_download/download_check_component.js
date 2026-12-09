@@ -1,6 +1,6 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import { IconComponent } from '../common/icon_component.js'
-import { TextComponent } from '../common/text_component.js'
+import { IconComponent } from '../../lib/ui_framework/components/icon_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 
 /** Each tone's icon: the tone's colour is never the only cue, so its shape changes too. */
 const ICONS = { attention: 'alert', danger: 'no-access' }
@@ -22,8 +22,8 @@ export class DownloadCheckComponent extends BaseComponent {
     this.classes('tw:flex tw:gap-2.5 tw:px-3 tw:py-2.5')
     // The icon's colour is a rule about a child: on the Icon right inside the line.
     this.variants('tone', {
-      attention: 'tw:*:data-[component=common--icon]:text-attention',
-      danger: 'tw:*:data-[component=common--icon]:text-danger'
+      attention: 'tw:*:data-[component=ui--icon]:text-attention',
+      danger: 'tw:*:data-[component=ui--icon]:text-danger'
     }, { default: 'attention' })
     this.rendersOne('title', { required: true })
     this.rendersOne('default', { required: true })

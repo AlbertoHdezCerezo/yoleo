@@ -8,7 +8,7 @@ describe('DataAttribute', () => {
     test('accepts camelCase and kebab-case keys', () => {
       expect(build('testId', 'x')).not.toThrow()
       expect(build('test-id', 'x')).not.toThrow()
-      expect(build('yo-common--button-busy-value', 'x')).not.toThrow()
+      expect(build('yo-ui--button-busy-value', 'x')).not.toThrow()
     })
 
     test('refuses keys that are neither camelCase nor kebab-case', () => {
@@ -25,9 +25,9 @@ describe('DataAttribute', () => {
         get acceptsMultipleValuesInSameAttribute () { return true }
       }
 
-      const target = new TargetAttribute('yo-common--disclosure', 'panel')
+      const target = new TargetAttribute('yo-ui--disclosure', 'panel')
 
-      expect(target.domAttributeName).toBe('data-yo-common--disclosure-target')
+      expect(target.domAttributeName).toBe('data-yo-ui--disclosure-target')
       expect(target.domAttributeValue).toBe('panel')
       expect(target.acceptsMultipleValuesInSameAttribute).toBe(true)
     })
@@ -41,8 +41,8 @@ describe('DataAttribute', () => {
 
     test('keeps a kebab-case key as it is, double dashes included', () => {
       expect(new DataAttribute('test-id', 'x').domAttributeName).toBe('data-test-id')
-      expect(new DataAttribute('yo-common--button-busy-value', 'x').domAttributeName)
-        .toBe('data-yo-common--button-busy-value')
+      expect(new DataAttribute('yo-ui--button-busy-value', 'x').domAttributeName)
+        .toBe('data-yo-ui--button-busy-value')
     })
   })
 

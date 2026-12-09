@@ -5,7 +5,7 @@ import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import { Account } from '../../../src/app/models/account.js'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
-import { DescriptionListComponent } from '../../../src/components/common/description_list_component.js'
+import { DescriptionListComponent } from '../../../src/lib/ui_framework/components/description_list_component.js'
 import { SetupWizardCardComponent } from '../../../src/components/pairing/setup_wizard_card_component.js'
 import { BaseComponent, html } from '../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../src/lib/ui_framework/errors.js'
@@ -52,11 +52,11 @@ const errorFrom = (render) => {
 }
 
 const componentOf = (element, name) => element.querySelector(`[data-component="${name}"]`)
-const cardOf = element => componentOf(element, 'common--card')
+const cardOf = element => componentOf(element, 'ui--card')
 const headingOf = element => element.querySelector('h1')
 const panelOf = element => element.querySelector('#wizard-connection-title')?.closest('section')
-const bannerOf = element => componentOf(element, 'common--banner')
-const linkOf = element => componentOf(element, 'common--link')
+const bannerOf = element => componentOf(element, 'ui--banner')
+const linkOf = element => componentOf(element, 'ui--link')
 const submitOf = element => element.querySelector('button[type="submit"]')
 const textOf = element => element.textContent.replace(/\s+/g, ' ').trim()
 
@@ -132,7 +132,7 @@ describe('SetupWizardCard', () => {
       const { element } = await mount(SetupWizardCardComponent, card())
       const heading = headingOf(element)
 
-      expect(heading.dataset.component).toBe('common--heading')
+      expect(heading.dataset.component).toBe('ui--heading')
       expect(heading.dataset.size).toBe('medium')
       expect(heading.getAttribute('tabindex')).toBe('-1')
     })
@@ -145,7 +145,7 @@ describe('SetupWizardCard', () => {
       expect(steps.dataset.component).toBe('pairing--setup-steps')
       expect(parts).toBe(body)
       expect([...body.children].map(part => part.dataset.component ?? part.localName))
-        .toEqual(['common--heading', 'common--text', 'section', 'ol', 'common--banner'])
+        .toEqual(['ui--heading', 'ui--text', 'section', 'ol', 'ui--banner'])
     })
 
     test('leaves out each optional part that isn\'t given', async () => {
@@ -169,14 +169,14 @@ describe('SetupWizardCard', () => {
       const panel = panelOf(element)
       const title = element.querySelector('#wizard-connection-title')
       const badge = title.previousElementSibling
-      const list = componentOf(panel, 'common--description-list')
+      const list = componentOf(panel, 'ui--description-list')
 
       expect(panel.getAttribute('aria-labelledby')).toBe('wizard-connection-title')
       expect([...panel.classList]).toEqual(expect.arrayContaining(['tw:border-success']))
       expect(textOf(title)).toBe(CONNECTION_TITLE)
       expect(title.dataset.tone).toBe('success')
       expect(badge.getAttribute('aria-hidden')).toBe('true')
-      expect(badge.querySelector('svg').dataset.component).toBe('common--icon')
+      expect(badge.querySelector('svg').dataset.component).toBe('ui--icon')
       expect(list.dataset.layout).toBe('columns')
       expect(textOf(list)).toContain('Connected')
     })

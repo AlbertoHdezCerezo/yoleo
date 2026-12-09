@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { IconComponent } from '../../src/components/common/icon_component.js'
+import { IconComponent } from '../../src/lib/ui_framework/components/icon_component.js'
 import { mount } from './components.js'
 
 describe('mount', () => {
@@ -9,7 +9,7 @@ describe('mount', () => {
     const { element } = await mount(IconComponent, { values: { name: 'download' } })
 
     expect(element.isConnected).toBe(true)
-    expect(element.dataset.controller).toBe('yo-common--icon')
+    expect(element.dataset.controller).toBe('yo-ui--icon')
     expect(element.querySelector('path')).not.toBeNull()
   })
 
@@ -21,6 +21,6 @@ describe('mount', () => {
   })
 
   test('removes what the previous test mounted', () => {
-    expect(document.querySelector('[data-controller="yo-common--icon"]')).toBeNull()
+    expect(document.querySelector('[data-controller="yo-ui--icon"]')).toBeNull()
   })
 })

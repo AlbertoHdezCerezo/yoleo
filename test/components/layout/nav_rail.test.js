@@ -108,7 +108,7 @@ describe('NavRail', () => {
     test('the profile button holds the 36px avatar and is named by profileLabel, shown in its tooltip, then the initials', async () => {
       const { element } = await mount(NavRailComponent, RAIL)
       const button = profileButtonOf(element)
-      const avatar = componentsOf(button, 'common--avatar')[0]
+      const avatar = componentsOf(button, 'ui--avatar')[0]
       const [bubble, initials] = labelsOf(button)
 
       expect(button.getAttribute('type')).toBe('button')

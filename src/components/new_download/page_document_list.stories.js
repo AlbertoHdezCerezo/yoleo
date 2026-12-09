@@ -2,7 +2,7 @@ import { html, render } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { DocumentLink } from '../../lib/link_scraper/document_link.js'
-import { PickerFolder } from '../common/folder_picker_component.js'
+import { PickerFolder } from '../../lib/ui_framework/components/folder_picker_component.js'
 import { PageDocumentListComponent } from './page_document_list_component.js'
 
 export default { title: 'NewDownload/PageDocumentList', parameters: { layout: 'fullscreen' } }
@@ -164,7 +164,7 @@ const tryIt = () => {
     slots: { documents: documents({ expandedUrl: state.expandedUrl }), form: state.expandedUrl === OPENED ? FORM : undefined }
   })), container)
   // Only the first document has a form in this story: the others open without one.
-  container.addEventListener('yo-common--list-item:open', ({ target }) => {
+  container.addEventListener('yo-ui--list-item:open', ({ target }) => {
     state.expandedUrl = state.expandedUrl === target.dataset.url ? undefined : target.dataset.url
     draw()
   })

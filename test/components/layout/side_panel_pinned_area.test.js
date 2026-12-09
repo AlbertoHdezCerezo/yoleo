@@ -30,7 +30,7 @@ const errorFrom = (render) => {
 
 const eyebrowOf = element => document.getElementById(element.getAttribute('aria-labelledby'))
 const eyebrowRowOf = element => element.firstElementChild
-const closeButtonOf = element => element.querySelector('[data-controller="yo-common--icon-button"]')
+const closeButtonOf = element => element.querySelector('[data-controller="yo-ui--icon-button"]')
 
 // The Downloads view with a chosen download, as its ticket will have it: it hears Close.
 const heard = []
@@ -88,7 +88,7 @@ describe('SidePanelPinnedArea', () => {
       expect(element.localName).toBe('section')
       expect([...element.classList]).toEqual(expect.arrayContaining(LOOK))
       expect(element.getAttribute('aria-labelledby')).toBe(`${element.id}-eyebrow`)
-      expect(eyebrowOf(element).dataset.controller).toBe('yo-common--eyebrow')
+      expect(eyebrowOf(element).dataset.controller).toBe('yo-ui--eyebrow')
       expect(eyebrowOf(element).textContent).toBe('Now')
       expect(eyebrowRowOf(element).contains(eyebrowOf(element))).toBe(true)
       expect(eyebrowRowOf(element).nextElementSibling.innerHTML).toContain('<p>Annual report 2025</p>')
@@ -117,7 +117,7 @@ describe('SidePanelPinnedArea', () => {
       expect(eyebrowRowOf(element).lastElementChild).toBe(button)
       expect(button.dataset.variant).toBe('invisible')
       expect(button.dataset.size).toBe('small')
-      expect(button.querySelector('[data-controller="yo-common--icon"]').getAttribute('data-yo-common--icon-name-value')).toBe('x')
+      expect(button.querySelector('[data-controller="yo-ui--icon"]').getAttribute('data-yo-ui--icon-name-value')).toBe('x')
       expect(document.getElementById(button.getAttribute('aria-labelledby')).textContent).toBe('Close details')
     })
 

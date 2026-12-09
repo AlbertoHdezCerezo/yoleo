@@ -32,7 +32,7 @@ const errorFrom = (attempt) => {
   }
 }
 
-const componentOf = (element, name) => element.querySelector(`[data-component="common--${name}"]`)
+const componentOf = (element, name) => element.querySelector(`[data-component="ui--${name}"]`)
 const childrenOf = element => [...element.children]
 
 // The view that shows the outcome once the download has started, as New download will.
@@ -87,10 +87,10 @@ describe('DownloadOutcome', () => {
       expect(element.getAttribute('role')).toBe('status')
       expect(childrenOf(element)).toHaveLength(4)
       expect(badgeRow.textContent.trim()).toBe(TITLE)
-      expect(details.dataset.component).toBe('common--description-list')
+      expect(details.dataset.component).toBe('ui--description-list')
       expect(sentence.localName).toBe('p')
       expect(sentence.textContent).toBe(SENTENCE)
-      expect(follow.dataset.component).toBe('common--button')
+      expect(follow.dataset.component).toBe('ui--button')
     })
 
     test('the badge is a hidden check, next to the title in success', async () => {
@@ -99,8 +99,8 @@ describe('DownloadOutcome', () => {
 
       expect(badge.getAttribute('aria-hidden')).toBe('true')
       expect(badge.classList).toContain('tw:bg-success')
-      expect(componentOf(badge, 'icon').getAttribute('data-yo-common--icon-name-value')).toBe('check')
-      expect(title.dataset).toMatchObject({ component: 'common--text', tone: 'success', weight: 'semibold' })
+      expect(componentOf(badge, 'icon').getAttribute('data-yo-ui--icon-name-value')).toBe('check')
+      expect(title.dataset).toMatchObject({ component: 'ui--text', tone: 'success', weight: 'semibold' })
       expect(title.textContent).toBe(TITLE)
     })
 
@@ -120,7 +120,7 @@ describe('DownloadOutcome', () => {
       const follow = componentOf(element, 'button')
 
       expect(follow.dataset).toMatchObject({ variant: 'default', block: 'true' })
-      expect(componentOf(follow, 'icon').getAttribute('data-yo-common--icon-name-value')).toBe('arrow-right')
+      expect(componentOf(follow, 'icon').getAttribute('data-yo-ui--icon-name-value')).toBe('arrow-right')
       expect(follow.textContent.trim()).toBe('Follow it in YoLeo')
     })
 

@@ -23,10 +23,11 @@ class OperationsRegistry extends BaseRegistry {
   }
 }
 
-/** The UI components, by namespace: `Common.ProgressBar`, `yo-common--progress-bar`. */
+/** The UI components, by namespace: `Ui.ProgressBar`, `yo-ui--progress-bar`. */
 class ComponentsRegistry extends BaseRegistry {
   static {
     this.files('_component.js')
+    this.root('lib/ui_framework/components', { namespace: 'Ui' })
     this.root('components')
   }
 }

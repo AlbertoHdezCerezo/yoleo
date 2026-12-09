@@ -1,5 +1,5 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import { BannerComponent } from '../common/banner_component.js'
+import { BannerComponent } from '../../lib/ui_framework/components/banner_component.js'
 import { AppFooterComponent } from './app_footer_component.js'
 import { AreaHeaderComponent } from './area_header_component.js'
 import { NavRailComponent } from './nav_rail_component.js'

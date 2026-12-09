@@ -49,7 +49,7 @@ const calls = []
 
 class Button extends BaseComponent {
   static {
-    this.identifier = 'yo-common--button'
+    this.identifier = 'yo-ui--button'
     this.defaultTag('button', { allowed: ['button', 'a'] })
     this.variants('variant', { default: 'tw:bg-surface', primary: 'tw:bg-ink' }, { default: 'default' })
     this.variants('size', { small: 'tw:h-7', medium: 'tw:h-9' }, { default: 'medium' })
@@ -67,9 +67,9 @@ class Button extends BaseComponent {
 }
 
 // The descriptors Button writes for its own actions, before any caller's.
-const BUTTON_ACTIONS = 'click->yo-common--button#press focus->yo-common--button#focus'
+const BUTTON_ACTIONS = 'click->yo-ui--button#press focus->yo-ui--button#focus'
 // Button's own actions, with the caller's method on press.
-const BUTTON_ACTIONS_WITH_START = 'click->yo-common--button#press click->yo-downloads--new-download#start focus->yo-common--button#focus'
+const BUTTON_ACTIONS_WITH_START = 'click->yo-ui--button#press click->yo-downloads--new-download#start focus->yo-ui--button#focus'
 
 const label = { slots: { default: 'Download' } }
 
@@ -78,7 +78,7 @@ describe('BaseComponent', () => {
     describe('with a slot typed to a component', () => {
       class Picker extends BaseComponent {
         static {
-          this.identifier = 'yo-common--picker'
+          this.identifier = 'yo-ui--picker'
           this.rendersOne('trigger', { required: true })
           this.value('align', StimulusValueTypes.String, { default: 'start' })
           this.validates('alignMustBeASide')
@@ -93,7 +93,7 @@ describe('BaseComponent', () => {
 
       class Toolbar extends BaseComponent {
         static {
-          this.identifier = 'yo-common--toolbar'
+          this.identifier = 'yo-ui--toolbar'
           this.rendersOne('picker', { component: Picker })
         }
 
@@ -105,7 +105,7 @@ describe('BaseComponent', () => {
       test('validates with an id when the caller gives none, so the template can pass its id on', () => {
         class Item extends BaseComponent {
           static {
-            this.identifier = 'yo-common--item'
+            this.identifier = 'yo-ui--item'
             this.rendersOne('default', { required: true })
             this.validates('itemMustHaveAnId')
           }
@@ -115,7 +115,7 @@ describe('BaseComponent', () => {
 
         class Labelled extends BaseComponent {
           static {
-            this.identifier = 'yo-common--labelled'
+            this.identifier = 'yo-ui--labelled'
             this.rendersOne('item', { component: Item })
           }
 
@@ -143,15 +143,15 @@ describe('BaseComponent', () => {
         }
 
         expect(error).toBeInstanceOf(ArgumentError)
-        expect(error.component).toBe('yo-common--picker')
+        expect(error.component).toBe('yo-ui--picker')
       })
     })
 
     test('writes the identity from the identifier', () => {
       const element = renderInto(Button.render(label))
 
-      expect(element.dataset.component).toBe('common--button')
-      expect(element.dataset.controller).toBe('yo-common--button')
+      expect(element.dataset.component).toBe('ui--button')
+      expect(element.dataset.controller).toBe('yo-ui--button')
     })
 
     test('applies the caller\'s options last', () => {
@@ -182,7 +182,7 @@ describe('BaseComponent', () => {
       }))
 
       expect(Object.fromEntries(element.getAttributeNames().map(name => [name, element.getAttribute(name)]))).toEqual({
-        id: expect.stringMatching(/^yo-common--button-\d+$/),
+        id: expect.stringMatching(/^yo-ui--button-\d+$/),
         class: 'tw:inline-flex tw:border tw:bg-ink tw:h-9 tw:w-full',
         type: 'button',
         'aria-busy': 'false',
@@ -190,11 +190,11 @@ describe('BaseComponent', () => {
         'data-variant': 'primary',
         'data-size': 'medium',
         'data-busy': 'false',
-        'data-component': 'common--button',
-        'data-controller': 'yo-common--button',
-        'data-yo-common--button-variant-value': 'primary',
-        'data-yo-common--button-size-value': 'medium',
-        'data-yo-common--button-busy-value': 'false',
+        'data-component': 'ui--button',
+        'data-controller': 'yo-ui--button',
+        'data-yo-ui--button-variant-value': 'primary',
+        'data-yo-ui--button-size-value': 'medium',
+        'data-yo-ui--button-busy-value': 'false',
         'data-action': BUTTON_ACTIONS_WITH_START
       })
     })
@@ -223,7 +223,7 @@ describe('BaseComponent', () => {
     describe('for a subclass', () => {
       class DangerButton extends Button {
         static {
-          this.identifier = 'yo-common--danger-button'
+          this.identifier = 'yo-ui--danger-button'
           this.classes('tw:text-danger')
           this.value('confirm', StimulusValueTypes.Boolean)
         }
@@ -234,7 +234,7 @@ describe('BaseComponent', () => {
 
         expect(element.localName).toBe('button')
         expect(element.className).toBe('tw:inline-flex tw:border tw:text-danger tw:bg-surface tw:h-9')
-        expect(element.getAttribute('data-yo-common--danger-button-confirm-value')).toBe('true')
+        expect(element.getAttribute('data-yo-ui--danger-button-confirm-value')).toBe('true')
       })
 
       test('the parent keeps its own declarations', () => {
@@ -246,7 +246,7 @@ describe('BaseComponent', () => {
     describe('with .validates', () => {
       class Link extends BaseComponent {
         static {
-          this.identifier = 'yo-common--link'
+          this.identifier = 'yo-ui--link'
           this.defaultTag('a', { allowed: ['a', 'span'] })
           this.validates('linkMustHaveAnHref')
         }
@@ -267,7 +267,7 @@ describe('BaseComponent', () => {
     describe('with .defaultTag', () => {
       test('renders a div without a declaration', () => {
         class Panel extends BaseComponent {
-          static { this.identifier = 'yo-common--panel' }
+          static { this.identifier = 'yo-ui--panel' }
         }
 
         expect(renderInto(Panel.render()).localName).toBe('div')
@@ -284,7 +284,7 @@ describe('BaseComponent', () => {
       test('accepts any tag without an allowed list', () => {
         class Panel extends BaseComponent {
           static {
-            this.identifier = 'yo-common--panel'
+            this.identifier = 'yo-ui--panel'
             this.defaultTag('section')
           }
         }
@@ -296,7 +296,7 @@ describe('BaseComponent', () => {
     describe('with .value', () => {
       class Counter extends BaseComponent {
         static {
-          this.identifier = 'yo-common--counter'
+          this.identifier = 'yo-ui--counter'
           this.value('count', StimulusValueTypes.Number, { default: 1 })
           this.value('label', StimulusValueTypes.String)
           this.data({ summary: ({ count, label }) => `${label}:${count}` })
@@ -306,8 +306,8 @@ describe('BaseComponent', () => {
       test('writes the values the caller passes as Stimulus values', () => {
         const element = renderInto(Counter.render({ values: { count: 3 } }))
 
-        expect(element.getAttribute('data-yo-common--counter-count-value')).toBe('3')
-        expect(element.hasAttribute('data-yo-common--counter-label-value')).toBe(false)
+        expect(element.getAttribute('data-yo-ui--counter-count-value')).toBe('3')
+        expect(element.hasAttribute('data-yo-ui--counter-label-value')).toBe(false)
       })
 
       test('passes the declared default, or the type\'s empty value, to declaration functions', () => {
@@ -318,12 +318,12 @@ describe('BaseComponent', () => {
       test('accepts only the values in its in list', () => {
         class Menu extends BaseComponent {
           static {
-            this.identifier = 'yo-common--menu'
+            this.identifier = 'yo-ui--menu'
             this.value('align', StimulusValueTypes.String, { default: 'start', in: ['start', 'end'] })
           }
         }
 
-        expect(renderInto(Menu.render({ values: { align: 'end' } })).getAttribute('data-yo-common--menu-align-value')).toBe('end')
+        expect(renderInto(Menu.render({ values: { align: 'end' } })).getAttribute('data-yo-ui--menu-align-value')).toBe('end')
         expect(() => Menu.render({ values: { align: 'middle' } })).toThrow(ArgumentError)
       })
     })
@@ -357,7 +357,7 @@ describe('BaseComponent', () => {
         expect(element.className).toBe('tw:inline-flex tw:border tw:bg-ink tw:h-7')
         expect(element.dataset.variant).toBe('primary')
         expect(element.dataset.size).toBe('small')
-        expect(element.getAttribute('data-yo-common--button-variant-value')).toBe('primary')
+        expect(element.getAttribute('data-yo-ui--button-variant-value')).toBe('primary')
       })
 
       test('uses the default key when the caller passes none', () => {
@@ -365,14 +365,14 @@ describe('BaseComponent', () => {
 
         expect(element.dataset.variant).toBe('default')
         expect(element.dataset.size).toBe('medium')
-        expect(element.getAttribute('data-yo-common--button-size-value')).toBe('medium')
+        expect(element.getAttribute('data-yo-ui--button-size-value')).toBe('medium')
       })
 
       test('takes a boolean for a yes/no variant', () => {
         const element = renderInto(Button.render({ ...label, busy: true }))
 
         expect(element.dataset.busy).toBe('true')
-        expect(element.getAttribute('data-yo-common--button-busy-value')).toBe('true')
+        expect(element.getAttribute('data-yo-ui--button-busy-value')).toBe('true')
         expect(element.className).toContain('tw:opacity-60')
         expect(() => Button.render({ ...label, busy: 'yes' })).toThrow(ArgumentError)
       })
@@ -380,7 +380,7 @@ describe('BaseComponent', () => {
       test('writes a camelCase name as a kebab-case data attribute', () => {
         class Picker extends BaseComponent {
           static {
-            this.identifier = 'yo-common--picker'
+            this.identifier = 'yo-ui--picker'
             this.variants('alignContent', { center: 'tw:justify-center', start: 'tw:justify-start' }, { default: 'center' })
           }
         }
@@ -396,7 +396,7 @@ describe('BaseComponent', () => {
     describe('with .classes', () => {
       class Toggle extends BaseComponent {
         static {
-          this.identifier = 'yo-common--toggle'
+          this.identifier = 'yo-ui--toggle'
           this.classes('tw:inline-flex')
           this.classes('tw:ring')
         }
@@ -425,7 +425,7 @@ describe('BaseComponent', () => {
       test('writes data attributes with camelCase keys', () => {
         class Section extends BaseComponent {
           static {
-            this.identifier = 'yo-common--section'
+            this.identifier = 'yo-ui--section'
             this.data({ testId: 'downloads' })
           }
         }
@@ -442,11 +442,11 @@ describe('BaseComponent', () => {
 
       test('refuses options a typed slot\'s component refuses, in render()', () => {
         class Hint extends BaseComponent {
-          static { this.identifier = 'yo-common--hint' }
+          static { this.identifier = 'yo-ui--hint' }
         }
         class Field extends BaseComponent {
           static {
-            this.identifier = 'yo-common--field'
+            this.identifier = 'yo-ui--field'
             this.rendersOne('hint', { component: Hint })
           }
 
@@ -462,7 +462,7 @@ describe('BaseComponent', () => {
     describe('with .rendersMany', () => {
       class List extends BaseComponent {
         static {
-          this.identifier = 'yo-common--list'
+          this.identifier = 'yo-ui--list'
           this.rendersMany('items', { required: true })
         }
       }
@@ -503,7 +503,7 @@ describe('BaseComponent', () => {
       describe('with Stimulus', () => {
         class Send extends BaseComponent {
           static {
-            this.identifier = 'yo-common--send'
+            this.identifier = 'yo-ui--send'
             this.defaultTag('button')
             this.variants('busy', { false: '', true: 'tw:opacity-60' }, { default: false })
             this.value('count', StimulusValueTypes.Number)
@@ -535,7 +535,7 @@ describe('BaseComponent', () => {
         test('a child in its parent\'s template reads its values and targets, and runs its own method and then the parent\'s', async () => {
           const { element } = await stimulus.mount(Form.render())
           const sendElement = element.firstElementChild
-          const send = stimulus.application.getControllerForElementAndIdentifier(sendElement, 'yo-common--send')
+          const send = stimulus.application.getControllerForElementAndIdentifier(sendElement, 'yo-ui--send')
 
           expect(send.busyValue).toBe(true)
           expect(send.countValue).toBe(2)
@@ -569,7 +569,7 @@ describe('BaseComponent', () => {
     }
 
     class Panel extends BaseComponent {
-      static { this.identifier = 'yo-common--panel' }
+      static { this.identifier = 'yo-ui--panel' }
     }
 
     const paper = { title: 'A paper' }
@@ -603,7 +603,7 @@ describe('BaseComponent', () => {
     test('places a typed slot as its component, or renders it with extra options', () => {
       class Hint extends BaseComponent {
         static {
-          this.identifier = 'yo-common--hint'
+          this.identifier = 'yo-ui--hint'
           this.rendersOne('default')
         }
 
@@ -614,7 +614,7 @@ describe('BaseComponent', () => {
 
       class Field extends BaseComponent {
         static {
-          this.identifier = 'yo-common--field'
+          this.identifier = 'yo-ui--field'
           this.rendersOne('hint', { component: Hint })
         }
 
@@ -625,7 +625,7 @@ describe('BaseComponent', () => {
 
       const hint = renderInto(Field.render({ id: 'name', slots: { hint: 'Up to 100 characters' } })).firstElementChild
 
-      expect(hint.dataset.controller).toBe('yo-common--hint')
+      expect(hint.dataset.controller).toBe('yo-ui--hint')
       expect(hint.id).toBe('name-hint')
       expect(hint.textContent).toBe('Up to 100 characters')
       expect(renderInto(Field.render({ id: 'name' })).children).toHaveLength(0)
@@ -699,7 +699,7 @@ describe('BaseComponent', () => {
 
     class Button extends BaseComponent {
       static {
-        this.identifier = 'yo-common--button'
+        this.identifier = 'yo-ui--button'
         this.defaultTag('button')
         this.variants('busy', { false: '', true: 'tw:opacity-60' }, { default: false })
         this.rendersOne('default', { required: true })
@@ -718,7 +718,7 @@ describe('BaseComponent', () => {
 
     class Options extends BaseComponent {
       static {
-        this.identifier = 'yo-common--options'
+        this.identifier = 'yo-ui--options'
         this.variants('open', { false: '', true: 'tw:ring' }, { default: false })
         this.rendersOne('default')
         this.prop('folder')
@@ -794,7 +794,7 @@ describe('BaseComponent', () => {
       describe('when the component can\'t render a value it set', () => {
         class Gauge extends BaseComponent {
           static {
-            this.identifier = 'yo-common--gauge'
+            this.identifier = 'yo-ui--gauge'
             this.value('level', StimulusValueTypes.Number)
             this.validates('levelCannotBeNegative')
           }
@@ -840,8 +840,8 @@ describe('BaseComponent', () => {
 
     describe('a download view', () => {
       const parts = element => ({
-        options: element.querySelector('[data-controller="yo-common--options"]'),
-        button: element.querySelector('[data-controller="yo-common--button"]')
+        options: element.querySelector('[data-controller="yo-ui--options"]'),
+        button: element.querySelector('[data-controller="yo-ui--button"]')
       })
 
       test('an event goes up, the parent changes its value, and the change comes down to the child', async () => {

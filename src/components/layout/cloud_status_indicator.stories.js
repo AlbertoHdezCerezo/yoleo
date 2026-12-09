@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor } from 'storybook/test'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../.storybook/showcase.js'
 import { html } from '../../lib/ui_framework/index.js'
-import { AvatarComponent } from '../common/avatar_component.js'
+import { AvatarComponent } from '../../lib/ui_framework/components/avatar_component.js'
 import { CloudStatusIndicatorComponent } from './cloud_status_indicator_component.js'
 import { NavRailComponent } from './nav_rail_component.js'
 

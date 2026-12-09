@@ -71,7 +71,7 @@ describe('LinkMark', () => {
 
       expect(element.localName).toBe('span')
       expect(element.querySelectorAll('button')).toHaveLength(1)
-      expect(button.dataset.controller).toBe('yo-common--button')
+      expect(button.dataset.controller).toBe('yo-ui--button')
       expect(button.dataset.variant).toBe('primary')
       expect(button.id).toBe('mark-button')
       expect(button.getAttribute('aria-label')).toBe(LABEL)

@@ -42,10 +42,10 @@ const errorFrom = (render) => {
 
 const words = element => element.textContent.replace(/\s+/g, ' ').trim()
 const headingOf = element => element.querySelector('h2')
-const counterOf = element => headingOf(element).querySelector('[data-component="common--counter"]')
-const rowsOf = element => [...element.querySelectorAll('[data-component="common--list-item"]')]
+const counterOf = element => headingOf(element).querySelector('[data-component="ui--counter"]')
+const rowsOf = element => [...element.querySelectorAll('[data-component="ui--list-item"]')]
 const statusOf = element => element.querySelector('[role="status"]')
-const iconName = icon => icon.getAttribute('data-yo-common--icon-name-value')
+const iconName = icon => icon.getAttribute('data-yo-ui--icon-name-value')
 // the row's leading and trailing visuals, around its main column
 const visualsOf = item => [...item.querySelectorAll(':scope > div > span > svg')].map(iconName)
 const titleButtonOf = item => document.getElementById(`${item.id}-title`).closest('button')
@@ -98,7 +98,7 @@ describe('PageDocumentList', () => {
     test('looking: shows a Spinner and the note in a status region, and no number', async () => {
       const { element } = await mount(PageDocumentListComponent, { status: 'looking', values: { title: TITLE }, slots: { note: LOOKING } })
 
-      expect(statusOf(element).querySelector('[data-component="common--spinner"]')).not.toBeNull()
+      expect(statusOf(element).querySelector('[data-component="ui--spinner"]')).not.toBeNull()
       expect(words(statusOf(element))).toBe(LOOKING)
       expect(counterOf(element)).toBeNull()
       expect(rowsOf(element)).toHaveLength(0)
@@ -124,8 +124,8 @@ describe('PageDocumentList', () => {
       })
 
       expect(words(statusOf(element))).toBe(NONE)
-      expect(statusOf(element).querySelector('[data-component="common--icon"]')).not.toBeNull()
-      expect(statusOf(element).querySelector('[data-component="common--spinner"]')).toBeNull()
+      expect(statusOf(element).querySelector('[data-component="ui--icon"]')).not.toBeNull()
+      expect(statusOf(element).querySelector('[data-component="ui--spinner"]')).toBeNull()
       expect(words(counterOf(element))).toBe('0')
     })
 
@@ -146,7 +146,7 @@ describe('PageDocumentList', () => {
       rowsOf(element).forEach(item => {
         expect(titleButtonOf(item)).not.toBeNull()
         expect(visualsOf(item)).toEqual(['chevron-right'])
-        expect(item.querySelector('[data-component="common--list-item-description"]').dataset.iconColumn).toBe('false')
+        expect(item.querySelector('[data-component="ui--list-item-description"]').dataset.iconColumn).toBe('false')
       })
     })
 
@@ -164,9 +164,9 @@ describe('PageDocumentList', () => {
         expect(titleButtonOf(open).getAttribute('aria-expanded')).toBe('true')
         expect(titleButtonOf(closed).getAttribute('aria-expanded')).toBe('false')
         expect(open.querySelector('form[data-component="new-download--download-form"]')).not.toBeNull()
-        expect(open.querySelector('[data-component="common--list-item-description"]')).toBeNull()
+        expect(open.querySelector('[data-component="ui--list-item-description"]')).toBeNull()
         expect(closed.querySelector('form')).toBeNull()
-        expect(closed.querySelector('[data-component="common--list-item-description"]')).not.toBeNull()
+        expect(closed.querySelector('[data-component="ui--list-item-description"]')).not.toBeNull()
       })
 
       test('the open row is prominent with the ink bar, and its form is the popup’s', async () => {

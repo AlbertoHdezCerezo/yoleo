@@ -1,13 +1,13 @@
 import { BYTES_IN_A_MEGABYTE, SUPPORTED_FORMATS } from '../../app/models/download_configuration.js'
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
-import { ButtonComponent } from '../common/button_component.js'
-import { CheckboxGroupComponent } from '../common/checkbox_group_component.js'
-import { FormControlComponent, FORM_CONTROL_LABEL_WIDTHS, FORM_CONTROL_LAYOUTS } from '../common/form_control_component.js'
-import { InlineMessageComponent } from '../common/inline_message_component.js'
-import { TextComponent } from '../common/text_component.js'
-import { TextInputComponent } from '../common/text_input_component.js'
-import { ToggleComponent } from '../common/toggle_component.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import { CheckboxGroupComponent } from '../../lib/ui_framework/components/checkbox_group_component.js'
+import { FormControlComponent, FORM_CONTROL_LABEL_WIDTHS, FORM_CONTROL_LAYOUTS } from '../../lib/ui_framework/components/form_control_component.js'
+import { InlineMessageComponent } from '../../lib/ui_framework/components/inline_message_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
+import { TextInputComponent } from '../../lib/ui_framework/components/text_input_component.js'
+import { ToggleComponent } from '../../lib/ui_framework/components/toggle_component.js'
 
 /** The fields, then the buttons, 20px apart. */
 const FIELDS = 'tw:flex tw:min-w-0 tw:flex-col tw:gap-5'
@@ -43,9 +43,9 @@ const EDITED_ATTRIBUTES = Object.freeze({
 })
 
 /**
- * @param {import('../common/folder_picker_component.js').PickerFolder[]} folders
+ * @param {import('../../lib/ui_framework/components/folder_picker_component.js').PickerFolder[]} folders
  * @param {string} path
- * @returns {import('../common/folder_picker_component.js').PickerFolder | undefined} the folder at that path, at
+ * @returns {import('../../lib/ui_framework/components/folder_picker_component.js').PickerFolder | undefined} the folder at that path, at
  *   any depth of what is listed
  */
 const folderAt = (folders, path) => folders
@@ -184,7 +184,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * @param {object} options
    * @param {ConfigurationEditorWords} options.words
    * @param {ConfigurationEditorDraft} [options.draft]
-   * @param {import('../common/folder_picker_component.js').PickerFolder[]} options.folders the folder picker's
+   * @param {import('../../lib/ui_framework/components/folder_picker_component.js').PickerFolder[]} options.folders the folder picker's
    *   folders, from the top level
    * @returns {import('../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} the editor's
    *   options, to which the view adds its id, its title's id, its actions, whether the folders are loading and

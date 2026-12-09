@@ -4,8 +4,8 @@
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
-import { PickerFolder } from '../../../src/components/common/folder_picker_component.js'
-import { icons } from '../../../src/components/common/icons.js'
+import { PickerFolder } from '../../../src/lib/ui_framework/components/folder_picker_component.js'
+import { icons } from '../../../src/lib/ui_framework/components/icons.js'
 import { ConfigurationEditorComponent } from '../../../src/components/configurations/configuration_editor_component.js'
 import SiteConfigurationRow from '../../../src/components/configurations/site_configuration_row.js'
 import { BaseComponent, StimulusValueTypes } from '../../../src/lib/ui_framework/index.js'
@@ -48,7 +48,7 @@ class Configurations extends BaseComponent {
   }
 
   static template () {
-    return Components.Common.List.render({ aria: { label: 'Sites' }, selecting: this.selecting, slots: { items: rowsOf(this) } })
+    return Components.Ui.List.render({ aria: { label: 'Sites' }, selecting: this.selecting, slots: { items: rowsOf(this) } })
   }
 
   toggleOpen () { reported.push('open') }
@@ -84,7 +84,7 @@ const mountRow = async (configuration, options = {}, { selecting = false } = {})
   application.register(Configurations.identifier, Configurations)
   render(Configurations.render({ values: { selecting } }), container)
   await application.start()
-  return container.querySelector('[data-controller="yo-common--list-item"]')
+  return container.querySelector('[data-controller="yo-ui--list-item"]')
 }
 
 const errorFrom = (call) => {
@@ -104,7 +104,7 @@ const optionsErrorFor = (configuration, options) => errorFrom(() => SiteConfigur
 }))
 
 const shapesOf = icon => [...icon.children].map(child => child.outerHTML).join('')
-const descriptionsOf = row => [...row.querySelectorAll('[data-controller="yo-common--list-item-description"]')]
+const descriptionsOf = row => [...row.querySelectorAll('[data-controller="yo-ui--list-item-description"]')]
 const lineTextOf = line => line.textContent.replace(/\s+/g, ' ').trim()
 const titleButtonOf = row => row.querySelector('#configuration-1-title').closest('button')
 const visualsOf = row => [...row.querySelectorAll(':scope > div > span > svg')]

@@ -1,10 +1,10 @@
 import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { ButtonComponent } from '../common/button_component.js'
-import { DescriptionListComponent } from '../common/description_list_component.js'
-import { DocumentThumbnailComponent } from '../common/document_thumbnail_component.js'
-import { HeadingComponent } from '../common/heading_component.js'
-import { ListItemDescriptionComponent } from '../common/list_item_description_component.js'
-import StateLabel from '../common/state_label.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import { DescriptionListComponent } from '../../lib/ui_framework/components/description_list_component.js'
+import { DocumentThumbnailComponent } from '../../lib/ui_framework/components/document_thumbnail_component.js'
+import { HeadingComponent } from '../../lib/ui_framework/components/heading_component.js'
+import { ListItemDescriptionComponent } from '../../lib/ui_framework/components/list_item_description_component.js'
+import StateLabel from '../../lib/ui_framework/components/state_label.js'
 
 /** The DocumentThumbnailComponent size each surface shows, as its scale says (#203). */
 const THUMBNAIL_SIZES = { popup: 'medium', sidePanel: 'medium', manager: 'large' }

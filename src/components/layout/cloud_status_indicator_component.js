@@ -1,7 +1,7 @@
 import { BaseComponent, html, StimulusValueTypes } from '../../lib/ui_framework/index.js'
-import { ButtonComponent, BUTTON_SIZES } from '../common/button_component.js'
-import { IconComponent } from '../common/icon_component.js'
-import { SpinnerComponent } from '../common/spinner_component.js'
+import { ButtonComponent, BUTTON_SIZES } from '../../lib/ui_framework/components/button_component.js'
+import { IconComponent } from '../../lib/ui_framework/components/icon_component.js'
+import { SpinnerComponent } from '../../lib/ui_framework/components/spinner_component.js'
 
 /** The states; while checking, a small SpinnerComponent shows in place of the dot. */
 const STATES = ['connected', 'checking', 'notConnected', 'noAccess']

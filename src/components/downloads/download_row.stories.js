@@ -1,8 +1,8 @@
 import { html } from 'lit-html'
 import { appearances, column, example, section, showcase } from '../../../.storybook/showcase.js'
-import { ListComponent } from '../common/list_component.js'
-import { ListCountBarComponent } from '../common/list_count_bar_component.js'
-import { SelectionPanelComponent } from '../common/selection_panel_component.js'
+import { ListComponent } from '../../lib/ui_framework/components/list_component.js'
+import { ListCountBarComponent } from '../../lib/ui_framework/components/list_count_bar_component.js'
+import { SelectionPanelComponent } from '../../lib/ui_framework/components/selection_panel_component.js'
 import DownloadRow from './download_row.js'
 
 // No Playground: DownloadRow is not a component, only the options it gives a ListItem.

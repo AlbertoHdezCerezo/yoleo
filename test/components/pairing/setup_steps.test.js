@@ -17,9 +17,9 @@ const errorFrom = (render) => {
   }
 }
 
-const eyebrowOf = element => element.querySelector('[data-controller="yo-common--eyebrow"]')
-const barOf = element => element.querySelector('[data-controller="yo-common--progress-bar"]')
-const segmentsOf = element => [...element.querySelectorAll('[data-controller="yo-common--progress-bar-segment"]')]
+const eyebrowOf = element => element.querySelector('[data-controller="yo-ui--eyebrow"]')
+const barOf = element => element.querySelector('[data-controller="yo-ui--progress-bar"]')
+const segmentsOf = element => [...element.querySelectorAll('[data-controller="yo-ui--progress-bar-segment"]')]
 const isFilled = segment => segment.classList.contains('tw:bg-ink')
 
 describe('SetupSteps', () => {
@@ -93,7 +93,7 @@ describe('SetupSteps', () => {
       const error = errorFrom(() => render(SetupStepsComponent.render({ values: { ...FIRST, title: ' ' } }), document.createElement('div')))
 
       expect(error).toBeInstanceOf(ArgumentError)
-      expect(error.component).toBe('yo-common--progress-bar')
+      expect(error.component).toBe('yo-ui--progress-bar')
     })
 
     test('refuses a tag other than div', () => {

@@ -19,8 +19,8 @@ const errorFrom = (attempt) => {
   }
 }
 
-const componentsIn = (element, name) => [...element.querySelectorAll(`[data-controller="yo-common--${name}"]`)]
-const iconNameOf = button => button.querySelector('[data-controller="yo-common--icon"]').getAttribute('data-yo-common--icon-name-value')
+const componentsIn = (element, name) => [...element.querySelectorAll(`[data-controller="yo-ui--${name}"]`)]
+const iconNameOf = button => button.querySelector('[data-controller="yo-ui--icon"]').getAttribute('data-yo-ui--icon-name-value')
 const tooltipOf = button => button.querySelector('[role="tooltip"]')
 
 describe('AreaHeader', () => {
@@ -35,7 +35,7 @@ describe('AreaHeader', () => {
       expect([...element.classList]).toEqual(expect.arrayContaining(SIZE_CLASSES.small))
       expect(headings).toHaveLength(1)
       expect(headings[0].textContent).toBe('Downloads')
-      expect({ ...headings[0].firstElementChild.dataset }).toEqual(expect.objectContaining({ component: 'common--text', font: 'ui', size: 'medium', weight: 'semibold' }))
+      expect({ ...headings[0].firstElementChild.dataset }).toEqual(expect.objectContaining({ component: 'ui--text', font: 'ui', size: 'medium', weight: 'semibold' }))
     })
 
     test('the large size renders the title as a large Heading h1', async () => {
@@ -46,7 +46,7 @@ describe('AreaHeader', () => {
       expect([...element.classList]).toEqual(expect.arrayContaining(SIZE_CLASSES.large))
       SIZE_CLASSES.small.forEach(name => expect(element.classList).not.toContain(name))
       expect(element.querySelectorAll('h1')).toHaveLength(1)
-      expect(heading.dataset.controller).toBe('yo-common--heading')
+      expect(heading.dataset.controller).toBe('yo-ui--heading')
       expect(heading.dataset.size).toBe('large')
       expect(heading.textContent).toBe('Downloads')
     })
@@ -94,7 +94,7 @@ describe('AreaHeader', () => {
       const [trigger] = componentsIn(menu, 'icon-button')
       const [select] = componentsIn(element, 'button')
 
-      expect(menu.getAttribute('data-yo-common--menu-align-value')).toBe('end')
+      expect(menu.getAttribute('data-yo-ui--menu-align-value')).toBe('end')
       expect(select.compareDocumentPosition(menu) & window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(trigger.dataset.variant).toBe('invisible')
       expect(trigger.dataset.size).toBe('small')

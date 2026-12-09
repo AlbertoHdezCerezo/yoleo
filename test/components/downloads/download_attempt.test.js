@@ -45,7 +45,7 @@ const errorFrom = (attempt) => {
   }
 }
 
-const labelOf = element => element.querySelector('[data-component="common--label"]')
+const labelOf = element => element.querySelector('[data-component="ui--label"]')
 const foldRowOf = element => element.querySelector('header + button')
 const stepsOf = element => element.querySelector('ul')
 const rowsOf = element => [...(stepsOf(element)?.children ?? [])]
@@ -93,7 +93,7 @@ describe('DownloadAttempt', () => {
 
       expect(label.dataset.variant).toBe(variant)
       expect(label.dataset.solid).toBe(solid)
-      expect(label.querySelector('svg').getAttribute('data-yo-common--icon-name-value')).toBe(icon)
+      expect(label.querySelector('svg').getAttribute('data-yo-ui--icon-name-value')).toBe(icon)
     })
 
     test('renders the heading at the level given', async () => {
@@ -248,7 +248,7 @@ describe('DownloadAttempt', () => {
       return mount(DownloadAttemptComponent, { ...options, values: { ...options.values, open: true } })
     }
     const detailsOf = element => [...element.querySelectorAll('header dl > div')].map(item => [item.querySelector('dt').textContent.trim(), item.querySelector('dd').textContent.trim()])
-    const stepTitlesOf = element => rowsOf(element).map(row => row.querySelector('[data-component="common--list-item-title"]').textContent.trim())
+    const stepTitlesOf = element => rowsOf(element).map(row => row.querySelector('[data-component="ui--list-item-title"]').textContent.trim())
     const linesOf = row => [...row.querySelectorAll('ol > li')]
 
     test('heads the card with its number, its state and its times', async () => {
@@ -286,7 +286,7 @@ describe('DownloadAttempt', () => {
 
     test('has one row per step, named and drawn by its stage, then one for the stages not reached', async () => {
       const { element } = await mountOf({ state: 'sending', steps: [step('fetch', 'reading', 't1', 't2'), step('parse', 'reading', 't2', 't3'), step('send', 'sending', 't3')] })
-      const icons = rowsOf(element).map(row => row.querySelector('svg').getAttribute('data-yo-common--icon-name-value'))
+      const icons = rowsOf(element).map(row => row.querySelector('svg').getAttribute('data-yo-ui--icon-name-value'))
 
       expect(stepTitlesOf(element)).toEqual(['Get', 'Check', 'Send'])
       expect(icons).toEqual(['download', 'file', 'tablet'])
@@ -411,7 +411,7 @@ describe('DownloadAttempt', () => {
       const value = element.querySelector('header dl > div:last-child dd')
 
       expect(detailsOf(element).at(-1)).toEqual([term, `fetch ${failure?.reason ?? null} 5`])
-      expect(value.querySelector('[data-component="common--text"]')?.dataset.tone).toBe(tone)
+      expect(value.querySelector('[data-component="ui--text"]')?.dataset.tone).toBe(tone)
     })
 
     test('an attempt cancelled before its first stage says so with nothing to point at', () => {

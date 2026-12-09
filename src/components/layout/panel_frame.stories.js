@@ -1,11 +1,11 @@
 import { html } from 'lit-html'
 import { playground } from '../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../.storybook/showcase.js'
-import { ButtonComponent } from '../common/button_component.js'
-import { ListComponent } from '../common/list_component.js'
-import { ProgressBarComponent } from '../common/progress_bar_component.js'
-import { SearchFilterBarComponent } from '../common/search_filter_bar_component.js'
-import { TextComponent } from '../common/text_component.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import { ListComponent } from '../../lib/ui_framework/components/list_component.js'
+import { ProgressBarComponent } from '../../lib/ui_framework/components/progress_bar_component.js'
+import { SearchFilterBarComponent } from '../../lib/ui_framework/components/search_filter_bar_component.js'
+import { TextComponent } from '../../lib/ui_framework/components/text_component.js'
 import { PanelFrameComponent } from './panel_frame_component.js'
 
 export default { title: 'Layout/PanelFrame', parameters: { layout: 'fullscreen' } }

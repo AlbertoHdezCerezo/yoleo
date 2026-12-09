@@ -1,5 +1,5 @@
 import { BaseComponent, html } from '../../lib/ui_framework/index.js'
-import { BlankslateComponent } from '../common/blankslate_component.js'
+import { BlankslateComponent } from '../../lib/ui_framework/components/blankslate_component.js'
 
 /** The BlankslateComponent size closest to the boards' placeholder (a 17px title, a 13px sentence). */
 const PLACEHOLDER_SIZE = 'normal'

@@ -27,11 +27,11 @@ const errorFrom = (attempt) => {
   }
 }
 
-const cardOf = element => element.querySelector('[data-component="common--card"]')
-const thumbnailOf = element => element.querySelector('[data-component="common--document-thumbnail"]')
+const cardOf = element => element.querySelector('[data-component="ui--card"]')
+const thumbnailOf = element => element.querySelector('[data-component="ui--document-thumbnail"]')
 const titleOf = element => thumbnailOf(element).nextElementSibling.firstElementChild
-const linesOf = element => [...element.querySelectorAll('[data-component="common--list-item-description"]')]
-const iconOf = line => line.querySelector('svg').getAttribute('data-yo-common--icon-name-value')
+const linesOf = element => [...element.querySelectorAll('[data-component="ui--list-item-description"]')]
+const iconOf = line => line.querySelector('svg').getAttribute('data-yo-ui--icon-name-value')
 const wordsOf = line => line.textContent.replace(/\s+/g, ' ').trim()
 
 describe('LinkedDownloadCard', () => {
@@ -67,7 +67,7 @@ describe('LinkedDownloadCard', () => {
       const { element } = await mount(LinkedDownloadCardComponent, card())
 
       expect(thumbnailOf(element).dataset.size).toBe('xsmall')
-      expect(thumbnailOf(element).getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('')
+      expect(thumbnailOf(element).getAttribute('data-yo-ui--document-thumbnail-format-value')).toBe('')
       expect(thumbnailOf(element).getAttribute('aria-hidden')).toBe('true')
     })
 
@@ -110,7 +110,7 @@ describe('LinkedDownloadCard', () => {
     test('the format turns the thumbnail into the format tile', async () => {
       const { element } = await mount(LinkedDownloadCardComponent, card({ values: { format: 'EPUB' } }))
 
-      expect(thumbnailOf(element).getAttribute('data-yo-common--document-thumbnail-format-value')).toBe('EPUB')
+      expect(thumbnailOf(element).getAttribute('data-yo-ui--document-thumbnail-format-value')).toBe('EPUB')
       expect(thumbnailOf(element).textContent.trim()).toBe('EPUB')
     })
 

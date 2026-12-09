@@ -14,10 +14,10 @@ describe('register', () => {
     class Button extends BaseComponent {}
     class ProgressBar extends BaseComponent {}
     class Form extends BaseComponent {}
-    register(fakeApplication(), { Common: { Button, ProgressBar }, NewDownload: { Form } })
+    register(fakeApplication(), { Ui: { Button, ProgressBar }, NewDownload: { Form } })
 
-    expect(Button.identifier).toBe('yo-common--button')
-    expect(ProgressBar.identifier).toBe('yo-common--progress-bar')
+    expect(Button.identifier).toBe('yo-ui--button')
+    expect(ProgressBar.identifier).toBe('yo-ui--progress-bar')
     expect(Form.identifier).toBe('yo-new-download--form')
   })
 
@@ -33,9 +33,9 @@ describe('register', () => {
   test('registers each component with Stimulus under its identifier', () => {
     class Button extends BaseComponent {}
     const application = fakeApplication()
-    register(application, { Common: { Button } })
+    register(application, { Ui: { Button } })
 
-    expect(application.registered).toEqual([{ identifier: 'yo-common--button', controller: Button }])
+    expect(application.registered).toEqual([{ identifier: 'yo-ui--button', controller: Button }])
   })
 
   test('refuses a component whose definition is wrong, before registering it', () => {
@@ -46,7 +46,7 @@ describe('register', () => {
     }
     const application = fakeApplication()
 
-    expect(() => register(application, { Common: { Button } })).toThrow(DeclarationError)
+    expect(() => register(application, { Ui: { Button } })).toThrow(DeclarationError)
     expect(application.registered).toEqual([])
   })
 
@@ -56,6 +56,6 @@ describe('register', () => {
     register(application, Components)
 
     expect(application.registered).not.toHaveLength(0)
-    expect(application.registered).toContainEqual({ identifier: 'yo-common--progress-bar', controller: Components.Common.ProgressBar })
+    expect(application.registered).toContainEqual({ identifier: 'yo-ui--progress-bar', controller: Components.Ui.ProgressBar })
   })
 })

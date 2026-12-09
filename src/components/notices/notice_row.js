@@ -1,5 +1,5 @@
-import { ButtonComponent } from '../common/button_component.js'
-import StateLabel from '../common/state_label.js'
+import { ButtonComponent } from '../../lib/ui_framework/components/button_component.js'
+import StateLabel from '../../lib/ui_framework/components/state_label.js'
 import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
 
 /**
@@ -15,7 +15,7 @@ import { ArgumentError, describe } from '../../lib/ui_framework/errors.js'
  * its own. Every word and method comes from the view (CU-1, CU-2).
  *
  * @example
- * Common.List.render({
+ * Ui.List.render({
  *   aria: { label: 'Notices' },
  *   slots: {
  *     items: [NoticeRow.forNotice('failed').itemWith({

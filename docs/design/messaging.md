@@ -84,7 +84,7 @@ A page's listeners never return `true` and never call `sendResponse`: an event o
 The sender is read from the browser's own information about it (`onMessage`'s second argument), never from the message (`Sender`, in `sender.js`):
 
 - **YoLeo** is a document of this extension: its `id` is this extension's and its `url` is inside the extension. A content script shares the extension's `id` but runs inside a web page, so its `url` is the web page's: it is not YoLeo.
-- **A YoLeo page** is YoLeo, at one of the pages' paths in the built extension: `action/index.html` (`'popup'`), `sidebar/index.html` (`'sidePanel'`) or `options/index.html` (`'manager'`). Extension.js names each page's folder after its manifest key, not after its source folder (`src/popup/`, `src/side_panel/`, `src/manager/`).
+- **A YoLeo page** is YoLeo, at one of the pages' paths in the built extension: `action/index.html` (`'popup'`), `sidebar/index.html` (`'sidePanel'`) or `options/index.html` (`'manager'`). Extension.js names each page's folder after its manifest key, not after its source file (`src/app/initializers/popup.html`, `side_panel.html`, `manager.html`).
 
 The router accepts events only from YoLeo's pages (code-quality §6); content scripts will get their own restricted list with the widget. A page accepts broadcasts only from YoLeo. A reply is from `'background'`: only the background replies, and `sendResponse` carries no sender of its own.
 
@@ -130,10 +130,9 @@ A context is anything with:
 `MessageClient` has all four, so a page's `MessageClient` is its application context as it is. Views use them through the event and manager classes, only ever with events:
 
 ```js
-// a page (src/app/initializers/popup.js), once the app shell provides it
-const application = Application.start()
-provideContext(document.body, new MessageClient({ runtime: browserApi().runtime, sender: 'popup', logger }))
-register(application, Components)
+// a page (src/app/initializers/start_page.js, docs/design/pages.md)
+provideContext(document.body, new MessageClient({ runtime: extensionApi().runtime, sender: 'popup', logger }))
+register(Application.start(), Components)
 
 // a view
 connect () {
@@ -156,7 +155,7 @@ async load () {
 
 **`provideContext(element, context)`** ties a context to an element. **`contextOf(element)`** returns the context of the nearest element, the element itself included, that has one; with none up to the root it raises a `ContextError`, since a page or a story that forgot to provide one is a bug. It is a lookup by element, not a global, so a Storybook docs page that shows several stories at once gives each its own context.
 
-- **The extension:** each page provides its `MessageClient` to its `body` before registering the components. The app shell ticket adds that line to every page; until then no page provides a context. A background manager with no `run` yet replies `EventFailed` (`'INTERNAL'`), and the view shows its failure or empty state.
+- **The extension:** each page provides its `MessageClient` to its `body` before registering the components (`startPage`, [pages.md](pages.md#the-pages)). A background manager with no `run` yet replies `EventFailed` (`'INTERNAL'`), and the view shows its failure or empty state.
 - **Storybook and the specs** use the mock context and a seeded vault, below. No extension page does.
 
 ### The mock context
@@ -215,4 +214,4 @@ export const AccessLost = {
 
 ## Not yet
 
-The events each area sends, and each view's mock answers with them; page scripts' restricted list, with the widget; each page providing its `MessageClient` as its application context, in the app shell ticket; the side panel and Manager pages, whose paths `sender.js` names ahead of them.
+The events each area sends, and each view's mock answers with them; page scripts' restricted list, with the widget, whose content script will send its events as `'widget'` ([#335](https://github.com/AlbertoHdezCerezo/yoleo/issues/335)): until then the router answers any message that is not from a YoLeo page with `EventFailed` (`'INTERNAL'`).

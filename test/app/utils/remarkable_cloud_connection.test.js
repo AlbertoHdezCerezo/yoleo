@@ -170,11 +170,11 @@ describe('RemarkableCloudConnection', () => {
   })
 
   describe('#checkConnectivity', () => {
-    test('resolves when the account YoLeo is connected to answers', async () => {
+    test('resolves with the account YoLeo is connected to, once it answers', async () => {
       const { cloud, connection } = aConnection()
       await Account.connect({ cloudAccountId: cloud.accountId })
 
-      await expect(connection.checkConnectivity()).resolves.toBeUndefined()
+      expect((await connection.checkConnectivity()).id).toBe(cloud.accountId)
       expect((await Account.connected()).status).toBe('connected')
     })
 
@@ -197,6 +197,21 @@ describe('RemarkableCloudConnection', () => {
       expect(await Account.current()).toMatchObject({ status: 'accessLost', accessLostReason: 'signed-out' })
       await connectAgain(cloud.accountId)
       await connection.connectedRemarkableCloudAccount()
+      expect(connects).toHaveLength(2)
+    })
+
+    test('checks the kept account again: records the access as lost when the browser signed in to another account since', async () => {
+      const { cloud, connects, connection } = aConnection()
+      await Account.connect({ cloudAccountId: cloud.accountId })
+      await connection.checkConnectivity()
+      cloud.failNext('Account#checkConnectivity', new FakeApi.AccessLostError('another account', { reason: 'another-account' }))
+
+      const error = await rejectionOf(connection.checkConnectivity())
+
+      expect(error).toBeInstanceOf(BaseApi.AccessLostError)
+      expect(await Account.current()).toMatchObject({ status: 'accessLost', accessLostReason: 'another-account' })
+      await connectAgain(cloud.accountId)
+      await connection.checkConnectivity()
       expect(connects).toHaveLength(2)
     })
 

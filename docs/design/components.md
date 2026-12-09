@@ -10,6 +10,7 @@ It covers the declarations and their validation, a component's own validations, 
 attributes/  one attribute of an element: HTML, ARIA, data, Stimulus (#29, #30)
 html/        one element: HtmlTag, ClassList and the lit-html directives, all in lit/directives/ (#29)
 component/   components (#31)
+components/  the base components built on them, namespace Ui (see "Folders")
 ```
 
 A layer uses only the layers below it, with one exception: `html/lit/directives/component_directive.js`, the directive that writes a component's element and writes it again when it changes, builds that element from `component/`. It sits with the other lit-html directives so that every directive is in one place.
@@ -37,8 +38,8 @@ base_component.js                             BaseComponent: render() for a pare
 A component is a class that extends `BaseComponent`. Everything about it is declared in a `static {}` block. The class body holds its `static template()`, what goes inside its element, and its own methods, including one per action.
 
 ```js
-// src/components/common/button_component.js → identifier "yo-common--button" (#32)
-import { BaseComponent, html, nothing, StimulusValueTypes } from '../../lib/ui_framework/index.js'
+// src/lib/ui_framework/components/button_component.js → identifier "yo-ui--button" (#32)
+import { BaseComponent, html, nothing, StimulusValueTypes } from '../index.js'
 
 export class ButtonComponent extends BaseComponent {
   static {
@@ -92,10 +93,10 @@ Button.render({
 <button class="tw:inline-flex … tw:bg-ink tw:text-on-ink tw:h-9 … tw:w-full" type="button"
         aria-busy="false" aria-describedby="download-checks"
         data-variant="primary" data-size="medium" data-busy="false"
-        data-component="common--button" data-controller="yo-common--button"
-        data-yo-common--button-variant-value="primary" data-yo-common--button-size-value="medium"
-        data-yo-common--button-busy-value="false"
-        data-action="click->yo-common--button#press click->yo-downloads--new-download#start">
+        data-component="ui--button" data-controller="yo-ui--button"
+        data-yo-ui--button-variant-value="primary" data-yo-ui--button-size-value="medium"
+        data-yo-ui--button-busy-value="false"
+        data-action="click->yo-ui--button#press click->yo-downloads--new-download#start">
   <span>Download</span>
 </button>
 ```
@@ -137,7 +138,7 @@ static linkMustHaveAnHref ({ tag, attributes }) { return tag !== 'a' || Boolean(
 static inactiveCannotBeLoading ({ inactive, loading }) { return !(inactive && loading) }
 ```
 
-Each rule receives the render arguments, like the declaration functions: every value, variant and prop by name, the slots, the tag and the caller's arguments. It returns false when they break it. The rules run in `render()`, after the framework's own validations, and again whenever the component renders with values of its own, since a value can change at runtime. A broken rule raises an `ArgumentError` naming the component and the rule: `yo-common--link: link must have an href`. When the value that breaks it is one the component set itself, there is no caller to raise to: see "When an update fails". A subclass inherits its parent's rules, and can declare more.
+Each rule receives the render arguments, like the declaration functions: every value, variant and prop by name, the slots, the tag and the caller's arguments. It returns false when they break it. The rules run in `render()`, after the framework's own validations, and again whenever the component renders with values of its own, since a value can change at runtime. A broken rule raises an `ArgumentError` naming the component and the rule: `yo-ui--link: link must have an href`. When the value that breaks it is one the component set itself, there is no caller to raise to: see "When an update fails". A subclass inherits its parent's rules, and can declare more.
 
 ## Styling with variants
 
@@ -157,7 +158,7 @@ Arguments: `tag`, `id`, any declared variant by name (yes/no ones as booleans), 
 
 `render()` builds one `HtmlTag` in layers and returns its lit-html template, so the component lives on that element and there is no wrapper. The parent's template only places that element, empty, with the component's directive on it; the directive writes its attributes and the template inside, and keeps them up to date (see "Updates"):
 
-1. **Identity, always inferred, never declared.** The identifier comes from the file path (#32: `src/components/common/button_component.js` → `yo-common--button`). It is kept in the class's own definition, so a subclass never inherits its parent's: until the registry gives it one, rendering it raises a `DeclarationError` instead of rendering it as its parent. From it come `data-component="common--button"` and `data-controller`. A caller can't pass either.
+1. **Identity, always inferred, never declared.** The identifier comes from the file path (#32: `src/lib/ui_framework/components/button_component.js` → `yo-ui--button`). It is kept in the class's own definition, so a subclass never inherits its parent's: until the registry gives it one, rendering it raises a `DeclarationError` instead of rendering it as its parent. From it come `data-component="ui--button"` and `data-controller`. A caller can't pass either.
 2. **Declarations.** Base classes, the chosen variants' classes; attributes, ARIA and data; each variant's data attribute and value; the values the caller passed; the component's own actions.
 3. **The caller's arguments, last.** Classes are merged, so the caller can add a class or switch one off (`{ 'tw:shadow-hard': false }`); the id, attributes and data are added or replace the declared ones. ARIA too, except an id or token list (`labelledby`, `describedby`, `controls`, `owns`, `flowto`, `relevant`), whose values are joined to the declared ones; `null` removes an attribute.
 4. **The template, inside.** The element is rendered with the component's `template()` inside it (see "The template").
@@ -210,7 +211,7 @@ A component without a template renders an empty element.
 
 ### The id
 
-Every component's element has an id, so its template and its declarations can point at it and at ids built from it: `` aria: { describedby: ({ id }) => `${id}-hint` } ``, `` html`<p id="${this.id}-hint">…</p>` ``. It is the caller's, when the caller passes one. Otherwise the component's directive makes one on the first render, `<identifier>-<n>` (`yo-common--field-3`), and keeps it while the element stays in its parent's template: the parent rendering again never changes it.
+Every component's element has an id, so its template and its declarations can point at it and at ids built from it: `` aria: { describedby: ({ id }) => `${id}-hint` } ``, `` html`<p id="${this.id}-hint">…</p>` ``. It is the caller's, when the caller passes one. Otherwise the component's directive makes one on the first render, `<identifier>-<n>` (`yo-ui--field-3`), and keeps it while the element stays in its parent's template: the parent rendering again never changes it.
 
 ### Slots
 
@@ -226,7 +227,7 @@ The extra options can complete what the caller passed, such as a part the child 
 
 ## Build from the components that exist
 
-A template places components. It writes its own markup only for what no component draws: layout (a flex row around the parts, a decorative rule), a landmark, a live region, a native control or image (an `input`, an `img`), and a widget with a role of its own (see below). Before writing an element, look for a component that already draws it, in `common/` first:
+A template places components. It writes its own markup only for what no component draws: layout (a flex row around the parts, a decorative rule), a landmark, a live region, a native control or image (an `input`, an `img`), and a widget with a role of its own (see below). Before writing an element, look for a component that already draws it, among the base components (`src/lib/ui_framework/components/`) first:
 
 | To show | Use |
 |---|---|
@@ -235,7 +236,7 @@ A template places components. It writes its own markup only for what no componen
 | an icon | `Icon` (`small`, `medium` or `large`) |
 | a heading, words, a small caps line | `Heading`, `Text`, `Eyebrow` |
 | a count, a tag | `Counter`, `Label` |
-| a download's, document's or notice's state | `ListItemDescription`, with its options from `StateLabel` (`common/state_label.js`) |
+| a download's, document's or notice's state | `ListItemDescription`, with its options from `StateLabel` (`src/lib/ui_framework/components/state_label.js`) |
 | a person | `Avatar` |
 | a name or a description on hover and focus | `Tooltip`, or the `tooltip` slot of Button and IconButton |
 | waiting | `Spinner`, `Skeleton`, `ProgressBar` |
@@ -243,7 +244,7 @@ A template places components. It writes its own markup only for what no componen
 
 **Adapt the component; don't copy it.** Its slots take what it should hold (Button's `default` slot takes any content, an Avatar included), its variants choose its look, and the caller's `classes` add to its classes or switch its own off, a whole size at once included: `{ [BUTTON_SIZES.medium]: false, 'tw:w-full tw:h-14': true }`. ARIA the caller passes is added to the component's: an id list (`labelledby`, `describedby`) is joined to the component's ids, any other attribute replaces the component's value, and `null` removes it (`aria: { labelledby: …, describedby: null }`). NavRail's profile button is a Button made this way: invisible, the Avatar in its default slot, a square the rail's width, named by its label tooltip.
 
-**Never borrow a component's look.** A component never puts another component's class constants (`BUTTON_CLASSES`, `BUTTON_VARIANTS`) on an element of its own: it renders that component. Only a component of the same family in `common/` shares them (IconButton shares Button's look). Naming a constant in the caller's `classes` to switch it off, as above, is adapting the component, not borrowing it.
+**Never borrow a component's look.** A component never puts another component's class constants (`BUTTON_CLASSES`, `BUTTON_VARIANTS`) on an element of its own: it renders that component. Only a base component of the same family shares them (IconButton shares Button's look). Naming a constant in the caller's `classes` to switch it off, as above, is adapting the component, not borrowing it.
 
 **Text keeps its element.** Words a `label`, `legend`, `h1` or `dt` must hold are a `Text` (or `Eyebrow`) inside that element, the element carrying no type classes of its own, as Eyebrow's JSDoc shows with an `<h2>`.
 
@@ -330,20 +331,24 @@ Validations run everywhere, production included, for now.
 
 ## Folders
 
-Each folder under `src/components/` is a namespace, so it is part of every identifier inside it: `downloads/download_attempt_component.js` is `yo-downloads--download-attempt`, `Downloads.DownloadAttempt`, and its stories are titled `Downloads/DownloadAttempt`. The folders follow the application's sections as the user sees them, not the surface that shows them: one component serves the popup, the side panel and the Manager alike, and only its size or spacing changes between them.
+Components live under two roots, both declared in the components registry (see "Registration, stories and tests"):
 
-| Folder | What goes in it |
+- **`src/lib/ui_framework/components/`, the base components.** Building blocks with no area's words in them: Button, List, Log, UnderlineNav, DocumentThumbnail, SearchFilterBar. They are the namespace `Ui`: `button_component.js` is `yo-ui--button`, `Ui.Button`, and its stories are titled `Ui/Button`. They come with the framework: they import it (`../index.js`) and each other, never anything under `src/app/`.
+- **`src/app/components/<area>/`, the application's components.** Each folder is a namespace, so it is part of every identifier inside it: `downloads/download_attempt_component.js` is `yo-downloads--download-attempt`, `Downloads.DownloadAttempt`, and its stories are titled `Downloads/DownloadAttempt`.
+
+| Folder under `src/app/components/` | What goes in it |
 |---|---|
-| `common/` | Building blocks with no area's words in them: Button, List, Log, UnderlineNav, DocumentThumbnail, SearchFilterBar. |
 | `layout/` | The application's frame, the same in every area: PanelFrame, NavRail, TopBar, AreaHeader, ListDetailLayout, AppFooter. |
-| One per area | What only that area shows, named after it as the navigation rail names it, in snake_case: `new_download/`, `downloads/`, `documents/`, `notices/`, `configurations/`. |
+| One per area | What only that area shows, named after it as the navigation rail names it, in snake_case: `new_download/`, `downloads/`, `documents/`, `notices/`, `configurations/`. Its parts serve every surface: one component serves the popup, the side panel and the Manager alike, and only its size or spacing changes between them. |
 | One per flow outside the rail | The same for the screens the rail doesn't lead to: `profile/` (behind the avatar), `pairing/` (connecting YoLeo to a reMarkable account). |
+| `surfaces/<surface>/` | Each surface's layout and its sections, which put the areas' parts together for that surface: `surfaces/manager/sections/downloads_section_component.js` is `yo-surfaces--manager--sections--downloads-section`. The folders come with the surface layouts (`popup/`, `side_panel/`, `manager/`). |
 
-- A component that speaks an area's words (an attempt, a step, a configuration) goes in that area's folder. It moves to `common/` only when a second area needs it, in a PR of its own.
-- An area's folder is created with its first component, not before.
+- A component that speaks an area's words (an attempt, a step, a configuration) goes in that area's folder. It moves to the base components only when a second area needs it, in a PR of its own.
+- An area's or a surface's folder is created with its first component, not before.
 - A child component a parent renders through a slot sits next to it and starts with its name (`log_line_component.js` next to `log_component.js`).
-- No folder per surface (`popup/`, `side_panel/`, `manager/`). The pages that put components together live with their entry point, as the popup does in `src/app/initializers/`.
-- Tests mirror the folders (`test/components/downloads/download_attempt.test.js`).
+- Every application component sits in a folder: a file at the top of `src/app/components/` is left out of the index.
+- The pages that load the components (their HTML and entry script) live in `src/app/initializers/`, not with the components.
+- Tests mirror the folders: `test/lib/ui_framework/components/button.test.js`, `test/app/components/downloads/download_attempt.test.js`.
 
 ## Registration, stories and tests
 
@@ -352,40 +357,30 @@ Components are never listed by hand: adding one is adding its file. The componen
 ```js
 class ComponentsRegistry extends BaseRegistry {
   static {
-    this.files('_component.js')   // the entry files: each exports one class named after it
-    this.root('components')        // under src/; without a namespace, its folders are the namespaces
+    this.files('_component.js')                                       // the entry files: each exports one class named after it
+    this.root('lib/ui_framework/components', { namespace: 'Ui' })   // under src/; its top-level files are Ui.Button, …
+    this.root('app/components')                                       // without a namespace, its folders are the namespaces
   }
 }
 ```
 
-Every `<name>_component.js` exports its class under the file's name (`export class ProgressBarComponent`), the rule the managers and GraphQL operations follow too. A folder's index re-exports each entry file without the suffix (`ProgressBar`), and then each subfolder as a namespace named after it. Folders nest as deep as they need: `surfaces/manager/sections/downloads_section_component.js` is `Surfaces.Manager.Sections.DownloadsSection`. A folder with no entry file at any depth (`common/mixins/`) gets no index and is no namespace, and a file whose name doesn't end with the suffix (a story, `icons.js`) or starts with `base_` (a base class kept next to the others) is no entry.
+Every `<name>_component.js` exports its class under the file's name (`export class ProgressBarComponent`), the rule the managers and GraphQL operations follow too. A folder's index re-exports each entry file without the suffix (`ProgressBar`), and then each subfolder as a namespace named after it. Folders nest as deep as they need: `surfaces/manager/sections/downloads_section_component.js` is `Surfaces.Manager.Sections.DownloadsSection`. A folder with no entry file at any depth (`mixins/`) gets no index and is no namespace, and a file whose name doesn't end with the suffix (a story, `icons.js`) or starts with `base_` (a base class kept next to the others) is no entry.
 
 ```js
-// src/components/index.js (written)
-export * as Common from './common/index.js'
-// src/components/common/index.js (written): its entry files, by name without the suffix, then its subfolders
-export { IconComponent as Icon } from './icon_component.js'
-export { ProgressBarComponent as ProgressBar } from './progress_bar_component.js'
-```
-
-A registry can declare more than one root folder, and one index still exports them all. A root without a namespace, as `src/components/` is today, exports its folders as the namespaces at the top and leaves out any file at its top level. A root with a namespace exports its top-level files under it: once the base components move to `src/lib/ui_framework/components/`, declared with `namespace: 'Ui'`, `button_component.js` there is `Ui.Button`, and the index of the root without a namespace re-exports it after its folders:
-
-```js
-class ComponentsRegistry extends BaseRegistry {
-  static {
-    this.files('_component.js')
-    this.root('lib/ui_framework/components', { namespace: 'Ui' })
-    this.root('app/components')
-  }
-}
-// app/components/index.js (written): its folders, then the roots with a namespace
-export * as Surfaces from './surfaces/index.js'
+// src/app/components/index.js (written): its folders, then the roots with a namespace
+export * as Downloads from './downloads/index.js'
+export * as Layout from './layout/index.js'
 export * as Ui from '../../lib/ui_framework/components/index.js'
+// src/app/components/downloads/index.js (written): its entry files, by name without the suffix, then its subfolders
+export { DownloadAttemptComponent as DownloadAttempt } from './download_attempt_component.js'
+export { DownloadDetailComponent as DownloadDetail } from './download_detail_component.js'
 ```
+
+A registry can declare more than one root folder, and one index still exports them all. A root without a namespace (`src/app/components/`) exports its folders as the namespaces at the top and leaves out any file at its top level. A root with a namespace (`src/lib/ui_framework/components/`, `Ui`) exports its top-level files under it, and the index of the root without a namespace re-exports it after its folders, as above.
 
 A registry declares its files and at least one root, at most one of them without a namespace, and no namespace twice; otherwise writing it raises a `DeclarationError`. Two exports of one index can't share a name either: an entry file next to a folder of its name (`forms_component.js` and `forms/`), or a root's namespace next to a folder of that name, raises a `RegistryError` naming the folder and the names.
 
-Views place a component through its namespace: `import * as Common from '../common/index.js'`, then `Common.Icon.render(…)`. Components inside a namespace import each other's files directly (`import { IconComponent } from './icon_component.js'`), never through its index, so there are no import cycles. Child components a parent renders through a slot (`Common.ProgressBarSegment`) are in the namespace too.
+Components import the components they place from their files, never through an index, so there are no import cycles: `import { IconComponent } from './icon_component.js'` inside a namespace, `import { ButtonComponent } from '../../../lib/ui_framework/components/button_component.js'` from an area's folder. The index is what the popup, Storybook and Jest register. Child components a parent renders through a slot (`Ui.ProgressBarSegment`) are in the namespace too.
 
 The popup (`src/app/initializers/popup.js`), Storybook (`.storybook/preview.js`, one Stimulus application for every story) and Jest (`mount()` in `test/support/components.js`) all register the same index with one function, `register()` in `src/lib/ui_framework/registry.js`:
 
@@ -394,16 +389,16 @@ import * as Components from '../components/index.js'
 register(Application.start(), Components)
 ```
 
-It gives each component its identifier from its namespaces and name, which come from its path, joined by `--`: `Common.ProgressBar` (`common/progress_bar_component.js`) is `yo-common--progress-bar`, and `Surfaces.Manager.Sections.DownloadsSection` is `yo-surfaces--manager--sections--downloads-section`. Then it validates the definition (`definition.validate()`, a `DeclarationError` when it is wrong) and registers the component with Stimulus.
+It gives each component its identifier from its namespaces and name, which come from its path, joined by `--`: `Ui.ProgressBar` (`src/lib/ui_framework/components/progress_bar_component.js`) is `yo-ui--progress-bar`, `Downloads.DownloadAttempt` is `yo-downloads--download-attempt`, and `Surfaces.Manager.Sections.DownloadsSection` is `yo-surfaces--manager--sections--downloads-section`. Then it validates the definition (`definition.validate()`, a `DeclarationError` when it is wrong) and registers the component with Stimulus.
 
-Behaviour several components share, but that is not a component, is an instance mixin in the namespace's `mixins/` folder (`common/mixins/floating.js`, which keeps a popover next to its anchor). A component attaches it in its `static {}` block with `Object.defineProperties(this.prototype, Object.getOwnPropertyDescriptors(Floating))`. The registries only index `<name>_component.js` files, so a mixin is never registered, and its folder, holding no component, is no namespace.
+Behaviour several components share, but that is not a component, is an instance mixin in the namespace's `mixins/` folder (`src/lib/ui_framework/components/mixins/floating.js`, which keeps a popover next to its anchor). A component attaches it in its `static {}` block with `Object.defineProperties(this.prototype, Object.getOwnPropertyDescriptors(Floating))`. The registries only index `<name>_component.js` files, so a mixin is never registered, and its folder, holding no component, is no namespace.
 
-A component's story sits next to it (`src/components/common/button.stories.js`), and its test mirrors the source tree under `test/` (`test/components/common/button.test.js`). Both place the component through `render()`, exactly as a parent's template does. Stories are built as "Stories" below says; a test mounts it:
+A component's story sits next to it (`src/lib/ui_framework/components/button.stories.js`), and its test mirrors the source tree under `test/` (`test/lib/ui_framework/components/button.test.js`). Both place the component through `render()`, exactly as a parent's template does. Stories are built as "Stories" below says; a test mounts it:
 
 ```js
 // a test: mount() (test/support/components.js) renders it in jsdom with every component registered,
 // and resolves once it has connected; what it mounted is removed after each test
-import { mount } from '../../support/components.js'
+import { mount } from '../../../support/components.js'
 const { element, component } = await mount(Button, { busy: true, slots: { default: 'Download' } })
 component.countValue = 2   // the live component, for its values and actions
 ```
@@ -421,10 +416,10 @@ A component's stories are where it is tried and judged without the extension, so
 - **Composition** stories (the component inside a heading, on a rail icon) use the real components it sits with. Plain markup stands in only for a component not on `main` yet, with a comment naming its ticket.
 
 ```js
-import { playground } from '../../../.storybook/playground.js'
-import { appearances, example, examples, section, showcase } from '../../../.storybook/showcase.js'
+import { playground } from '../../../../.storybook/playground.js'
+import { appearances, example, examples, section, showcase } from '../../../../.storybook/showcase.js'
 
-export default { title: 'Common/Counter', parameters: { layout: 'fullscreen' } }
+export default { title: 'Ui/Counter', parameters: { layout: 'fullscreen' } }
 
 export const Overview = { render: () => showcase(section({ title: 'Counter', description: '…' }, appearances(appearance => …))) }
 export const Playground = playground(Counter, { args: { count: 4 } })

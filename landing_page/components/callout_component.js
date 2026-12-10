@@ -37,8 +37,8 @@ const ON_INK = { 'tw:text-ink': false, 'tw:text-on-ink': true }
 export class CalloutComponent extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
-    this.classes('tw:group/callout tw:relative tw:box-border tw:px-4 tw:py-3.5 tw:bg-ink tw:text-on-ink ' +
-      'tw:font-ui tw:text-sm tw:leading-5 tw:text-left tw:md:w-65')
+    this.classes('tw:group/callout tw:relative tw:box-border tw:px-3.5 tw:py-2.5 tw:bg-ink tw:text-on-ink ' +
+      'tw:font-ui tw:text-sm tw:leading-5 tw:text-left tw:md:w-80')
     // the side of the bubble the arrow sits on, facing the target; drawn in the template, behind data-arrow
     this.variants('arrow', { left: '', right: '' }, { default: 'left' })
     this.rendersOne('step')
@@ -76,7 +76,6 @@ export class CalloutComponent extends BaseComponent {
       ${TextComponent.render({
         tag: 'p',
         id: `${this.id}-title`,
-        size: 'large',
         weight: 'semibold',
         classes: { ...ON_INK, 'tw:mt-0.5': true },
         slots: { default: title.render() }
@@ -84,9 +83,10 @@ export class CalloutComponent extends BaseComponent {
       ${TextComponent.render({
         tag: 'p',
         font: 'ui',
-        classes: { ...ON_INK, 'tw:mt-1': true, 'tw:opacity-85': true },
+        size: 'mediumSmall',
+        classes: { ...ON_INK, 'tw:mt-0.5': true, 'tw:opacity-85': true },
         slots: { default: text.render() }
       })}
-      ${action.hasContent ? html`<div class="tw:mt-3">${action.render()}</div>` : nothing}`
+      ${action.hasContent ? html`<div class="tw:mt-2.5">${action.render({ size: 'small' })}</div>` : nothing}`
   }
 }

@@ -48,15 +48,17 @@ const CHECK_FOLDER = 2
 const DOWNLOAD = 3
 
 /**
- * Where each step's callout sits from md, beside what it points at (the
- * last one from the right, by the reMarkable), as complete literal classes for Tailwind's scanner. Below md it sits under
- * the browser window.
+ * Where each step's callout sits from md, beside what it points at, as
+ * complete literal classes for Tailwind's scanner: the card's steps from
+ * the right until lg, where the window leaves room beside the card; the
+ * last one from the right, by the reMarkable. Below md it sits under the
+ * browser window.
  */
 const CALLOUT_PLACES = [
   'tw:md:left-80 tw:md:top-56',
-  'tw:md:left-111 tw:md:top-68',
-  'tw:md:left-111 tw:md:top-115',
-  'tw:md:left-111 tw:md:top-128',
+  'tw:md:right-4 tw:lg:right-auto tw:lg:left-111 tw:md:top-68',
+  'tw:md:right-4 tw:lg:right-auto tw:lg:left-111 tw:md:top-115',
+  'tw:md:right-4 tw:lg:right-auto tw:lg:left-111 tw:md:top-128',
   'tw:md:right-53 tw:md:top-105'
 ]
 
@@ -387,17 +389,27 @@ export class HeroDemoComponent extends BaseComponent {
   }
 
   /**
-   * The reMarkable the document lands on, sliding in at the window's corner.
+   * The reMarkable the document lands on, sliding in at the window's corner:
+   * a slim body with its wider grip edge on the left, the pen clipped to the
+   * right, and the paper on its e-ink page, already marked with the pen.
    *
    * @returns {import('lit-html').TemplateResult}
    */
   static tablet () {
     const line = width => html`<span class="tw:block tw:h-0.75 tw:bg-line ${width}"></span>`
     return html`
-      <div class="tw:absolute tw:z-30 tw:flex tw:flex-col tw:box-border tw:w-32.5 tw:h-43 tw:p-2 tw:right-2 tw:-bottom-7 tw:md:w-55 tw:md:h-72.5 tw:md:p-3.5 tw:md:-right-6 tw:md:-bottom-10 tw:bg-track tw:border tw:border-edge tw:shadow-hard ${ENTERS}">
-        <div class="tw:flex tw:flex-1 tw:flex-col tw:gap-1.5 tw:overflow-hidden tw:px-3 tw:py-3.5 tw:bg-page tw:border tw:border-line">
-          ${TextComponent.render({ tag: 'p', size: 'small', weight: 'semibold', classes: 'tw:m-0', slots: { default: 'Attention Is All You Need' } })}
-          ${line('tw:w-full')}${line('tw:w-full')}${line('tw:w-4/5')}${line('tw:w-2/3 tw:mt-2')}
+      <div class="tw:absolute tw:z-30 tw:flex tw:flex-col tw:items-end tw:gap-2 tw:right-3 tw:-bottom-9 tw:md:-right-6 tw:md:-bottom-12 ${ENTERS}">
+        <div class="tw:relative tw:flex tw:box-border tw:w-34 tw:h-45 tw:py-1.5 tw:pr-1.5 tw:pl-4 tw:md:w-56 tw:md:h-74 tw:md:py-2.5 tw:md:pr-2.5 tw:md:pl-7 tw:scheme-light tw:bg-sunk tw:border tw:border-edge tw:shadow-hard">
+          <span class="tw:absolute tw:top-1/2 tw:left-1.5 tw:md:left-2.5 tw:w-0.5 tw:h-8 tw:md:h-12 tw:-translate-y-1/2 tw:bg-edge"></span>
+          <div class="tw:flex tw:flex-1 tw:flex-col tw:gap-1.5 tw:overflow-hidden tw:px-2.5 tw:py-3 tw:md:px-4 tw:md:py-5 tw:bg-page tw:border tw:border-line">
+            ${TextComponent.render({ tag: 'p', size: 'small', weight: 'semibold', classes: 'tw:m-0', slots: { default: 'Attention Is All You Need' } })}
+            ${line('tw:w-full')}${line('tw:w-full')}
+            <svg class="tw:w-full tw:h-2 tw:text-ink tw:-mt-1" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M1 5 C 15 2, 30 7, 48 4 S 80 2, 92 5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            </svg>
+            ${line('tw:w-4/5')}${line('tw:w-full tw:mt-2')}${line('tw:w-2/3')}
+          </div>
+          <span class="tw:absolute tw:top-6 tw:-right-1.5 tw:md:top-10 tw:md:-right-2 tw:w-1.5 tw:h-24 tw:md:w-2 tw:md:h-40 tw:bg-ink-muted tw:border tw:border-edge"></span>
         </div>
         ${TextComponent.render({
           tag: 'p',
@@ -405,7 +417,7 @@ export class HeroDemoComponent extends BaseComponent {
           size: 'small',
           weight: 'semibold',
           tone: 'success',
-          classes: 'tw:m-0 tw:mt-2 tw:flex tw:items-center tw:gap-1.5',
+          classes: 'tw:m-0 tw:flex tw:items-center tw:gap-1.5 tw:px-2 tw:py-1 tw:bg-page tw:border tw:border-edge',
           slots: { default: html`${IconComponent.render({ values: { name: 'tablet' } })}On your reMarkable` }
         })}
       </div>`

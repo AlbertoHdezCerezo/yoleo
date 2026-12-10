@@ -63,6 +63,7 @@ export const icons = Object.freeze({
   square: '<path d="M3.25 3.25H12.75V12.75H3.25Z"></path>',
   star: '<path d="M8.00 3.35L9.23 6.65L12.76 6.80L10.00 9.00L10.94 12.40L8.00 10.45L5.06 12.40L6.00 9.00L3.24 6.80L6.77 6.65Z"></path>',
   tablet: '<path d="M3.75 2.75H12.25V13.25H3.75Z M6.75 11H9.25"></path>',
+  tag: '<path d="M13 3.75H7.5L3.25 8L7.5 12.25H13Z M6.5 8H6.75"></path>',
   text: '<path d="M2.75 4.25H13.25 M2.75 8H13.25 M2.75 11.75H9.75"></path>',
   trash: '<path d="M2.75 4.75H13.25 M6.25 4.75V3H9.75V4.75 M4.25 4.75L5 13.25H11L11.75 4.75"></path>',
   upload: '<path d="M2.75 2.75H13.25 M8 13.25V5.75 M4.5 9.25L8 5.75L11.5 9.25"></path>',

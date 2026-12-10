@@ -1,4 +1,5 @@
 import { DownloadConfiguration } from '../../models/download_configuration.js'
+import { BaseManager } from '../base_manager.js'
 
 /** What a stored configuration may change: never its kind. */
 const EDITABLE_ATTRIBUTES = ['site', 'folderPath', 'sizeLimit', 'acceptedFormats']
@@ -14,7 +15,7 @@ const EDITABLE_ATTRIBUTES = ['site', 'folderPath', 'sizeLimit', 'acceptedFormats
  * const configuration = await Managers.Configurations.Save.call({ kind: 'site', site: 'arxiv.org', folderPath: '/Papers' })
  * configuration.errors // [] when saved; [ValidationError { field: 'site', rule: 'siteIsUnique' }] when arxiv.org has one
  */
-export class SaveManager {
+export class SaveManager extends BaseManager {
   /**
    * @param {Record<string, unknown>} values `kind`, `site`, `folderPath`, `sizeLimit` and `acceptedFormats`, and
    *   the `id` of a configuration that exists; without an `id`, a new configuration
@@ -23,22 +24,22 @@ export class SaveManager {
    * @throws {import('../../../lib/storage/index.js').RecordNotFoundError} when no configuration has the `id`: the
    *   view's list is out of date
    */
-  static async call ({ id, ...values }) {
-    const configuration = id == null ? new DownloadConfiguration(values) : await changed(id, values)
+  async call ({ id, ...values }) {
+    const configuration = id == null ? new DownloadConfiguration(values) : await this.#changed(id, values)
     await configuration.save()
     return configuration
   }
-}
 
-/**
- * @param {string} id
- * @param {Record<string, unknown>} values
- * @returns {Promise<DownloadConfiguration>} the stored configuration with the editable values given, not saved yet
- */
-async function changed (id, values) {
-  const configuration = await DownloadConfiguration.find(id)
-  EDITABLE_ATTRIBUTES
-    .filter(name => Object.hasOwn(values, name))
-    .forEach(name => { configuration[name] = values[name] })
-  return configuration
+  /**
+   * @param {string} id
+   * @param {Record<string, unknown>} values
+   * @returns {Promise<DownloadConfiguration>} the stored configuration with the editable values given, not saved yet
+   */
+  async #changed (id, values) {
+    const configuration = await DownloadConfiguration.find(id)
+    EDITABLE_ATTRIBUTES
+      .filter(name => Object.hasOwn(values, name))
+      .forEach(name => { configuration[name] = values[name] })
+    return configuration
+  }
 }

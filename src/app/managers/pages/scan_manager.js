@@ -1,4 +1,5 @@
 import { PageUnreadableError, Tab } from '../../../lib/browser/index.js'
+import { BaseManager } from '../base_manager.js'
 import { NoPageError } from './errors.js'
 
 /**
@@ -16,13 +17,13 @@ import { NoPageError } from './errors.js'
  *   // NoPageError or PageUnreadableError: the view says why
  * }
  */
-export class ScanManager {
+export class ScanManager extends BaseManager {
   /**
    * @returns {Promise<import('../../../lib/link_scraper/index.js').DocumentLink[]>}
    * @throws {NoPageError} when the Manager was opened on its own, or the tab it was opened from is closed
    * @throws {PageUnreadableError} when the tab shows no web page YoLeo may read
    */
-  static async call () {
+  async call () {
     // Only the Manager is a tab: the popup and the side panel read the tab the reader is on
     const manager = await Tab.current()
     const tab = manager === null ? await Tab.active() : await manager.opener()

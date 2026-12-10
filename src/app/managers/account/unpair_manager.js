@@ -1,6 +1,7 @@
 import { CloudStatusChanged, NO_ACCESS } from '../../events/cloud/cloud_status_changed.js'
 import { Account } from '../../models/account.js'
 import { NoAccountError } from '../../models/errors.js'
+import { BaseManager } from '../base_manager.js'
 
 /**
  * Unpairs the account in use (UC2, UC4): disconnects it when connected
@@ -14,13 +15,13 @@ import { NoAccountError } from '../../models/errors.js'
  * @example
  * const account = await Managers.Account.Unpair.call(context) // the Account, now disconnected; NoAccountError when none
  */
-export class UnpairManager {
+export class UnpairManager extends BaseManager {
   /**
    * @param {import('../../context/provided_context.js').ApplicationContext} context the page's application context
    * @returns {Promise<Account>} the account, now disconnected
    * @throws {NoAccountError} when no account is in use
    */
-  static async call (context) {
+  async call (context) {
     const account = await Account.current()
     if (account === null) throw new NoAccountError('No account is in use')
 

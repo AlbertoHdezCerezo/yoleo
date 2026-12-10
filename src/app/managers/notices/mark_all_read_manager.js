@@ -1,4 +1,5 @@
 import { Notice } from '../../models/notice.js'
+import { BaseManager } from '../base_manager.js'
 import { eachNotice } from './each_notice.js'
 
 /**
@@ -10,9 +11,9 @@ import { eachNotice } from './each_notice.js'
  * const outcome = await Managers.Notices.MarkAllRead.call()
  * outcome.succeeded // the ids of the notices that were unread
  */
-export class MarkAllReadManager {
+export class MarkAllReadManager extends BaseManager {
   /** @returns {Promise<import('../../../lib/managers/index.js').BatchOutcome>} the ids of the notices it marked read */
-  static async call () {
+  async call () {
     const unread = await Notice.search({ read: false })
     return eachNotice(unread.map(({ id }) => id), notice => notice.markRead())
   }

@@ -2,6 +2,7 @@ import { Logger, MemoryLogStore } from '../../../lib/logging/index.js'
 import { WebApi } from '../../../lib/remarkable_cloud/web_api/web_api.js'
 import { CloudStatusChanged, CONNECTED } from '../../events/cloud/cloud_status_changed.js'
 import { Account } from '../../models/account.js'
+import { BaseManager } from '../base_manager.js'
 
 /**
  * Connects YoLeo to the reMarkable account signed in at my.remarkable.com in
@@ -21,7 +22,7 @@ import { Account } from '../../models/account.js'
  *   // BaseApi.NetworkError: reMarkable did not answer
  * }
  */
-export class ConnectManager {
+export class ConnectManager extends BaseManager {
   /**
    * @param {import('../../context/provided_context.js').ApplicationContext} context the page's application context
    * @param {object} [options]
@@ -36,17 +37,19 @@ export class ConnectManager {
    * @throws {import('../../../lib/remarkable_cloud/base_api/errors.js').CloudError} any other error from connecting:
    *   `NetworkError` when reMarkable did not answer
    */
-  static async call (context, { api = WebApi, logger = pageLogger(context) } = {}) {
+  async call (context, { api = WebApi, logger = this.#pageLogger(context) } = {}) {
     const signedIn = await api.connect({ logger })
     const account = await Account.connect({ cloudAccountId: signedIn.id })
 
     await context.publish(new CloudStatusChanged({ state: CONNECTED }, { sender: context.sender }))
     return account
   }
-}
 
-/**
- * @param {import('../../context/provided_context.js').ApplicationContext} context
- * @returns {Logger} a logger naming the page only (SE-5)
- */
-const pageLogger = (context) => new Logger({ store: new MemoryLogStore(), context: { context: context.sender } })
+  /**
+   * @param {import('../../context/provided_context.js').ApplicationContext} context
+   * @returns {Logger} a logger naming the page only (SE-5)
+   */
+  #pageLogger (context) {
+    return new Logger({ store: new MemoryLogStore(), context: { context: context.sender } })
+  }
+}

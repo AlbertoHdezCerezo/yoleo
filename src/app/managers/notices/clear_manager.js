@@ -1,4 +1,5 @@
 import { Notice } from '../../models/notice.js'
+import { BaseManager } from '../base_manager.js'
 import { eachNotice } from './each_notice.js'
 
 /**
@@ -10,9 +11,9 @@ import { eachNotice } from './each_notice.js'
  * const outcome = await Managers.Notices.Clear.call()
  * outcome.succeeded // the ids of every notice there was
  */
-export class ClearManager {
+export class ClearManager extends BaseManager {
   /** @returns {Promise<import('../../../lib/managers/index.js').BatchOutcome>} the ids of the notices it removed */
-  static async call () {
+  async call () {
     const notices = await Notice.search()
     return eachNotice(notices.map(({ id }) => id), notice => notice.destroy())
   }

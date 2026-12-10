@@ -9,6 +9,12 @@ const FAILED = 'failed'
 const PAUSED = 'paused'
 const CANCELLED = 'cancelled'
 
+/** The kinds of work a job can be; each comes with its own lanes. */
+export const JobType = Object.freeze({
+  // Sends a document to the reMarkable: the fetch lane, then the send lane.
+  DOWNLOAD: 'download'
+})
+
 // Without a priority, every job weighs the same and waits its turn.
 const DEFAULT_PRIORITY = 0
 
@@ -28,7 +34,7 @@ const DEFAULT_PRIORITY = 0
  * await job.pause({ input: output, resumeFrom: 'fetch', resumeMidStage: true })
  * await job.resume()        // pending again, in its place
  * await job.moveTo('send', { input: output })
- * await job.succeed()
+ * await job.succeed({ output })
  */
 export class Job extends BaseModel {
   static {
@@ -42,6 +48,8 @@ export class Job extends BaseModel {
     this.attribute('priority', Number, { default: DEFAULT_PRIORITY })
     // What the first stage of its lane receives.
     this.attribute('input', Object)
+    // What its last lane handed on, once it succeeded (the sent document's id); empty until then.
+    this.attribute('output', Object)
     // The last status its lane's pipeline reported ('running:fetch'); null between lanes.
     this.attribute('step', String)
     // Why it failed: the stage, the reason, whether a retry may help, and technical details; empty until then.
@@ -143,12 +151,15 @@ export class Job extends BaseModel {
   }
 
   /**
-   * Records that its last lane succeeded.
+   * Records that its last lane succeeded, and what it handed on.
    *
+   * @param {object} options
+   * @param {Record<string, unknown>} options.output what the last lane's pipeline handed on
    * @returns {Promise<boolean>} whether it was valid and saved
    */
-  async succeed () {
+  async succeed ({ output }) {
     this.status = SUCCEEDED
+    this.output = output
     return this.save()
   }
 

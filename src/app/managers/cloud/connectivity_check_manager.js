@@ -2,6 +2,7 @@ import { BaseApi } from '../../../lib/remarkable_cloud/base_api/base_api.js'
 import { CONNECTED, NO_ACCESS, NOT_CONNECTED } from '../../events/cloud/cloud_status_changed.js'
 import { NoAccountError } from '../../models/errors.js'
 import { RemarkableCloudConnection } from '../../utils/remarkable_cloud_connection.js'
+import { BaseManager } from '../base_manager.js'
 
 /**
  * Checks whether YoLeo reaches the reMarkable cloud, for the cloud's status
@@ -14,7 +15,7 @@ import { RemarkableCloudConnection } from '../../utils/remarkable_cloud_connecti
  * @example
  * const state = await Managers.Cloud.ConnectivityCheck.call() // 'connected', 'notConnected' or 'noAccess'
  */
-export class ConnectivityCheckManager {
+export class ConnectivityCheckManager extends BaseManager {
   /**
    * @param {object} [options]
    * @param {RemarkableCloudConnection} [options.cloud] the page's own connection by default; a fake one in specs
@@ -23,7 +24,7 @@ export class ConnectivityCheckManager {
    * @throws {import('../../../lib/remarkable_cloud/base_api/errors.js').CloudError} any other error from the
    *   cloud, such as a `ProtocolError` (SH-8): the shell shows it as not connected
    */
-  static async call ({ cloud = RemarkableCloudConnection.instantiate() } = {}) {
+  async call ({ cloud = RemarkableCloudConnection.instantiate() } = {}) {
     try {
       await cloud.checkConnectivity()
       return CONNECTED

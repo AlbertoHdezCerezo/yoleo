@@ -1,4 +1,5 @@
 import { RemarkableCloudConnection } from '../../utils/remarkable_cloud_connection.js'
+import { BaseManager } from '../base_manager.js'
 
 /**
  * Lists the folders in one folder of the reMarkable cloud, for the folder
@@ -13,7 +14,7 @@ import { RemarkableCloudConnection } from '../../utils/remarkable_cloud_connecti
  * const folders = await Managers.Folders.List.call({ parentId: null }) // the top level
  * folders.map(folder => folder.path) // ['/Books', '/Papers'], by name
  */
-export class ListManager {
+export class ListManager extends BaseManager {
   /**
    * @param {object} [options]
    * @param {string | null} [options.parentId] a folder's id; null, the default, for the top level
@@ -24,7 +25,7 @@ export class ListManager {
    * @throws {import('../../../lib/remarkable_cloud/base_api/errors.js').CloudError} when the cloud cannot be
    *   read: `AccessLostError`, `NetworkError`; the picker says the folders can't be listed right now
    */
-  static async call ({ parentId = null, cloud = RemarkableCloudConnection.instantiate() } = {}) {
+  async call ({ parentId = null, cloud = RemarkableCloudConnection.instantiate() } = {}) {
     const remarkableCloudAccount = await cloud.connectedRemarkableCloudAccount()
     return (await remarkableCloudAccount.fileSystem.folderTree()).childrenOf(parentId)
   }

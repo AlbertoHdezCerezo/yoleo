@@ -1,4 +1,5 @@
 import { DownloadConfiguration } from '../../models/download_configuration.js'
+import { BaseManager } from '../base_manager.js'
 
 /**
  * Lists the download configurations, for the Configurations view (UC36–UC40).
@@ -9,12 +10,12 @@ import { DownloadConfiguration } from '../../models/download_configuration.js'
  * const configurations = await Managers.Configurations.List.call()
  * configurations // [the default, …the websites' by name]
  */
-export class ListManager {
+export class ListManager extends BaseManager {
   /**
    * @returns {Promise<DownloadConfiguration[]>} the default first, created if it does not exist yet (CO-1), then
    *   every website's configuration by the website's name
    */
-  static async call () {
+  async call () {
     return [await DownloadConfiguration.default(), ...await DownloadConfiguration.sites()]
   }
 }

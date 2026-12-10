@@ -1,4 +1,5 @@
 import { Account } from '../../models/account.js'
+import { BaseManager } from '../base_manager.js'
 
 /**
  * Gives the account in use, for the profile and the connection wizard to
@@ -11,9 +12,9 @@ import { Account } from '../../models/account.js'
  * @example
  * const account = await Managers.Profile.Show.call() // an Account, or null when there is none
  */
-export class ShowManager {
+export class ShowManager extends BaseManager {
   /** @returns {Promise<Account | null>} the account in use, connected or with its access lost; `null` when there is none */
-  static async call () {
+  async call () {
     return Account.current()
   }
 }

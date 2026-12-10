@@ -1,9 +1,15 @@
 import { IDBFactory } from 'fake-indexeddb'
 
+import { DownloadChanged } from '../../../src/app/events/downloads/download_changed.js'
+import { JobQueued } from '../../../src/app/events/jobs/job_queued.js'
+import { StartManager } from '../../../src/app/managers/downloads/start_manager.js'
 import { Account } from '../../../src/app/models/account.js'
+import { Attempt } from '../../../src/app/models/attempt.js'
 import { Job } from '../../../src/app/models/job.js'
 import { DATABASE_STORES, DATABASE_VERSION } from '../../../src/app/models/database_schema.js'
 import { startBackground } from '../../../src/app/initializers/start_background.js'
+import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
+import { MessageClient } from '../../../src/lib/messaging/index.js'
 import { BaseModel } from '../../../src/lib/models/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
 import { FakePermissions } from '../../support/browser/fake_permissions.js'
@@ -38,6 +44,9 @@ const siteGranted = () => new FakePermissions({ granted: [new URL('/*', FILE_LIN
 
 /** @returns {Promise<void>} once the tasks already queued (IndexedDB's among them) have run */
 const queuedTasksRun = () => new Promise(resolve => setImmediate(resolve))
+
+/** @returns {Promise<void>} once the event loop has turned `turns` times: long enough for a pull to start a job */
+const someTurns = (turns = 20) => turns === 0 ? Promise.resolve() : queuedTasksRun().then(() => someTurns(turns - 1))
 
 // The worker answers asynchronously: how many turns of the event loop a condition may take to hold.
 const MOST_TURNS = 500
@@ -86,11 +95,11 @@ describe('startBackground', () => {
     BaseModel.usePublisher(null)
   })
 
-  test('makes the router listen before it returns, with nothing awaited', () => {
+  test('makes the router listen, and the worker hear JobQueued, before it returns, with nothing awaited', () => {
     const { background, started } = aBackground()
 
     expect(started).toBeUndefined()
-    expect(background.listeners.size).toBe(1)
+    expect(background.listeners.size).toBe(2)
   })
 
   test('broadcasts the models\' events to the open pages, from the background', async () => {
@@ -114,6 +123,51 @@ describe('startBackground', () => {
 
     expect(await Job.findByStatus('succeeded')).toEqual([expect.objectContaining({ lane: 'send', step: 'succeeded' })])
     expect(cloud.documents).toEqual([expect.objectContaining({ name: 'Dune' })])
+  })
+
+  test('starts a job a page queues once the page publishes JobQueued, as the vault tells nobody', async () => {
+    const indexedDB = new IDBFactory()
+    const cloud = new FakeCloud({ folders: ['/YoLeo'] })
+    await aVault(indexedDB, { cloudAccountId: cloud.accountId })
+    const { popup } = aBackground(indexedDB, { cloud, site: aPdfSite(), permissions: siteGranted() })
+    const client = new MessageClient({ runtime: popup, sender: 'popup', logger: new Logger({ store: new MemoryLogStore() }) })
+    await someTurns()
+
+    await aDownloadJob(cloud.accountId).save()
+    await someTurns()
+    expect(await Job.findByStatus('pending')).toHaveLength(1)
+
+    await client.publish(new JobQueued({}, { sender: 'popup' }))
+    await eventually(async () => (await Job.findByStatus('succeeded')).length === 1)
+    expect(cloud.documents).toEqual([expect.objectContaining({ name: 'Dune' })])
+  })
+
+  test('sends a download a page starts, records each step on its attempt, and tells the pages (UC8, DL-13, DA-2)', async () => {
+    const indexedDB = new IDBFactory()
+    const cloud = new FakeCloud({ folders: ['/YoLeo'] })
+    await aVault(indexedDB, { cloudAccountId: cloud.accountId })
+    const { popup } = aBackground(indexedDB, { cloud, site: aPdfSite(), permissions: siteGranted() })
+    const client = new MessageClient({ runtime: popup, sender: 'popup', logger: new Logger({ store: new MemoryLogStore() }) })
+    const heard = []
+    DownloadChanged.subscribe(client, ({ attempt }) => heard.push(attempt.state))
+
+    const download = await StartManager.call(client, { link: FILE_LINK, name: 'Dune' })
+    const { id } = await download.latestAttempt()
+    await eventually(async () => (await Attempt.find(id)).state === 'onYourRemarkable')
+
+    const attempt = await Attempt.find(id)
+    expect(cloud.documents).toEqual([expect.objectContaining({ name: 'Dune' })])
+    expect(attempt).toMatchObject({ jobId: expect.any(String), format: 'pdf', sizeBytes: 8, documentId: cloud.documents[0].id })
+    expect(attempt.steps.map(({ stage, endedAt }) => [stage, endedAt !== null])).toEqual([['fetch', true], ['parse', true], ['send', true]])
+    await eventually(async () => (await attempt.logs()).some(({ context }) => context.stage === 'send'))
+    const logs = await attempt.logs()
+    expect(logs).toContainEqual(expect.objectContaining({ level: 'info', context: expect.objectContaining({ stage: 'send' }) }))
+    logs.forEach(({ content }) => {
+      expect(content).not.toContain(FILE_LINK)
+      expect(content).not.toContain('Dune')
+    })
+    await eventually(() => heard.at(-1) === 'onYourRemarkable')
+    expect(heard).toEqual(expect.arrayContaining(['reading', 'sending', 'onYourRemarkable']))
   })
 
   test('sends every download through the one cloud connection, connected once', async () => {

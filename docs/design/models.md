@@ -441,11 +441,12 @@ One piece of work YoLeo does in the background, such as a download ([UC8](../req
 
 | Attribute | |
 |---|---|
-| `type` | Required. What kind of work it is (`'download'`); other kinds come with their own lanes. |
+| `type` | Required. What kind of work it is, one of `JobType` (`JobType.DOWNLOAD`, `'download'`); other kinds come with their own lanes. |
 | `lane` | Required. The name of the lane it waits in or runs in (`'fetch'`, `'send'`). |
 | `status` | `pending` (the default), `running`, `succeeded`, `failed`, `paused` or `cancelled`: how it is doing in its lane. |
 | `priority` | A number, 0 by default. Higher goes first; within a priority, the one queued first. Nothing raises it yet: it is there so downloads can be prioritised later. |
 | `input` | What the first stage of its lane receives; each lane hands its output on to the next. It may hold a link or a document name, so it is never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)). |
+| `output` | What its last lane handed on, once it succeeded (a download's `documentId`); empty until then. Never logged, as `input`. |
 | `step` | The last status its lane's pipeline reported (`running:fetch`); null between lanes. |
 | `failure` | Why it failed: the `JobFailure`'s stage, reason, whether a retry may help, and details, as plain data. Empty until then. |
 | `queuedAt` | Required. When it was queued, ISO 8601. |
@@ -462,7 +463,7 @@ await job.pause({ input, resumeFrom: 'fetch', resumeMidStage: true })  // paused
 await job.resume()                    // pending again, in its place
 await job.cancel()                    // cancelled
 await job.moveTo('send', { input })   // pending in the next lane, its step and resume point cleared
-await job.succeed()
+await job.succeed({ output })         // succeeded, with what its last lane handed on
 await job.fail(failure)               // failed, with the JobFailure as plain data
 ```
 
@@ -499,7 +500,7 @@ await Download.unfinished()                // downloads whose latest attempt is 
 await download.destroy()                   // the Downloads list's Remove, once the latest attempt finished
 ```
 
-The models neither create nor run jobs: the Downloads managers create the job for an attempt and the worker runs it; the recorder tells the attempt what the job did.
+The models neither create nor run jobs: the Downloads managers create the job for an attempt and the worker runs it; the `DownloadRecorder` tells the attempt what the job did ([downloads.md](downloads.md#starting-recording-and-listing)).
 
 ### Download
 
@@ -528,7 +529,7 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 | Attribute | |
 |---|---|
 | `downloadId` | Required. |
-| `jobId` | The job running it; `null` when it never queued (no account). |
+| `jobId` | The job running it, set when the worker starts it; `null` while it waits, and when it never queued (no account). |
 | `number` | Required. 1, 2, … within its download. |
 | `state` | Required. One of `ATTEMPT_STATES`, `queued` by default. |
 | `folderPath`, `documentName` | Required. Where it goes and its name there: the reader's folder, else the configuration's, when it began. |

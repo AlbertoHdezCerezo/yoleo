@@ -169,7 +169,6 @@ Telling the account manager that access was lost, so YoLeo stops using the accou
 ### Still to come
 
 - **Releasing the file** from the transfer host once the job ends: the background worker does it ([#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205)).
-- **The folder path and the name** come from the configuration, through the Download and Configuration models.
 - **A duplicate name** in the folder: the cloud allows it; [DL-6](../requirements/functional-requirements.md#dl-6) warns earlier.
 - **The words the UI shows** for each reason, with the internationalisation library.
 
@@ -232,10 +231,75 @@ The limits and the formats are the fetch and parse stages' own: the configuratio
 
 The configuration's accepted formats ([CO-4](../requirements/functional-requirements.md#co-4)) are not a check: the parse stage refuses them when the download runs.
 
-Links, names and sites are never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)): the manager logs only its events' names and ids, and the transfer host the preview's id.
+Links, names and sites are never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)): the manager logs nothing, and the transfer host only the preview's id.
 
 ### Still to come
 
 - **The document's title, author, pages and cover**, from the kinds of file ([#182](https://github.com/AlbertoHdezCerezo/yoleo/issues/182) and later), and the file name from the site's answer.
 - **Keeping the bytes for the start**, so starting the download does not fetch the file again.
 - **The words the view shows** for each check (the New download view, [#334](https://github.com/AlbertoHdezCerezo/yoleo/issues/334)).
+
+## Starting, recording and listing
+
+Starting a download, following it, and listing the history ([UC8](../requirements/use-cases.md#uc8), [UC12](../requirements/use-cases.md#uc12), [UC14](../requirements/use-cases.md#uc14), [UC15](../requirements/use-cases.md#uc15); [DL-2](../requirements/functional-requirements.md#dl-2), [DL-13](../requirements/functional-requirements.md#dl-13), [DA-1](../requirements/functional-requirements.md#da-1), [DA-2](../requirements/functional-requirements.md#da-2), [HI-2](../requirements/functional-requirements.md#hi-2), [PE-1](../requirements/non-functional-requirements.md#pe-1)). Ticket: [#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331).
+
+```
+src/app/managers/downloads/start_manager.js    Downloads.Start, in the page
+src/app/managers/downloads/list_manager.js     Downloads.List, in the page
+src/app/events/jobs/job_queued.js              JobQueued ('jobs.queued'): a page saved a job pending; the worker pulls
+src/app/events/downloads/download_changed.js   DownloadChanged { download, attempt } ('downloads.changed'), to every open page
+src/app/downloads/download_recorder.js         DownloadRecorder, in the background: the worker's download jobs → their attempts → DownloadChanged
+src/app/downloads/attempt_log_store.js         AttemptLogStore: the worker's log store, each job's lines also on its attempt
+```
+
+```js
+const download = await Managers.Downloads.Start.call(context, { link, name, folderPath, folderForSite: true })
+download.errors                   // the name or folder the model refused; nothing saved then
+await download.latestAttempt()    // queued; failed with NO_ACCOUNT when no account is connected (DL-15)
+
+const downloads = await Managers.Downloads.List.call()   // Download models, newest first
+const attempts = await downloads[0].attempts()           // by number
+
+DownloadChanged.subscribe(context, ({ download, attempt }) => …)   // every change of state or progress
+```
+
+`DownloadChanged` carries `download` and `attempt` as `toObject()`s, which a page turns back into models with `Download.fromObject` and `Attempt.fromObject` ([models.md](models.md#download-and-attempt)). A failure is a reason code (`'NO_ACCOUNT'`, `'SITE_UNREACHABLE'`, …) on the attempt's `failure`: the views word it ([SH-1](../requirements/functional-requirements.md#sh-1)).
+
+### Downloads.Start
+
+It runs in the page and does only short work, as every manager does ([managers.md](managers.md#managers-that-run-in-the-page)): it saves records and publishes two events, and the job runs in the background. It takes the page's application context, to publish them. `name` and `folderPath` are `null` for the link's name ([DL-4](../requirements/functional-requirements.md#dl-4)) and the configuration's folder. The page asks for the site's access at the reader's click, before calling it ([Site access](#site-access)).
+
+1. **The folder flags** ([UC7](../requirements/use-cases.md#uc7)). `folderForSite` saves `folderPath` as the link's site's configuration, a new one or the folder of the one it has; `folderAsDefault`, as the default's. Both go through `Configurations.Save` ([managers.md](managers.md#the-configurations-managers)), so the model's rules hold: a configuration it refuses (no folder, a relative one) is not saved, and the download goes on. They are saved first, so the attempt takes the configuration as the reader just set it.
+2. **The download.** `Download.start({ link, name, folderPath })` saves it and its attempt 1. A link, name or folder the model refuses comes back in the download's `errors`, and nothing is saved nor published. With no account connected, attempt 1 is `failed` with `NO_ACCOUNT`, the download is kept ([DL-15](../requirements/functional-requirements.md#dl-15)), and no job is saved: the view reads it on the attempt.
+3. **The job.** A `Job` of type `JobType.DOWNLOAD`, pending in the fetch lane, queued at the attempt's `startedAt`, whose `input` is what the stages use: `attemptId`, `link`, the configuration's `sizeLimit` and `acceptedFormats`, the account's `cloudAccountId` as `accountId` (the cloud account the send stage checks the file goes to, [The account check](#the-account-check)), and the attempt's `folderPath` and `documentName` as `name`. The manager saves it, then publishes `JobQueued`: the vault tells nobody when a job is saved, so the background, hearing it, pulls ([workers.md](workers.md#starting-in-the-background)).
+4. **The pages.** It publishes `DownloadChanged` with the download and its attempt, so the other open pages show it; the page that called it has the download it returns.
+
+The attempt's `jobId` stays `null` while the job waits: the recorder sets it when the worker starts the job. So the page writes the attempt only before the job is saved, and the background only after: the two never write it at once ([models.md](models.md#attempt)).
+
+### The DownloadRecorder
+
+`startBackground` builds one, with the background's broadcaster and logger, and gives the worker its `recordJob` as `onJobChange` and its `recordProgress` as `onJobProgress` ([workers.md](workers.md#hearing-about-a-jobs-changes)). It only records jobs of type `download`, and finds each one's attempt by the `attemptId` in its input, which every lane hands on.
+
+| It hears | It records on the attempt | Then |
+|---|---|---|
+| `recordJob(job)`, every change the worker saves, from started on | The document's `format` and `sizeBytes` once the fetch lane has read it (the send lane's input carries the parse stage's `format` and the fetch stage's `file`), its `documentId` once the job succeeded (its `output`, [DL-13](../requirements/functional-requirements.md#dl-13)); then `recordJob(job)`: the `jobId`, the state, steps, failure and `finishedAt` ([models.md](models.md#attempt)) | `DownloadChanged` |
+| `recordProgress(job, progress)`, each stage's progress | `recordProgress({ done, total })`, `total` `null` when the site did not say the size. At most every `PROGRESS_INTERVAL_MS` (500 ms) per download; the progress that completes a stage always is | `DownloadChanged` |
+| `recordLog(log)`, each line the worker's per-job logger writes | the line, through `attempt.logger()`, as one of the attempt's `Log`s, with its `stage` ([DA-2](../requirements/functional-requirements.md#da-2), [models.md](models.md#attempt)) | nothing |
+
+The writes to one attempt go one after another, in the order heard: `steps` is saved whole, so two at once would undo each other ([models.md](models.md#attempt)). What `recordJob` throws is logged by the worker; what `recordProgress` throws, by the pipeline. `recordLog` never rejects: a line it cannot record is reported, by the error's name, to the recorder's own logger, the background's, whose lines it never records.
+
+**The log.** The worker's logger keeps its lines in the background's `MemoryLogStore` through an `AttemptLogStore`, which also hands each line whose context names a job (`jobId`) to `recordLog`. So each attempt keeps the pipeline's and the worker's lines for its job, as its own logs (`await attempt.logs()`), until the pipeline logs through `attempt.logger()` itself (`fetch: started`, `fetch: done in 2.4 s`, `send: succeeded in 3.1 s`), which hold no link, name or folder ([pipeline.md](pipeline.md#logging), [SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+### Downloads.List
+
+`Downloads.List.call()` reads every `Download` from the vault and returns them newest first, by `requestedAt` ([HI-2](../requirements/functional-requirements.md#hi-2)). Each one's attempts come from `download.attempts()`, by number.
+
+### Not yet
+
+- **Restart, Remove and Clear** ([#332](https://github.com/AlbertoHdezCerezo/yoleo/issues/332)); pause, resume and cancel from the views, after the MVP.
+- **Downloads left running when the background stopped** ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)): their attempts stay as last recorded until recovery marks them `interrupted`. So does an attempt whose job was never saved, when the page closed in the middle of `Downloads.Start`.
+- **The models' own events** in place of `DownloadChanged`, and `JobQueued` emitted rather than published through the context ([#362](https://github.com/AlbertoHdezCerezo/yoleo/issues/362)). Until then the background's router also hears `JobQueued`, and answers it with a warning and an `EventFailed` nobody reads, as for every broadcast from a page ([managers.md](managers.md#the-account-managers)).
+- **Reading the history at once.** `Download.search` and `download.attempts()` read the whole store each time; a long history wants one read of the attempts for the whole list, or indexes ([models.md](models.md#not-yet)).
+- **The views** that render these: the New download view ([#334](https://github.com/AlbertoHdezCerezo/yoleo/issues/334)) and the Downloads view ([#336](https://github.com/AlbertoHdezCerezo/yoleo/issues/336), [#246](https://github.com/AlbertoHdezCerezo/yoleo/issues/246)).
+
+Links, names and folders are the reader's: the managers and the recorder log none of them, only error names and job ids ([SE-5](../requirements/non-functional-requirements.md#se-5)).

@@ -20,11 +20,23 @@ landing_page/
     hero_component.js            Webpage.Hero: the landing page's top, the headline, the two buttons and the guided demo
     hero_demo_component.js       Webpage.HeroDemo: the extension's own card sending a document in five steps, fed by a scripted Downloads.Preview
     markdown_content_component.js  Webpage.MarkdownContent: long text rendered from Markdown (Bitácora posts, the legal page), in Literata at a reading width
+    section_nav_component.js     Webpage.SectionNav: a text page's parts, a sticky sidebar (a sticky "On this page" menu on phones)
+    bitacora_component.js        Webpage.Bitacora: the landing page's Bitácora section, the newest releases beside the newest posts
+    post_summary_component.js    Webpage.PostSummary: a post in a list: date, reading time, title, lede, tags
+    release_summary_component.js Webpage.ReleaseSummary: a release in a list: version, date, highlights, its notes on the index
+    tag_link_component.js        Webpage.TagLink: a tag as a link to its page, with an optional count
+  bitacora/                      the Bitácora: its Markdown and the build that makes pages of it (see "The Bitácora")
+    posts/<slug>.md              a post: title, date, lede and tags in its header
+    releases/<version>.md        a release's notes: version, date, title and highlights in its header
+    tags.js                      TAGS, the only tags a post can carry
+    pages/                       each of the Bitácora's pages: its content and its start function, with the data the build gives it, and its story
+    build/                       the Vite plugin (Node only): reads the Markdown, renders it with marked, serves the pages, writes feed.xml
   lib/
     start_page.js                startPage(content): registers the components, renders a Webpage.Page with content() into the body
     stores.js                    STORES, the three store links (placeholders until release); INSTALL_ID, the band's id
     container.js                 CONTAINER: the width and side gutters every band lines up to
     paths.js                     pathTo(path): a page's address from the site's root
+    dates.js                     formatDate(date): a date written out, 1 December 2026
 dist/landing_page/               what npm run build:landing-page writes (not committed)
 .github/workflows/landing_page.yml  builds, checks and publishes the site to GitHub Pages
 ```
@@ -40,7 +52,7 @@ Both run Vite with `landing_page/vite.config.js` from the repository's root, so 
 
 ## Pages
 
-Every `index.html` under `landing_page/` is a page, at the address of its folder: `landing_page/index.html` is `/`, `landing_page/bitacora/index.html` will be `/bitacora/`. Adding a page is adding its `index.html` and its entry script; the build finds it. A page's script imports the fonts and the stylesheet and calls `startPage()` with what the page shows:
+Every `index.html` under `landing_page/` is a page, at the address of its folder: `landing_page/index.html` is `/`, `landing_page/legal/index.html` would be `/legal/`. Adding a page is adding its `index.html` and its entry script; the build finds it. The Bitácora's pages are the exception: they are made from its Markdown (see "The Bitácora"). A page's script imports the fonts and the stylesheet and calls `startPage()` with a function that returns what the page shows (called once the components are registered, since a component can't render before):
 
 ```js
 // landing_page/landing.js
@@ -57,6 +69,49 @@ startPage(() => HeroComponent.render({ id: 'hero' }))
 The pages are rendered in the browser with lit-html, as the extension's are. Without JavaScript a page shows only its `<noscript>` line, which repeats the independence statement.
 
 Links between pages go through `pathTo()` (`pathTo('bitacora/')`, `pathTo('#features')`), which starts them at the site's root on its host (`import.meta.env.BASE_URL`), so the site can be served from a subfolder.
+
+## The Bitácora
+
+The blog and the release notes, written as Markdown in `landing_page/bitacora/`, and turned into pages at build time. Ticket: [#395](https://github.com/AlbertoHdezCerezo/yoleo/issues/395); the designed pages are [#396](https://github.com/AlbertoHdezCerezo/yoleo/issues/396).
+
+**Writing.** A post is `posts/<slug>.md`, a release's notes `releases/<version>.md`, each opening with a header between `---` lines. The header is a fixed, small subset of YAML, read by a parser of our own (`build/front_matter.js`): one `key: value` per line, or a key followed by its list, one `  - item` per line. Dates are `YYYY-MM-DD`.
+
+```markdown
+---
+title: Why YoLeo exists
+date: 2026-12-01
+lede: Printing papers to read them on a tablet felt backwards.
+tags:
+  - story
+---
+
+The post, in Markdown. Its headings start at `##`: the title is the page's `h1`.
+```
+
+A release's header holds `version`, `date`, `title` (what the release is: "First public version") and `highlights`; its body, the notes, may be empty.
+
+**Tags.** A post's tags are ids from `TAGS` (`bitacora/tags.js`), the only list of them. A tag that is not there (a typo) fails the build with an `UnknownTagError`, as a header without one of its fields fails it with a `FrontMatterError`. A tag is a link to its page; there is no filtering in the browser.
+
+**Pages.** The build makes them with a small Vite plugin, `bitacora()` (`build/vite_plugin.js`), rather than a script run before Vite: it adds the pages to Vite's multi-page build, serves them under the dev server, and rereads the Markdown when a file changes, so `npm run dev:landing-page` and `npm run build:landing-page` stay the only commands and no generated file is written into the source. It makes:
+
+| Page | Address | Started by |
+| --- | --- | --- |
+| The index: the posts, then the releases, newest first | `bitacora/` | `startIndexPage` (`pages/index_page.js`) |
+| One per post | `bitacora/<slug>/` | `startPostPage` (`pages/post_page.js`) |
+| One per tag that a post carries | `bitacora/tags/<id>/` | `startTagPage` (`pages/tag_page.js`) |
+| The RSS 2.0 feed of the posts and the releases | `feed.xml` | — |
+
+Each page is an `index.html` and an entry script, `page.js`, that exist only in the plugin: the script loads the fonts and the stylesheet and calls the page's start function with the page's data as JSON (the post, its body already HTML). `marked` renders the Markdown at build time, so the browser gets HTML and no Markdown parser; the pages place it inside a `Webpage.MarkdownContent` with lit's `unsafeHTML`, which is safe here only because the HTML comes from this repository's own files. The feed's links are absolute, from `SITE_URL` in `vite.config.js`.
+
+Each page module exports the page's content (`indexPage`, `postPage`, `tagPage`) beside its start function, which passes that content to `startPage()`. Its story, next to it (Storybook lists `landing_page/bitacora/`, under Webpage › Bitácora), renders the content inside a `Webpage.Page` with data of its own.
+
+The design is the canvas's "The Bitácora" and "Bitácora post" ([#396](https://github.com/AlbertoHdezCerezo/yoleo/issues/396)). Every page puts a `Webpage.SectionNav` beside its content (`withSections`, `pages/parts.js`): a sidebar that stays in view, a menu that stays at the top on phones, marking the part being read.
+
+- **The index** has three parts: Releases (each a `Webpage.ReleaseSummary` with its notes), Posts (`Webpage.PostSummary`) and Tags (each a `Webpage.TagLink` with how many posts carry it), and a line that leads to the feed.
+- **A post's page** lists its `##` headings in "On this page". The build gives every heading an id made of its words (`## Two clicks` is `#two-clicks`) and works out the reading time at 200 words a minute (`build/markdown.js`). The page ends with the posts before and after it.
+- **A tag's page** lists its posts, then every tag in use.
+
+**On the landing page.** `Webpage.Bitacora` shows the two newest releases beside the three newest posts. `landing.js` imports them from `virtual:bitacora/latest`, a module the plugin writes from the same Markdown.
 
 ## The layout
 

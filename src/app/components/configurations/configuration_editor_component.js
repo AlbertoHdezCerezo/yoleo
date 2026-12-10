@@ -180,19 +180,25 @@ export class ConfigurationEditorComponent extends BaseComponent {
    * which the view lists from the reMarkable: neither the model nor words.
    * The folder at the configuration's path is marked once it is listed.
    *
+   * A view that keeps a refused save's errors apart from the model, as a
+   * page keeps its state in values, passes them as `errors`: they win over
+   * the model's.
+   *
    * @param {import('../../models/download_configuration.js').DownloadConfiguration} configuration
    * @param {object} options
    * @param {ConfigurationEditorWords} options.words
    * @param {ConfigurationEditorDraft} [options.draft]
    * @param {import('../../../lib/ui_framework/components/folder_picker_component.js').PickerFolder[]} options.folders the folder picker's
    *   folders, from the top level
+   * @param {Array<{ field: string | null, rule: string }>} [options.errors] the rules the configuration broke; its own
+   *   `errors` unless given
    * @returns {import('../../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} the editor's
    *   options, to which the view adds its id, its title's id, its actions, whether the folders are loading and
    *   whether Save is inactive
    * @throws {ArgumentError} when the configuration breaks a rule the words have no message for
    */
-  static optionsFor (configuration, { words, draft = {}, folders }) {
-    const messages = ConfigurationEditorComponent.#messagesFor(configuration, words.errors ?? {})
+  static optionsFor (configuration, { words, draft = {}, folders, errors = configuration.errors }) {
+    const messages = ConfigurationEditorComponent.#messagesFor(configuration.kind, errors, words.errors ?? {})
     const message = attribute => messages.has(attribute)
       ? { variant: 'danger', slots: { default: messages.get(attribute) } }
       : null
@@ -275,14 +281,15 @@ export class ConfigurationEditorComponent extends BaseComponent {
   }
 
   /**
-   * @param {import('../../models/download_configuration.js').DownloadConfiguration} configuration
+   * @param {string} kind the configuration's
+   * @param {Array<{ field: string | null, rule: string }>} errors the rules it broke
    * @param {Record<string, unknown>} errorWords each rule's message, by the rule's name
    * @returns {Map<string, unknown>} the message each edited attribute shows: its first error's
    * @throws {ArgumentError} when an error the editor shows has no words
    */
-  static #messagesFor (configuration, errorWords) {
-    const edited = EDITED_ATTRIBUTES[configuration.kind] ?? []
-    const shown = configuration.errors.filter(({ field }) => edited.includes(field))
+  static #messagesFor (kind, errors, errorWords) {
+    const edited = EDITED_ATTRIBUTES[kind] ?? []
+    const shown = errors.filter(({ field }) => edited.includes(field))
     ConfigurationEditorComponent.#validateEveryRuleShownHasItsWords(shown, errorWords)
     // reversed, so the first error of each attribute is the one the Map keeps
     return new Map(shown.map(({ field, rule }) => [field, errorWords[rule]]).reverse())
@@ -291,7 +298,7 @@ export class ConfigurationEditorComponent extends BaseComponent {
   /**
    * No error is ever shown without a message.
    *
-   * @param {import('../../../lib/declarations/index.js').ValidationError[]} errors the errors the editor shows
+   * @param {Array<{ field: string | null, rule: string }>} errors the errors the editor shows
    * @param {Record<string, unknown>} errorWords
    * @throws {ArgumentError}
    */

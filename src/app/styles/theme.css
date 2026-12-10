@@ -57,6 +57,52 @@
     0% { opacity: 1; }
     100% { opacity: 0.55; }
   }
+
+  /* the website's feature demos: dashes that flow along a line (across or down); what a line carries, opaque, taking
+     turns with its reply on the way back so they never cross (--yo-carried is its size, so it stops at the line's
+     end) */
+  --animate-yo-flow: yo-flow 0.8s linear infinite;
+  --animate-yo-flow-down: yo-flow-down 0.8s linear infinite;
+  --animate-yo-carry: yo-carry 3.2s linear infinite;
+  --animate-yo-carry-back: yo-carry-back 3.2s linear infinite;
+  --animate-yo-carry-down: yo-carry-down 3.2s linear infinite;
+  --animate-yo-carry-up: yo-carry-up 3.2s linear infinite;
+
+  /* one dash and its gap, 8px, along the line */
+  @keyframes yo-flow {
+    to { background-position: 8px 0; }
+  }
+
+  @keyframes yo-flow-down {
+    to { background-position: 0 8px; }
+  }
+
+  /* the first half of the turn there, the second back; hidden at once, never faded */
+  @keyframes yo-carry {
+    0% { left: 0; visibility: visible; }
+    45% { left: calc(100% - var(--yo-carried)); visibility: visible; }
+    45.1%, 100% { left: calc(100% - var(--yo-carried)); visibility: hidden; }
+  }
+
+  @keyframes yo-carry-back {
+    0%, 49.9% { right: 0; visibility: hidden; }
+    50% { right: 0; visibility: visible; }
+    95% { right: calc(100% - var(--yo-carried)); visibility: visible; }
+    95.1%, 100% { right: calc(100% - var(--yo-carried)); visibility: hidden; }
+  }
+
+  @keyframes yo-carry-down {
+    0% { top: 0; visibility: visible; }
+    45% { top: calc(100% - var(--yo-carried)); visibility: visible; }
+    45.1%, 100% { top: calc(100% - var(--yo-carried)); visibility: hidden; }
+  }
+
+  @keyframes yo-carry-up {
+    0%, 49.9% { bottom: 0; visibility: hidden; }
+    50% { bottom: 0; visibility: visible; }
+    95% { bottom: calc(100% - var(--yo-carried)); visibility: visible; }
+    95.1%, 100% { bottom: calc(100% - var(--yo-carried)); visibility: hidden; }
+  }
 }
 
 /* Semantic tokens, resolved at runtime through the theme's custom

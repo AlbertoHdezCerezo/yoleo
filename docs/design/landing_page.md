@@ -20,8 +20,11 @@ landing_page/
     hero_component.js            Webpage.Hero: the landing page's top, the headline, the two buttons and the guided demo
     hero_demo_component.js       Webpage.HeroDemo: the extension's own card sending a document in five steps, fed by a scripted Downloads.Preview
     markdown_content_component.js  Webpage.MarkdownContent: long text rendered from Markdown (Bitácora posts, the legal page), in Literata at a reading width
+    features_component.js        Webpage.Features: #features, four features beside a stage, half and half; the picked one plays its demo
+    feature_item_component.js    a feature in that list: its number and title on a button, and its sentence while picked
+    feature_demo_component.js    the stage: the extension's own components at work (the link widget's folder picker, the popup's Documents downloading again), or a CSS drawing
   lib/
-    start_page.js                startPage(content): registers the components, renders a Webpage.Page with content() into the body
+    start_page.js                startPage(content): registers the components (Ui, Layout, NewDownload, Webpage), renders a Webpage.Page with content() into the body
     stores.js                    STORES, the three store links (placeholders until release); INSTALL_ID, the band's id
     container.js                 CONTAINER: the width and side gutters every band lines up to
     paths.js                     pathTo(path): a page's address from the site's root
@@ -47,9 +50,13 @@ Every `index.html` under `landing_page/` is a page, at the address of its folder
 import '../src/app/styles/fonts.js'
 import './styles.css'
 import { HeroComponent } from './components/hero_component.js'
+import { FeaturesComponent } from './components/features_component.js'
 import { startPage } from './lib/start_page.js'
 
-startPage(() => HeroComponent.render({ id: 'hero' }))
+startPage(() => [
+  HeroComponent.render({ id: 'hero' }),
+  FeaturesComponent.render({ id: 'features' })
+])
 ```
 
 `content` is a function: `startPage()` calls it once the components are registered, since rendering a component needs its identifier.
@@ -73,6 +80,8 @@ Every page is the same frame around its own content, `Webpage.Page`:
 The site is built from the `Ui` base components (`src/lib/ui_framework/components/`), as "Build from the components that exist" in [components.md](components.md) says: a link is a `Link`, a button a `Button`, words a `Text`, `Heading` or `Eyebrow`. The layout's parts write their own markup only for layout and landmarks (`header`, `nav`, `main`, `footer`).
 
 The landing page opens with **`Webpage.Hero`** (#392): the headline, in the display size, "Add to your browser" and "See how it works", then **`Webpage.HeroDemo`**, which shows G1 without installing anything. In a browser window showing a small, made-up journal (its masthead, an essay and a sidebar of its papers, everything but the document links muted so the links stand out), the extension's own LinkMark and WidgetCard (`src/app/components/new_download/`, registered by `startPage()` beside `Ui` and `Webpage`) send a document in five steps: find a link, click the mark, check the folder, download, on your reMarkable. The mark rests as a 6px square until the pointer is on its link, as on any web page, and stays grown once the card opens. A rail of the steps sits above the window, each step has a `Webpage.Callout` with a button that moves on, the mark and the card's Download button move on too, and a reMarkable slides in at the end. Nothing plays by itself, and the slide follows `prefers-reduced-motion`. The card is fed as the extension feeds it: the demo calls the page manager `Downloads.Preview`, which `ScriptedCalls` (`src/app/managers/scripted_calls.js`, the same replacement the stories' `calls` parameter uses) makes answer from a script while the demo is on the page, so nothing is fetched or stored and the card can't drift from the product. On phones the rail shows the numbers and the current step's name, and the callout sits under the window.
+
+The Features demos show the extension at work with the extension's own components and words, not drawings of them: the link widget's card (`NewDownload.WidgetCard`) choosing a folder in the folder picker, and the popup on its Documents section (`Layout.PanelFrame` at its 480×600, scaled to the stage, with `DocumentRow`s in a `Ui.List`): a document downloaded just now, another downloaded a week ago and gone from the tablet, downloaded again. `startPage()` registers the `Layout` and `NewDownload` components for them. A demo is `inert`, since the picked feature's sentence says what it shows, plays a loop of steps on a timer, and with reduced motion shows one still step. What a step draws anew fades in, and so does a demo when its feature is picked; the drawn ones move with CSS (`animate-yo-carry`, `animate-yo-flow`): the privacy demo is a straight line from the website, through your browser, to reMarkable, its dashes flowing (`animate-yo-flow`), a file travelling it and its reply (the link asked for, the document received) taking turns back, opaque over the dashes (down the stage below lg, where the stage is narrow), and nowhere else; the upcoming demo plays a web page losing its menus and ads, becoming a PDF and downloading to a reMarkable; all of it stops with reduced motion.
 
 Long text rendered from Markdown (a Bitácora post, the Impressum and privacy page) goes inside a **`Webpage.MarkdownContent`**. Markdown writes plain elements, so MarkdownContent styles the paragraphs, headings, lists, quotes, links, inline code and figures inside it, and they carry no classes of their own.
 

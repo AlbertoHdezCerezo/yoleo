@@ -28,6 +28,7 @@ export const icons = Object.freeze({
   alert: '<path d="M8 3.5L13 12.5H3Z M8 6.75V9.25 M8 11V11.25"></path>',
   'arrow-right': '<path d="M3 8H12.5 M9 4.5L12.5 8L9 11.5"></path>',
   bell: '<path d="M4.25 10.25V6.75a3.75 3.75 0 0 1 7.5 0V10.25L13.25 11.75H2.75Z M6.75 13.75H9.25"></path>',
+  browser: '<path d="M2.75 3.75H13.25V12.25H2.75Z M2.75 6.25H13.25"></path>',
   check: '<path d="M3 8.25L6.5 11.75L13 5.25"></path>',
   'chevron-down': '<path d="M4.5 6.25L8 9.75L11.5 6.25"></path>',
   'chevron-left': '<path d="M9.75 4.5L6.25 8L9.75 11.5"></path>',

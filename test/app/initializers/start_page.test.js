@@ -7,6 +7,7 @@ import { deserialize, serialize } from 'node:v8'
 import { Surfaces } from '../../../src/app/components/index.js'
 import { contextOf } from '../../../src/app/context/provided_context.js'
 import { ConnectivityCheckManager } from '../../../src/app/managers/cloud/connectivity_check_manager.js'
+import { ScanManager } from '../../../src/app/managers/pages/scan_manager.js'
 import { ShowManager } from '../../../src/app/managers/profile/show_manager.js'
 import { Account } from '../../../src/app/models/account.js'
 import { Notice } from '../../../src/app/models/notice.js'
@@ -38,6 +39,8 @@ beforeEach(() => {
   stubPopoverMethods()
   jest.spyOn(ConnectivityCheckManager, 'call').mockResolvedValue('connected')
   jest.spyOn(ShowManager, 'call').mockResolvedValue({ id: 'account-fixture' })
+  // New download, the section a page opens on, reads the reader's tab, which jsdom has not
+  jest.spyOn(ScanManager, 'call').mockResolvedValue([])
   body = document.createElement('div')
   document.body.append(body)
 })

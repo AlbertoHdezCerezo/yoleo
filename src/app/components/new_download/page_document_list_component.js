@@ -44,7 +44,8 @@ const HEADING_BUTTON = {
  * since every one is a document), and the trailing chevron (down on the open
  * row, none on the current one).
  * The open row is prominent with the ink bar, drops its description (the
- * form's preview says it) and holds the form. `documentsFor()` builds the
+ * form's preview says it) and holds the form, or, when nothing can be sent,
+ * the view's `panel` (the checks alone, or why). `documentsFor()` builds the
  * rows from the link scraper's DocumentLinks.
  *
  * The section is named by its heading. The note is a `status` region, so
@@ -87,11 +88,14 @@ export class PageDocumentListComponent extends BaseComponent {
     // ListItem options, completed by the template and handed to List, which takes options rather than rendered rows
     this.rendersMany('documents')
     this.rendersOne('form', { component: DownloadFormComponent })
+    // what the open row holds instead of the form when nothing can be sent: the checks alone, or why (Fn11–Fn14)
+    this.rendersOne('panel')
     this.rendersOne('note')
     this.rendersOne('noteIcon', { component: IconComponent })
     this.aria({ labelledby: ({ id }) => `${id}-heading` })
 
-    this.validates('titleMustBeGiven', 'foundNeedsDocuments', 'otherStatusesNeedANote', 'onlyThePopupOpensRowsInPlace', 'formNeedsAnOpenRow')
+    this.validates('titleMustBeGiven', 'foundNeedsDocuments', 'otherStatusesNeedANote', 'onlyThePopupOpensRowsInPlace', 'formNeedsAnOpenRow',
+      'formOrPanel')
   }
 
   /**
@@ -160,15 +164,23 @@ export class PageDocumentListComponent extends BaseComponent {
    * @returns {boolean}
    */
   static onlyThePopupOpensRowsInPlace ({ surface, collapsible, slots }) {
-    return surface === 'popup' || !(collapsible || slots.form.hasContent)
+    return surface === 'popup' || !(collapsible || slots.form.hasContent || slots.panel.hasContent)
   }
 
   /**
    * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
-   * @returns {boolean} whether the form has an open row to sit in
+   * @returns {boolean} whether the form, or the panel, has an open row to sit in
    */
   static formNeedsAnOpenRow ({ slots }) {
-    return !slots.form.hasContent || slots.documents.some(row => isOpen(row.render()))
+    return !(slots.form.hasContent || slots.panel.hasContent) || slots.documents.some(row => isOpen(row.render()))
+  }
+
+  /**
+   * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
+   * @returns {boolean} whether the open row holds one thing: the form, or the panel
+   */
+  static formOrPanel ({ slots }) {
+    return !(slots.form.hasContent && slots.panel.hasContent)
   }
 
   /**
@@ -242,7 +254,7 @@ export class PageDocumentListComponent extends BaseComponent {
    */
   static rowsFor (list) {
     const popup = list.surface === 'popup'
-    const form = list.slots.form.render({ surface: 'popup' })
+    const form = list.slots.form.hasContent ? list.slots.form.render({ surface: 'popup' }) : list.slots.panel.render()
     // each row is a ListItem's options, which the list completes
     const items = list.slots.documents.map(document => document.render()).map(row => {
       const open = popup && isOpen(row)

@@ -164,13 +164,14 @@ static get sectionComponents () {
 ```
 
 - `section` is one of the sections above; `item` is optional. A section the surface doesn't show opens the Manager there.
+- A section shown on several surfaces keeps what they share in a base class in its area's folder. Each surface's section extends it with its surface, its `switchSection` action and what it does differently, through hooks the base declares with the common case as their default, so the base names no surface. New download's is `new_download/base_new_download_section.js` ([#334](https://github.com/AlbertoHdezCerezo/yoleo/issues/334)): the popup opens documents in place (`opensInPlace`), the side panel pins the open one (`pinnedFor`), and the Manager lays it out beside the list (`contentFor`). A file starting with `base_` is no component of its own.
 - The section reads and writes models through page managers and models, as any page code does. The page has set the database and the publisher (`BaseModel.useDatabase`, `BaseModel.usePublisher`), so a model that publishes events, such as a notice's `NoticeCreated`, saves from a section as from the background.
 - `Layout.Section` lays them out by surface: in the popup and the side panel, a small header and the pinned block that stay while the content scrolls, with the banner, flush, at its top; in the Manager, a large header, the banner flush under it, and the content filling the height left.
 - The section owns what depends on its own state; the layout owns what doesn't. The not-connected Banner is each section's, from `cloudState`. Each page has its landmarks once, from the frame: the rail or top bar is the `navigation`, the section is in `main`, the footer is `contentinfo`; the section's title is the page's only `<h1>`.
 
 ## In Storybook
 
-`Surfaces/Popup/Layout`, `Surfaces/SidePanel/Layout` and `Surfaces/Manager/Layout` render each layout with no section components. The cloud's check is a page manager that reaches the cloud, which a story doesn't have: each story answers it with the `calls` parameter of `.storybook/application_context.js`, which replaces a page manager's static `call` for as long as the story is shown and puts it back in the story's cleanup, and `Profile.Show` reads the story's vault ([messaging.md](messaging.md#in-storybook)). `Layout/Section`'s stories show a section on each surface.
+`Surfaces/Popup/Layout`, `Surfaces/SidePanel/Layout` and `Surfaces/Manager/Layout` render each layout with its sections, so far New download alone. The cloud's check and the page's scan are page managers that reach what a story doesn't have, the cloud and the reader's tab: each story answers them with the `calls` parameter of `.storybook/application_context.js`, which replaces a page manager's static `call` for as long as the story is shown and puts it back in the story's cleanup, and `Profile.Show` reads the story's vault ([messaging.md](messaging.md#in-storybook)). `Layout/Section`'s stories show a section on each surface.
 
 ## Not yet
 

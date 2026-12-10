@@ -2,7 +2,9 @@ import { html, render } from 'lit-html'
 import { playground } from '../../../../.storybook/playground.js'
 import { appearances, column, example, examples, group, section, showcase } from '../../../../.storybook/showcase.js'
 import { DocumentLink } from '../../../lib/link_scraper/document_link.js'
+import { ButtonComponent } from '../../../lib/ui_framework/components/button_component.js'
 import { PickerFolder } from '../../../lib/ui_framework/components/folder_picker_component.js'
+import { DownloadChecksComponent } from './download_checks_component.js'
 import { PageDocumentListComponent } from './page_document_list_component.js'
 
 export default { title: 'NewDownload/PageDocumentList', parameters: { layout: 'fullscreen' } }
@@ -172,6 +174,19 @@ const tryIt = () => {
   return container
 }
 
+// What the view puts in an open row when nothing can be sent: the checks alone, and "Try again" when it may help.
+const PANEL = html`
+  ${DownloadChecksComponent.render({
+    values: { label: 'Things to check' },
+    slots: {
+      checks: [{
+        tone: 'danger',
+        slots: { title: 'Couldn’t read the document', default: 'The website answered “not found” (404). Check the link, or try again later.' }
+      }]
+    }
+  })}
+  ${ButtonComponent.render({ block: true, slots: { default: 'Try again', leadingVisual: { values: { name: 'retry' } } } })}`
+
 export const Popup = {
   parameters: SEVERAL_LISTS,
   render: () => showcase(
@@ -182,6 +197,13 @@ export const Popup = {
         'the form comes next in the Tab order. Press a row to open or close it.'
     }, appearances(() => examples(example('Fn02 · the first row open', popup(found({
       slots: { documents: documents({ expandedUrl: OPENED }), form: FORM }
+    })))))),
+    section({
+      title: 'A row open with its checks',
+      description: 'A document that can’t be sent opens in place with what the view puts in the panel slot instead of a ' +
+        'form: here the check that blocks it and "Try again" (Fn13).'
+    }, appearances(() => examples(example('Fn13 · the first row open', popup(found({
+      slots: { documents: documents({ expandedUrl: OPENED }), panel: PANEL }
     })))))),
     section({ title: 'Try it', description: 'Pressing a row opens it in place; pressing the open one closes it.' },
       examples(example('Fn01 → Fn02', tryIt()))),

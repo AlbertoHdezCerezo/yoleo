@@ -9,7 +9,8 @@ export default {
 }
 
 /**
- * The Manager's layout, with no section components yet, so each section shows its header with nothing under it.
+ * The Manager's layout. New download is its section, on a page with no documents; the other sections have no component
+ * yet, so each shows its header with nothing under it.
  *
  * @param {{ current?: string, item?: string }} options
  * @returns {import('lit-html').TemplateResult}

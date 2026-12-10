@@ -35,10 +35,10 @@ The design's first draft gave every manager a `dependsOn`, reactions to other ma
 ## A manager, start to finish
 
 ```js
-// src/app/events/downloads/start_download.js, download_started.js, no_account.js
+// src/app/events/downloads/start_download.js, download_started.js; src/app/events/account/no_account.js
 class StartDownload extends BaseEvent { static { this.named('downloads.start'); this.field('link', String, { required: true }); this.field('name', String) } }
-class DownloadStarted extends BaseEvent { static { this.named('downloads.started'); this.field('download', Object, { required: true }) } }
-class NoAccount extends BaseEvent { static { this.named('downloads.noAccount') } }
+class DownloadStarted extends BaseEvent { static { this.named('downloads.started'); this.field('download', Object, { required: true }); this.field('attempt', Object, { required: true }) } }
+class NoAccount extends BaseEvent { static { this.named('account.noAccount') } }
 
 // src/app/managers/downloads/start_manager.js
 export class StartManager extends BaseManager {

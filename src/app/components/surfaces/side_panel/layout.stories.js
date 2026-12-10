@@ -10,7 +10,8 @@ export default {
 }
 
 /**
- * The side panel's layout, with no section components yet, so each section shows its header with nothing under it.
+ * The side panel's layout. New download is its section, on a page with no documents; the other sections have no component
+ * yet, so each shows its header with nothing under it.
  *
  * @param {{ current?: string }} options
  * @returns {import('lit-html').TemplateResult}

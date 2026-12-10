@@ -1,7 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb'
 
 import { DATABASE_STORES, DATABASE_VERSION } from '../../../../src/app/models/database_schema.js'
-import { MockFixtures } from '../../../../src/app/context/mock/mock_fixtures.js'
+import { MockFixtures, SampleLinks } from '../../../../src/app/context/mock/mock_fixtures.js'
 import { ContextError } from '../../../../src/app/context/errors.js'
 import { MockApplicationContext } from '../../../../src/app/context/mock/mock_application_context.js'
 import { Account } from '../../../../src/app/models/account.js'
@@ -10,7 +10,9 @@ import { Download } from '../../../../src/app/models/download.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
 import { NOTICE_KINDS, Notice } from '../../../../src/app/models/notice.js'
 import StateLabel from '../../../../src/lib/ui_framework/components/state_label.js'
+import { DocumentLink } from '../../../../src/lib/link_scraper/document_link.js'
 import { BaseModel } from '../../../../src/lib/models/index.js'
+import { BaseApi } from '../../../../src/lib/remarkable_cloud/base_api/base_api.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 
 // The words a key holding a secret would have (SE-5).
@@ -61,6 +63,31 @@ describe('MockFixtures', () => {
       expect(notices.map(({ kind }) => kind).toSorted()).toEqual([...NOTICE_KINDS].toSorted())
       expect(notices.map(({ at }) => at)).toEqual(notices.map(({ at }) => at).toSorted().toReversed())
       expect(notices.map(({ read }) => read)).toEqual([false, false, false, false, true, true])
+    })
+
+    test('has the links on the sample page, in page order', () => {
+      const { pageLinks } = MockFixtures.sample()
+
+      expect(pageLinks.every(link => link instanceof DocumentLink)).toBe(true)
+      expect(pageLinks.map(({ url }) => url)).toEqual([SampleLinks.PAPER, SampleLinks.SUPPLEMENTARY, SampleLinks.SLIDES])
+    })
+
+    test('has a preview of each sample link, by its URL, one for each check a preview can have', () => {
+      const { previews } = MockFixtures.sample()
+      const sampled = Object.values(SampleLinks).filter(url => url !== SampleLinks.SUPPLEMENTARY && url !== SampleLinks.SLIDES)
+
+      expect(Object.keys(previews).toSorted()).toEqual(sampled.toSorted())
+      Object.entries(previews).forEach(([url, preview]) => expect(preview.url).toBe(url))
+      expect(new Set(Object.values(previews).flatMap(({ checks }) => checks.map(({ kind }) => kind)))).toEqual(new Set([
+        'unreadable', 'offline', 'webPage', 'unsupportedFormat', 'overSizeLimit', 'overCloudLimit', 'sentBefore', 'plainHttp'
+      ]))
+    })
+
+    test('has the cloud’s folders, some nested', () => {
+      const { folders } = MockFixtures.sample()
+
+      expect(folders.every(folder => folder instanceof BaseApi.Folder)).toBe(true)
+      expect(folders.some(({ parentId }) => parentId !== null)).toBe(true)
     })
 
     test('holds no token, cookie, pairing code or key (SE-5)', () => {

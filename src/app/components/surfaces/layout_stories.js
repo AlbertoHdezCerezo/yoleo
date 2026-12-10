@@ -3,6 +3,7 @@ import { section, showcase } from '../../../../.storybook/showcase.js'
 import { MockScript, MockStep } from '../../context/mock/mock_script.js'
 import { CloudStatusChanged } from '../../events/cloud/cloud_status_changed.js'
 import { ConnectivityCheckManager } from '../../managers/cloud/connectivity_check_manager.js'
+import { ScanManager } from '../../managers/pages/scan_manager.js'
 import { BaseApi } from '../../../lib/remarkable_cloud/base_api/base_api.js'
 
 /**
@@ -29,7 +30,8 @@ export const VERSION = '1.0.0'
 
 /**
  * The cloud's check is a page manager: it reaches the reMarkable cloud, which a story doesn't have. Each story
- * answers it itself (`calls`, .storybook/application_context.js).
+ * answers it itself (`calls`, .storybook/application_context.js), and the page's scan, which New download reads
+ * the reader's tab with: a page with no documents.
  *
  * @param {() => Promise<string>} check what Cloud.ConnectivityCheck.call() does in the story
  * @param {object} [applicationContext] the story's other context parameters
@@ -37,7 +39,7 @@ export const VERSION = '1.0.0'
  */
 export const answering = (check, applicationContext = {}) => ({
   ...applicationContext,
-  calls: () => new Map([[ConnectivityCheckManager, check]])
+  calls: () => new Map([[ConnectivityCheckManager, check], [ScanManager, async () => []]])
 })
 
 export const CONNECTED = { applicationContext: answering(async () => 'connected') }

@@ -35,6 +35,12 @@ afterEach(() => {
 })
 
 describe('Surfaces.Popup.Layout', () => {
+  describe('.sectionComponents', () => {
+    test('draws New download with its own section', () => {
+      expect(LayoutComponent.sectionComponents['new-download']).toBe(Components.Surfaces.Popup.Sections.NewDownloadSection)
+    })
+  })
+
   describe('#openInManager', () => {
     test('opens the Manager at the section, then closes the popup', async () => {
       const { section } = await mountLayout(LayoutComponent, { section: 'notices', sampleSections: ['notices'] })

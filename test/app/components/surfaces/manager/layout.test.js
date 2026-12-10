@@ -35,6 +35,12 @@ afterEach(() => {
 })
 
 describe('Surfaces.Manager.Layout', () => {
+  describe('.sectionComponents', () => {
+    test('draws New download with its own section', () => {
+      expect(LayoutComponent.sectionComponents['new-download']).toBe(Components.Surfaces.Manager.Sections.NewDownloadSection)
+    })
+  })
+
   describe('.render', () => {
     test('draws ManagerPage with the top bar', async () => {
       const { element } = await mountLayout(LayoutComponent, { section: 'configurations' })

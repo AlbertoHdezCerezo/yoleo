@@ -35,6 +35,12 @@ afterEach(() => {
 })
 
 describe('Surfaces.SidePanel.Layout', () => {
+  describe('.sectionComponents', () => {
+    test('draws New download with its own section', () => {
+      expect(LayoutComponent.sectionComponents['new-download']).toBe(Components.Surfaces.SidePanel.Sections.NewDownloadSection)
+    })
+  })
+
   describe('#openInManager', () => {
     test('opens the Manager at the section, and stays open', async () => {
       const { element } = await mountLayout(LayoutComponent, { section: 'notices' })

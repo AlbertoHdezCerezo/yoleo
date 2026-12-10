@@ -237,4 +237,16 @@ Links, names and sites are never logged ([SE-5](../requirements/non-functional-r
 
 - **The document's title, author, pages and cover**, from the kinds of file ([#182](https://github.com/AlbertoHdezCerezo/yoleo/issues/182) and later), and the file name from the site's answer.
 - **Keeping the bytes for the start**, so starting the download does not fetch the file again.
-- **The words the view shows** for each check (the New download view, [#334](https://github.com/AlbertoHdezCerezo/yoleo/issues/334)).
+- ~~The words the view shows~~: `PreviewWords` (`src/app/components/new_download/preview_words.js`, [#334](https://github.com/AlbertoHdezCerezo/yoleo/issues/334)) gives the facts, the checks with their tone, whether one blocks sending, and the button's words, for New download and the link widget.
+
+## Starting
+
+New download sends the open document with `Downloads.Start` ([#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)). [#334](https://github.com/AlbertoHdezCerezo/yoleo/issues/334) declares it, its trigger and its reply, as the section needs them; #331 writes its `run`. Until then the background has no handler for it, so a page gets an `EventFailed`.
+
+```
+src/app/events/downloads/start_download.js     StartDownload { link, name, folderPath, folderForSite, folderAsDefault } ('downloads.start')
+src/app/events/downloads/download_started.js   DownloadStarted { download, attempt } ('downloads.started')
+src/app/managers/downloads/start_manager.js    Downloads.Start: replies DownloadStarted or NoAccount
+```
+
+`StartDownload` validates `link` with `linkIsAWebAddress`, as `PreviewDownload` does. The two flags ([UC7](../requirements/use-cases.md#uc7), [DL-9](../requirements/functional-requirements.md#dl-9)) are `false` unless given: the folder chosen is kept for the site, or made the default folder. `DownloadStarted` carries the `Download#toObject()` and its first `Attempt#toObject()`.

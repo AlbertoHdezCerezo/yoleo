@@ -1,12 +1,12 @@
 import { BaseFile } from '../files/index.js'
+import { Logger, MemoryLogStore } from '../logging/index.js'
 import { BaseApi } from '../remarkable_cloud/base_api/base_api.js'
 import { ANOTHER_ACCOUNT } from '../remarkable_cloud/web_api/errors.js'
+import { Downloader } from './downloader.js'
 import { DownloadInterruptedError, TransferError } from './errors.js'
 import { HeldFile } from './held_file.js'
 import { LOG_CONTEXT } from './log_context.js'
 
-/** @typedef {import('../logging/logger.js').Logger} Logger */
-/** @typedef {import('./downloader.js').Downloader} Downloader */
 /** @typedef {import('./downloader.js').DownloadProgress} DownloadProgress */
 /** @typedef {import('./partial_download.js').PartialDownload} PartialDownload */
 /** @typedef {import('./uploader.js').Uploader} Uploader */
@@ -20,6 +20,9 @@ import { LOG_CONTEXT } from './log_context.js'
  */
 const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/epub+zip' })
 
+/** Added to the logs of a page's own host: it names the page's side only (SE-5). */
+const PAGE_LOG_CONTEXT = Object.freeze({ context: 'page' })
+
 /**
  * Where file bytes live while a download runs: it fetches a job's file with
  * the Downloader, keeps the `Blob` under the job's id, tells what it is with
@@ -27,9 +30,10 @@ const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/e
  * when the job releases it. When a download is stopped by its signal, it
  * keeps the bytes fetched so far for the job, so the download can continue
  * from them (`resume`). Only a HeldFile and a BaseFile, what the stages
- * need to know, leave it. For now it runs in
- * the background itself, in Chrome and Firefox alike; see
- * docs/design/transfer.md, "The transfer host".
+ * need to know, leave it. The background keeps one for the downloads, in
+ * Chrome and Firefox alike; a page makes one of its own, which only reads
+ * files, with `instantiate()`. See docs/design/transfer.md, "The transfer
+ * host".
  *
  * It takes no decisions: it never picks a folder or a name, never retries and
  * never reads storage. It asks `connect` for the account before every
@@ -48,11 +52,28 @@ const MEDIA_TYPES = Object.freeze({ pdf: 'application/pdf', epub: 'application/e
  * await transfers.release('attempt-1')
  */
 export class TransferHost {
+  /**
+   * A host of the page's own, for a manager that runs in the page and only
+   * reads a file (Downloads.Preview): it fetches with the page's `fetch`,
+   * which has the extension's host access as the background's does, and
+   * keeps its logs in memory. It has no uploader: sending is the
+   * background's (docs/design/transfer.md, "The transfer host").
+   *
+   * @example
+   * const preview = await Preview.read(link, { transfers: TransferHost.instantiate() })
+   *
+   * @returns {TransferHost} downloading only
+   */
+  static instantiate () {
+    const logger = new Logger({ store: new MemoryLogStore(), context: PAGE_LOG_CONTEXT })
+    return new TransferHost({ downloader: new Downloader({ fetch: globalThis.fetch, logger }), logger })
+  }
+
   /** @type {Downloader} */
   #downloader
-  /** @type {Uploader} */
+  /** @type {Uploader | null} */
   #uploader
-  /** @type {(dependencies: { logger: Logger }) => Promise<Account>} */
+  /** @type {((dependencies: { logger: Logger }) => Promise<Account>) | null} */
   #connect
   /** @type {Logger} */
   #logger
@@ -66,13 +87,15 @@ export class TransferHost {
   /**
    * @param {object} dependencies
    * @param {Downloader} dependencies.downloader fetches the files
-   * @param {Uploader} dependencies.uploader sends them to the reMarkable
-   * @param {(dependencies: { logger: Logger }) => Promise<Account>} dependencies.connect
+   * @param {Uploader | null} [dependencies.uploader] sends them to the reMarkable; none for a host that
+   *   only reads files, such as a page's (`instantiate`)
+   * @param {((dependencies: { logger: Logger }) => Promise<Account>) | null} [dependencies.connect]
    *   gives the account signed in to the browser now, before every upload: a new connection
-   *   (`WebApi.connect`), or a kept one checked again (`RemarkableCloudConnection#checkConnectivity`)
+   *   (`WebApi.connect`), or a kept one checked again (`RemarkableCloudConnection#checkConnectivity`);
+   *   none for a host with no uploader
    * @param {Logger} dependencies.logger
    */
-  constructor ({ downloader, uploader, connect, logger }) {
+  constructor ({ downloader, uploader = null, connect = null, logger }) {
     this.#downloader = downloader
     this.#uploader = uploader
     this.#connect = connect

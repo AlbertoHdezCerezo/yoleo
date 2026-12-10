@@ -31,6 +31,30 @@ function aHost ({ site = new FakeSite({ headers: PDF, chunks: CHUNKS }), fetch =
 const aMoment = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('TransferHost', () => {
+  describe('.instantiate', () => {
+    afterEach(() => jest.restoreAllMocks())
+
+    test("gives a host that fetches the file with the page's fetch, and holds it", async () => {
+      const site = new FakeSite({ headers: PDF, chunks: CHUNKS })
+      jest.spyOn(globalThis, 'fetch').mockImplementation(site.fetch)
+
+      const file = await TransferHost.instantiate().download('job-1', FILE_LINK)
+
+      expect(file).toEqual(new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' }))
+      expect(site.requests.map(({ url }) => url)).toEqual([FILE_LINK])
+    })
+
+    test('gives a host that tells what the file is, and drops it', async () => {
+      jest.spyOn(globalThis, 'fetch').mockImplementation(new FakeSite({ headers: PDF, chunks: CHUNKS }).fetch)
+      const host = TransferHost.instantiate()
+      await host.download('job-1', FILE_LINK)
+
+      expect(await host.parse('job-1')).toBeInstanceOf(PdfFile)
+      host.release('job-1')
+      expect(() => host.release('job-1')).toThrow(TransferError)
+    })
+  })
+
   describe('#download', () => {
     test('resolves with the file held, its size and type', async () => {
       const { host } = aHost()

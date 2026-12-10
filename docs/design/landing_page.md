@@ -17,6 +17,7 @@ landing_page/
     callout_component.js         Webpage.Callout: a step of a guided tour in ink, pointing at its target, with a Button that moves on
     disclosure_component.js      a heading that opens and closes its content: About's questions, "On this page" on phones
     disclosure_group_component.js  Disclosures that keep one open at a time
+    markdown_content_component.js  Webpage.MarkdownContent: long text rendered from Markdown (Bitácora posts, the legal page), in Literata at a reading width
   lib/
     start_page.js                startPage(content): registers the components, renders a Webpage.Page into the body
     stores.js                    STORES, the three store links (placeholders until release); INSTALL_ID, the band's id
@@ -64,6 +65,8 @@ Every page is the same frame around its own content, `Webpage.Page`:
 ## Components
 
 The site is built from the `Ui` base components (`src/lib/ui_framework/components/`), as "Build from the components that exist" in [components.md](components.md) says: a link is a `Link`, a button a `Button`, words a `Text`, `Heading` or `Eyebrow`. The layout's parts write their own markup only for layout and landmarks (`header`, `nav`, `main`, `footer`).
+
+Long text rendered from Markdown (a Bitácora post, the Impressum and privacy page) goes inside a **`Webpage.MarkdownContent`**. Markdown writes plain elements, so MarkdownContent styles the paragraphs, headings, lists, quotes, links, inline code and figures inside it, and they carry no classes of their own.
 
 Every part of the site is a component in `landing_page/components/`, namespace `Webpage` (`Webpage.Header`, `yo-webpage--header`), written as [components.md](components.md) describes, like the extension's `Layout` components. Its own `WebpageComponentsRegistry` (`scripts/registries.js`) writes `landing_page/components/index.js`, `startPage()` registers it with Stimulus beside `Ui`, each component's story sits next to it (Storybook lists `landing_page/components/`, under Webpage), and the tests are under `test/landing_page/components/`.
 

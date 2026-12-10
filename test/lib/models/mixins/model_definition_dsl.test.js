@@ -69,6 +69,25 @@ describe('ModelDefinitionDsl', () => {
     })
   })
 
+  describe('.hasMany', () => {
+    test('declares the association, with its method', () => {
+      class Attempt extends BaseModel {
+        static {
+          this.storedIn('attempts')
+          this.attribute('downloadId', String)
+        }
+      }
+      class Tried extends Download {
+        static { this.hasMany('attempts', { model: () => Attempt, foreignKey: 'downloadId' }) }
+      }
+      const [association] = Tried.definition.callbackDeclarationsFor('afterDestroy')
+
+      expect(association.name).toBe('attempts')
+      expect(Tried.prototype.attempts).toBeInstanceOf(Function)
+      expect(Download.prototype.attempts).toBeUndefined()
+    })
+  })
+
   describe('.validates', () => {
     test('declares the rules, pointing their errors at the attribute', async () => {
       const errors = await Download.definition.errorsFor(new Download({ name: 'a/b' }))

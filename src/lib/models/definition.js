@@ -3,7 +3,7 @@ import { BaseDefinition, duplicatesIn, Validations } from '../declarations/index
 /**
  * Everything a model declares in its static block: its attributes (the
  * declarations library's field declarations), its own validations, the store it
- * lives in, its callbacks and the events it publishes. The DSL
+ * lives in, its callbacks, the events it publishes and its associations. The DSL
  * (ModelDefinitionDsl) writes it; the model reads it to set its values, to
  * validate them and to run its callbacks. `validate()` enforces the rules a
  * definition must follow, once.
@@ -21,7 +21,10 @@ export class ModelDefinition extends BaseDefinition {
   #validations = new Validations()
   /** @type {string | null} */
   #storeName = null
-  /** @type {Array<import('./callback_declaration.js').CallbackDeclaration | import('./event_declaration.js').EventDeclaration>} in declared order */
+  /**
+   * @type {Array<import('./callback_declaration.js').CallbackDeclaration | import('./event_declaration.js').EventDeclaration
+   *   | import('./has_many_declaration.js').HasManyDeclaration>} in declared order
+   */
   #callbackDeclarations = []
   /** @type {import('./event_declaration.js').EventDeclaration[]} in declared order */
   #eventDeclarations = []
@@ -55,6 +58,18 @@ export class ModelDefinition extends BaseDefinition {
   /** @param {import('./callback_declaration.js').CallbackDeclaration} callback */
   declareCallback (callback) {
     this.#callbackDeclarations.push(callback)
+  }
+
+  /**
+   * Declares a `hasMany` association, which is also an `afterDestroy`
+   * callback (it destroys the associated models when dependent), and defines
+   * its method on the model.
+   *
+   * @param {import('./has_many_declaration.js').HasManyDeclaration} association
+   */
+  declareAssociation (association) {
+    association.defineOn(this.owner)
+    this.#callbackDeclarations.push(association)
   }
 
   /**

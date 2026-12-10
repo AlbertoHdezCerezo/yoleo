@@ -2,6 +2,7 @@ import { definitionDsl, FieldDeclaration, ValidationsDsl } from '../../declarati
 import { CALLBACK_MOMENTS, CallbackDeclaration } from '../callback_declaration.js'
 import { ModelDefinition } from '../definition.js'
 import { EventDeclaration } from '../event_declaration.js'
+import { HasManyDeclaration } from '../has_many_declaration.js'
 
 /**
  * `beforeSave(method)`, `afterSave(method)`, `beforeCreate`, `afterCreate`,
@@ -16,7 +17,8 @@ const CallbacksDsl = Object.fromEntries(CALLBACK_MOMENTS.map(moment => [moment, 
 
 /**
  * The DSL, as a mixin of static members for a model class: the declarations
- * a model makes in its `static {}` block, each written into the class's
+ * a model makes in its `static {}` block (its store, attributes, rules,
+ * callbacks, events and associations), each written into the class's
  * definition (`this.definition`). `validates` comes from the declarations
  * library's ValidationsDsl, and the callbacks from CallbacksDsl. BaseModel
  * extends itself with it.
@@ -84,5 +86,29 @@ export const ModelDefinitionDsl = definitionDsl(ModelDefinition, ValidationsDsl,
    */
   publishes (name, { after, fields }) {
     this.definition.declareEvent(new EventDeclaration(name, { after, fields }))
+  },
+
+  /**
+   * Declares the models that point at this one, read with the async method
+   * `<name>()`: by a foreign key holding this model's id, or, for a model
+   * that can belong to several kinds of model, by its `<as>Type` (this
+   * model's store) and `<as>Id`. With `dependent: 'destroy'`, destroying
+   * this model then destroys each of them, through their own `destroy()`.
+   *
+   * @example
+   * this.hasMany('attempts', { model: () => Attempt, foreignKey: 'downloadId', order: 'number', dependent: 'destroy' })
+   * this.hasMany('comments', { model: () => Comment, as: 'commentable', order: 'at' })   // commentableType, commentableId
+   *
+   * @param {string} name the method that reads them
+   * @param {object} options
+   * @param {() => typeof import('../base_model.js').BaseModel} options.model returns their class: a function, as two
+   *   models may import each other
+   * @param {string} [options.foreignKey] their attribute holding this model's id
+   * @param {string} [options.as] instead of `foreignKey`: they declare `<as>Type` and `<as>Id`
+   * @param {string} [options.order] their attribute they are sorted by, ascending
+   * @param {'destroy'} [options.dependent] destroys them when this model is destroyed
+   */
+  hasMany (name, options) {
+    this.definition.declareAssociation(new HasManyDeclaration(name, options))
   }
 })

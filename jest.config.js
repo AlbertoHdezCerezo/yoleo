@@ -6,5 +6,7 @@ export default {
   transform: {},
   testMatch: ['**/test/**/*.test.js'],
   // Writes every registry's index.js (scripts/registries.js) before the tests import them.
-  globalSetup: './test/support/global_setup.js'
+  globalSetup: './test/support/global_setup.js',
+  // Gives jsdom the browser's text encoding before each test file imports anything.
+  setupFiles: ['./test/support/text_encoding.js']
 }

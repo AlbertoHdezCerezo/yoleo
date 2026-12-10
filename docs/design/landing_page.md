@@ -17,9 +17,11 @@ landing_page/
     callout_component.js         Webpage.Callout: a step of a guided tour in ink, pointing at its target, with a Button that moves on
     disclosure_component.js      a heading that opens and closes its content: About's questions, "On this page" on phones
     disclosure_group_component.js  Disclosures that keep one open at a time
+    hero_component.js            Webpage.Hero: the landing page's top, the headline, the two buttons and the guided demo
+    hero_demo_component.js       Webpage.HeroDemo: the extension's own card sending a document in five steps, fed by a scripted Downloads.Preview
     markdown_content_component.js  Webpage.MarkdownContent: long text rendered from Markdown (Bitácora posts, the legal page), in Literata at a reading width
   lib/
-    start_page.js                startPage(content): registers the components, renders a Webpage.Page into the body
+    start_page.js                startPage(content): registers the components, renders a Webpage.Page with content() into the body
     stores.js                    STORES, the three store links (placeholders until release); INSTALL_ID, the band's id
     container.js                 CONTAINER: the width and side gutters every band lines up to
     paths.js                     pathTo(path): a page's address from the site's root
@@ -43,10 +45,13 @@ Every `index.html` under `landing_page/` is a page, at the address of its folder
 // landing_page/landing.js
 import '../src/app/styles/fonts.js'
 import './styles.css'
+import { HeroComponent } from './components/hero_component.js'
 import { startPage } from './lib/start_page.js'
 
-startPage()
+startPage(() => HeroComponent.render({ id: 'hero' }))
 ```
+
+`content` is a function: `startPage()` calls it once the components are registered, since rendering a component needs its identifier.
 
 The pages are rendered in the browser with lit-html, as the extension's are. Without JavaScript a page shows only its `<noscript>` line, which repeats the independence statement.
 
@@ -65,6 +70,8 @@ Every page is the same frame around its own content, `Webpage.Page`:
 ## Components
 
 The site is built from the `Ui` base components (`src/lib/ui_framework/components/`), as "Build from the components that exist" in [components.md](components.md) says: a link is a `Link`, a button a `Button`, words a `Text`, `Heading` or `Eyebrow`. The layout's parts write their own markup only for layout and landmarks (`header`, `nav`, `main`, `footer`).
+
+The landing page opens with **`Webpage.Hero`** (#392): the headline, in the display size, "Add to your browser" and "See how it works", then **`Webpage.HeroDemo`**, which shows G1 without installing anything. In a browser window with an article, the extension's own LinkMark and WidgetCard (`src/app/components/new_download/`, registered by `startPage()` beside `Ui` and `Webpage`) send a document in five steps: find a link, click the mark, check the folder, download, on your reMarkable. A rail of the steps sits above the window, each step has a `Webpage.Callout` with a button that moves on, the mark and the card's Download button move on too, and a reMarkable slides in at the end. Nothing plays by itself, and the slide follows `prefers-reduced-motion`. The card is fed as the extension feeds it: the demo calls the page manager `Downloads.Preview`, which `ScriptedCalls` (`src/app/managers/scripted_calls.js`, the same replacement the stories' `calls` parameter uses) makes answer from a script while the demo is on the page, so nothing is fetched or stored and the card can't drift from the product. On phones the rail shows the numbers and the current step's name, and the callout sits under the window.
 
 Long text rendered from Markdown (a Bitácora post, the Impressum and privacy page) goes inside a **`Webpage.MarkdownContent`**. Markdown writes plain elements, so MarkdownContent styles the paragraphs, headings, lists, quotes, links, inline code and figures inside it, and they carry no classes of their own.
 

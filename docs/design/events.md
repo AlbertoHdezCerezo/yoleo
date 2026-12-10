@@ -23,7 +23,7 @@ src/lib/events/
   errors.js                        EventError and ArgumentError
 ```
 
-Sending and subscribing are not here: the messaging transport ([messaging.md](messaging.md), [#130](https://github.com/AlbertoHdezCerezo/yoleo/issues/130)) carries events, and the managers ([managers.md](managers.md)) are built on them.
+Sending and subscribing are not here: the messaging transport ([messaging.md](messaging.md), [#130](https://github.com/AlbertoHdezCerezo/yoleo/issues/130)) carries events. Managers are service objects called directly, not triggered by events ([managers.md](managers.md)).
 
 ## An event, start to finish
 
@@ -154,4 +154,4 @@ The payload may hold the user's links, document names and, for some events, the 
 
 ## Not yet
 
-Sending and subscribing, and matching replies to the events waiting for them, are described in [messaging.md](messaging.md). Managers, which are triggered by an event and declare the events they may reply with, are described in [managers.md](managers.md). Still to come: the events of each area, written with the managers that use them in `src/app/events/<area>/`.
+Sending and subscribing, and matching replies to the events waiting for them, are described in [messaging.md](messaging.md). Managers, called directly by the views, are described in [managers.md](managers.md). Still to come: the events of each area, in `src/app/events/<area>/`.

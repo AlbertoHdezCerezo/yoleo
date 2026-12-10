@@ -1,28 +1,43 @@
 # Managers
 
-How a page asks the background to do something: the `BaseManager` base class, the declarations a manager uses to say what triggers it and what it may reply, how pages trigger it and how the background runs it, and the `Initializer` that connects every manager to the event router. Ticket: [#157](https://github.com/AlbertoHdezCerezo/yoleo/issues/157).
+What a manager is: one thing YoLeo can be asked to do, written as a Rails service object, a `BaseManager` with one `call`; how the views find and run it; and the managers of each area. Tickets: [#157](https://github.com/AlbertoHdezCerezo/yoleo/issues/157), [#309](https://github.com/AlbertoHdezCerezo/yoleo/issues/309), [#378](https://github.com/AlbertoHdezCerezo/yoleo/issues/378).
 
-## A manager is one endpoint
+## A manager is a service object
 
-A manager is **one thing YoLeo can be asked to do**: start a download, disconnect the account. It is written Rails-style, like a controller action ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Level 4 · managers and models, Rails-style"):
+A manager is **one thing YoLeo can be asked to do**: list the configurations, disconnect the account, preview a link. It is written Rails-style, as a service object ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Level 4 · managers and models, Rails-style"):
 
-- its `static {}` block declares the event that triggers it, the events it may reply with, and which exception gives which reply, so the whole contract reads in one place;
-- its `run(event)` is thin: the **models** do the work, and **libraries** hold the technical logic (the pipeline, the reMarkable cloud, storage);
+- one class that extends `BaseManager` and defines one instance method, `call`, and nothing else to declare;
+- `call` is thin: the **models** do the work, and **libraries** hold the technical logic (the pipeline, the reMarkable cloud, storage, the transfer host);
+- it takes plain arguments and returns models, and throws the models' errors (`NoAccountError`, `RecordNotFoundError`): nothing declares its inputs, replies or rescues;
+- its helpers are private instance methods (`#changed`), as a Rails service's are;
 - a manager exists only where the UI needs one.
 
-Triggers and replies are ordinary events ([events.md](events.md)): a reply is an event whose `replyTo` is the trigger's `eventId`. They are declared `BaseEvent` classes written with the managers that use them, in `src/app/events/<area>/`; the managers live in `src/app/managers/<area>/`.
+```
+src/app/managers/
+  base_manager.js                    BaseManager: the static call, and the call each manager defines
+  errors.js                          NotImplementedError
+  <area>/<name>_manager.js           a manager, Managers.<Area>.<Name>
+```
 
+```js
+// src/app/managers/base_manager.js
+export class BaseManager {
+  static async call (...args) { return new this().call(...args) }   // runs the manager: a fresh instance each time
+  async call () { throw new NotImplementedError(`${this.constructor.name} defines no call`) }
+}
+
+// src/app/managers/notices/mark_read_manager.js
+export class MarkReadManager extends BaseManager {
+  async call (ids) {
+    return eachNotice(ids, notice => notice.markRead())
+  }
+}
+
+// a view
+const notices = await Managers.Notices.MarkRead.call(ids)   // the notices marked read
 ```
-src/lib/managers/
-  index.js                           re-exports BaseManager, Initializer and ManagerError
-  base_manager.js                    BaseManager: trigger, handle, run, reply, publish
-  definition.js                      ManagerDefinition: the trigger, the replies, the rescues
-  mixins/manager_definition_dsl.js   ManagerDefinitionDsl: triggeredBy, repliesWith, rescues
-  initializer.js                     Initializer: start
-  errors.js                          ManagerError
-src/app/managers/<area>/<name>_manager.js
-src/app/events/<area>/<name>.js
-```
+
+One instance runs one call, so two calls at once never share state. State that must last lives in the models' storage, never in the manager (code-quality §6). A manager that defines no `call` throws a `NotImplementedError`: a bug.
 
 ### Revised on 5 Dec 2026
 
@@ -32,143 +47,41 @@ The design's first draft gave every manager a `dependsOn`, reactions to other ma
 - **Reactions belong to models**: what must happen when something changes is the model's logic, not a manager listening to another.
 - **Start-up work belongs to background services** (the worker, recovery), started by the background entry point ([background.md](background.md)), not by managers.
 
-## A manager, start to finish
+### Revised on 10 Dec 2026
 
-```js
-// src/app/events/downloads/start_download.js, download_started.js, no_account.js
-class StartDownload extends BaseEvent { static { this.named('downloads.start'); this.field('link', String, { required: true }); this.field('name', String) } }
-class DownloadStarted extends BaseEvent { static { this.named('downloads.started'); this.field('download', Object, { required: true }) } }
-class NoAccount extends BaseEvent { static { this.named('downloads.noAccount') } }
+Until then a manager was either a background endpoint, a `BaseManager` from `src/lib/managers/` with a DSL (`triggeredBy`, `repliesWith`, `rescues`), triggered by an event and run by an `Initializer` that gave it the background's services (`cloud`, `transfers`, `worker`), or a plain class with a static `call` run in the page. By then 14 of the 15 managers ran in the page, and the background's real work ran through the worker's lanes, not through managers. Alberto decided on 10 Dec 2026 ([#378](https://github.com/AlbertoHdezCerezo/yoleo/issues/378)): **a manager is a Rails-style service object, one class with one `call`, and nothing to declare.**
 
-// src/app/managers/downloads/start_manager.js
-export class StartManager extends BaseManager {
-  static {
-    this.triggeredBy(StartDownload)
-    this.repliesWith(DownloadStarted, NoAccount)
-    this.rescues(NoAccountError, NoAccount)
-  }
+- **One shape for every manager**: `BaseManager` in `src/app/managers/` makes "a manager has one `call`" a rule of the code.
+- **The manager library goes**: `src/lib/managers/`, its DSL, its `ManagerDefinition`, its `Initializer` and its `ManagerError`. The background starts no manager ([background.md](background.md)).
+- **No result classes**: a manager returns models; a batch returns the models it changed or removed (below), and `BatchOutcome` goes.
+- **No services**: a manager makes what it needs itself, `RemarkableCloudConnection.instantiate()` for the cloud and `TransferHost.instantiate()` for a file to read; a spec gives a fake instead.
+- **Downloads.Preview**, the last background manager, runs in the page ([downloads.md](downloads.md#previewing)).
 
-  async run (event) {                  // event: a StartDownload, validated; event.sender, event.eventId
-    const download = await Download.start({ link: event.link, name: event.name })
-    return this.reply(DownloadStarted, { download: download.toObject() })
-  }
-}
+Events become notifications only, and request and reply messaging goes, in [#362](https://github.com/AlbertoHdezCerezo/yoleo/issues/362).
 
-// a page
-const reply = await StartManager.trigger(context, { link })
-reply instanceof DownloadStarted     // or NoAccount, EventRejected, EventFailed
+## Finding the managers
 
-// the background script, at its top level
-new Initializer({ managers: Managers, router, broadcaster, logger, services: { cloud, transfers } }).start()
-```
-
-## The declarations
-
-In the manager's `static {}` block, built like every declared class in YoLeo on the declarations library ([declarations.md](declarations.md)): `ManagerDefinitionDsl`, which `BaseManager` extends itself with, writes into the class's `ManagerDefinition`.
-
-| Declaration | What it does |
-|---|---|
-| `this.triggeredBy(Event)` | The event class that triggers it. Required; one per manager (declaring it again replaces it), and no two managers share one. |
-| `this.repliesWith(...Events)` | The event classes it may reply with. `EventRejected` and `EventFailed` come with every manager. |
-| `this.rescues(ErrorClass, Event, fields = (error) => ({}))` | When `run` throws an `ErrorClass` (or a subclass of it, as Rails' `rescue_from`), reply with `Event`, its fields built from the exception. Tried in declaration order: the first that matches wins. |
-
-**Inheritance.** Each class's definition (`Manager.definition`) starts as a copy of its parent's, so a subclass adds replies and rescues without changing its parent.
-
-**The definition is validated once,** the first time the manager is used (`trigger`, a new instance, or the initialiser). A wrong declaration raises the declarations library's `DeclarationError`, whose `owner` names the manager:
-
-- no `triggeredBy`;
-- a trigger, a reply or a rescue's reply that is not a `BaseEvent` class;
-- a `rescues` whose reply the manager does not `repliesWith` (`EventRejected` and `EventFailed` need no declaring).
-
-It also validates the definition of every event it names, so an event with wrong declarations raises its own `DeclarationError` when the background starts.
-
-## Triggering, on a page
-
-`Manager.trigger(context, fields)` builds the trigger with the page as its `sender` and sends it with `context.send(event, replies)`, `replies` being the events the manager declares. `context` is the page's application context ([messaging.md](messaging.md#application-context)): its `MessageClient`, which knows which page it is (`sender`), or, in Storybook and the specs, a `MockApplicationContext`. It resolves with the reply as an instance of its class, and never rejects ([PE-1](../requirements/non-functional-requirements.md#pe-1)):
-
-| What happens | The reply |
-|---|---|
-| The fields do not validate | An `EventRejected` with their `validationErrors`, at once; nothing is sent. |
-| The manager replies | One of the events it declares, `EventRejected` or `EventFailed`. |
-| No reply comes | An `EventFailed`, `reason: 'NO_REPLY'` (see [messaging.md](messaging.md#an-event-and-its-reply)). |
-
-A field the trigger does not declare is a bug in the page: it raises the events library's `ArgumentError`.
-
-## Running, in the background
-
-The initialiser gives each trigger to `handle(message, { sender })` of a **fresh instance** of its manager, built with `{ broadcaster, logger, services }` (see [Services](#services)). One instance handles one trigger, as a Rails controller handles one request: `reply` knows which trigger it replies to, and two triggers handled at once never mix their replies. State that must last lives in the models' storage, never in the manager (code-quality §6).
-
-1. `handle` builds the trigger with `Trigger.fromMessage(message, sender)`. If it does not validate, it replies `EventRejected` with its errors, logged at info level, and does not run.
-2. It calls `run(event)`. `run` returns `this.reply(Event, fields)`, which builds the reply with `replyTo` set to the trigger's `eventId` and `'background'` as its sender. Replying with an event the manager does not declare raises a `ManagerError`: a bug, handled as in 3.
-3. An exception a `rescues` matches gives its reply, logged at info level. Any other gives an `EventFailed` with `reason: 'INTERNAL'`, logged as an error with the exception's name and stack.
-4. The reply is validated before it is returned; one that does not validate is a bug: an `EventFailed` (`'INTERNAL'`), logged as an error.
-
-So every trigger gets a reply, and every failure the UI can explain has a reply of its own for a plain message ([SH-1](../requirements/functional-requirements.md#sh-1)). A message carrying a field the trigger does not declare makes `handle` raise an `ArgumentError`, which the event router replies to with an `EventFailed`.
-
-`publish(event)` sends an event to every open page through `EventBroadcaster#publish` ([messaging.md](messaging.md#broadcasts)), for a manager whose work changes what other pages show.
-
-### Services
-
-What the background shares with every manager, read in `run` as `this.services`: a frozen object the background builds once when it starts ([background.md](background.md#services)), the same for every manager and every trigger. Ticket: [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326).
-
-| Service | What it is |
-|---|---|
-| `cloud` | A `RemarkableCloudConnection` (`src/app/utils/remarkable_cloud_connection.js`): the one connection to the reMarkable cloud account. `connectedRemarkableCloudAccount()` gives the `WebApi.Account` of the account YoLeo is connected to ([background.md](background.md#cloud-the-remarkablecloudconnection)). |
-| `transfers` | The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), connecting through that same `RemarkableCloudConnection`. |
-
-```js
-async run (event) {
-  const remarkableCloudAccount = await this.services.cloud.connectedRemarkableCloudAccount()   // NoAccountError, AccessLostError
-  const folders = await remarkableCloudAccount.fileSystem.listFolders()
-  …
-}
-```
-
-A manager given none (in a spec) has `{}`. A manager that talks to the cloud rescues `NoAccountError` as its `NoAccount` reply ([DL-15](../requirements/functional-requirements.md#dl-15)), and `AccessLostError` as its view asks.
-
-### Never logged
-
-Logs name the manager and the events by their `toString()` (name, ids, sender), and an exception by its name and its stack without its message, which may quote a payload value. A payload value is never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
-
-## Finding and starting the managers
-
-Managers are found like the components: `scripts/registries.js` writes `src/app/managers/index.js`, one namespace per area folder, at any depth, from the files ending in `_manager.js`. `downloads/start_manager.js`, which exports `StartManager`, is `Managers.Downloads.Start`, and a manager in a nested folder (`downloads/lanes/run_manager.js`) is `Managers.Downloads.Lanes.Run`; the `Initializer` finds it at any depth. Adding a manager is adding its file.
-
-`new Initializer({ managers, router, broadcaster, logger, services }).start()`, called synchronously at the top level of the background script, by `startBackground` ([background.md](background.md)):
-
-1. validates the definition of every `BaseManager` (the managers that run in the page are left out); two managers triggered by the same event raise a `DeclarationError` naming both;
-2. registers each one with the router, `router.handle(trigger's name, (message, context) => new Manager({ broadcaster, logger, services }).handle(message, context))`, `services` frozen once (`{}` when none is given);
-3. calls `router.listen()`, so the message that woke the background is not lost (code-quality §6).
-
-Nothing is registered unless every manager is valid.
+Managers are found like the components: `scripts/registries.js` writes `src/app/managers/index.js`, one namespace per area folder, at any depth, from the files ending in `_manager.js`. `notices/mark_read_manager.js`, which exports `MarkReadManager`, is `Managers.Notices.MarkRead`, and a manager in a nested folder (`downloads/lanes/run_manager.js`) would be `Managers.Downloads.Lanes.Run`. `base_manager.js` is the base class: the registry leaves out every file whose name starts with `base_`. Adding a manager is adding its file.
 
 ## Nothing at load time
 
-Pages import a manager class only for `trigger`. Importing a manager, or the models it uses, does nothing at load time: no database opened, no listener registered, nothing started. The `code-reviewer` checks it, and the popup's bundle size is looked at once the first managers exist.
+Importing a manager, or the models it uses, does nothing at load time: no database opened, no listener registered, nothing started. The `code-reviewer` checks it, and the popup's bundle size is looked at once the first managers exist.
 
-## Errors
+## Never logged
 
-| Error | When |
-|---|---|
-| `DeclarationError` (declarations library) | A manager's definition is wrong, or two managers share a trigger. |
-| `ManagerError` | A manager replies with an event it does not declare, or does not define `run`. Replied to with an `EventFailed`. |
+A manager writes no log of its own. What its libraries log names an outcome, never a link, a file or folder name, an account id or an e-mail address ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ## Managers that run in the page
 
-A manager is the one place for each thing YoLeo can be asked to do, but not every one needs an event. Alberto settled it on 8 Dec 2026 ([#309](https://github.com/AlbertoHdezCerezo/yoleo/issues/309)): **a manager runs in the page and is called directly, unless its work belongs in the background.** Only background managers have a trigger and replies.
-
-| Runs in the page, called directly | Runs in the background, triggered by an event |
-|---|---|
-| Reading records, and writing one whose model holds every rule: list, save and delete configurations. Connecting and unpairing the account, which the page waits for. Asking the reMarkable cloud for something: the cloud's status, its folders. | Work the worker owns (start, pause, cancel a download), work that must outlive the page. |
-| A plain class with a static `call(…)`, returning models or a small named result (`BatchOutcome`), and throwing the model's errors. | A `BaseManager`: `triggeredBy`, `repliesWith`, `rescues`, `run(event)` (above). |
+Every manager runs in the page and is called directly. Alberto settled it for the first ones on 8 Dec 2026 ([#309](https://github.com/AlbertoHdezCerezo/yoleo/issues/309)), and for every manager on 10 Dec 2026 ([#378](https://github.com/AlbertoHdezCerezo/yoleo/issues/378), above): reading records and writing one whose model holds every rule, connecting and unpairing the account, asking the reMarkable cloud for something, previewing a link. Work that must outlive the page runs in the background worker's lanes, not in a manager.
 
 The extension's pages and its background share an origin, so they share the same IndexedDB vault: a page reads and writes the models as the background does, with no round trip. A page manager does only short work (one read, one save, or one question to the cloud the page waits for), since the popup may close at any moment. When it has to tell other pages that something changed, it takes the page's application context and publishes through it (`context.publish(event)`, [messaging.md](messaging.md#the-contract)); Alberto decided it for the Account managers on 8 Dec 2026 ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)).
 
 ```js
 // src/app/managers/configurations/save_manager.js
-export class SaveManager {
-  static async call ({ id, ...values }) {
-    const configuration = id == null ? new DownloadConfiguration(values) : await changed(id, values)
+export class SaveManager extends BaseManager {
+  async call ({ id, ...values }) {
+    const configuration = id == null ? new DownloadConfiguration(values) : await this.#changed(id, values)
     await configuration.save()
     return configuration                  // saved when its errors are empty
   }
@@ -179,9 +92,7 @@ const configuration = await Managers.Configurations.Save.call(values)
 if (configuration.errors.length > 0) this.errorsValue = configuration.errors.map(error => error.toObject())
 ```
 
-Both kinds live in `src/app/managers/<area>/` and are found the same way (`Managers.Configurations.Save`). The `Initializer` registers only the `BaseManager`s.
-
-**A batch** (several ids at once) goes item by item and never stops at a failure ([SH-5](../requirements/functional-requirements.md#sh-5)). It returns a `BatchOutcome` (`src/lib/managers/batch_outcome.js`): `succeeded`, the ids done, and `failed`, a `BatchFailure { id, reason }` for each other one, its reason one of the manager's own constants.
+**A batch** (several ids at once) goes item by item, in turn, so its writes never race, and never stops at a failure ([SH-5](../requirements/functional-requirements.md#sh-5)). It returns the models it changed or removed, in the order given: a record that is gone (another page removed it) is skipped, and so is one the model refuses to change for a rule the view already knows (the default configuration, never deleted). The view compares what it gets with what it asked for. Until [#378](https://github.com/AlbertoHdezCerezo/yoleo/issues/378) a batch returned a `BatchOutcome` (`succeeded`, and a `BatchFailure { id, reason }` for each other id); Alberto dropped it on 10 Dec 2026, as a manager returns models.
 
 ### The Configurations managers
 
@@ -191,7 +102,7 @@ The first page managers, behind the Configurations view ([UC36](../requirements/
 |---|---|---|
 | `Configurations.List.call()` | nothing | The default first, created if needed ([CO-1](../requirements/functional-requirements.md#co-1)), then the websites' by name (`DownloadConfiguration.sites()`). |
 | `Configurations.Save.call(values)` | `kind`, `site`, `folderPath`, `sizeLimit`, `acceptedFormats`; the `id` of one that exists | The configuration: saved when its `errors` are empty; nothing is saved otherwise. |
-| `Configurations.Delete.call(ids)` | the ids | A `BatchOutcome`; each failure's reason is `DEFAULT_REASON` (the default is never deleted) or `NOT_FOUND_REASON`. |
+| `Configurations.Delete.call(ids)` | the ids | The configurations deleted. The default is never deleted, and an id with no configuration is skipped. |
 
 - **Saving.** Without an `id`, the configuration is built as given; the model refuses a second default (`isTheOnlyDefault`). With one, the stored configuration is found and only its `site`, `folderPath`, `sizeLimit` and `acceptedFormats` change: its `kind` never does. A website that has a configuration already breaks `siteIsUnique` on `site`, so the view can offer to edit it (UC37). An `id` with no configuration raises the storage library's `RecordNotFoundError`: the view's list was out of date.
 - **Not yet.** Creating the default when the background starts, so a page and the background never both create one on first use.
@@ -205,12 +116,12 @@ Behind the Notices view ([UC51](../requirements/use-cases.md#uc51) – [UC54](..
 | Manager | Called with | Returns |
 |---|---|---|
 | `Notices.List.call()` | nothing | Every `Notice`, newest first (`Notice.newestFirst()`). |
-| `Notices.MarkRead.call(ids)` | the ids | A `BatchOutcome`; a failure's reason is `NOT_FOUND_REASON`, a notice another page removed. |
-| `Notices.MarkAllRead.call()` | nothing | A `BatchOutcome` with the ids of the notices that were unread. |
-| `Notices.Delete.call(ids)` | the ids | A `BatchOutcome`, as MarkRead. |
-| `Notices.Clear.call()` | nothing | A `BatchOutcome` with the ids of every notice there was. The view asks first ([SH-4](../requirements/functional-requirements.md#sh-4)). |
+| `Notices.MarkRead.call(ids)` | the ids | The notices marked read; a notice another page removed is skipped. |
+| `Notices.MarkAllRead.call()` | nothing | The notices that were unread, now read. |
+| `Notices.Delete.call(ids)` | the ids | The notices removed; one already gone is skipped. |
+| `Notices.Clear.call()` | nothing | Every notice there was, now removed. The view asks first ([SH-4](../requirements/functional-requirements.md#sh-4)). |
 
-The batches go through `eachNotice(ids, work)` (`src/app/managers/notices/each_notice.js`): in turn, so the writes never race, and a notice that is gone never stops the others ([SH-5](../requirements/functional-requirements.md#sh-5)). A notice's title and message may hold a document's name: never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+The batches go through `eachNotice(ids, work)` (`src/app/managers/notices/each_notice.js`): in turn, so the writes never race, and a notice that is gone is skipped and never stops the others ([SH-5](../requirements/functional-requirements.md#sh-5)). A notice's title and message may hold a document's name: never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
 
 ## The Account managers
 
@@ -249,7 +160,7 @@ The managers write no log; the cloud library's never holds an id or an e-mail ad
 
 `Pages.Scan.call()` ([#327](https://github.com/AlbertoHdezCerezo/yoleo/issues/327)), behind New download, gives the `DocumentLink`s of the page the reader is on, in page order. It throws `NoPageError` (`src/app/managers/pages/errors.js`) or `PageUnreadableError` (`src/lib/browser/errors.js`), which New download tells apart. It reads the tab with the browser library's classes, in `src/lib/browser/` ([browser.md](browser.md#tabs-and-pages)): `Tab`, a browser tab, and `Page`, the inert copy of its page. Each takes the browser's API unless given a fake (`test/support/browser/fake_tabs.js`).
 
-**Why it runs in the page.** The popup, the side panel and the Manager are extension pages, so they may use `tabs` and `scripting` themselves, with the access the reader's click gave (`activeTab`). Scanning is short and holds no token, so no background and no event are needed ("Managers that run in the page", above). The page can also ask the browser which tab it is, which the background cannot.
+**Why it runs in the page.** The popup, the side panel and the Manager are extension pages, so they may use `tabs` and `scripting` themselves, with the access the reader's click gave (`activeTab`). Scanning is short and holds no token. The page can also ask the browser which tab it is, which the background cannot.
 
 **Which tab it reads.** Only the Manager is a tab: `Tab.current()` (`tabs.getCurrent()`) is `null` in the popup and the side panel.
 
@@ -286,6 +197,10 @@ Any other error (a `ProtocolError`, [SH-8](../requirements/functional-requiremen
 
 Folder names and paths are the user's: never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)) nor stored (SE-8). The picker lists them each time; nothing is cached.
 
+## The Downloads managers
+
+`Downloads.Preview.call(link)` ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330), moved to the page by [#378](https://github.com/AlbertoHdezCerezo/yoleo/issues/378)), behind New download, gives the `Preview` of a link: the file's format and size, the name and folder a download of it would have, and the checks the view shows ([UC5](../requirements/use-cases.md#uc5), [DL-5](../requirements/functional-requirements.md#dl-5)). It throws `NoAccountError` with no account connected, fetching nothing ([DL-15](../requirements/functional-requirements.md#dl-15)). It reads the file through a transfer host of the page's own, `TransferHost.instantiate()`, which a spec replaces with one on a fake site, and keeps nothing: the popup closing mid-preview is harmless. What it does is in [downloads.md](downloads.md#previewing).
+
 ## Not yet
 
-The managers and events of each area; the other background services (the worker, `services.worker`, [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205); recovery, [#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)) and their start-up in the background entry point ([background.md](background.md)); the restricted list of what page scripts may trigger, with the widget.
+The managers of each area; how a page that queues a job tells the background worker to pull (Downloads.Start, [#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)); recovery in the background ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)); events as notifications only ([#362](https://github.com/AlbertoHdezCerezo/yoleo/issues/362)).

@@ -143,6 +143,8 @@ const documentId = await transfers.upload('attempt-1', { accountId, format: pars
 transfers.release('attempt-1')
 ```
 
+**A page's own host.** `TransferHost.instantiate()` gives a host for a manager that runs in the page and only reads a file (Downloads.Preview, [downloads.md](downloads.md#previewing)): a `Downloader` on the page's `fetch`, which has the extension's host access as the background's does, its logs in memory, and no uploader nor `connect`, as sending stays the background's. It is not the background's host: it holds nothing a download's job holds. Ticket: [#378](https://github.com/AlbertoHdezCerezo/yoleo/issues/378).
+
 | Method | The host | Resolves with |
 |---|---|---|
 | `download` | fetches `link` with the Downloader, and keeps the `Blob` under `jobId` | a `HeldFile` (`jobId`, `size`, `type`) |
@@ -182,7 +184,7 @@ Neither id is logged ([SE-5](../requirements/non-functional-requirements.md#se-5
 
 ### Where it runs
 
-In the background, in Chrome and Firefox alike, for now (Alberto, 7 Dec 2026). `startBackground` builds it once and gives it to every manager as `services.transfers`, connecting through the background's one cloud connection, `services.cloud` ([background.md](background.md#services), [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326)). The technical design puts it in an offscreen document in Chrome, because Chrome stops the background after 30 seconds with no extension activity, and a held file goes with it. The first version keeps it in the background to get a pipeline working without a second context:
+In the background, in Chrome and Firefox alike, for now (Alberto, 7 Dec 2026). `startBackground` builds it once for the worker's stages, connecting through the background's one cloud connection ([background.md](background.md#the-worker-and-what-it-shares), [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326)). A page that only reads a file makes a host of its own (`TransferHost.instantiate()`, above). The technical design puts it in an offscreen document in Chrome, because Chrome stops the background after 30 seconds with no extension activity, and a held file goes with it. The first version keeps it in the background to get a pipeline working without a second context:
 
 - A running download or upload keeps the background awake only through extension calls: the background must broadcast its progress to the pages (an `EventBroadcaster#publish`, which calls `runtime.sendMessage`) at least once every 30 seconds while it runs. Reading the response or sending the file does not count.
 - A job waiting with its file held and no extension activity for 30 seconds (in a lane, or on a slow cloud) can lose its file when Chrome stops the background, as can any job when Chrome stops it for an update or memory. That job is taken up as interrupted and starts again from its first lane (#206).

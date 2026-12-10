@@ -49,15 +49,14 @@ A lane keeps a `RunningJob` for each job running in it (`occupy`, `release`, `ru
 
 ## Starting in the background
 
-`startBackground` ([background.md](background.md#services)) builds the worker with the two lanes above, their stages sharing the background's transfer host (`services.transfers`), which holds a file from its fetch to its send, and a `SiteAccess` on the browser's `permissions`. It is a service too, `services.worker`, so a manager queues work the same way at any time:
+`startBackground` ([background.md](background.md#the-worker-and-what-it-shares)) builds the worker with the two lanes above, their stages sharing the background's transfer host, which holds a file from its fetch to its send, and a `SiteAccess` on the browser's `permissions`. Work is queued by saving a job pending in its first lane; how a page that queues one tells the worker to pull comes with Downloads.Start ([#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)) and [#362](https://github.com/AlbertoHdezCerezo/yoleo/issues/362):
 
 ```js
-// Downloads.Start (#331)
 await new Job({ type: 'download', lane: 'fetch', input: { link, sizeLimit, … }, queuedAt }).save()
-await this.services.worker.pull()
+await worker.pull()
 ```
 
-Once the managers are registered and the router listens, `startBackground` pulls once, without awaiting, so the jobs left pending start. The pull waits for the database; when it cannot open, the failure is logged by its name. Jobs left `running` by a background that stopped are not taken up yet ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)).
+Once the router listens, `startBackground` pulls once, without awaiting, so the jobs left pending start. The pull waits for the database; when it cannot open, the failure is logged by its name. Jobs left `running` by a background that stopped are not taken up yet ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)).
 
 ## Hearing about a job's changes
 

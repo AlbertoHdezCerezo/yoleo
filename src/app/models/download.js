@@ -42,6 +42,9 @@ export class Download extends BaseModel {
     this.attribute('state', String, { required: true, in: ATTEMPT_STATES, default: AttemptState.QUEUED })
     // Its tries, by number, removed with it.
     this.hasMany('attempts', { model: () => Attempt, foreignKey: 'downloadId', order: 'number', dependent: 'destroy' })
+    // The open pages show it as it is saved (DL-12).
+    this.publishes('DownloadCreated', { after: 'create' })
+    this.publishes('DownloadUpdated', { after: 'update' })
     this.validates('linkIsAWebAddress', 'nameIsNotBlank', 'folderPathIsAbsolute')
   }
 

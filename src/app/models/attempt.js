@@ -69,7 +69,7 @@ const systemClock = () => new Date()
  *
  * @example
  * const attempt = await download.latestAttempt()
- * await attempt.recordJob(job)               // 'reading' while the job runs in the fetch lane
+ * await Attempt.followJob(job)              // its attempt: 'reading' while the job runs in the fetch lane
  * await attempt.recordProgress({ done: 5242880, total: 10485760 })
  * await attempt.recordDocument({ format: 'pdf', sizeBytes: 10485760 })
  * attempt.logger().info('fetch: started', { stage: 'fetch' })
@@ -108,6 +108,10 @@ export class Attempt extends BaseModel {
     this.attribute('finishedAt', String)
     // Its log (DA-2), kept with no limit (HI-1).
     include(this, Loggable)
+    // The open pages follow it as it is saved, wherever that is: the page that starts it, the background that
+    // runs its job (DL-12).
+    this.publishes('AttemptCreated', { after: 'create' })
+    this.publishes('AttemptUpdated', { after: 'update' })
   }
 
   /**
@@ -143,6 +147,30 @@ export class Attempt extends BaseModel {
     }
     await attempt.save()
     return attempt
+  }
+
+  /**
+   * @param {Job} job a download job
+   * @returns {Promise<Attempt>} the attempt the job runs
+   * @throws {import('../../lib/storage/index.js').RecordNotFoundError} when it is gone
+   */
+  static async forJob (job) {
+    return Attempt.find(job.input.attemptId)
+  }
+
+  /**
+   * Records a download job's change on the attempt it runs (`recordJob`):
+   * each one the background worker saves, from the job's start on (run,
+   * moved to the send lane, paused, resumed, cancelled, failed or
+   * succeeded). A finished attempt records nothing more.
+   *
+   * @param {Job} job a download job, saved
+   * @returns {Promise<void>}
+   * @throws {import('../../lib/storage/index.js').RecordNotFoundError} when its attempt is gone
+   */
+  static async followJob (job) {
+    const attempt = await Attempt.forJob(job)
+    if (!attempt.finished) await attempt.recordJob(job)
   }
 
   /** @returns {Promise<Account | null>} the connected account; `null` when there is none */
@@ -190,6 +218,8 @@ export class Attempt extends BaseModel {
     if (!(await this.save())) return false
 
     const download = await Download.find(this.downloadId)
+    if (download.state === this.state) return true
+
     download.state = this.state
     return download.save()
   }

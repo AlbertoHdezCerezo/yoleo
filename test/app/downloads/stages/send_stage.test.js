@@ -6,18 +6,38 @@ import { Pipeline, StageFailure } from '../../../../src/lib/pipeline/index.js'
 import { BaseApi } from '../../../../src/lib/remarkable_cloud/base_api/base_api.js'
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { HeldFile, TransferError } from '../../../../src/lib/transfer/index.js'
+import { savedAttempt, useVault } from '../../../support/models/attempts.js'
 import { FakeTransferHost } from '../../../support/transfer/fake_transfer_host.js'
+import { Attempt } from '../../../../src/app/models/attempt.js'
 
 const ACCOUNT_ID = 'account-id-fixture'
 const FOLDER_PATH = '/YoLeo/Papers'
 const NAME = 'Attention is all you need'
 const file = new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' })
-const context = { file, accountId: ACCOUNT_ID, format: 'pdf', folderPath: FOLDER_PATH, name: NAME }
+const context = { attemptId: null, file, accountId: ACCOUNT_ID, format: 'pdf', folderPath: FOLDER_PATH, name: NAME }
+
+// The attempt the job runs, saved afresh for each test: the stage records on it.
+beforeEach(async () => {
+  await useVault()
+  context.attemptId = (await savedAttempt()).id
+})
 
 // Runs a SendStage sending through `transfers`, for the job `job-1`.
 function runStage ({ transfers = new FakeTransferHost(), online = true, input = context, onProgress = () => {} } = {}) {
   const stage = new SendStage({ transfers, isOnline: () => online })
   return stage.run(input, { jobId: 'job-1', onProgress, signal: new AbortController().signal, resuming: false })
+}
+
+/** @returns {Promise<void>} once the tasks already queued (IndexedDB's among them) have run */
+const queuedTasksRun = () => new Promise(resolve => setImmediate(resolve))
+
+/** Resolves once `condition()` holds, letting the event loop turn in between: the logger writes on its own time. */
+async function eventually (condition, turns = 100) {
+  if (await condition()) return
+  if (turns === 0) throw new Error('the condition never held')
+
+  await queuedTasksRun()
+  return eventually(condition, turns - 1)
 }
 
 // What the stage fails with when the transfer host's upload rejects with `error`.
@@ -139,6 +159,36 @@ describe('SendStage', () => {
       const transfers = new FakeTransferHost({ documentId: 'document-7' })
 
       await expect(runStage({ transfers })).resolves.toEqual({ documentId: 'document-7' })
+    })
+
+    test('records the new document on the attempt', async () => {
+      await runStage({ transfers: new FakeTransferHost({ documentId: 'document-7' }) })
+
+      expect((await Attempt.find(context.attemptId)).documentId).toBe('document-7')
+    })
+
+    test('records the progress on the attempt, the last one once sent', async () => {
+      const transfers = new FakeTransferHost({ uploadProgress: [{ done: 8, total: 16 }, { done: 16, total: 16 }] })
+
+      await runStage({ transfers })
+
+      expect((await Attempt.find(context.attemptId)).progress).toEqual({ done: 16, total: 16 })
+    })
+
+    test('resolves with the document all the same when the attempt cannot record it, and logs it on the attempt', async () => {
+      const attempt = await Attempt.find(context.attemptId)
+      attempt.state = 'cancelled'
+      await attempt.save()
+
+      await expect(runStage({ transfers: new FakeTransferHost({ documentId: 'document-7' }) })).resolves.toEqual({ documentId: 'document-7' })
+      await eventually(async () => (await attempt.logs()).length > 0)
+      expect(await attempt.logs()).toContainEqual(expect.objectContaining({ level: 'error', context: expect.objectContaining({ stage: 'send' }) }))
+    })
+
+    test('records no document on the attempt when the send fails', async () => {
+      await failureFor(new BaseApi.CloudRejectedError('refused'))
+
+      expect((await Attempt.find(context.attemptId)).documentId).toBeNull()
     })
 
     test('reports the progress as it comes, with the fraction done', async () => {

@@ -1,4 +1,5 @@
 import { BaseStage } from '../../../lib/pipeline/index.js'
+import { Attempt } from '../../models/attempt.js'
 
 /** @typedef {import('../../../lib/transfer/index.js').TransferHost} TransferHost */
 /** @typedef {import('../../../lib/transfer/index.js').HeldFile} HeldFile */
@@ -58,10 +59,11 @@ export class ParseStage extends BaseStage {
   }
 
   /**
-   * Has the transfer host parse the job's file, and validates that it can be
-   * sent.
+   * Has the transfer host parse the job's file, validates that it can be
+   * sent, and records its format and size on the attempt the job runs.
    *
    * @param {object} context
+   * @param {string} context.attemptId the attempt the job runs
    * @param {HeldFile} context.file the file the fetch stage had the host hold
    * @param {string[] | null} context.acceptedFormats the formats the configuration accepts; null for all (CO-1)
    * @param {object} tools
@@ -71,12 +73,14 @@ export class ParseStage extends BaseStage {
    *   with the detected format and the site's media type as details
    * @throws {unknown} anything else the host throws, unchanged: the pipeline makes it `INTERNAL`
    */
-  async run ({ file, acceptedFormats }, { jobId }) {
+  async run ({ attemptId, file, acceptedFormats }, { jobId }) {
     const parsed = await this.#transfers.parse(jobId)
 
     this.#validateFileIsADocument(parsed, file)
     this.#validateFormatIsSupported(parsed, file)
     this.#validateFormatIsAccepted(parsed, file, acceptedFormats)
+    const attempt = await Attempt.find(attemptId)
+    await attempt.recordDocument({ format: parsed.format, sizeBytes: file.size })
     return { format: parsed.format }
   }
 

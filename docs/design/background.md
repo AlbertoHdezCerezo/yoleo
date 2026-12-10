@@ -29,7 +29,7 @@ The managers run in the pages ([managers.md](managers.md)): the background start
 1. a `Logger`, on a `MemoryLogStore` for now, as nothing reads the background's logs yet (where they are kept is decided with the logs view). Its context names the background only, `{ context: 'background' }` ([SE-5](../requirements/non-functional-requirements.md#se-5));
 2. the database: `Database.open(…)` starts opening it, and the promise goes to `BaseModel.useDatabase`;
 3. the `EventRouter` and the `EventBroadcaster`, on the browser's `runtime`; the broadcaster also goes to `BaseModel.usePublisher`, so the models' events reach the open pages ([models.md](models.md#events));
-4. the worker and what its stages share ([below](#the-worker-and-what-it-shares)): the `RemarkableCloudConnection`, the `TransferHost`, the `DownloadRecorder` and the `BackgroundWorker`. Building them sends nothing: the cloud is connected on first use;
+4. the worker and what its stages share ([below](#the-worker-and-what-it-shares)): the `RemarkableCloudConnection`, the `TransferHost` and the `BackgroundWorker`. Building them sends nothing: the cloud is connected on first use;
 5. `router.listen()`: no manager registers with it any more, so a page's request gets an `EventFailed`, until [#362](https://github.com/AlbertoHdezCerezo/yoleo/issues/362) removes request and reply messaging;
 6. `JobQueued.subscribe(…)`, on a `MessageClient` of the background's: a page that saved a job pending publishes it, and the worker pulls ([workers.md](workers.md#starting-in-the-background));
 7. `worker.pull()`, not awaited, which starts the jobs left pending once the database is open; a failure is logged by its name, as for every pull.
@@ -43,12 +43,12 @@ The background worker, and the cloud connection and transfer host its stages sha
 ```js
 const cloud = new RemarkableCloudConnection({ connect: WebApi.connect, logger })
 const transfers = new TransferHost({ downloader, uploader, connect: () => cloud.checkConnectivity(), logger })
-const recorder = new DownloadRecorder({ broadcaster, logger })
+const isADownload = job => job.type === JobType.DOWNLOAD
 const worker = new BackgroundWorker({
-  logger: new Logger({ store: new AttemptLogStore({ store, recorder }), context }),   // each job's lines also go on its attempt
-  onJobChange: job => recorder.recordJob(job),
-  onJobProgress: (job, progress) => recorder.recordProgress(job, progress),
-  lanes: [fetching, sending]                                                         // their stages use transfers
+  logger,                                                                                  // the background's
+  jobLogger: async job => isADownload(job) ? (await Attempt.forJob(job)).logger() : null,  // a download's lines are its attempt's
+  onJobChange: job => isADownload(job) ? Attempt.followJob(job) : undefined,               // its attempt follows it
+  lanes: [fetching, sending]                                                               // their stages use transfers
 })
 ```
 
@@ -82,7 +82,7 @@ The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downl
 
 The `BackgroundWorker` ([workers.md](workers.md#starting-in-the-background)), with the fetch lane (fetch and parse, `FETCH_CONCURRENCY` at once) and the send lane (`SEND_CONCURRENCY`, one at a time). Its fetch stage asks a `SiteAccess` on `browser.permissions` whether it may fetch from the link's site, so `startBackground` takes the browser's `permissions` as well as its `runtime`. It pulls at start-up, after each job it runs, and when a page publishes `JobQueued`.
 
-The `DownloadRecorder` hears every change and progress of the worker's download jobs, and every line they log, and writes them onto the attempt each job runs, telling the open pages with `DownloadChanged` ([downloads.md](downloads.md#the-downloadrecorder)). The worker's logger writes to the background's own store through an `AttemptLogStore`, which also hands each job's lines to the recorder; the recorder reports its own failures to the background's plain logger, so they never come back to it.
+A download job's attempt follows each change to the job the worker saves (`Attempt.followJob`), and the job's lines, the pipeline's among them, are the attempt's own logs (`attempt.logger()`); the stages record the document and its progress on the attempt themselves ([downloads.md](downloads.md#following-a-download-in-the-background)). The attempt and its download publish their own events as they are saved, through the broadcaster, so the open pages hear of them. What fails there is logged to the background's logger, by the error's name, and the job goes on.
 
 ## A database that is still opening
 

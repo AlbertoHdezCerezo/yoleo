@@ -1,8 +1,10 @@
 import { IDBFactory } from 'fake-indexeddb'
 
+import { MockApplicationContext } from '../../../src/app/context/mock/mock_application_context.js'
 import { Account } from '../../../src/app/models/account.js'
 import { Attempt } from '../../../src/app/models/attempt.js'
 import { Download } from '../../../src/app/models/download.js'
+import { Job } from '../../../src/app/models/job.js'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
 import { DownloadStateError } from '../../../src/app/models/errors.js'
 import { BaseModel } from '../../../src/lib/models/index.js'
@@ -48,11 +50,16 @@ async function downloadEndedIn (state, failure = null) {
 
 describe('Download', () => {
   let account
+  /** @type {MockApplicationContext} what the downloads' events are published through, as a page's context */
+  let publisher
 
   beforeEach(async () => {
     const stores = ['downloads', 'attempts', 'accounts', 'downloadConfigurations', 'logs']
     const database = await Database.open({ version: 1, stores, indexedDB: new IDBFactory() })
     BaseModel.useDatabase(database)
+    // Downloads and attempts publish their events as they are saved.
+    publisher = new MockApplicationContext({ sender: 'popup' })
+    BaseModel.usePublisher(publisher)
     account = await connectAccount()
   })
 
@@ -103,6 +110,36 @@ describe('Download', () => {
 
       expect(await download.validate()).toBe(false)
       expect(brokenRules(download)).toEqual([{ field: 'state', rule: 'in' }])
+    })
+  })
+
+  describe('.Events', () => {
+    /** @returns {string[][]} each event heard, by name, with its download's state */
+    const heard = () => {
+      const events = []
+      Download.Events.DownloadCreated.subscribe(publisher, event => events.push(['DownloadCreated', event.download.state]))
+      Download.Events.DownloadUpdated.subscribe(publisher, event => events.push(['DownloadUpdated', event.download.state]))
+      return events
+    }
+
+    test('DownloadCreated carries a download once it is saved for the first time', async () => {
+      const events = heard()
+
+      await Download.start({ link: LINK })
+
+      expect(events[0]).toEqual(['DownloadCreated', 'queued'])
+    })
+
+    test('DownloadUpdated carries a download each time its latest attempt changes its state', async () => {
+      const download = await Download.start({ link: LINK })
+      const attempt = await download.latestAttempt()
+      const events = heard()
+      const running = step => new Job({ type: 'download', lane: 'fetch', status: 'running', step, input: { attemptId: attempt.id }, queuedAt: '2026-12-08T10:00:00.000Z' })
+
+      await attempt.recordJob(running(null))
+      await attempt.recordJob(running('running:fetch'))
+
+      expect(events).toEqual([['DownloadUpdated', 'reading']])
     })
   })
 

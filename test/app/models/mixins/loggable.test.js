@@ -1,6 +1,7 @@
 import { jest } from '@jest/globals'
 import { IDBFactory } from 'fake-indexeddb'
 
+import { MockApplicationContext } from '../../../../src/app/context/mock/mock_application_context.js'
 import { Account } from '../../../../src/app/models/account.js'
 import { Attempt } from '../../../../src/app/models/attempt.js'
 import { Download } from '../../../../src/app/models/download.js'
@@ -36,6 +37,8 @@ describe('Loggable', () => {
   beforeEach(async () => {
     const stores = ['downloads', 'attempts', 'accounts', 'downloadConfigurations', 'logs']
     BaseModel.useDatabase(await Database.open({ version: 1, stores, indexedDB: new IDBFactory() }))
+    // Downloads and attempts publish their events as they are saved.
+    BaseModel.usePublisher(new MockApplicationContext({ sender: 'background' }))
     await Account.connect({ cloudAccountId: 'auth0|reader-fixture' })
   })
 

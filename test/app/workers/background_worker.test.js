@@ -174,20 +174,49 @@ describe('BackgroundWorker', () => {
       expect(changes.map(([, status]) => status)).toEqual(['paused', 'pending', 'cancelled'])
     })
 
-    test("tells onJobProgress of each stage's progress, with the running job", async () => {
-      const heard = []
+    test("logs a job's lines, its stages' among them, to the logger jobLogger gives for it", async () => {
+      const own = new MemoryLogStore()
       const following = new BackgroundWorker({
         lanes: [fetching(), sending()],
         logger: new Logger({ store }),
-        onJobProgress: (job, progress) => { heard.push([job.input.name, job.status, progress.stage, progress.done, progress.total]) }
+        jobLogger: job => new Logger({ store: own, context: { of: job.input.name } })
       })
       await queue('a')
 
       await following.pull()
       await eventually(() => control.running('fetch').includes('a'))
-      control.report('fetch', 'a', { fraction: 0.5, done: 5, total: 10 })
+      control.finish('fetch', 'a')
+      await eventually(() => own.list().some(log => log.content.startsWith('send')))
 
-      expect(heard).toEqual([['a', 'running', 'fetch', 5, 10]])
+      expect(own.list().map(log => log.context.of)).not.toContain(undefined)
+      expect(store.list()).toEqual([])
+    })
+
+    test("logs a job's lines to the worker's own logger when jobLogger gives null", async () => {
+      const following = new BackgroundWorker({ lanes: [fetching(), sending()], logger: new Logger({ store }), jobLogger: () => null })
+      await queue('a')
+      const id = await idOf('a')
+
+      await following.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+
+      expect(store.list()).toContainEqual(expect.objectContaining({ context: expect.objectContaining({ jobId: id, lane: 'fetch' }) }))
+    })
+
+    test("logs a job's lines to the worker's own logger, with a warning, when jobLogger throws", async () => {
+      const following = new BackgroundWorker({
+        lanes: [fetching(), sending()],
+        logger: new Logger({ store }),
+        jobLogger: () => { throw new TypeError('no attempt') }
+      })
+      await queue('a')
+      const id = await idOf('a')
+
+      await following.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+
+      expect(store.list()).toContainEqual(expect.objectContaining({ level: 'warn', context: { jobId: id, lane: 'fetch' } }))
+      expect(store.list()).toContainEqual(expect.objectContaining({ level: 'info', context: expect.objectContaining({ jobId: id, lane: 'fetch' }) }))
     })
 
     test('logs what onJobChange throws at error level, with the job id and lane, and the job goes on', async () => {

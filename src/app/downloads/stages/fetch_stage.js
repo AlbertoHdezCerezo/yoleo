@@ -1,6 +1,7 @@
 import { BaseStage, Cancel } from '../../../lib/pipeline/index.js'
 import { WebApi } from '../../../lib/remarkable_cloud/web_api/web_api.js'
 import { FileTooLargeError, NetworkError, SiteRefusedError } from '../../../lib/transfer/index.js'
+import { AttemptProgress } from '../attempt_progress.js'
 
 /** @typedef {import('../../../lib/transfer/index.js').TransferHost} TransferHost */
 /** @typedef {import('../../../lib/site_access/index.js').SiteAccess} SiteAccess */
@@ -102,13 +103,14 @@ export class FetchStage extends BaseStage {
 
   /**
    * Has the transfer host fetch the file and hold it for the job, reporting
-   * its progress as it comes. Without the site's access, the browser would
+   * its progress as it comes, also onto the attempt the job runs. Without the site's access, the browser would
    * block the fetch as if the site were down, so it fails at once instead.
    *
    * When `signal` aborts, the host stops and keeps what it fetched: a pause
    * leaves it there for `resuming` to continue from; a cancel drops it.
    *
    * @param {object} context
+   * @param {string} context.attemptId the attempt the job runs
    * @param {string} context.link the file's address; never logged
    * @param {number | null} context.sizeLimit the configuration's size limit in bytes; null for none
    * @param {object} tools
@@ -121,21 +123,27 @@ export class FetchStage extends BaseStage {
    * @throws {import('../../../lib/pipeline/index.js').Interruption} `signal.reason`, when `signal` aborts
    * @throws {unknown} anything else the host throws, unchanged: the pipeline makes it `INTERNAL`
    */
-  async run ({ link, sizeLimit }, { jobId, onProgress, signal, resuming }) {
+  async run ({ attemptId, link, sizeLimit }, { jobId, onProgress, signal, resuming }) {
     if (!await this.#siteAccess.has(link)) throw this.failure('NO_SITE_ACCESS')
 
+    const progress = await AttemptProgress.of(attemptId, { stage: 'fetch' })
     try {
       const file = await this.#transfers.download(jobId, link, {
         resume: resuming,
         maxBytes: FetchStage.maxBytes({ sizeLimit }),
         signal,
-        onProgress: (progress) => onProgress(stageProgressOf(progress))
+        onProgress: (fetched) => {
+          onProgress(stageProgressOf(fetched))
+          progress.report(fetched)
+        }
       })
       return { file }
     } catch (error) {
       // A cancelled download is not continued: nothing it fetched is kept.
       if (error instanceof Cancel) this.#transfers.release(jobId)
       throw this.#failureFor(error)
+    } finally {
+      await progress.settled()
     }
   }
 

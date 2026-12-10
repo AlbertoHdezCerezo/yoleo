@@ -4,17 +4,26 @@ import { aFileOf } from '../../../support/files.js'
 import { Logger, MemoryLogStore } from '../../../../src/lib/logging/index.js'
 import { Pipeline, StageFailure } from '../../../../src/lib/pipeline/index.js'
 import { HeldFile, TransferError } from '../../../../src/lib/transfer/index.js'
+import { savedAttempt, useVault } from '../../../support/models/attempts.js'
 import { FakeTransferHost } from '../../../support/transfer/fake_transfer_host.js'
+import { Attempt } from '../../../../src/app/models/attempt.js'
 
 const PDF = aFileOf(PdfFile)
 const EPUB = aFileOf(EpubFile)
 
 const file = new HeldFile({ jobId: 'job-1', size: 16, type: 'application/pdf' })
+const context = { attemptId: null }
+
+// The attempt the job runs, saved afresh for each test: the stage records on it.
+beforeEach(async () => {
+  await useVault()
+  context.attemptId = (await savedAttempt()).id
+})
 
 // Runs a ParseStage on the job `job-1`'s file, which the host parses as `parsed`.
 function runStage ({ parsed = PDF, transfers = new FakeTransferHost({ parsed }), acceptedFormats = null, type = file.type } = {}) {
   const stage = new ParseStage({ transfers })
-  const input = { file: new HeldFile({ jobId: 'job-1', size: 16, type }), acceptedFormats }
+  const input = { ...context, file: new HeldFile({ jobId: 'job-1', size: 16, type }), acceptedFormats }
   return stage.run(input, { jobId: 'job-1', onProgress: () => {}, signal: new AbortController().signal, resuming: false })
 }
 
@@ -45,9 +54,8 @@ describe('ParseStage', () => {
   })
 
   describe('.using', () => {
-    const job = { id: 'job-1', input: { file, acceptedFormats: null } }
     const run = (Stage) => new Pipeline({ stages: [Stage], wait: async () => {} })
-      .run(job, { logger: new Logger({ store: new MemoryLogStore() }), onChange: () => {} })
+      .run({ id: 'job-1', input: { ...context, file, acceptedFormats: null } }, { logger: new Logger({ store: new MemoryLogStore() }), onChange: () => {} })
 
     test('builds a stage class the pipeline runs, parsing through the given host', async () => {
       const transfers = new FakeTransferHost({ parsed: EPUB })
@@ -75,6 +83,18 @@ describe('ParseStage', () => {
       await runStage({ transfers })
 
       expect(transfers.parses).toEqual(['job-1'])
+    })
+
+    test("records the document's format and size on the attempt", async () => {
+      await runStage({ parsed: EPUB })
+
+      expect(await Attempt.find(context.attemptId)).toMatchObject({ format: 'epub', sizeBytes: 16 })
+    })
+
+    test('records nothing on the attempt when the file cannot be sent', async () => {
+      await failureFor(aFileOf(PngFile))
+
+      expect(await Attempt.find(context.attemptId)).toMatchObject({ format: null, sizeBytes: null })
     })
 
     test.each([

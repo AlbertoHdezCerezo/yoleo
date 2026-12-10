@@ -1,10 +1,11 @@
 import { IDBFactory } from 'fake-indexeddb'
 
-import { DownloadChanged } from '../../../src/app/events/downloads/download_changed.js'
+import { MockApplicationContext } from '../../../src/app/context/mock/mock_application_context.js'
 import { JobQueued } from '../../../src/app/events/jobs/job_queued.js'
 import { StartManager } from '../../../src/app/managers/downloads/start_manager.js'
 import { Account } from '../../../src/app/models/account.js'
 import { Attempt } from '../../../src/app/models/attempt.js'
+import { Download } from '../../../src/app/models/download.js'
 import { Job } from '../../../src/app/models/job.js'
 import { DATABASE_STORES, DATABASE_VERSION } from '../../../src/app/models/database_schema.js'
 import { startBackground } from '../../../src/app/initializers/start_background.js'
@@ -14,28 +15,29 @@ import { BaseModel } from '../../../src/lib/models/index.js'
 import { Database } from '../../../src/lib/storage/index.js'
 import { FakePermissions } from '../../support/browser/fake_permissions.js'
 import { FakeBrowser } from '../../support/browser/fake_runtime.js'
+import { savedAttempt } from '../../support/models/attempts.js'
 import { FakeApi, FakeCloud } from '../../support/remarkable_cloud/fake_api.js'
 import { FILE_LINK, FakeSite } from '../../support/transfer/fake_site.js'
 
 /** The reMarkable account YoLeo is connected to, when another one is signed in to the browser. */
 const OTHER_CLOUD_ACCOUNT_ID = 'auth0|other-reader-fixture'
 
-// Publishes an event when created; kept in one of the stores the background opens.
-class Memo extends BaseModel {
-  static {
-    this.storedIn('downloads')
-    this.attribute('text', String)
-    this.publishes('MemoCreated', { after: 'create' })
-  }
+/**
+ * @param {string} accountId the cloud account it goes to
+ * @returns {Promise<Job>} a download of the fake site's file to the account, pending in the fetch lane, unsaved; its
+ *   download and attempt saved, for the stages to record on
+ */
+async function aDownloadJob (accountId) {
+  const download = new Download({ link: FILE_LINK, name: 'Dune', requestedAt: '2026-12-08T10:00:00.000Z' })
+  await download.save()
+  const attempt = await savedAttempt({ downloadId: download.id, documentName: 'Dune' })
+  return new Job({
+    type: 'download',
+    lane: 'fetch',
+    input: { attemptId: attempt.id, link: FILE_LINK, sizeLimit: null, acceptedFormats: null, accountId, folderPath: '/YoLeo', name: 'Dune' },
+    queuedAt: '2026-12-08T10:00:00.000Z'
+  })
 }
-
-/** @returns {Job} a download of the fake site's file to the account, pending in the fetch lane */
-const aDownloadJob = accountId => new Job({
-  type: 'download',
-  lane: 'fetch',
-  input: { link: FILE_LINK, sizeLimit: null, acceptedFormats: null, accountId, folderPath: '/YoLeo', name: 'Dune' },
-  queuedAt: '2026-12-08T10:00:00.000Z'
-})
 
 /** A site serving a PDF, which the background may fetch from. */
 const aPdfSite = () => new FakeSite({ headers: { 'content-type': 'application/pdf' }, chunks: ['%PDF-1.7'] })
@@ -80,13 +82,15 @@ function aBackground (indexedDB = new IDBFactory(), { cloud = new FakeCloud(), s
 
 /**
  * The vault the background will open, on `indexedDB`, with YoLeo connected to
- * `cloudAccountId` and the given download jobs pending: what the background
- * finds when it starts.
+ * `cloudAccountId` and a download job pending for each account of
+ * `queuedFor`: what the background finds when it starts.
  */
-async function aVault (indexedDB, { cloudAccountId, jobs = [] }) {
+async function aVault (indexedDB, { cloudAccountId, queuedFor = [] }) {
   BaseModel.useDatabase(await Database.open({ version: DATABASE_VERSION, stores: DATABASE_STORES, indexedDB }))
+  // Downloads and attempts publish their events as they are saved; the background then publishes its own way.
+  BaseModel.usePublisher(new MockApplicationContext({ sender: 'popup' }))
   if (cloudAccountId) await Account.connect({ cloudAccountId })
-  await jobs.reduce(async (previous, job) => { await previous; await job.save() }, Promise.resolve())
+  await queuedFor.reduce(async (previous, accountId) => { await previous; await (await aDownloadJob(accountId)).save() }, Promise.resolve())
 }
 
 describe('startBackground', () => {
@@ -107,16 +111,16 @@ describe('startBackground', () => {
     const messages = []
     popup.onMessage.addListener(message => { messages.push(message) })
 
-    const memo = new Memo({ text: 'hello' })
-    await memo.save()
+    const download = new Download({ link: FILE_LINK, name: 'Dune', requestedAt: '2026-12-08T10:00:00.000Z' })
+    await download.save()
 
-    expect(messages).toEqual([expect.objectContaining({ name: 'downloads.created', sender: 'background', payload: { id: memo.id, text: 'hello' } })])
+    expect(messages).toEqual([expect.objectContaining({ name: 'downloads.created', sender: 'background', payload: expect.objectContaining({ id: download.id }) })])
   })
 
   test('starts the download jobs left pending, at start-up: the worker takes each through fetching, checking and sending', async () => {
     const indexedDB = new IDBFactory()
     const cloud = new FakeCloud({ folders: ['/YoLeo'] })
-    await aVault(indexedDB, { cloudAccountId: cloud.accountId, jobs: [aDownloadJob(cloud.accountId)] })
+    await aVault(indexedDB, { cloudAccountId: cloud.accountId, queuedFor: [cloud.accountId] })
 
     aBackground(indexedDB, { cloud, site: aPdfSite(), permissions: siteGranted() })
     await eventually(async () => (await Job.findByStatus('succeeded')).length === 1)
@@ -133,7 +137,7 @@ describe('startBackground', () => {
     const client = new MessageClient({ runtime: popup, sender: 'popup', logger: new Logger({ store: new MemoryLogStore() }) })
     await someTurns()
 
-    await aDownloadJob(cloud.accountId).save()
+    await (await aDownloadJob(cloud.accountId)).save()
     await someTurns()
     expect(await Job.findByStatus('pending')).toHaveLength(1)
 
@@ -149,10 +153,10 @@ describe('startBackground', () => {
     const { popup } = aBackground(indexedDB, { cloud, site: aPdfSite(), permissions: siteGranted() })
     const client = new MessageClient({ runtime: popup, sender: 'popup', logger: new Logger({ store: new MemoryLogStore() }) })
     const heard = []
-    DownloadChanged.subscribe(client, ({ attempt }) => heard.push(attempt.state))
+    Attempt.Events.AttemptUpdated.subscribe(client, ({ attempt }) => heard.push(attempt.state))
 
-    const download = await StartManager.call(client, { link: FILE_LINK, name: 'Dune' })
-    const { id } = await download.latestAttempt()
+    const job = await StartManager.call(client, { link: FILE_LINK, name: 'Dune' })
+    const { id } = await Attempt.forJob(job)
     await eventually(async () => (await Attempt.find(id)).state === 'onYourRemarkable')
 
     const attempt = await Attempt.find(id)
@@ -173,7 +177,7 @@ describe('startBackground', () => {
   test('sends every download through the one cloud connection, connected once', async () => {
     const indexedDB = new IDBFactory()
     const cloud = new FakeCloud({ folders: ['/YoLeo'] })
-    await aVault(indexedDB, { cloudAccountId: cloud.accountId, jobs: [aDownloadJob(cloud.accountId), aDownloadJob(cloud.accountId)] })
+    await aVault(indexedDB, { cloudAccountId: cloud.accountId, queuedFor: [cloud.accountId, cloud.accountId] })
 
     const { connects } = aBackground(indexedDB, { cloud, site: aPdfSite(), permissions: siteGranted() })
     await eventually(async () => (await Job.findByStatus('succeeded')).length === 2)
@@ -186,7 +190,7 @@ describe('startBackground', () => {
     const indexedDB = new IDBFactory()
     const cloud = new FakeCloud({ folders: ['/YoLeo'] })
     // Queued for the browser's account: only YoLeo's account says it is not the one to send to.
-    await aVault(indexedDB, { cloudAccountId: OTHER_CLOUD_ACCOUNT_ID, jobs: [aDownloadJob(cloud.accountId)] })
+    await aVault(indexedDB, { cloudAccountId: OTHER_CLOUD_ACCOUNT_ID, queuedFor: [cloud.accountId] })
 
     aBackground(indexedDB, { cloud, site: aPdfSite(), permissions: siteGranted() })
     await eventually(async () => (await Job.findByStatus('failed')).length === 1)
@@ -200,7 +204,7 @@ describe('startBackground', () => {
   test('records on YoLeo\'s account that its access was lost, when another reMarkable account is signed in to the browser', async () => {
     const indexedDB = new IDBFactory()
     const cloud = new FakeCloud({ folders: ['/YoLeo'] })
-    await aVault(indexedDB, { cloudAccountId: OTHER_CLOUD_ACCOUNT_ID, jobs: [aDownloadJob(cloud.accountId)] })
+    await aVault(indexedDB, { cloudAccountId: OTHER_CLOUD_ACCOUNT_ID, queuedFor: [cloud.accountId] })
 
     aBackground(indexedDB, { cloud, site: aPdfSite(), permissions: siteGranted() })
     await eventually(async () => (await Job.findByStatus('failed')).length === 1)
@@ -211,7 +215,7 @@ describe('startBackground', () => {
   test('never sends a download queued for an account YoLeo is no longer connected to: the send fails for NO_ACCOUNT', async () => {
     const indexedDB = new IDBFactory()
     const cloud = new FakeCloud({ folders: ['/YoLeo'] })
-    await aVault(indexedDB, { jobs: [aDownloadJob(cloud.accountId)] })
+    await aVault(indexedDB, { queuedFor: [cloud.accountId] })
 
     aBackground(indexedDB, { cloud, site: aPdfSite(), permissions: siteGranted() })
     await eventually(async () => (await Job.findByStatus('failed')).length === 1)

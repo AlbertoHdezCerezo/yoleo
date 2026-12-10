@@ -5,13 +5,21 @@ import { Cancel, Pause, Pipeline, StageFailure } from '../../../../src/lib/pipel
 import { WebApi } from '../../../../src/lib/remarkable_cloud/web_api/web_api.js'
 import { SiteAccess } from '../../../../src/lib/site_access/index.js'
 import { Downloader, FileTooLargeError, HeldFile, NetworkError, SiteRefusedError, TransferError, TransferHost } from '../../../../src/lib/transfer/index.js'
+import { Attempt } from '../../../../src/app/models/attempt.js'
 import { FakePermissions } from '../../../support/browser/fake_permissions.js'
+import { savedAttempt, useVault } from '../../../support/models/attempts.js'
 import { FakeTransferHost } from '../../../support/transfer/fake_transfer_host.js'
 import { FakeSite, FILE_LINK } from '../../../support/transfer/fake_site.js'
 
 const CLOUD_LIMIT = WebApi.FILE_SIZE_LIMIT
 const SIZE_LIMIT = 10_485_760
-const context = { link: FILE_LINK, sizeLimit: SIZE_LIMIT }
+const context = { attemptId: null, link: FILE_LINK, sizeLimit: SIZE_LIMIT }
+
+// The attempt the job runs, saved afresh for each test: the stage records on it.
+beforeEach(async () => {
+  await useVault()
+  context.attemptId = (await savedAttempt()).id
+})
 
 // Site access to the file's site, granted unless told otherwise.
 const siteAccessWith = ({ granted = true } = {}) => {
@@ -225,6 +233,14 @@ describe('FetchStage', () => {
       ])
     })
 
+    test('records the progress on the attempt, the last one once fetched', async () => {
+      const transfers = new FakeTransferHost({ progress: [{ done: 8, total: 16 }, { done: 16, total: 16 }] })
+
+      await runStage({ transfers })
+
+      expect((await Attempt.find(context.attemptId)).progress).toEqual({ done: 16, total: 16 })
+    })
+
     test('reports a fraction of 0 while the site has not said the size', async () => {
       const transfers = new FakeTransferHost({ progress: [{ done: 8, total: null }] })
       const onProgress = jest.fn()
@@ -299,7 +315,7 @@ describe('FetchStage', () => {
       test("fails for OVER_CLOUD_LIMIT when the configuration's limit is above the cloud's", async () => {
         const transfers = new FakeTransferHost({ error: new FileTooLargeError('too large', { size: CLOUD_LIMIT + 1, limit: CLOUD_LIMIT }) })
 
-        const failure = await runStage({ transfers, input: { link: FILE_LINK, sizeLimit: CLOUD_LIMIT * 2 } }).catch((thrown) => thrown)
+        const failure = await runStage({ transfers, input: { ...context, sizeLimit: CLOUD_LIMIT * 2 } }).catch((thrown) => thrown)
 
         expect(failure).toMatchObject({ reason: 'OVER_CLOUD_LIMIT' })
         expect(transfers.downloads[0].maxBytes).toBe(CLOUD_LIMIT)

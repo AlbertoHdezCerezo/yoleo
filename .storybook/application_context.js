@@ -3,50 +3,10 @@ import { MockApplicationContext } from '../src/app/context/mock/mock_application
 import { MockFixtures } from '../src/app/context/mock/mock_fixtures.js'
 import { MockVault } from '../src/app/context/mock/mock_vault.js'
 import { BaseModel } from '../src/lib/models/index.js'
+import { ScriptedCalls } from '../src/app/managers/scripted_calls.js'
 
 /** The page a story's views run in, unless its parameters say otherwise. */
 const DEFAULT_SENDER = 'popup'
-
-/** @type {Map<object, Function>} each page manager whose `call` a story replaced → its own `call` */
-const ownCalls = new Map()
-
-/**
- * The page managers a story answers itself, in place of the browser's tabs
- * or the reMarkable cloud, which Storybook has not (`Pages.Scan`,
- * `Folders.List`): their `call` is replaced while the story shows, as the
- * specs replace it with `jest.spyOn`. Page managers that read the vault
- * need none.
- */
-class StoryCalls {
-  /** @type {Map<object, Function>} */
-  #calls
-
-  /**
-   * Replaces each manager's `call` with the story's.
-   *
-   * @param {Map<object, Function>} calls page manager → what its `call` does in the story
-   * @returns {StoryCalls}
-   */
-  static replace (calls) {
-    calls.forEach((call, Manager) => {
-      if (!ownCalls.has(Manager)) ownCalls.set(Manager, Manager.call)
-      Manager.call = call
-    })
-    return new StoryCalls(calls)
-  }
-
-  /** @param {Map<object, Function>} calls the ones `replace` set */
-  constructor (calls) {
-    this.#calls = calls
-  }
-
-  /** Gives each manager its own `call` back, unless a story loaded since replaced it again. */
-  restore () {
-    this.#calls.forEach((call, Manager) => {
-      if (Manager.call === call) Manager.call = ownCalls.get(Manager)
-    })
-  }
-}
 
 /**
  * What a story changes through `parameters.applicationContext`.
@@ -76,7 +36,7 @@ class StoryCalls {
  * }
  *
  * @param {{ parameters: { applicationContext?: ApplicationContextParameters } }} storyContext
- * @returns {Promise<{ applicationContext: MockApplicationContext, vault: MockVault, calls: StoryCalls }>} what the
+ * @returns {Promise<{ applicationContext: MockApplicationContext, vault: MockVault, calls: ScriptedCalls }>} what the
  *   story finds in `loaded`
  */
 export const loadApplicationContext = async ({ parameters }) => {
@@ -89,7 +49,7 @@ export const loadApplicationContext = async ({ parameters }) => {
   const vault = await MockVault.open({ fixtures })
 
   setUp?.(applicationContext)
-  return { applicationContext, vault, calls: StoryCalls.replace(calls?.() ?? new Map()) }
+  return { applicationContext, vault, calls: ScriptedCalls.replace(calls?.() ?? new Map()) }
 }
 
 /**
@@ -97,7 +57,7 @@ export const loadApplicationContext = async ({ parameters }) => {
  * scripts its context still plays, gives the page managers their own `call`
  * back and deletes its vault.
  *
- * @param {{ loaded: { applicationContext: MockApplicationContext, vault: MockVault, calls: StoryCalls } }} storyContext
+ * @param {{ loaded: { applicationContext: MockApplicationContext, vault: MockVault, calls: ScriptedCalls } }} storyContext
  * @returns {() => Promise<void>} what Storybook calls once the story is gone
  */
 export const cleanUpApplicationContext = ({ loaded }) => async () => {

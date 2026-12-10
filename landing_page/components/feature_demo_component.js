@@ -1,6 +1,7 @@
 import { keyed } from 'lit-html/directives/keyed.js'
 import { BaseComponent, StimulusValueTypes, html, nothing } from '../../src/lib/ui_framework/index.js'
 import { CardComponent } from '../../src/lib/ui_framework/components/card_component.js'
+import { EyebrowComponent } from '../../src/lib/ui_framework/components/eyebrow_component.js'
 import { FolderPickerComponent, PickerFolder } from '../../src/lib/ui_framework/components/folder_picker_component.js'
 import { HeadingComponent } from '../../src/lib/ui_framework/components/heading_component.js'
 import { IconComponent } from '../../src/lib/ui_framework/components/icon_component.js'
@@ -115,9 +116,12 @@ const FOOTER = { values: { version: '1.0.0' }, slots: { default: 'Not an officia
 
 // ---- The privacy and upcoming demos ----
 
-/** A line from the browser to where data goes: solid, with a dot travelling along it, or dashed and crossed out. */
-const LINE = 'tw:relative tw:flex-1 tw:min-w-10'
+/** The dot travelling along the upcoming demo's line, from the page to the document. */
 const DOT = 'tw:absolute tw:-top-0.75 tw:size-2 tw:bg-ink tw:animate-yo-travel tw:motion-reduce:animate-none'
+
+/** A document travelling along a line of the privacy demo, from md up; with reduced motion it rests halfway. */
+const TRAVELLER = 'tw:max-md:hidden tw:absolute tw:top-[calc(50%-5px)] tw:w-2 tw:h-2.5 tw:bg-surface tw:border tw:border-ink ' +
+  'tw:animate-yo-travel tw:motion-reduce:animate-none tw:motion-reduce:left-[calc(50%-4px)]'
 
 /** The four panels of a comic, each popping in after the one before. */
 const PANEL_DELAYS = ['tw:[animation-delay:0s]', 'tw:[animation-delay:0.4s]', 'tw:[animation-delay:0.8s]', 'tw:[animation-delay:1.2s]']
@@ -128,8 +132,8 @@ const PANEL_DELAYS = ['tw:[animation-delay:0s]', 'tw:[animation-delay:0.4s]', 't
  * and words, played as a loop of steps: the link widget's card opening the
  * folder picker and downloading to /YoLeo/Papers; the popup's Documents
  * downloading again a document gone from the tablet. The other two are drawn
- * once and move with CSS: data going to reMarkable and the website only,
- * never to other clouds or trackers; and what is on the way.
+ * once and move with CSS: a document's way from the website, through your
+ * browser, to reMarkable, and nowhere else; and what is on the way.
  *
  * It is `inert`, out of the Tab order and hidden from screen readers: the
  * picked feature's sentence already says what it shows, and its buttons are
@@ -305,41 +309,48 @@ export class FeatureDemoComponent extends BaseComponent {
   }
 
   /**
-   * The browser, with lines to where its data goes: reMarkable and the
-   * website, a dot travelling along each; other clouds and trackers, dashed
-   * and crossed out.
+   * The way a document goes, in a straight line: from the website, through
+   * your browser, where YoLeo and your history are, to reMarkable, a
+   * document travelling each line. On phones the line runs down the stage. Under it, where it never goes: no YoLeo
+   * server, no trackers, no other clouds.
    *
    * @returns {import('lit-html').TemplateResult}
    */
   static privacy () {
-    const reached = (name, icon, delay) => html`
-      <div class="tw:flex tw:items-center">
-        <span class="${LINE} tw:h-0.5 tw:bg-ink"><span class="${DOT} ${delay}"></span></span>
-        ${LabelComponent.render({ size: 'large', variant: 'emphasis', slots: { default: name, leadingVisual: { values: { name: icon } } } })}
+    const stop = (icon, name, where, tile) => html`
+      <div class="tw:flex tw:shrink-0 tw:items-center tw:max-md:w-56 tw:max-md:gap-4 tw:md:w-30 tw:md:flex-col tw:md:gap-3.5 tw:md:text-center">
+        <div class="tw:flex tw:size-14 tw:shrink-0 tw:items-center tw:justify-center tw:border ${tile}">
+          ${IconComponent.render({ size: 'large', values: { name: icon } })}
+        </div>
+        <div class="tw:flex tw:flex-col tw:gap-0.5">
+          ${HeadingComponent.render({ tag: 'h4', size: 'xsmall', slots: { default: name } })}
+          ${TextComponent.render({ font: 'ui', size: 'small', tone: 'hint', slots: { default: where } })}
+        </div>
       </div>`
-    const blocked = name => html`
-      <div class="tw:flex tw:items-center">
-        <span class="${LINE} tw:border-t-2 tw:border-dashed tw:border-hint">
-          ${IconComponent.render({ classes: 'tw:absolute tw:start-[calc(50%-8px)] tw:-top-2.25 tw:bg-sunk tw:text-danger', values: { name: 'x' } })}
-        </span>
-        ${LabelComponent.render({ size: 'large', variant: 'pending', slots: { default: name, leadingVisual: { values: { name: 'x' } } } })}
+    const line = delay => html`
+      <div class="tw:relative tw:flex tw:max-md:w-56 tw:max-md:h-8 tw:max-md:ps-7 tw:md:h-14 tw:md:flex-1 tw:md:items-center">
+        <span class="tw:bg-ink tw:max-md:w-px tw:md:h-px tw:md:flex-1"></span><span class="${TRAVELLER} ${delay}"></span>
       </div>`
+    const never = name => html`
+      <span class="tw:flex tw:items-center tw:gap-1.5">
+        ${IconComponent.render({ size: 'small', classes: 'tw:text-danger', values: { name: 'x' } })}
+        ${TextComponent.render({ font: 'ui', size: 'mediumSmall', tone: 'muted', slots: { default: name } })}
+      </span>`
+    const rule = html`<span class="tw:h-px tw:w-8 tw:bg-line"></span>`
     return html`
-      <div class="tw:flex tw:w-full tw:max-w-115 tw:items-center">
-        ${CardComponent.render({
-          padding: 'condensed',
-          classes: { 'tw:border-line': false, 'tw:shrink-0 tw:border-edge': true },
-          slots: {
-            default: html`
-              ${TextComponent.render({ font: 'ui', weight: 'semibold', slots: { default: 'Your browser' } })}
-              ${TextComponent.render({ font: 'ui', size: 'small', tone: 'hint', classes: 'tw:-mt-1.5', slots: { default: 'history stays here' } })}`
-          }
-        })}
-        <div class="tw:flex tw:flex-1 tw:flex-col tw:gap-3.5">
-          ${reached('reMarkable', 'tablet', 'tw:[animation-delay:0s]')}
-          ${reached('The website', 'globe', 'tw:[animation-delay:0.7s]')}
-          ${blocked('Other clouds')}
-          ${blocked('Trackers')}
+      <div class="tw:flex tw:w-full tw:max-w-125 tw:flex-col tw:items-center tw:max-md:gap-10 tw:md:gap-14">
+        <div class="tw:flex tw:w-full tw:max-md:flex-col tw:max-md:items-center tw:md:items-start">
+          ${stop('globe', 'The website', 'where the link is', 'tw:bg-surface tw:border-line')}
+          ${line('tw:[animation-delay:0s]')}
+          ${stop('browser', 'Your browser', 'YoLeo, your history', 'tw:bg-ink tw:border-ink tw:text-on-ink tw:shadow-hard')}
+          ${line('tw:[animation-delay:1s]')}
+          ${stop('tablet', 'reMarkable', 'your cloud and tablet', 'tw:bg-surface tw:border-line')}
+        </div>
+        <div class="tw:flex tw:flex-col tw:items-center tw:gap-3">
+          <div class="tw:flex tw:items-center tw:gap-3">${rule}${EyebrowComponent.render({ slots: { default: 'Nowhere else' } })}${rule}</div>
+          <div class="tw:flex tw:flex-wrap tw:justify-center tw:gap-x-5 tw:gap-y-2">
+            ${never('No YoLeo server')}${never('No trackers')}${never('No other clouds')}
+          </div>
         </div>
       </div>`
   }

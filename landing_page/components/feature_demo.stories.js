@@ -21,7 +21,7 @@ export const Overview = {
   }, appearances(scheme => column(
     example('Download · the link widget opens the folder picker and downloads to /YoLeo/Papers', demo(`overview-download-${scheme}`, 'download')),
     example('History · the popup\'s Documents downloads again a document gone from the tablet', demo(`overview-history-${scheme}`, 'history')),
-    example('Privacy · data goes to reMarkable and the website only', demo(`overview-privacy-${scheme}`, 'privacy')),
+    example('Privacy · a document goes from the website, through your browser, to reMarkable, and nowhere else', demo(`overview-privacy-${scheme}`, 'privacy')),
     example('Upcoming · comics, web pages to documents, and more', demo(`overview-upcoming-${scheme}`, 'upcoming'))))))
 }
 

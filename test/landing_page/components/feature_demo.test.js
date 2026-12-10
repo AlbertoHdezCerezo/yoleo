@@ -72,16 +72,13 @@ describe('FeatureDemo', () => {
       expect(downloadsCountOf(element)).toBeNull()
     })
 
-    test('privacy: reMarkable and the website reached, other clouds and trackers crossed out', async () => {
+    test('privacy: the way from the website, through your browser, to reMarkable, and nowhere else', async () => {
       const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'privacy' })
-      const labels = [...element.querySelectorAll('[data-component="ui--label"]')]
 
-      expect(labels.map(label => [label.textContent.trim(), label.dataset.variant])).toEqual([
-        ['reMarkable', 'emphasis'],
-        ['The website', 'emphasis'],
-        ['Other clouds', 'pending'],
-        ['Trackers', 'pending']
-      ])
+      expect([...element.querySelectorAll('h4')].map(heading => heading.textContent.trim())).toEqual(['The website', 'Your browser', 'reMarkable'])
+      expect(element.textContent).toContain('Nowhere else')
+      expect(element.textContent).toContain('No YoLeo server')
+      expect(element.textContent).toContain('No other clouds')
     })
 
     test('upcoming: a card for each feature on the way', async () => {

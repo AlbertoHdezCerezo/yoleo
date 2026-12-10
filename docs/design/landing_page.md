@@ -14,12 +14,13 @@ landing_page/
     site_menu_component.js       the Menu button and its sheet of links, on phones
     store_band_component.js      the dark band with the store links, #install
     footer_component.js          what YoLeo is and is not (CP-3), the site's and the legal links
+    about_component.js           Webpage.About: the landing page's #about, "Questions people ask" in a DisclosureGroup, then the story with links to its post and the source code
     callout_component.js         Webpage.Callout: a step of a guided tour in ink, pointing at its target, with a Button that moves on
     disclosure_component.js      a heading that opens and closes its content: About's questions, "On this page" on phones
     disclosure_group_component.js  Disclosures that keep one open at a time
     markdown_content_component.js  Webpage.MarkdownContent: long text rendered from Markdown (Bitácora posts, the legal page), in Literata at a reading width
   lib/
-    start_page.js                startPage(content): registers the components, renders a Webpage.Page into the body
+    start_page.js                startPage(content): registers the components, then renders a Webpage.Page with content() into the body
     stores.js                    STORES, the three store links (placeholders until release); INSTALL_ID, the band's id
     container.js                 CONTAINER: the width and side gutters every band lines up to
     paths.js                     pathTo(path): a page's address from the site's root
@@ -37,15 +38,16 @@ Both run Vite with `landing_page/vite.config.js` from the repository's root, so 
 
 ## Pages
 
-Every `index.html` under `landing_page/` is a page, at the address of its folder: `landing_page/index.html` is `/`, `landing_page/bitacora/index.html` will be `/bitacora/`. Adding a page is adding its `index.html` and its entry script; the build finds it. A page's script imports the fonts and the stylesheet and calls `startPage()` with what the page shows:
+Every `index.html` under `landing_page/` is a page, at the address of its folder: `landing_page/index.html` is `/`, `landing_page/bitacora/index.html` will be `/bitacora/`. Adding a page is adding its `index.html` and its entry script; the build finds it. A page's script imports the fonts and the stylesheet and calls `startPage()` with a function that returns what the page shows, called once the components are registered (a component renders only once it has its identifier):
 
 ```js
 // landing_page/landing.js
 import '../src/app/styles/fonts.js'
 import './styles.css'
+import { AboutComponent } from './components/about_component.js'
 import { startPage } from './lib/start_page.js'
 
-startPage()
+startPage(() => AboutComponent.render({ id: 'about' }))
 ```
 
 The pages are rendered in the browser with lit-html, as the extension's are. Without JavaScript a page shows only its `<noscript>` line, which repeats the independence statement.

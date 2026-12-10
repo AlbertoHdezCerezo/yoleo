@@ -105,11 +105,11 @@ describe('NoticeDetail', () => {
     })
 
     test.each([
-      ['onYourRemarkable', 'success', 'check'],
-      ['failed', 'danger', 'no-access'],
-      ['downloadsWaiting', 'attention', 'pulse'],
+      ['onYourRemarkable', 'success', 'tablet'],
+      ['failed', 'danger', 'x'],
+      ['downloadsWaiting', 'attention', 'pause'],
       ['connection', 'attention', 'cloud-off'],
-      ['nearing50Days', 'attention', 'alert'],
+      ['nearing50Days', 'attention', 'hourglass'],
       ['accessWithdrawn', 'danger', 'no-access']
     ])('a %s notice has a %s kind line led by the %s icon, as StateLabel says, which wraps', async (kind, tone, name) => {
       const { element } = await mount(NoticeDetailComponent, detail({ values: { kind } }))

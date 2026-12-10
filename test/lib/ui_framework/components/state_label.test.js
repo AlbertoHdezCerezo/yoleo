@@ -88,11 +88,11 @@ describe('StateLabel', () => {
 
   describe('.forNotice', () => {
     test.each([
-      ['onYourRemarkable', 'success', 'check'],
-      ['failed', 'danger', 'no-access'],
-      ['downloadsWaiting', 'attention', 'pulse'],
+      ['onYourRemarkable', 'success', 'tablet'],
+      ['failed', 'danger', 'x'],
+      ['downloadsWaiting', 'attention', 'pause'],
       ['connection', 'attention', 'cloud-off'],
-      ['nearing50Days', 'attention', 'alert'],
+      ['nearing50Days', 'attention', 'hourglass'],
       ['accessWithdrawn', 'danger', 'no-access']
     ])('draws %s in the %s tone with the %s icon', (kind, tone, iconName) => {
       const label = StateLabel.forNotice(kind)

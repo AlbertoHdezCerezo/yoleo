@@ -130,7 +130,7 @@ describe('NoticeRow', () => {
 
       expect(titleOf(row).textContent.trim()).toBe(TITLE)
       expect(kindLine.dataset.tone).toBe('danger')
-      expect(iconNameOf(kindLine)).toBe('no-access')
+      expect(iconNameOf(kindLine)).toBe('x')
       expect(kindLine.textContent.replace(/\s+/g, ' ').trim()).toBe('Failed · Today, 10:48')
       expect(sentence.dataset.wrap).toBe('true')
       expect(iconNameOf(sentence)).toBeNull()

@@ -182,12 +182,13 @@ const DOCUMENT_STATES = Object.freeze({
 })
 
 /** @type {Readonly<Record<string, StateLabel>>} */
+// Each kind its own shape, so the Notices timeline tells them apart on its rail without colour (the timeline's boards)
 const NOTICE_STATES = Object.freeze({
-  onYourRemarkable: new StateLabel({ tone: 'success', iconName: 'check' }),
-  failed: new StateLabel({ tone: 'danger', iconName: 'no-access' }),
-  downloadsWaiting: new StateLabel({ tone: 'attention', iconName: 'pulse' }),
+  onYourRemarkable: new StateLabel({ tone: 'success', iconName: 'tablet' }),
+  failed: new StateLabel({ tone: 'danger', iconName: 'x' }),
+  downloadsWaiting: new StateLabel({ tone: 'attention', iconName: 'pause' }),
   connection: new StateLabel({ tone: 'attention', iconName: 'cloud-off' }),
-  nearing50Days: new StateLabel({ tone: 'attention', iconName: 'alert' }),
+  nearing50Days: new StateLabel({ tone: 'attention', iconName: 'hourglass' }),
   accessWithdrawn: new StateLabel({ tone: 'danger', iconName: 'no-access' })
 })
 

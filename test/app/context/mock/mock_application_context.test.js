@@ -1,6 +1,5 @@
 import { jest } from '@jest/globals'
 import { BaseEvent, EventFailed, EventRejected, INTERNAL_REASON } from '../../../../src/lib/events/index.js'
-import { BaseManager } from '../../../../src/lib/managers/index.js'
 import { MessagingError } from '../../../../src/lib/messaging/index.js'
 import { MockApplicationContext } from '../../../../src/app/context/mock/mock_application_context.js'
 import { MockScript, MockStep } from '../../../../src/app/context/mock/mock_script.js'
@@ -29,14 +28,6 @@ class Tick extends BaseEvent {
   static {
     this.named('test.context.tick')
     this.field('count', Number, { required: true })
-  }
-}
-
-// A background manager the mock answers for, as a view triggers it.
-class PingManager extends BaseManager {
-  static {
-    this.triggeredBy(Ping)
-    this.repliesWith(Pong)
   }
 }
 
@@ -70,20 +61,6 @@ describe('MockApplicationContext', () => {
 
       expect(reply).toBeInstanceOf(Pong)
       expect(reply.words).toEqual(['read'])
-    })
-
-    test('answers a background manager a view triggers, from the page', async () => {
-      const context = aContext({ sender: 'sidePanel' })
-      let trigger
-      context.answer(Ping, event => {
-        trigger = event
-        return context.replyTo(event, Pong, { words: [] })
-      })
-
-      const reply = await PingManager.trigger(context, { word: 'hello' })
-
-      expect(reply).toBeInstanceOf(Pong)
-      expect(trigger.sender).toBe('sidePanel')
     })
 
     test("replies with an instance of the reply's class, to the event, from the background", async () => {

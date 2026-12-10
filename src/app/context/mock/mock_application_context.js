@@ -11,19 +11,19 @@ const BACKGROUND = 'background'
 /** @typedef {typeof import('../../../lib/events/index.js').BaseEvent} EventClass */
 
 /**
- * An application context that answers the background managers' triggers
- * itself, in memory, with no background: what every story and spec uses,
- * where a page uses its `MessageClient`. It replies with the answer set for
- * each trigger, and broadcasts what it is given to publish or a
+ * An application context that answers the events a page sends the
+ * background itself, in memory: what every story and spec uses, where a
+ * page uses its `MessageClient`. It replies with the answer set for
+ * each event, and broadcasts what it is given to publish or a
  * `MockScript`. It behaves as a `MessageClient` does: `send` never rejects,
  * and replies and broadcasts cross as messages, so a view never holds a
- * reference into what an answer built. Page managers need no context: they
- * read the vault (`MockVault`). See docs/design/messaging.md#application-context.
+ * reference into what an answer built. Managers need no context to read:
+ * they read the vault (`MockVault`). See docs/design/messaging.md#application-context.
  *
  * @example
  * const context = new MockApplicationContext({ sender: 'popup' })
  * context.answer(CheckConnectivity, (event) => context.replyTo(event, ConnectivityChecked, { state: 'connected' }))
- * const reply = await CheckManager.trigger(context) // a ConnectivityChecked, from the background
+ * const reply = await context.send(new CheckConnectivity({}, { sender: 'popup' }), [ConnectivityChecked]) // from the background
  */
 export class MockApplicationContext {
   /** @type {import('../../../lib/events/base_event.js').EventSender} */

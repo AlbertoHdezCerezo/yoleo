@@ -1,6 +1,6 @@
 # Models
 
-How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, how it is kept in the vault, and the callbacks and events around its writes. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model), [#168](https://github.com/AlbertoHdezCerezo/yoleo/issues/168) (the DownloadConfiguration model) [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events) and [#325](https://github.com/AlbertoHdezCerezo/yoleo/issues/325) (the Download and Attempt models).
+How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, how it is kept in the vault, and the callbacks and events around its writes. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model), [#168](https://github.com/AlbertoHdezCerezo/yoleo/issues/168) (the DownloadConfiguration model) [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events) and [#325](https://github.com/AlbertoHdezCerezo/yoleo/issues/325) (the Download and Attempt models) and [#379](https://github.com/AlbertoHdezCerezo/yoleo/issues/379) (associations).
 
 ## Models in YoLeo
 
@@ -12,13 +12,15 @@ src/lib/models/
                   persistence (useDatabase, find, search, save, destroy, draft, fromRecord),
                   and events (usePublisher, Events)
   mixins/model_definition_dsl.js
-                  ModelDefinitionDsl: the DSL (storedIn, attribute, validates, the callbacks, publishes),
+                  ModelDefinitionDsl: the DSL (storedIn, attribute, validates, the callbacks, publishes, hasMany),
                   which BaseModel extends itself with
   definition.js   ModelDefinition: what a model declares, and the rules a definition follows
   callback_declaration.js
                   CallbackDeclaration: a method run at a moment of a save or a destroy; CALLBACK_MOMENTS
   event_declaration.js
                   EventDeclaration: an event published after a create, update or destroy, and the class it builds
+  has_many_declaration.js
+                  HasManyDeclaration: the models that point at a model, read with a method of its own
   model_store.js  ModelStore: what a model asks of the vault
   saved_values.js SavedValues: a model's values as last read or saved, and which attributes changed since
   errors.js       ModelError, ArgumentError, PersistenceError
@@ -64,6 +66,7 @@ In the model's `static {}` block, the same declaration style as a component's (s
 | `this.validates(...names)` | Validations of the model's own, each an instance method that reports the rules the model breaks into the `ValidationErrors` it is given, `errors.add(field, rule)`, with `field` `null` for an error about the whole model; or an async method doing the same (see [Rules that read the vault](#rules-that-read-the-vault)). The rule is named after the method. From the declarations library's `ValidationsDsl`. |
 | `this.beforeSave(method)`, `afterSave`, `beforeCreate`, `afterCreate`, `beforeUpdate`, `afterUpdate`, `beforeDestroy`, `afterDestroy` | A callback: the name of a method of the model's own, which may be async, run at that moment of a save or a destroy (see [Callbacks](#callbacks)). |
 | `this.publishes(name, { after, fields })` | An event the model publishes after it is created, updated or destroyed (see [Events](#events)). |
+| `this.hasMany(name, { model, foreignKey, as, order, dependent })` | The models that point at this one, read with the async method `<name>()` (see [Associations](#associations)). |
 
 **Inheritance.** Each class's definition (`Model.definition`, a `ModelDefinition`) starts as a copy of its parent's, so a subclass adds attributes and rules without changing its parent.
 
@@ -74,7 +77,8 @@ In the model's `static {}` block, the same declaration style as a component's (s
 - a `default` outside `in` (a default function is called to check it);
 - a validation with no instance method of its name;
 - a callback with no instance method of its name;
-- an event that breaks one of the rules in [Events](#events).
+- an event that breaks one of the rules in [Events](#events);
+- an association that breaks one of the rules in [Associations](#associations).
 
 ## Building a model
 
@@ -256,6 +260,42 @@ Download.Events.DownloadUpdated.subscribe(context, (event) => this.show(event.do
 - **Publishing fails.** The publish runs after the write, so `save()` or `destroy()` rejects with the publisher's error and the write stays.
 
 The rules an event declaration follows, checked with the model's other declarations: `after` is `create`, `update` or `destroy`; the name ends in its past tense (`Created`) after a subject; the model is stored; every name in `fields` is an attribute; no attribute is named like the subject; and only one event is published at each moment.
+
+## Associations
+
+A model that other models point at declares them with `hasMany`, as in Rails, and reads them with the async method it gets: they are in the vault, so reading them is a search. Ticket: [#379](https://github.com/AlbertoHdezCerezo/yoleo/issues/379).
+
+```js
+class Download extends BaseModel {
+  static {
+    this.storedIn('downloads')
+    this.hasMany('attempts', { model: () => Attempt, foreignKey: 'downloadId', order: 'number', dependent: 'destroy' })
+  }
+}
+
+await download.attempts()   // Attempt.search({ downloadId: download.id }), by number
+await download.destroy()    // the download, then each of its attempts
+```
+
+| Option | |
+|---|---|
+| `model` | A function returning the associated class: two models may import each other (`Download` and `Attempt` do), and minification renames classes, so a model is never found by its name. |
+| `foreignKey` | Their attribute holding this model's `id`. |
+| `as` | Instead of `foreignKey`, for models that can belong to several kinds of model (a polymorphic association): they declare `<as>Type`, the owner's store (`'downloads'`, which minification does not rename), and `<as>Id`, its id. `hasMany('comments', { model: () => Comment, as: 'commentable' })` reads the comments whose `commentableType` is this model's store and `commentableId` its id. |
+| `order` | Their attribute they are sorted by, ascending; unsorted without it. |
+| `dependent: 'destroy'` | Destroying this model then destroys each of them through its own `destroy()`, so their callbacks and events run. The owner goes first: stopped halfway, what is left are models nothing points at, never an owner without them. Without it, they stay. |
+
+The association is an `afterDestroy` callback (`HasManyDeclaration`, run in declared order with the others), which destroys its models only when dependent. Its method is defined on the model's prototype.
+
+The rules, checked with the model's other declarations the first time it is built, when `model()` can be called as both modules are loaded:
+
+- the model is stored;
+- it has no method of its own, nor attribute, with the association's name;
+- it gives either `foreignKey` or `as`, not both;
+- the associated model declares the foreign key, or `<as>Type` and `<as>Id`, and the `order` attribute;
+- `dependent`, when given, is `'destroy'`.
+
+Not yet: `belongsTo`, `hasOne`, `through`, loading associations ahead of time, keeping what was read, `dependent: 'nullify'`, and indexes. Each comes with the ticket that needs it.
 
 ## Errors
 
@@ -476,9 +516,9 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 
 | Method | |
 |---|---|
-| `#attempts()`, `#latestAttempt()` | Its attempts, by number; the one with the highest. |
+| `#attempts()`, `#latestAttempt()` | Its attempts, by number (`hasMany`, [Associations](#associations)); the one with the highest. |
 | `#retry()` | Attempt n + 1 from the beginning, with the configuration and account in use now, `queued` ([SH-2](../requirements/functional-requirements.md#sh-2), [SH-9](../requirements/functional-requirements.md#sh-9)). The attempts before keep their log and failure. A `DownloadStateError` unless the latest attempt is retryable. |
-| `#destroy()` | Removes it and its attempts. A `DownloadStateError` while the latest attempt is unfinished. |
+| `#destroy()` | Removes it, and its attempts with it (`dependent: 'destroy'`). A `DownloadStateError` while the latest attempt is unfinished. |
 | `Download.unfinished()`, `Download.finished()` | By the mirrored `state`. |
 | `Download.sentBefore(link)` | Of the downloads of `link` on the reMarkable (by the mirrored `state`), the latest attempt that finished last, with its `finishedAt` and `folderPath`; `null` when the link never reached it. The preview's `sentBefore` check ([DL-6](../requirements/functional-requirements.md#dl-6); [downloads.md](downloads.md#previewing)). |
 

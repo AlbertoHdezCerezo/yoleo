@@ -2,6 +2,7 @@ import { DeclarationError, FieldDeclaration, ValidationError, Validations } from
 import { CallbackDeclaration } from '../../../src/lib/models/callback_declaration.js'
 import { ModelDefinition } from '../../../src/lib/models/definition.js'
 import { EventDeclaration } from '../../../src/lib/models/event_declaration.js'
+import { HasManyDeclaration } from '../../../src/lib/models/has_many_declaration.js'
 
 class Download {
   nameHasNoSlash (errors) { if (this.name?.includes('/')) errors.add('name', 'nameHasNoSlash') }
@@ -83,6 +84,19 @@ describe('ModelDefinition', () => {
 
       expect(definition.eventDeclarations).toEqual([event])
       expect(definition.callbackDeclarationsFor('afterCreate')).toEqual([event])
+    })
+  })
+
+  describe('#declareAssociation', () => {
+    test('adds the association, which is also an afterDestroy callback, and defines its method on the model', () => {
+      class Owner {}
+      const owned = new ModelDefinition(Owner)
+      const association = new HasManyDeclaration('attempts', { model: () => Download, foreignKey: 'downloadId' })
+
+      owned.declareAssociation(association)
+
+      expect(owned.callbackDeclarationsFor('afterDestroy')).toEqual([association])
+      expect(Owner.prototype.attempts).toBeInstanceOf(Function)
     })
   })
 

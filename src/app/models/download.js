@@ -25,6 +25,7 @@ const systemClock = () => new Date()
  * @example
  * const download = await Download.start({ link: 'https://example.com/papers/attention.pdf' })
  * download.name                         // 'attention'
+ * await download.attempts()             // its attempts, by number
  * await download.latestAttempt()        // attempt 1: queued, or failed with NO_ACCOUNT (DL-15)
  * await download.retry()                // attempt 2, when the latest may be tried again (SH-2)
  */
@@ -39,6 +40,8 @@ export class Download extends BaseModel {
     this.attribute('requestedAt', String, { required: true })
     // Its latest attempt's state.
     this.attribute('state', String, { required: true, in: ATTEMPT_STATES, default: AttemptState.QUEUED })
+    // Its tries, by number, removed with it.
+    this.hasMany('attempts', { model: () => Attempt, foreignKey: 'downloadId', order: 'number', dependent: 'destroy' })
     this.validates('linkIsAWebAddress', 'nameIsNotBlank', 'folderPathIsAbsolute')
   }
 
@@ -104,12 +107,6 @@ export class Download extends BaseModel {
     return attempts.toSorted((one, other) => other.finishedAt.localeCompare(one.finishedAt)).at(0) ?? null
   }
 
-  /** @returns {Promise<Attempt[]>} its attempts, by number */
-  async attempts () {
-    const attempts = await Attempt.search({ downloadId: this.id })
-    return attempts.toSorted((one, other) => one.number - other.number)
-  }
-
   /** @returns {Promise<Attempt>} its latest attempt */
   async latestAttempt () {
     const attempts = await this.attempts()
@@ -135,19 +132,17 @@ export class Download extends BaseModel {
   }
 
   /**
-   * Removes it and its attempts from the history.
+   * Removes it from the history, and its attempts with it (`dependent: 'destroy'`): the download first, so
+   * one stopped halfway leaves attempts nothing points at, never a download without its attempts.
    *
    * @returns {Promise<void>}
    * @throws {DownloadStateError} while its latest attempt is unfinished
    */
   async destroy () {
-    const attempts = await this.attempts()
-    if (!attempts.at(-1).finished) throw this.#stateError('be removed')
+    const latest = await this.latestAttempt()
+    if (!latest.finished) throw this.#stateError('be removed')
 
-    // The download goes first: stopped halfway, what is left are attempts nothing points at, never a
-    // download without its attempts.
     await super.destroy()
-    await Promise.all(attempts.map(attempt => attempt.destroy()))
   }
 
   /**

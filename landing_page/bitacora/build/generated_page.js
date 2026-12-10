@@ -3,6 +3,12 @@ import { fileURLToPath } from 'node:url'
 /** The browser modules that render the Bitácora's pages (landing_page/bitacora/pages/). */
 const PAGES = fileURLToPath(new URL('../pages/', import.meta.url))
 
+/** What every page of the site loads first: the bundled fonts and the site's stylesheet. */
+const STYLES = [
+  fileURLToPath(new URL('../../../src/app/styles/fonts.js', import.meta.url)),
+  fileURLToPath(new URL('../../styles.css', import.meta.url))
+]
+
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`)
 
 /**
@@ -108,8 +114,9 @@ export class GeneratedPage {
 `
   }
 
-  /** @returns {string} the entry script: the page module's start function, called with the page's data */
+  /** @returns {string} the entry script: the fonts and the stylesheet, then the page module's start function, called with the page's data */
   get script () {
-    return `import { ${this.start} } from ${JSON.stringify(`${PAGES}${this.module}`)}\n\n${this.start}(${JSON.stringify(this.data)})\n`
+    const styles = STYLES.map((file) => `import ${JSON.stringify(file)}\n`).join('')
+    return `${styles}import { ${this.start} } from ${JSON.stringify(`${PAGES}${this.module}`)}\n\n${this.start}(${JSON.stringify(this.data)})\n`
   }
 }

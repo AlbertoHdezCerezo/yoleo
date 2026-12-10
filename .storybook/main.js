@@ -10,7 +10,8 @@ export default {
     '../stories/**/*.stories.js',
     '../src/lib/ui_framework/components/**/*.stories.js',
     '../src/app/components/**/*.stories.js',
-    '../landing_page/components/**/*.stories.js'
+    '../landing_page/components/**/*.stories.js',
+    '../landing_page/bitacora/**/*.stories.js'
   ],
   addons: [
     '@storybook/addon-a11y',

@@ -5,12 +5,12 @@ const post = new Post({ slug: 'why', title: 'Why "YoLeo" <exists>', date: '2026-
 
 describe('GeneratedPage', () => {
   describe('.post', () => {
-    test('is the post\'s page, started with the post', () => {
+    test('is the post\'s page, loading the fonts and the stylesheet and started with the post', () => {
       const page = GeneratedPage.post(post)
 
       expect(page.htmlFile).toBe('bitacora/why/index.html')
       expect(page.scriptFile).toBe('bitacora/why/page.js')
-      expect(page.script).toMatch(/^import \{ startPostPage \} from ".*\/landing_page\/bitacora\/pages\/post_page\.js"/)
+      expect(page.script).toMatch(/^import ".*\/src\/app\/styles\/fonts\.js"\nimport ".*\/landing_page\/styles\.css"\nimport \{ startPostPage \} from ".*\/landing_page\/bitacora\/pages\/post_page\.js"/)
       expect(page.script).toContain(`startPostPage(${JSON.stringify({ post })})`)
     })
   })

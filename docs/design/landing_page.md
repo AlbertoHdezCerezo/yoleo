@@ -24,7 +24,7 @@ landing_page/
     posts/<slug>.md              a post: title, date, lede and tags in its header
     releases/<version>.md        a release's notes: version, date, title and highlights in its header
     tags.js                      TAGS, the only tags a post can carry
-    pages/                       the start function of each of the Bitácora's pages, with the data the build gives it
+    pages/                       each of the Bitácora's pages: its content and its start function, with the data the build gives it, and its story
     build/                       the Vite plugin (Node only): reads the Markdown, renders it with marked, serves the pages, writes feed.xml
   lib/
     start_page.js                startPage(content): registers the components, renders a Webpage.Page with content() into the body
@@ -95,7 +95,9 @@ A release's header holds `version`, `date`, `title` (what the release is: "First
 | One per tag that a post carries | `bitacora/tags/<id>/` | `startTagPage` (`pages/tag_page.js`) |
 | The RSS 2.0 feed of the posts and the releases | `feed.xml` | — |
 
-Each page is an `index.html` and an entry script, `page.js`, that exist only in the plugin: the script calls the page's start function with the page's data as JSON (the post, its body already HTML). `marked` renders the Markdown at build time, so the browser gets HTML and no Markdown parser; the pages place it inside a `Webpage.MarkdownContent` with lit's `unsafeHTML`, which is safe here only because the HTML comes from this repository's own files. The feed's links are absolute, from `SITE_URL` in `vite.config.js`.
+Each page is an `index.html` and an entry script, `page.js`, that exist only in the plugin: the script loads the fonts and the stylesheet and calls the page's start function with the page's data as JSON (the post, its body already HTML). `marked` renders the Markdown at build time, so the browser gets HTML and no Markdown parser; the pages place it inside a `Webpage.MarkdownContent` with lit's `unsafeHTML`, which is safe here only because the HTML comes from this repository's own files. The feed's links are absolute, from `SITE_URL` in `vite.config.js`.
+
+Each page module exports the page's content (`indexPage`, `postPage`, `tagPage`) beside its start function, which passes that content to `startPage()`. Its story, next to it (Storybook lists `landing_page/bitacora/`, under Webpage › Bitácora), renders the content inside a `Webpage.Page` with data of its own.
 
 Until #396 the pages are plain: the posts' and releases' parts made of `Ui` components (`pages/parts.js`), with no design of their own.
 

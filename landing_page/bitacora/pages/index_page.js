@@ -1,5 +1,3 @@
-import '../../../src/app/styles/fonts.js'
-import '../../styles.css'
 import { html } from 'lit-html'
 import { HeadingComponent } from '../../../src/lib/ui_framework/components/heading_component.js'
 import { TextComponent } from '../../../src/lib/ui_framework/components/text_component.js'
@@ -17,15 +15,14 @@ const release = (release) => html`
   </section>`
 
 /**
- * Starts the Bitácora's index, `bitacora/`: its posts and its releases,
- * newest first. Called by the page's entry script, which the `bitacora` Vite
- * plugin writes with the data.
+ * The Bitácora's index, `bitacora/`: its posts and its releases, newest first.
  *
  * @param {object} options
  * @param {import('../build/post.js').PostData[]} options.posts
  * @param {import('../build/release.js').ReleaseData[]} options.releases
+ * @returns {import('lit-html').TemplateResult} what the page shows in its main landmark
  */
-export const startIndexPage = ({ posts, releases }) => startPage(() => bitacoraMain(html`
+export const indexPage = ({ posts, releases }) => bitacoraMain(html`
   ${HeadingComponent.render({ tag: 'h1', size: 'display', slots: { default: 'The Bitácora' } })}
   <section aria-labelledby="posts" class="tw:flex tw:flex-col tw:gap-6">
     ${HeadingComponent.render({ tag: 'h2', size: 'medium', attributes: { id: 'posts' }, slots: { default: 'Posts' } })}
@@ -34,4 +31,12 @@ export const startIndexPage = ({ posts, releases }) => startPage(() => bitacoraM
   <section aria-labelledby="releases" class="tw:flex tw:flex-col tw:gap-6">
     ${HeadingComponent.render({ tag: 'h2', size: 'medium', attributes: { id: 'releases' }, slots: { default: 'Releases' } })}
     ${releases.map(release)}
-  </section>`))
+  </section>`)
+
+/**
+ * Starts the index. Called by the page's entry script, which the `bitacora`
+ * Vite plugin writes with the data.
+ *
+ * @param {Parameters<typeof indexPage>[0]} data
+ */
+export const startIndexPage = (data) => startPage(() => indexPage(data))

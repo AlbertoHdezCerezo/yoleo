@@ -101,7 +101,7 @@ const stored = async (values) => {
   return configuration
 }
 
-const optionsFor = (configuration, draft) => ConfigurationEditorComponent.optionsFor(configuration, { words: WORDS, draft, folders: FOLDERS })
+const optionsFor = (configuration, draft, errors) => ConfigurationEditorComponent.optionsFor(configuration, { words: WORDS, draft, folders: FOLDERS, errors })
 const checkedFormats = options => options.slots.formats.slots.checkboxes
   .filter(checkbox => checkbox.values.checked).map(checkbox => checkbox.values.value)
 
@@ -465,6 +465,22 @@ describe('ConfigurationEditor', () => {
       const options = optionsFor(await validated({ ...SITE_VALUES, site: 'WWW.ArXiv.org' }), { site: 'WWW.ArXiv.org' })
 
       expect(options.slots.site.slots.textInput.values.value).toBe('WWW.ArXiv.org')
+    })
+
+    test('errors given win over the model\'s, as a view that keeps a refused save\'s errors passes them', async () => {
+      const configuration = DownloadConfiguration.fromObject({ ...SITE_VALUES, sizeLimit: 0 })
+      const options = optionsFor(configuration, {}, [{ field: 'sizeLimit', rule: 'sizeLimitIsPositive' }])
+
+      expect(configuration.errors).toEqual([])
+      expect(options.slots.sizeLimitInput.invalid).toBe(true)
+      expect(options.slots.sizeLimitValidation.slots.default).toBe(WORDS.errors.sizeLimitIsPositive)
+    })
+
+    test('no errors given leaves every field valid, whatever the model\'s', async () => {
+      const options = optionsFor(await validated({ ...SITE_VALUES, sizeLimit: 0 }), {}, [])
+
+      expect(options.slots.sizeLimitInput.invalid).toBe(false)
+      expect(options.slots.sizeLimitValidation).toBeNull()
     })
   })
 

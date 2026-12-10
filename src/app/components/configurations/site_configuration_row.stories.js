@@ -15,18 +15,19 @@ import SiteConfigurationRow from './site_configuration_row.js'
 export default { title: 'Configurations/SiteConfigurationRow', parameters: { layout: 'fullscreen' } }
 
 /**
- * One of the Configurations view's methods. The view is not on main yet (it comes after #281's application
- * context), so nothing runs them here: the rows only show what they would run.
+ * One of the popup's Configurations section's methods. No section is around the rows here, so nothing runs
+ * them: the rows only show what they would run.
  *
  * @param {string} method
- * @returns {import('../../../lib/ui_framework/component/render_arguments.js').BoundMethod} what the view's
+ * @returns {import('../../../lib/ui_framework/component/render_arguments.js').BoundMethod} what the section's
  *   `boundMethodToChildComponent(method)` gives
  */
-const press = method => ({ identifier: 'yo-configurations--configurations-view', method })
+const press = method => ({ identifier: 'yo-surfaces--popup--sections--configurations-section', method })
 
 /** The words the view passes every row, in English until CU-1's translations. */
 const WORDS = {
   defaultName: 'Default',
+  newSite: 'New site',
   formats: { every: 'PDF and EPUB', pdf: 'PDF only', epub: 'EPUB only' },
   noLimit: 'No download size limit',
   megabytes: count => `${new Intl.NumberFormat('en').format(count)} MB`
@@ -57,12 +58,12 @@ const folders = () => [new PickerFolder({
   ]
 })]
 
-/** Cp01's configurations: the default and four sites, with the ids the vault gave them. */
+/** Cp01's configurations, as the vault holds them: the default and four sites, with the ids it gave them. */
 const CONFIGURATIONS = {
-  default: DownloadConfiguration.fromObject({ id: 'default', kind: 'default', folderPath: '/YoLeo' }),
-  arxiv: DownloadConfiguration.fromObject({ id: 'arxiv', kind: 'site', site: 'arxiv.org', folderPath: '/YoLeo/Papers', acceptedFormats: ['pdf'] }),
-  gutenberg: DownloadConfiguration.fromObject({ id: 'gutenberg', kind: 'site', site: 'gutenberg.org', folderPath: '/Books', acceptedFormats: ['epub'] }),
-  neurips: DownloadConfiguration.fromObject({
+  default: DownloadConfiguration.fromRecord({ id: 'default', kind: 'default', folderPath: '/YoLeo' }),
+  arxiv: DownloadConfiguration.fromRecord({ id: 'arxiv', kind: 'site', site: 'arxiv.org', folderPath: '/YoLeo/Papers', acceptedFormats: ['pdf'] }),
+  gutenberg: DownloadConfiguration.fromRecord({ id: 'gutenberg', kind: 'site', site: 'gutenberg.org', folderPath: '/Books', acceptedFormats: ['epub'] }),
+  neurips: DownloadConfiguration.fromRecord({
     id: 'neurips',
     kind: 'site',
     site: 'proceedings.neurips.cc',
@@ -70,13 +71,13 @@ const CONFIGURATIONS = {
     acceptedFormats: ['pdf'],
     sizeLimit: 20_000_000
   }),
-  exampleCorp: DownloadConfiguration.fromObject({ id: 'example-corp', kind: 'site', site: 'example-corp.com', folderPath: '/Work/Reports', sizeLimit: 50_000_000 })
+  exampleCorp: DownloadConfiguration.fromRecord({ id: 'example-corp', kind: 'site', site: 'example-corp.com', folderPath: '/Work/Reports', sizeLimit: 50_000_000 })
 }
 const SITES = [CONFIGURATIONS.arxiv, CONFIGURATIONS.gutenberg, CONFIGURATIONS.neurips, CONFIGURATIONS.exampleCorp]
 
 /** Cp21's long texts: a site name over two lines, and a folder path the row shortens in the middle. */
 const LONG = [
-  DownloadConfiguration.fromObject({
+  DownloadConfiguration.fromRecord({
     id: 'long-site',
     kind: 'site',
     site: 'research-papers.department-of-computer-science.example-university.edu',
@@ -84,7 +85,7 @@ const LONG = [
     acceptedFormats: ['pdf'],
     sizeLimit: 1_250_000_000
   }),
-  DownloadConfiguration.fromObject({
+  DownloadConfiguration.fromRecord({
     id: 'long-path',
     kind: 'site',
     site: 'jahresberichte.beispielunternehmen.de',
@@ -122,6 +123,25 @@ const openRowOf = (prefix, configuration) => rowOf(prefix, configuration, {
   expanded: true,
   editor: ConfigurationEditorComponent.optionsFor(configuration, { words: EDITOR_WORDS, folders: folders() })
 })
+
+/**
+ * The row of a site being added, open in place first in the Sites list (Cp04): not saved, so it has no checkbox
+ * and its editor no Delete.
+ *
+ * @param {string} prefix
+ * @returns {object} ListItem options
+ */
+const newSiteRowOf = (prefix) => {
+  const configuration = DownloadConfiguration.fromObject({ kind: 'site', folderPath: '/YoLeo' })
+  return SiteConfigurationRow.optionsFor(configuration, {
+    id: `${prefix}-new-site`,
+    words: WORDS,
+    open: press('toggleOpen'),
+    opensInPlace: true,
+    expanded: true,
+    editor: ConfigurationEditorComponent.optionsFor(configuration, { words: EDITOR_WORDS, folders: folders() })
+  })
+}
 
 /**
  * Content at a surface's width, never wider than a narrow canvas. Width classes are passed written out in full, so
@@ -213,12 +233,16 @@ export const OpenInPlace = {
     title: 'Open in place',
     description: 'In the popup a row opens in place (Cp02, Cp03): expanded, with the ink bar and a chevron down, it ' +
       'drops its two lines and holds the editor, named by the row\'s title. Both are saved, so the site\'s editor ' +
-      'ends with Delete.'
+      'ends with Delete. A site being added is named "New site" until it is saved, and has no Delete (Cp04).'
   }, appearances(appearance => column(
     example('The default (Cp02)', list('Default', [openRowOf(`in-place-${appearance}`, saved.default)])),
     example('A site (Cp03)', list('Sites', [
       openRowOf(`in-place-${appearance}`, saved.arxiv),
       ...SITES.slice(1).map(site => rowOf(`in-place-${appearance}`, site, { opensInPlace: true }))
+    ])),
+    example('A new site (Cp04)', list('Sites', [
+      newSiteRowOf(`in-place-${appearance}`),
+      ...SITES.map(site => rowOf(`in-place-${appearance}`, site, { opensInPlace: true }))
     ]))
   ))))
 }

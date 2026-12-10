@@ -29,7 +29,9 @@ const FOOTER = { values: { version: '0.1.0' }, slots: { default: 'Not an officia
 const SECTION = { slots: { topBar: SECTIONS_BAR, default: SECTION_CONTENT, footer: FOOTER } }
 const SETUP = { mode: 'setup', slots: { topBar: SETUP_BAR, default: CARD, footer: FOOTER } }
 
-const PAGE = ['tw:h-full', 'tw:flex', 'tw:flex-col', 'tw:bg-page', 'tw:text-ink', 'tw:font-ui']
+// The anchor a Dialog opens centred over, scoped to this frame.
+const PAGE = ['tw:h-full', 'tw:flex', 'tw:flex-col', 'tw:bg-page', 'tw:text-ink', 'tw:font-ui',
+  'tw:[anchor-name:--yo-dialog-container]', 'tw:[anchor-scope:--yo-dialog-container]']
 const COLUMN_HOLDER = ['tw:relative', 'tw:flex-1', 'tw:flex', 'tw:justify-center', 'tw:min-h-0']
 const COLUMN = ['tw:w-[1120px]', 'tw:max-w-full', 'tw:flex', 'tw:flex-col']
 const SETUP_MAIN = ['tw:flex-1', 'tw:flex', 'tw:items-center', 'tw:justify-center', 'tw:min-h-0', 'tw:bg-sunk']

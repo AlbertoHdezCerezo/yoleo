@@ -18,7 +18,9 @@ const SECTION = html`<div class="section-fixture"><h1>Downloads</h1></div>`
 const FOOTER = { values: { version: '0.1.0' }, slots: { default: 'Not an official reMarkable product' } }
 const SLOTS = { rail: RAIL, default: SECTION, footer: FOOTER }
 
-const FRAME = ['tw:h-full', 'tw:flex', 'tw:flex-col', 'tw:bg-page', 'tw:text-ink', 'tw:font-ui']
+// The anchor a Dialog opens centred over, scoped to this frame.
+const FRAME = ['tw:h-full', 'tw:flex', 'tw:flex-col', 'tw:bg-page', 'tw:text-ink', 'tw:font-ui',
+  'tw:[anchor-name:--yo-dialog-container]', 'tw:[anchor-scope:--yo-dialog-container]']
 const ROW = ['tw:flex-1', 'tw:flex', 'tw:min-h-0']
 const MAIN = ['tw:flex-1', 'tw:flex', 'tw:flex-col', 'tw:min-w-0']
 

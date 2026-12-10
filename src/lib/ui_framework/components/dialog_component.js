@@ -14,6 +14,11 @@ import { FOCUSABLE } from './tooltip_component.js'
  * to three buttons in reading order, the safe one first and the acting one
  * last.
  *
+ * It opens centred over its container, the nearest element that names
+ * itself the anchor `--yo-dialog-container` (a surface's frame does), and
+ * its backdrop covers only that container; with none, over the viewport.
+ * Either way it is modal: nothing outside it can be clicked or focused.
+ *
  * The parent renders it all the time and opens it with the `open` value.
  * Focus moves in (an `autofocus` element, else the first focusable element
  * in the body, else the first footer button) and goes back to the element
@@ -44,8 +49,14 @@ export class DialogComponent extends BaseComponent {
   static {
     this.defaultTag('dialog', { allowed: ['dialog'] })
     // The browser hides a closed dialog with display: none; `open:` keeps flex for the open one only.
-    this.classes('tw:open:flex tw:flex-col tw:m-auto tw:p-0 tw:max-w-[calc(100vw-32px)] tw:max-h-[calc(100vh-32px)] ' +
+    // It and its backdrop take the container's edges (the viewport's without one), where m-auto centres it.
+    this.classes('tw:open:flex tw:flex-col tw:m-auto tw:p-0 ' +
+      'tw:[position-anchor:--yo-dialog-container] tw:top-[anchor(top,0)] tw:right-[anchor(right,0)] ' +
+      'tw:bottom-[anchor(bottom,0)] tw:left-[anchor(left,0)] ' +
+      'tw:max-w-[calc(anchor-size(width,100vw)_-_32px)] tw:max-h-[calc(anchor-size(height,100vh)_-_32px)] ' +
       'tw:bg-surface tw:text-ink tw:border tw:border-edge tw:shadow-hard ' +
+      'tw:backdrop:[position-anchor:--yo-dialog-container] tw:backdrop:top-[anchor(top,0)] ' +
+      'tw:backdrop:right-[anchor(right,0)] tw:backdrop:bottom-[anchor(bottom,0)] tw:backdrop:left-[anchor(left,0)] ' +
       'tw:backdrop:bg-backdrop')
     this.variants('size', { small: 'tw:w-[400px]', medium: 'tw:w-[560px]', large: 'tw:w-[800px]' }, { default: 'medium' })
     this.value('open', StimulusValueTypes.Boolean)

@@ -15,6 +15,8 @@ landing_page/
     store_band_component.js      the dark band with the store links, #install
     footer_component.js          what YoLeo is and is not (CP-3), the site's and the legal links
     callout_component.js         Webpage.Callout: a step of a guided tour in ink, pointing at its target, with a Button that moves on
+    disclosure_component.js      a heading that opens and closes its content: About's questions, "On this page" on phones
+    disclosure_group_component.js  Disclosures that keep one open at a time
   lib/
     start_page.js                startPage(content): registers the components, renders a Webpage.Page into the body
     stores.js                    STORES, the three store links (placeholders until release); INSTALL_ID, the band's id

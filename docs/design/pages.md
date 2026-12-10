@@ -170,7 +170,7 @@ static get sectionComponents () {
 
 ## In Storybook
 
-`Surfaces/Popup/Layout`, `Surfaces/SidePanel/Layout` and `Surfaces/Manager/Layout` render each layout with no section components. The cloud's check is a page manager that reaches the cloud, which a story doesn't have: each story answers it with the `calls` parameter of `.storybook/application_context.js`, which replaces a page manager's static `call` for as long as the story is shown and puts it back in the story's cleanup, and `Profile.Show` reads the story's vault ([messaging.md](messaging.md#in-storybook)). `Layout/Section`'s stories show a section on each surface.
+`Surfaces/Popup/Layout`, `Surfaces/SidePanel/Layout` and `Surfaces/Manager/Layout` render each layout with the section components it has (the Manager's profile) and a titled, empty `Section` for the others. The cloud's check is a page manager that reaches the cloud, which a story doesn't have: each story answers it with the `calls` parameter of `.storybook/application_context.js`, which replaces a page manager's static `call` for as long as the story is shown and puts it back in the story's cleanup, and `Profile.Show` reads the story's vault ([messaging.md](messaging.md#in-storybook)). `Layout/Section`'s stories show a section on each surface.
 
 ## Not yet
 

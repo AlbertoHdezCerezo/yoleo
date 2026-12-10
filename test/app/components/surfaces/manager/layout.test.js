@@ -10,6 +10,7 @@ import { ManagerTab } from '../../../../../src/lib/browser/manager_tab.js'
 import { register } from '../../../../../src/lib/ui_framework/registry.js'
 import { restorePopoverMethods, stubPopoverMethods } from '../../../../support/popover.js'
 import { LayoutComponent } from '../../../../../src/app/components/surfaces/manager/layout_component.js'
+import { ProfileSectionComponent } from '../../../../../src/app/components/surfaces/manager/sections/profile_section_component.js'
 import { mountLayout, settle, titleOf, unmountLayouts } from '../mount_layout.js'
 
 let openManager
@@ -48,6 +49,12 @@ describe('Surfaces.Manager.Layout', () => {
 
       expect(titleOf(element)).toBe('Profile and preferences')
       expect(element.querySelector('nav [aria-current="page"]')).toBeNull()
+    })
+  })
+
+  describe('.sectionComponents', () => {
+    test('the profile is drawn by its section', () => {
+      expect(LayoutComponent.sectionComponents.profile).toBe(ProfileSectionComponent)
     })
   })
 

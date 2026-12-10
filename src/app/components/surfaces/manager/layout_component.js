@@ -1,6 +1,7 @@
 import { ShowManager } from '../../../managers/profile/show_manager.js'
 import { ManagerPageComponent } from '../../layout/manager_page_component.js'
 import { BaseLayout, NAVIGATION_LABEL, RAIL_SECTIONS } from '../base_layout.js'
+import { ProfileSectionComponent } from './sections/profile_section_component.js'
 
 /** The sections only the Manager shows, besides the rail's. */
 const MANAGER_SECTIONS = Object.freeze(['profile', 'pairing'])
@@ -27,6 +28,10 @@ export class LayoutComponent extends BaseLayout {
 
   static get sections () {
     return [...RAIL_SECTIONS, ...MANAGER_SECTIONS]
+  }
+
+  static get sectionComponents () {
+    return { profile: ProfileSectionComponent }
   }
 
   static frame (layout, { sections, section, footer }) {

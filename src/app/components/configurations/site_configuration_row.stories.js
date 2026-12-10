@@ -15,14 +15,14 @@ import SiteConfigurationRow from './site_configuration_row.js'
 export default { title: 'Configurations/SiteConfigurationRow', parameters: { layout: 'fullscreen' } }
 
 /**
- * One of the Configurations view's methods. The view is not on main yet (it comes after #281's application
- * context), so nothing runs them here: the rows only show what they would run.
+ * One of the popup's Configurations section's methods. No section is around the rows here, so nothing runs
+ * them: the rows only show what they would run.
  *
  * @param {string} method
- * @returns {import('../../../lib/ui_framework/component/render_arguments.js').BoundMethod} what the view's
+ * @returns {import('../../../lib/ui_framework/component/render_arguments.js').BoundMethod} what the section's
  *   `boundMethodToChildComponent(method)` gives
  */
-const press = method => ({ identifier: 'yo-configurations--configurations-view', method })
+const press = method => ({ identifier: 'yo-surfaces--popup--sections--configurations-section', method })
 
 /** The words the view passes every row, in English until CU-1's translations. */
 const WORDS = {

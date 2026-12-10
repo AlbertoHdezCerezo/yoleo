@@ -10,6 +10,7 @@ import { ManagerTab } from '../../../../../src/lib/browser/manager_tab.js'
 import { register } from '../../../../../src/lib/ui_framework/registry.js'
 import { restorePopoverMethods, stubPopoverMethods } from '../../../../support/popover.js'
 import { LayoutComponent } from '../../../../../src/app/components/surfaces/popup/layout_component.js'
+import { ConfigurationsSectionComponent } from '../../../../../src/app/components/surfaces/popup/sections/configurations_section_component.js'
 import { mountLayout, settle, unmountLayouts } from '../mount_layout.js'
 
 let openManager
@@ -35,6 +36,12 @@ afterEach(() => {
 })
 
 describe('Surfaces.Popup.Layout', () => {
+  describe('.sectionComponents', () => {
+    test('draws the configurations section with the popup\'s ConfigurationsSection', () => {
+      expect(LayoutComponent.sectionComponents).toEqual({ configurations: ConfigurationsSectionComponent })
+    })
+  })
+
   describe('#openInManager', () => {
     test('opens the Manager at the section, then closes the popup', async () => {
       const { section } = await mountLayout(LayoutComponent, { section: 'notices', sampleSections: ['notices'] })

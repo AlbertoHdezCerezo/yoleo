@@ -25,6 +25,8 @@ export class MarkdownContentComponent extends BaseComponent {
       // A heading opens its part with 16px more above it than between paragraphs.
       'tw:[&_h2]:mt-4 tw:[&_h2]:mb-0 tw:[&_h2]:text-[28px] tw:[&_h2]:leading-[34px] tw:[&_h2]:font-semibold',
       'tw:[&_h3]:mt-2 tw:[&_h3]:mb-0 tw:[&_h3]:text-xl tw:[&_h3]:font-semibold',
+      // A link to a heading stops it under the phones' sticky "On this page" menu, and a little below the top wider.
+      'tw:[&_:is(h2,h3)]:scroll-mt-16 tw:md:[&_:is(h2,h3)]:scroll-mt-6',
       'tw:[&_ul]:m-0 tw:[&_ul]:list-disc tw:[&_ul]:pl-6 tw:[&_ol]:m-0 tw:[&_ol]:list-decimal tw:[&_ol]:pl-6',
       'tw:[&_blockquote]:m-0 tw:[&_blockquote]:border-l-2 tw:[&_blockquote]:border-edge tw:[&_blockquote]:py-1 ' +
         'tw:[&_blockquote]:pl-6 tw:[&_blockquote]:italic tw:[&_blockquote]:text-ink-muted',

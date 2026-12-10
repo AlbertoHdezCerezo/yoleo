@@ -62,8 +62,8 @@ class StoryCalls {
 /**
  * The Storybook loader that gives each story, before it renders, a vault of
  * its own seeded with the sample fixtures (what page managers read), a
- * `MockApplicationContext` (what background managers are triggered through)
- * and the page managers it answers itself.
+ * `MockApplicationContext` (what a page sends the background and hears from
+ * it) and the page managers it answers itself.
  *
  * @example
  * export const AccessLost = {

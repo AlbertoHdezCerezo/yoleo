@@ -5,7 +5,6 @@ import { RemarkableCloudConnection } from '../utils/remarkable_cloud_connection.
 import { BackgroundWorker } from '../workers/background_worker.js'
 import { Lane } from '../workers/lane.js'
 import { Logger, MemoryLogStore } from '../../lib/logging/index.js'
-import { Initializer } from '../../lib/managers/index.js'
 import { EventBroadcaster, EventRouter } from '../../lib/messaging/index.js'
 import { BaseModel } from '../../lib/models/index.js'
 import { Pipeline } from '../../lib/pipeline/index.js'
@@ -19,32 +18,29 @@ const LOG_CONTEXT = Object.freeze({ context: 'background' })
 
 /**
  * Starts the background: its logger, the database the models use, the event
- * router and broadcaster, which also publishes the models' events, the
- * services every manager shares (the cloud connection, the transfer host
- * and the background worker), and the managers, through `Initializer`.
- * All of it runs synchronously, so the
- * router listens before anything is awaited and the message that woke the
- * background is not lost (code-quality §6). Then the worker pulls, starting
- * the jobs already pending. The database is still opening when it returns:
- * the models, and the worker's pull, wait for it. Building the services
- * sends nothing: the cloud is connected on first use. See
- * docs/design/background.md.
+ * router and broadcaster, which also publishes the models' events, and the
+ * background worker with the cloud connection and the transfer host its
+ * stages share. All of it runs synchronously, so the router listens before
+ * anything is awaited and the message that woke the background is not lost
+ * (code-quality §6). Then the worker pulls, starting the jobs already
+ * pending. The database is still opening when it returns: the models, and
+ * the worker's pull, wait for it. Building the worker sends nothing: the
+ * cloud is connected on first use. The managers run in the pages, not here.
+ * See docs/design/background.md.
  *
  * @example
  * // src/app/initializers/background.js
- * startBackground({ browser: extensionApi(), managers: Managers })
+ * startBackground({ browser: extensionApi() })
  *
  * @param {object} options
  * @param {{ runtime: object, permissions: import('../../lib/site_access/site_access.js').PermissionsApi }} options.browser the
  *   browser's extension API, as `extensionApi()` returns it
- * @param {import('../../lib/managers/initializer.js').ManagerNamespaces} options.managers the managers' registry
  * @param {IDBFactory} [options.indexedDB] the browser's by default
  * @param {typeof WebApi.connect} [options.connect] connects to the signed-in cloud account; `WebApi.connect` by
  *   default, a fake in specs
  * @param {typeof fetch} [options.fetch] fetches the documents' files; the browser's by default
- * @throws {import('../../lib/declarations/index.js').DeclarationError} when a manager's declarations are wrong
  */
-export const startBackground = ({ browser, managers, indexedDB = globalThis.indexedDB, connect = WebApi.connect, fetch = globalThis.fetch }) => {
+export const startBackground = ({ browser, indexedDB = globalThis.indexedDB, connect = WebApi.connect, fetch = globalThis.fetch }) => {
   const logger = new Logger({ store: new MemoryLogStore(), context: LOG_CONTEXT })
   BaseModel.useDatabase(openDatabase({ indexedDB, logger }))
   const router = new EventRouter({ runtime: browser.runtime, logger })
@@ -53,7 +49,7 @@ export const startBackground = ({ browser, managers, indexedDB = globalThis.inde
   const cloud = new RemarkableCloudConnection({ connect, logger })
   const transfers = transferHost({ cloud, fetch, logger })
   const worker = downloadWorker({ transfers, siteAccess: new SiteAccess({ permissions: browser.permissions }), logger })
-  new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()
+  router.listen()
   // At start-up, the jobs left pending. Logged here, so a database that cannot open is not an unhandled rejection.
   worker.pull().catch(error => logger.error(`Could not start the pending jobs: ${error.name}`))
 }

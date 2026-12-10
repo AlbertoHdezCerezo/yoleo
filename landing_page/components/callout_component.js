@@ -14,7 +14,8 @@ const ON_INK = { 'tw:text-ink': false, 'tw:text-on-ink': true }
  *
  * Unlike Tooltip, it is always shown, and placed by the caller: on wider
  * screens the caller sets it beside its target (`tw:md:absolute` and its
- * offsets), with the arrow on the side facing it, 20px from the top. On
+ * offsets), with the arrow on the side facing it, 20px from the top, or
+ * on top, 20px from the left, when it sits under its target. On
  * phones (below `md`) it sits in the flow under its target, full width, and
  * the arrow points up at it.
  *
@@ -40,7 +41,7 @@ export class CalloutComponent extends BaseComponent {
     this.classes('tw:group/callout tw:relative tw:box-border tw:px-3.5 tw:py-2.5 tw:bg-ink tw:text-on-ink ' +
       'tw:font-ui tw:text-sm tw:leading-5 tw:text-left tw:md:w-80')
     // the side of the bubble the arrow sits on, facing the target; drawn in the template, behind data-arrow
-    this.variants('arrow', { left: '', right: '' }, { default: 'left' })
+    this.variants('arrow', { left: '', right: '', up: '' }, { default: 'left' })
     this.rendersOne('step')
     this.rendersOne('title', { required: true })
     this.rendersOne('default', { required: true })
@@ -57,11 +58,13 @@ export class CalloutComponent extends BaseComponent {
    */
   static template () {
     const { step, title, default: text, action } = this.slots
-    // A square turned 45°, half out of the bubble: up on phones, on its side from md.
+    // A square turned 45°, half out of the bubble: up on phones, on the side facing the target from md.
     const arrow = this.htmlTag('span', {
       aria: { hidden: true },
-      classes: 'tw:absolute tw:size-3 tw:bg-ink tw:rotate-45 tw:max-md:-top-1.5 tw:max-md:left-5 tw:md:top-5 ' +
-        'tw:md:group-data-[arrow=left]/callout:-left-1.5 tw:md:group-data-[arrow=right]/callout:-right-1.5'
+      classes: 'tw:absolute tw:size-3 tw:bg-ink tw:rotate-45 tw:max-md:-top-1.5 tw:max-md:left-5 ' +
+        'tw:md:group-data-[arrow=left]/callout:top-5 tw:md:group-data-[arrow=left]/callout:-left-1.5 ' +
+        'tw:md:group-data-[arrow=right]/callout:top-5 tw:md:group-data-[arrow=right]/callout:-right-1.5 ' +
+        'tw:md:group-data-[arrow=up]/callout:-top-1.5 tw:md:group-data-[arrow=up]/callout:left-5'
     })
     return html`
       ${arrow.render()}

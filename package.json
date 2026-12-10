@@ -45,7 +45,9 @@
     "storybook:build": "storybook build",
     "dev:registries": "node scripts/registries.js --watch",
     "dev:extension": "extension dev",
-    "dev:storybook": "storybook dev -p 6006 --no-open"
+    "dev:storybook": "storybook dev -p 6006 --no-open",
+    "dev:landing-page": "vite --config landing_page/vite.config.js",
+    "build:landing-page": "vite build --config landing_page/vite.config.js"
   },
   "packageManager": "npm@10.9.2",
   "standard": {

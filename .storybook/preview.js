@@ -6,10 +6,11 @@ import '../src/app/styles/yoleo.css'
 import { Application } from '@hotwired/stimulus'
 import { register } from '../src/lib/ui_framework/registry.js'
 import * as Components from '../src/app/components/index.js'
+import * as Webpage from '../landing_page/components/index.js'
 import { applicationContext, cleanUpApplicationContext, loadApplicationContext } from './application_context.js'
 
-// Every component, registered with one Stimulus application for all stories.
-register(Application.start(), Components)
+// Every component, the landing page's too, registered with one Stimulus application for all stories.
+register(Application.start(), { ...Components, Webpage })
 
 /** @type {import('@storybook/html-vite').Preview} */
 export default {

@@ -40,8 +40,20 @@ class ManagersRegistry extends BaseRegistry {
   }
 }
 
+/** The landing page's own components, under landing_page/ rather than src/: `Webpage.Header`, `yo-webpage--header`. */
+class WebpageComponentsRegistry extends BaseRegistry {
+  static {
+    this.files('_component.js')
+    this.root('components', { namespace: 'Webpage' })
+  }
+}
+
 const source = fileURLToPath(new URL('../src/', import.meta.url))
-const registries = [OperationsRegistry, ComponentsRegistry, ManagersRegistry].map((Registry) => new Registry({ source }))
+const landingPage = fileURLToPath(new URL('../landing_page/', import.meta.url))
+const registries = [
+  ...[OperationsRegistry, ComponentsRegistry, ManagersRegistry].map((Registry) => new Registry({ source })),
+  new WebpageComponentsRegistry({ source: landingPage })
+]
 
 /** Writes the index of every registry. */
 export const writeRegistries = () => registries.forEach((registry) => registry.generateExportIndex())

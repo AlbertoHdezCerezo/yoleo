@@ -4,8 +4,20 @@
     {
       "name": "storybook",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev:storybook"],
+      "runtimeArgs": [
+        "run",
+        "dev:storybook"
+      ],
       "port": 6006
+    },
+    {
+      "name": "landing-page",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:landing-page"
+      ],
+      "port": 5173
     }
   ]
 }

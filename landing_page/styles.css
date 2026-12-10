@@ -1,0 +1,3 @@
+/* The website's stylesheet: YoLeo's, with the Graphite Galley theme.
+   Light and dark follow the browser's setting (yoleo.css). */
+@import "../src/app/styles/yoleo.css";

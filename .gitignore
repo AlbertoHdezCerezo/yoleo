@@ -48,6 +48,7 @@ src/lib/ui_framework/components/index.js
 src/lib/ui_framework/components/**/index.js
 src/app/managers/index.js
 src/app/managers/**/index.js
+landing_page/components/index.js
 
 # storybook
 storybook-static

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Writes the index.js of every registry: folders whose classes are listed
 // by their file names instead of by hand, so adding one is adding its file
-// (src/lib/registries/). The index files are not committed (.gitignore);
+// (src/lib/registries/). Also compiles every YAML translation file into the
+// module next to it (`base_layout.yml` → `base_layout.yml.js`,
+// src/lib/i18n/translation_files.js). Neither is committed (.gitignore);
 // they are written on `npm install`, before every Jest run, when the
 // extension's and Storybook's configs load, and, in `npm run dev`, whenever
-// a file or a folder is added or removed.
+// a file or a folder is added or removed, or a translation file changes.
 //
 //   node scripts/registries.js [--watch]
 //
@@ -14,6 +16,7 @@
 
 import { fileURLToPath } from 'node:url'
 import { BaseRegistry } from '../src/lib/registries/index.js'
+import { TranslationFiles } from '../src/lib/i18n/translation_files.js'
 
 /** The GraphQL operations the reMarkable web API runs: `Operations.CreateFolder`. */
 class OperationsRegistry extends BaseRegistry {
@@ -54,11 +57,19 @@ const registries = [
   ...[OperationsRegistry, ComponentsRegistry, ManagersRegistry].map((Registry) => new Registry({ source })),
   new WebpageComponentsRegistry({ source: landingPage })
 ]
+const translationFiles = new TranslationFiles({ root: source })
 
-/** Writes the index of every registry. */
-export const writeRegistries = () => registries.forEach((registry) => registry.generateExportIndex())
+/** Writes the index of every registry, and compiles the translation files. */
+export const writeRegistries = () => {
+  registries.forEach((registry) => registry.generateExportIndex())
+  translationFiles.compile()
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeRegistries()
-  if (process.argv.includes('--watch')) registries.forEach((registry) => registry.watch({ onError: (error) => console.error(error.message) }))
+  if (process.argv.includes('--watch')) {
+    const onError = (error) => console.error(error.message)
+    registries.forEach((registry) => registry.watch({ onError }))
+    translationFiles.watch({ onError })
+  }
 }

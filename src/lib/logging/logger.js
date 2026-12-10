@@ -1,3 +1,4 @@
+import { LoggingError } from './errors.js'
 import { Log } from './log.js'
 
 /** @typedef {import('./stores/base_log_store.js').BaseLogStore} BaseLogStore */
@@ -10,7 +11,7 @@ import { Log } from './log.js'
  *
  * Logging never breaks the caller's work: if the store fails to add a log, the
  * logger reports it with `console.error` (without the log's content) and
- * carries on.
+ * carries on. A log with no content is the caller's mistake, refused at once.
  *
  * The text of a log is written as is: the code that logs never puts a token,
  * key, password or pairing code in it (SE-5).
@@ -70,8 +71,10 @@ export class Logger {
    * @param {LogLevel} level
    * @param {string} content
    * @param {Record<string, string | number>} [context]
+   * @throws {LoggingError} when the content is empty
    */
   #sendLogToStorage (level, content, context = {}) {
+    Logger.#validateContentIsPresent(content)
     const log = new Log({
       level,
       content,
@@ -83,5 +86,13 @@ export class Logger {
     } catch (error) {
       console.error(`YoLeo logging: the log store failed to add a ${level} log; carrying on.`, error)
     }
+  }
+
+  /**
+   * @param {string} content
+   * @throws {LoggingError} when it is empty
+   */
+  static #validateContentIsPresent (content) {
+    if (!content) throw new LoggingError('a log needs its content as a non-empty string')
   }
 }

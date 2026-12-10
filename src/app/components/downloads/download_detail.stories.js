@@ -4,7 +4,7 @@ import { playground } from '../../../../.storybook/playground.js'
 import { appearances, example, section, showcase } from '../../../../.storybook/showcase.js'
 import { DownloadDetailComponent } from './download_detail_component.js'
 import {
-  CANCELLED_ATTEMPT, DETAIL_WORDS, FAILED_AFTER_RETRIES, FAILED_SIGN_IN, FAILED_TOO_LARGE, INTERRUPTED_ATTEMPT, letter,
+  BOARD_LOGS, CANCELLED_ATTEMPT, DETAIL_WORDS, FAILED_AFTER_RETRIES, FAILED_SIGN_IN, FAILED_TOO_LARGE, INTERRUPTED_ATTEMPT, letter,
   PAUSED_ATTEMPT, QUEUED_ATTEMPT, REPORT_DOWNLOAD, RUNNING_AGAIN, RUNNING_FIRST, SENT_ATTEMPT, siteDown
 } from './download_boards.js'
 
@@ -12,8 +12,9 @@ export default { title: 'Downloads/DownloadDetail', parameters: { layout: 'fulls
 
 // The design A′ boards ("Every status"): a Download and its Attempts, as the models hold them.
 
-/** Sent on the third try, after the two failures. */
+/** Sent on the third try, after the two failures, with the same logs. */
 const SENT_AGAIN = new Attempt({ ...SENT_ATTEMPT.toObject(), id: 'letter-3', number: 3 })
+const LOGS = new Map([...BOARD_LOGS, [SENT_AGAIN.id, BOARD_LOGS.get(SENT_ATTEMPT.id)]])
 
 const BOARDS = {
   queued: { download: letter('queued'), attempts: [QUEUED_ATTEMPT] },
@@ -41,7 +42,7 @@ const BOARDS = {
  * @returns {object} DownloadDetail options
  */
 const detailOptions = ({ download, attempts }, prefix = 'board') =>
-  DownloadDetailComponent.optionsFor(download, attempts, { id: `${prefix}-download`, words: DETAIL_WORDS })
+  DownloadDetailComponent.optionsFor(download, attempts, { logs: LOGS, id: `${prefix}-download`, words: DETAIL_WORDS })
 
 /**
  * As wide as the Manager's detail pane inside its padding, never wider than

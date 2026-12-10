@@ -171,6 +171,13 @@ Every failure that is retried is a warning naming the reason, the retry and its 
 
 A success ends with `info succeeded in <seconds> s`. Progress is logged at debug level at most every 10% of a stage, not on every call. An `onChange` that fails is logged at error level, with the error's name, before `run` rejects; an `onProgress` that fails, at warning level. No line carries the job's input or context values, nor an unexpected error's message.
 
+**Where logs are kept.** Each log is a `Log`, a model of the logging library ([models.md › Loggable](models.md#loggable)), and the logger's store decides where it goes:
+
+- a `MemoryLogStore` keeps them in memory, up to its limit, until the context that holds them stops; pages and specs log there, with no database;
+- a `DatabaseStore` saves each one in the vault, for the model it belongs to (`new DatabaseStore({ loggable: attempt })`, or none). It does not wait for the save, so a logger never waits nor fails its caller: a save that fails is reported with `console.error`, by the error's name only. It keeps every log, as the history has no limit ([HI-1](../requirements/functional-requirements.md#hi-1)). `list()` reads the vault, so it returns a promise. A model that holds logs gets a logger on one from `logger()`.
+
+Which store a job logs to is the worker's choice: today each job's logger keeps them in memory; a download job logging to its attempt is the follow-up that wires the pipeline to `attempt.logger()`.
+
 ## Later
 
 Each later ticket replaces its line with its own section.

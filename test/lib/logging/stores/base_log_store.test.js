@@ -20,22 +20,21 @@ describe('BaseLogStore', () => {
       const registered = store.add(newLog())
       const after = Date.now()
 
-      expect(registered.registeredAt.getTime()).toBeGreaterThanOrEqual(before)
-      expect(registered.registeredAt.getTime()).toBeLessThanOrEqual(after)
+      expect(Date.parse(registered.registeredAt)).toBeGreaterThanOrEqual(before)
+      expect(Date.parse(registered.registeredAt)).toBeLessThanOrEqual(after)
     })
   })
 
   describe('#add', () => {
-    test("stamps registeredAt from the store's clock, keeps the registered log and returns it", () => {
+    test("stamps the log's registeredAt from the store's clock, keeps it and returns it", () => {
       const store = new ArrayLogStore({ now: () => REGISTERED_AT })
       const log = newLog()
 
       const registered = store.add(log)
 
-      expect(registered).toBeInstanceOf(Log)
-      expect(registered.registeredAt).toEqual(REGISTERED_AT)
-      expect(registered).toMatchObject({ at: log.at, level: log.level, content: log.content, context: log.context })
-      expect(store.list()[0]).toBe(registered)
+      expect(registered).toBe(log)
+      expect(log.registeredAt).toBe(REGISTERED_AT.toISOString())
+      expect(store.list()).toEqual([log])
     })
 
     test('refuses a log registered twice and keeps nothing more', () => {

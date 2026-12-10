@@ -583,7 +583,7 @@ It stays local: the login is the browser's and the account is the owner's, so CI
 ## Conventions
 
 - `fromRawText` / `fromRawJson` build an object from what the cloud sends. In the web API, only nodes read JSON, with `fromGraphql` (`FolderNode.fromGraphql`); the domain classes build from a node with `fromNode` (`WebApi.Folder.fromNode`).
-- `with<Field>` returns a copy with one field changed (as `Log#withRegisteredAt` does in `src/lib/logging/`).
+- `with<Field>` returns a copy with one field changed.
 - `find…By…` returns the thing, or `null` when there is none; an action on something that is gone throws (`DocumentGoneError`).
 - `toLog()` returns what may be logged about an object: ids, counts and status codes, never a secret (SE-5).
 - Tests mirror classes one to one, at the same path under `test/lib/` (`base_api/document.js` → `test/lib/remarkable_cloud/base_api/document.test.js`).

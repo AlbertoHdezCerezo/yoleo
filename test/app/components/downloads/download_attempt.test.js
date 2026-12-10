@@ -3,6 +3,7 @@
  */
 import { render } from 'lit-html'
 import { Attempt } from '../../../../src/app/models/attempt.js'
+import { Log } from '../../../../src/lib/logging/index.js'
 import { DownloadAttemptComponent } from '../../../../src/app/components/downloads/download_attempt_component.js'
 import { html } from '../../../../src/lib/ui_framework/index.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
@@ -227,7 +228,7 @@ describe('DownloadAttempt', () => {
     }
 
     const step = (stage, state, startedAt, endedAt = null, { detail = null, percent = null } = {}) => ({ stage, state, startedAt, endedAt, detail, percent })
-    const line = (at, level, stage, message) => ({ at, level, stage, message })
+    const log = (at, level, stage, content) => new Log({ at, level, content, context: stage === null ? {} : { stage } })
 
     const model = (values = {}) => new Attempt({
       id: 'attempt-fixture',
@@ -242,9 +243,9 @@ describe('DownloadAttempt', () => {
       ...values
     })
 
-    const optionsOf = (values) => DownloadAttemptComponent.optionsFor(model(values), { words: WORDS })
-    const mountOf = async (values) => {
-      const options = optionsOf(values)
+    const optionsOf = (values, logs = []) => DownloadAttemptComponent.optionsFor(model(values), { logs, words: WORDS })
+    const mountOf = async (values, logs = []) => {
+      const options = optionsOf(values, logs)
       return mount(DownloadAttemptComponent, { ...options, values: { ...options.values, open: true } })
     }
     const detailsOf = element => [...element.querySelectorAll('header dl > div')].map(item => [item.querySelector('dt').textContent.trim(), item.querySelector('dd').textContent.trim()])
@@ -328,18 +329,17 @@ describe('DownloadAttempt', () => {
       expect(parse.querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('30')
     })
 
-    test('each step\'s log holds the lines written in it, toned by their level', async () => {
+    test('each step\'s log holds the logs written in it, by their context\'s stage, toned by their level', async () => {
       const { element } = await mountOf({
         state: 'reading',
-        steps: [step('fetch', 'paused', 't1', 't3'), step('fetch', 'reading', 't5')],
-        lines: [
-          line('t1', 'info', 'fetch', 'started'),
-          line('t2', 'debug', 'fetch', 'progress'),
-          line('t3', 'info', 'fetch', 'paused'),
-          line('t5', 'warn', 'fetch', 'retrying'),
-          line('t6', 'error', null, 'stopped')
-        ]
-      })
+        steps: [step('fetch', 'paused', 't1', 't3'), step('fetch', 'reading', 't5')]
+      }, [
+        log('t1', 'info', 'fetch', 'started'),
+        log('t2', 'debug', 'fetch', 'progress'),
+        log('t3', 'info', 'fetch', 'paused'),
+        log('t5', 'warn', 'fetch', 'retrying'),
+        log('t6', 'error', null, 'stopped')
+      ])
       // the last step starts expanded; the first is expanded to read its log
       stepButtonOf(rowsOf(element)[0]).click()
       await nextTick()
@@ -349,12 +349,11 @@ describe('DownloadAttempt', () => {
       expect(second).toEqual([['attention', 'at t5 retrying'], ['danger', 'at t6 stopped']])
     })
 
-    test('a line of a stage with no step yet goes to the step it was written in', async () => {
+    test('a log of a stage with no step yet goes to the step it was written in', async () => {
       const { element } = await mountOf({
         state: 'paused',
-        steps: [step('fetch', 'reading', 't1', 't2'), step('parse', 'paused', 't2', 't3')],
-        lines: [line('t0', 'info', null, 'queued'), line('t4', 'info', 'send', 'send: paused before it started')]
-      })
+        steps: [step('fetch', 'reading', 't1', 't2'), step('parse', 'paused', 't2', 't3')]
+      }, [log('t0', 'info', null, 'queued'), log('t4', 'info', 'send', 'send: paused before it started')])
       stepButtonOf(rowsOf(element)[0]).click()
       await nextTick()
       const [fetch, parse] = rowsOf(element).map(row => linesOf(row).map(item => item.textContent.replace(/\s+/g, ' ').trim()))

@@ -1,3 +1,4 @@
+import { BaseModel } from '../models/index.js'
 import { LoggingError } from './errors.js'
 
 /** How important a log is, from least to most. */
@@ -6,20 +7,22 @@ export const LOG_LEVELS = Object.freeze(['debug', 'info', 'warn', 'error'])
 /** @typedef {'debug' | 'info' | 'warn' | 'error'} LogLevel */
 
 /**
- * Where a log comes from (an area, an operation, a download attempt): a flat
- * object of strings and numbers.
+ * Where a log comes from (an area, an operation, a stage): a flat object of
+ * strings and numbers.
  *
- * @typedef {Readonly<Record<string, string | number>>} LogContext
+ * @typedef {Record<string, string | number>} LogContext
  */
 
-const LEVEL_LIST = `${LOG_LEVELS.slice(0, -1).join(', ')} or ${LOG_LEVELS.at(-1)}`
-
 /**
- * One log line: when it was logged, how important it is, what happened (its
- * text, as written) and in which context. Plain data, frozen once created.
+ * One log line, a model: when it was logged, how important it is, what
+ * happened (its text, as written) and in which context, and, when it belongs
+ * to a model, which one: its *loggable*, by store and id (`loggableType`,
+ * `loggableId`), as a polymorphic `hasMany` reads it. It knows nothing about
+ * who writes it: the writer decides what goes in the context.
  *
  * Code rarely creates a Log itself: a {@link Logger} creates one per call and
- * hands it to its store, which registers it (see {@link Log#withRegisteredAt}).
+ * hands it to its store, which registers it ({@link Log#register}). A Log is
+ * built without a vault: only a `DatabaseStore` saves one.
  *
  * @example
  * const log = new Log({
@@ -27,60 +30,35 @@ const LEVEL_LIST = `${LOG_LEVELS.slice(0, -1).join(', ')} or ${LOG_LEVELS.at(-1)
  *   content: 'Root update conflict: another device wrote first (attempt 1)',
  *   context: { area: 'cloud', operationId: 'op_7f2c' }
  * })
+ * log.at           // now, ISO 8601
  * log.registeredAt // null until a store keeps it
  */
-export class Log {
-  /**
-   * @param {object} attributes
-   * @param {LogLevel} attributes.level one of {@link LOG_LEVELS}
-   * @param {string} attributes.content the text, as written; never a token, key, password or pairing code
-   * @param {Record<string, string | number>} [attributes.context] where the log comes from
-   * @param {Date} [attributes.at] when it was logged; now, unless given
-   * @param {Date | null} [attributes.registeredAt] when a store registered it; set by {@link Log#withRegisteredAt}
-   * @throws {LoggingError} when an attribute breaks a rule above
-   */
-  constructor ({ level, content, context = {}, at = new Date(), registeredAt = null }) {
-    if (!LOG_LEVELS.includes(level)) {
-      throw new LoggingError(`level "${level}" is unknown; use ${LEVEL_LIST}`)
-    }
-    if (!content) {
-      throw new LoggingError('a log needs its content as a non-empty string')
-    }
-
-    // Copies, so the frozen log cannot be changed through the caller's Date.
-    /** @type {Date} when it was logged */
-    this.at = new Date(at)
-    /** @type {Date | null} when a store registered it, or null until then */
-    this.registeredAt = registeredAt === null ? null : new Date(registeredAt)
-    /** @type {LogLevel} */
-    this.level = level
-    /** @type {string} */
-    this.content = content
-    /** @type {LogContext} */
-    this.context = Object.freeze({ ...context })
-
-    Object.freeze(this)
+export class Log extends BaseModel {
+  static {
+    this.storedIn('logs')
+    this.attribute('level', String, { required: true, in: LOG_LEVELS })
+    // The text, as written: never a token, key, password or pairing code (SE-5).
+    this.attribute('content', String, { required: true })
+    this.attribute('context', Object)
+    // ISO 8601: when it was logged, now unless given.
+    this.attribute('at', String, { required: true, default: () => new Date().toISOString() })
+    // ISO 8601: when a store registered it; null until then.
+    this.attribute('registeredAt', String)
+    // The model it belongs to: its store ('attempts') and id; null for none.
+    this.attribute('loggableType', String)
+    this.attribute('loggableId', String)
   }
 
   /**
-   * Returns a frozen copy of this log registered at the given time. Stores call
-   * it when they add a log (see BaseLogStore#add); a log is registered once.
+   * Stamps when a store registered it. Stores call it when they add a log
+   * (see BaseLogStore#add); a log is registered once.
    *
-   * @param {Date} registeredAt the moment the store registers the log
-   * @returns {Log}
-   * @throws {LoggingError} when this log was already registered
+   * @param {Date} registeredAt the moment the store registers it
+   * @throws {LoggingError} when it was already registered
    */
-  withRegisteredAt (registeredAt) {
-    if (this.registeredAt !== null) {
-      throw new LoggingError(`this log was already registered at ${this.registeredAt.toISOString()}`)
-    }
+  register (registeredAt) {
+    if (this.registeredAt !== null) throw new LoggingError(`this log was already registered at ${this.registeredAt}`)
 
-    return new Log({
-      level: this.level,
-      content: this.content,
-      context: this.context,
-      at: this.at,
-      registeredAt
-    })
+    this.registeredAt = registeredAt.toISOString()
   }
 }

@@ -1,3 +1,4 @@
+import { include } from '../../lib/declarations/index.js'
 import { JobFailure } from '../../lib/pipeline/job_failure.js'
 import { BaseModel } from '../../lib/models/index.js'
 import { Account } from './account.js'
@@ -5,6 +6,7 @@ import { ATTEMPT_STATES, AttemptState, FINISHED_ATTEMPT_STATES } from './attempt
 import { Download } from './download.js'
 import { DownloadConfiguration } from './download_configuration.js'
 import { DownloadStateError, NoAccountError } from './errors.js'
+import { Loggable } from './mixins/loggable.js'
 
 /** @typedef {import('./job.js').Job} Job */
 
@@ -17,14 +19,6 @@ import { DownloadStateError, NoAccountError } from './errors.js'
  * @property {string | null} endedAt ISO 8601; null while the attempt is in it
  * @property {string | null} detail the failure's reason when it failed in it
  * @property {number | null} percent how much of it is done, 0 to 100; null until its first progress
- */
-
-/**
- * @typedef {object} AttemptLine one line of the attempt's log (DA-2)
- * @property {string} at ISO 8601
- * @property {string} level `'info'`, `'warn'`, …, as the logger writes it
- * @property {string | null} stage the stage it was written in
- * @property {string} message raw text, as the pipeline writes it
  */
 
 const { QUEUED, READING, SENDING, PAUSED, CANCELLED, INTERRUPTED, FAILED, ON_YOUR_REMARKABLE } = AttemptState
@@ -70,15 +64,15 @@ const systemClock = () => new Date()
  * its job by id, and keeps its download's `state` the same as its own while it
  * is the latest. See docs/design/models.md#attempt.
  *
- * Its name and log lines may hold what is the reader's: never logged nor put in an
- * error message (SE-5).
+ * It holds logs (`Loggable`): `logger()` writes them, `logs()` reads them, and they go with it.
+ * Its name may hold what is the reader's: never logged nor put in an error message (SE-5).
  *
  * @example
  * const attempt = await download.latestAttempt()
  * await attempt.recordJob(job)               // 'reading' while the job runs in the fetch lane
  * await attempt.recordProgress({ done: 5242880, total: 10485760 })
  * await attempt.recordDocument({ format: 'pdf', sizeBytes: 10485760 })
- * await attempt.appendLog({ at, level: 'info', stage: 'fetch', message: 'started' })
+ * attempt.logger().info('fetch: started', { stage: 'fetch' })
  */
 export class Attempt extends BaseModel {
   static {
@@ -109,11 +103,11 @@ export class Attempt extends BaseModel {
     this.attribute('documentId', String)
     // The stages it went through, in order, with their times (DA-2): `AttemptStep`s.
     this.attribute('steps', Array)
-    // Its log (DA-2): `AttemptLine`s.
-    this.attribute('lines', Array)
     // ISO 8601.
     this.attribute('startedAt', String, { required: true })
     this.attribute('finishedAt', String)
+    // Its log (DA-2), kept with no limit (HI-1).
+    include(this, Loggable)
   }
 
   /**
@@ -238,15 +232,12 @@ export class Attempt extends BaseModel {
   }
 
   /**
-   * Adds a line to its log (DA-2), finished or not: what happened as it ended
-   * is logged after.
+   * What every log it writes carries (`Loggable`): its number, never its name nor its folder (SE-5).
    *
-   * @param {AttemptLine} line
-   * @returns {Promise<boolean>} whether it was valid and saved
+   * @returns {Record<string, string | number>}
    */
-  async appendLog ({ at, level, stage, message }) {
-    this.lines = [...this.lines, { at, level, stage, message }]
-    return this.save()
+  loggerContext () {
+    return { attempt: this.number }
   }
 
   /** @returns {AttemptStep | null} the step it is in; null between stages */

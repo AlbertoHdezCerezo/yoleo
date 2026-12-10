@@ -8,6 +8,7 @@ import { ConnectivityCheckManager } from '../../../../../src/app/managers/cloud/
 import { ShowManager } from '../../../../../src/app/managers/profile/show_manager.js'
 import { ManagerTab } from '../../../../../src/lib/browser/manager_tab.js'
 import { register } from '../../../../../src/lib/ui_framework/registry.js'
+import { DEFAULT_LANGUAGE, I18n } from '../../../../../src/lib/i18n/index.js'
 import { restorePopoverMethods, stubPopoverMethods } from '../../../../support/popover.js'
 import { LayoutComponent } from '../../../../../src/app/components/surfaces/manager/layout_component.js'
 import { mountLayout, settle, titleOf, unmountLayouts } from '../mount_layout.js'
@@ -29,6 +30,7 @@ beforeEach(() => {
 
 afterEach(() => {
   unmountLayouts()
+  I18n.use(DEFAULT_LANGUAGE)
   document.title = ''
   jest.restoreAllMocks()
   restorePopoverMethods()
@@ -75,6 +77,20 @@ describe('Surfaces.Manager.Layout', () => {
       await settle()
 
       expect(document.title).toBe('New download · YoLeo')
+    })
+  })
+
+  describe('#languageValueChanged', () => {
+    test('the tab\'s title is written again in the page\'s new language', async () => {
+      await mountLayout(LayoutComponent, { section: 'notices' })
+      document.title = ''
+
+      I18n.use('de')
+      await settle()
+
+      // base_layout.yml has English only: German reads it
+      expect(document.title).toBe('Notices · YoLeo')
+      expect(document.documentElement.lang).toBe('de')
     })
   })
 

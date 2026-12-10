@@ -1,0 +1,18 @@
+# The layouts' words, on every surface: each section's name, as the rail,
+# the top bar and its header say it; the cloud status's words in each
+# state, which name its button and show in its tooltip; and the footer's.
+en:
+  sections:
+    new-download: New download
+    downloads: Downloads
+    documents: Documents
+    notices: Notices
+    configurations: Configurations
+    profile: Profile and preferences
+    pairing: Set up
+  cloud:
+    checking: Checking the reMarkable cloud…
+    connected: "reMarkable cloud: connected"
+    notConnected: "reMarkable cloud: not connected"
+    noAccess: "reMarkable cloud: no access"
+  disclaimer: Not an official reMarkable product

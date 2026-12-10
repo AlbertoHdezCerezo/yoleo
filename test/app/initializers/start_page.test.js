@@ -11,6 +11,7 @@ import { ShowManager } from '../../../src/app/managers/profile/show_manager.js'
 import { Account } from '../../../src/app/models/account.js'
 import { Notice } from '../../../src/app/models/notice.js'
 import { startPage } from '../../../src/app/initializers/start_page.js'
+import { DEFAULT_LANGUAGE, I18n } from '../../../src/lib/i18n/index.js'
 import { MessageClient } from '../../../src/lib/messaging/index.js'
 import { FakeBrowser } from '../../support/browser/fake_runtime.js'
 import { restorePopoverMethods, stubPopoverMethods } from '../../support/popover.js'
@@ -43,6 +44,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  I18n.use(DEFAULT_LANGUAGE)
   body.remove()
   jest.restoreAllMocks()
   restorePopoverMethods()
@@ -81,6 +83,14 @@ describe('startPage', () => {
     await settle()
 
     expect(body.querySelector('main h1').textContent.trim()).toBe('New download')
+  })
+
+  test('makes the first of the user\'s languages YoLeo speaks the page\'s, which the layout follows', async () => {
+    startPage({ Layout: Surfaces.Popup.Layout, sender: 'popup', browser: aBrowser('action/index.html'), indexedDB: new IDBFactory(), body, address: '', languages: ['pt-BR', 'es-ES', 'en-US'] })
+    await settle()
+
+    expect(I18n.language).toBe('es')
+    expect(layoutOf(body).getAttribute(`data-${Surfaces.Popup.Layout.identifier}-language-value`)).toBe('es')
   })
 
   test('opens the database its page managers read', async () => {

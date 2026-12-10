@@ -4,6 +4,8 @@ import { ComponentRenderArguments } from '../../../../src/lib/ui_framework/compo
 import { VariantDefinition } from '../../../../src/lib/ui_framework/component/variant_definition.js'
 import { SlotDeclaration } from '../../../../src/lib/ui_framework/component/slots/slot_declaration.js'
 import { DeclarationError } from '../../../../src/lib/declarations/index.js'
+import { Translations } from '../../../../src/lib/i18n/index.js'
+import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { StimulusValueTypes } from '../../../../src/lib/ui_framework/index.js'
 
 const size = () => new VariantDefinition('size', { small: 'tw:h-7', medium: 'tw:h-9' }, { default: 'medium' })
@@ -56,6 +58,16 @@ describe('ComponentDefinition', () => {
       expect(copy.tag.name).toBe('button')
       expect(copy.values.map(value => value.name)).toEqual(['count'])
       expect(copy.actions).toEqual({ press: ['click'] })
+    })
+
+    test('reads the original\'s translations until it declares its own', () => {
+      definition.declareTranslations(new Translations({ en: { close: 'Close' } }))
+      const copy = definition.copy(class Copy {})
+
+      expect(copy.translate('close')).toBe('Close')
+      copy.declareTranslations(new Translations({ en: { close: 'Dismiss' } }))
+      expect(copy.translate('close')).toBe('Dismiss')
+      expect(definition.translate('close')).toBe('Close')
     })
 
     test('adds to the copy without changing the original', () => {
@@ -232,6 +244,19 @@ describe('ComponentDefinition', () => {
 
       expect(label.render()).toBe('Download')
       expect(items).toEqual([])
+    })
+  })
+
+  describe('#translate', () => {
+    test('is the key\'s text in the declared translations', () => {
+      definition.declareTranslations(new Translations({ en: { sites: { one: '%{count} site', other: '%{count} sites' } } }))
+
+      expect(definition.translate('sites', { count: 3 })).toBe('3 sites')
+    })
+
+    test('refuses a component that declares no translations, naming it', () => {
+      expect(() => definition.translate('close')).toThrow(ArgumentError)
+      expect(() => definition.translate('close')).toThrow(expect.objectContaining({ component: 'Example', key: 'close' }))
     })
   })
 

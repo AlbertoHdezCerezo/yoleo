@@ -61,5 +61,21 @@ export const ComponentTemplateTools = {
    */
   boundMethodToChildComponent (name) {
     return boundMethodOf(this, name)
+  },
+
+  /**
+   * A text of the component's translations, in the page's language (see
+   * "Translations" in docs/design/components.md):
+   * `this.t('sections.downloads')`, `this.t('sites', { count })`.
+   *
+   * @param {string} key dot-separated: `sections.downloads`
+   * @param {Record<string, unknown>} [args] the arguments its text names; `count` picks a plural's text
+   * @returns {string}
+   * @throws {ArgumentError} when the component declares no translations
+   * @throws {import('../../../i18n/index.js').I18nError} when they have no text at the key, or it needs an argument
+   *   not given
+   */
+  t (key, args) {
+    return this.definition.translate(key, args)
   }
 }

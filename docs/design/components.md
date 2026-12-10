@@ -19,7 +19,7 @@ A layer uses only the layers below it, with one exception: `html/lit/directives/
 
 ```
 mixins/component_definition_dsl.js            ComponentDefinitionDsl, the DSL, a mixin: this.value(), this.variants(), … each write into the class's definition
-mixins/component_template_tools.js            what a template builds with, a mixin: this.htmlTag(), this.stimulus, this.boundMethodToChildComponent()
+mixins/component_template_tools.js            what a template builds with, a mixin: this.htmlTag(), this.stimulus, this.boundMethodToChildComponent(), this.t()
 definition.js                                 ComponentDefinition: what a component declares, and the rules a definition follows
 variant_definition.js                         one variant: its keys, their classes and its default
 render_arguments.js                           ComponentRenderArguments: a caller's render() arguments, validated against the definition; a template's `this`
@@ -193,8 +193,9 @@ static template () {
 | `this.htmlTag(name, options)` | an `HtmlTag` for an element inside the template, with the options of `HtmlTag.from` (`id`, `classes`, `attributes`, `aria`, `data`, `stimulus`) |
 | `this.stimulus.target(name)` · `.action(event, method, { target, options })` · `.param(name, value)` | single Stimulus attributes for an element of the template, with this component's identifier, validated against its definition: a declared target, one of its methods. An action can listen on `window` or `document` (`target`), with Stimulus's options (`capture`, `passive`, …): `this.stimulus.action('scroll', 'followAnchor', { target: 'window', options: ['capture'] })` |
 | `this.boundMethodToChildComponent(name)` | one of the component's methods, for a child's `actions` (see "Actions") |
+| `this.t(key, arguments)` | a text of the component's translations, in the page's language (see "Translations") |
 
-The tools come from a mixin, `ComponentTemplateTools`, attached to the render arguments, as the DSL is attached to `BaseComponent`. They build what the template writes and validate it like everything else: an element or attribute the attribute classes refuse, a target the component doesn't declare or a method it doesn't have raise an `ArgumentError` naming the component. Their names are reserved, and so are the render arguments' other members, `identifier`, `definition` and `withId`: no value, variant or prop can use them.
+The tools come from a mixin, `ComponentTemplateTools`, attached to the render arguments, as the DSL is attached to `BaseComponent`. They build what the template writes and validate it like everything else: an element or attribute the attribute classes refuse, a target the component doesn't declare or a method it doesn't have raise an `ArgumentError` naming the component. Their names are reserved (`t` too), and so are the render arguments' other members, `identifier`, `definition` and `withId`: no value, variant or prop can use them.
 
 ```js
 static template () {
@@ -318,14 +319,72 @@ busyValueChanged (busy, wasBusy) {
 
 **What starts over.** An element lit removes takes its component with it: a component inside a condition (`${this.open ? Details.render() : nothing}`) starts from its defaults when it comes back, and so does one whose tag or component changes in the same place. A list of components uses lit's `repeat()` with a key, so each element, and its state, follows its item when the list changes order.
 
+## Translations
+
+A component's words are not written in its template. They sit in a YAML file next to it, with its name (`base_layout.yml` next to `base_layout.js`), keyed by language, as ViewComponent's sidecar translations in Rails. The template prints them with `this.t()`, which reads that component's file only, in the page's language. Ticket: [#405](https://github.com/AlbertoHdezCerezo/yoleo/issues/405). Requirements: [PR-1](../requirements/functional-requirements.md#pr-1), [PR-2](../requirements/functional-requirements.md#pr-2), [CU-1](../requirements/non-functional-requirements.md#cu-1), [CU-3](../requirements/non-functional-requirements.md#cu-3).
+
+```yaml
+# src/app/components/configurations/site_configuration_row.yml
+en:
+  defaultName: Default
+  formats:
+    every: PDF and EPUB
+  siteHasOne: "%{site} already has a configuration."
+  sites:
+    zero: No sites
+    one: "%{count} site"
+    other: "%{count} sites"
+```
+
+```js
+import translations from './site_configuration_row.yml.js'
+
+export class SiteConfigurationRowComponent extends BaseComponent {
+  static {
+    this.translations(translations)
+  }
+
+  static template () {
+    return html`${this.t('formats.every')} · ${this.t('sites', { count: this.count })}`
+  }
+}
+```
+
+- **The file.** The top-level keys are languages, YoLeo's four (`en`, `de`, `fr`, `es`, [PR-2](../requirements/functional-requirements.md#pr-2)), English always. Under them, texts and groups of keys; a nested key is read dot-separated (`formats.every`). Every value is a text: quote one with a colon in it.
+- **Arguments.** `%{name}` puts the argument of that name in the text: `this.t('siteHasOne', { site })`. A number is written in the language's conventions (`Intl.NumberFormat`, [CU-1](../requirements/non-functional-requirements.md#cu-1)): `1,234` in English, `1.234` in German.
+- **Plurals.** A group whose keys are `Intl.PluralRules`' categories (`one`, `other`, and `two`, `few` or `many` where the language has them) is a plural: `count` picks its text, with the language's rules, and is itself an argument, `%{count}`. A `zero` key, which no language's rules give, is read for a count of 0 when the plural has it.
+- **Fallback.** A text the page's language doesn't have is read in English, a plural with English's rules. A text English doesn't have either raises a `MissingTranslationError`; a plural given no `count`, or a text naming an argument not given, a `MissingArgumentError` (`src/lib/i18n/errors.js`). They raise in production too, as the framework's other errors do for now.
+- **Outside a template**, in a static helper or the tab's title, the class answers the same: `BaseLayout.t('sections.downloads')`.
+- **A subclass** reads its parent's file, as it reads the rest of its parent's definition, unless it declares its own: the three surfaces' layouts print `base_layout.yml`.
+- **No culture-bound words** ([CU-3](../requirements/non-functional-requirements.md#cu-3)): no idioms, and no flag for a language.
+- The product's name, YoLeo, is never translated.
+
+### Compiled, not loaded
+
+Neither Rspack (Extension.js), Vite (Storybook) nor Jest loads YAML. `scripts/registries.js`, which already runs before every build, every Storybook start and every Jest run (see "Registration, stories and tests"), also compiles every `*.yml` under `src/` into a module next to it, `<name>.yml.js`, which builds its `Translations` and which every toolchain imports as ordinary code. Compiling builds the `Translations` once, so a file that breaks a rule (no English, a language YoLeo doesn't speak, a value that isn't a text) fails the build with a `TranslationFileError` naming it, not the page. The compiled modules are not committed (`.gitignore`). In `npm run dev`, a changed file is compiled again at once. The parser, the `yaml` package, is a devDependency used only there (`src/lib/i18n/translation_files.js`, Node only): nothing of it reaches the bundle.
+
+### The page's language
+
+Components never receive the language: they read it from one page-wide setting, `I18n` (`src/lib/i18n/i18n.js`), as Rails reads `I18n.locale`.
+
+```js
+I18n.language                         // 'en' until the page sets another
+I18n.languageFor(['de-AT', 'en-US'])  // 'de': the first of them YoLeo speaks, else 'en'
+I18n.use('de')                        // tells every subscriber; an UnsupportedLanguageError for a language YoLeo doesn't speak
+```
+
+A template is synchronous, so the page sets the language before its first render: `startPage` uses the browser's languages, until the profile keeps one ([PR-1](../requirements/functional-requirements.md#pr-1), a later ticket). A change applies at once, without a restart. The layout follows `I18n` with its `language` value (`I18n.subscribe`): a change sets it, which renders the layout again, and a parent's render runs every child's template again (see "Updates"), so the whole page prints the new language in place. Every component keeps its state and its element. The layout also sets the document's `lang`, so screen readers read the page in its language. See [pages.md](pages.md#the-layouts).
+
+A component that keeps a text in a value or a field would keep the old language: a template asks `this.t()` each time it renders, and never stores what it gets.
+
 ## Errors
 
 `src/lib/ui_framework/errors.js` has the framework's errors; a wrong definition raises the declarations library's `DeclarationError` (`src/lib/declarations/errors.js`), whose `owner` is the component's identifier (its class name until it is registered). Messages always name the component.
 
 | Error | When | Examples |
 |---|---|---|
-| `DeclarationError` | A component's definition is wrong. The registry (#32) validates it when the component is registered, once its identifier is set: `Button.definition.validate()`, which checks once. | a value, variant or prop declared twice · a variant default that is not one of its keys · a value default of the wrong type · an action with no method of its name · a validation with no static method of its name, or named after a static member of the framework (`render`, `identifier`) · reserved names: a value, variant or prop named after a render argument (`tag`, `classes`, …), a variant named after a framework data attribute (`component`, `controller`, `action`), an action named after a member of the framework (`element`, `connect`, `dispatch`, `props`), a value, variant or prop named after another member of the render arguments (`identifier`, `definition`, `htmlTag`, `stimulus`, `boundMethodToChildComponent`, `withId`), a `data` key the framework writes (those three and the variants') · a default tag outside its allowed tags · an attribute, ARIA, data, target or event name the attribute classes refuse · a component rendered or validated before it is registered (it has no identifier yet) |
-| `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values, or breaks one of the component's own rules; or a component's template asks for something its definition doesn't have. | a rule the component declared with `this.validates()` that the arguments break · an unknown variant, value, prop, slot or action · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · a typed slot's options its component refuses · `this.boundMethodToChildComponent()` or `this.stimulus.action()` naming a method the component doesn't have · `this.stimulus.target()` naming a target it doesn't declare · an element from `this.htmlTag()` the attribute classes refuse |
+| `DeclarationError` | A component's definition is wrong. The registry (#32) validates it when the component is registered, once its identifier is set: `Button.definition.validate()`, which checks once. | a value, variant or prop declared twice · a variant default that is not one of its keys · a value default of the wrong type · an action with no method of its name · a validation with no static method of its name, or named after a static member of the framework (`render`, `identifier`) · reserved names: a value, variant or prop named after a render argument (`tag`, `classes`, …), a variant named after a framework data attribute (`component`, `controller`, `action`), an action named after a member of the framework (`element`, `connect`, `dispatch`, `props`), a value, variant or prop named after another member of the render arguments (`identifier`, `definition`, `htmlTag`, `stimulus`, `boundMethodToChildComponent`, `t`, `withId`), a `data` key the framework writes (those three and the variants') · a default tag outside its allowed tags · an attribute, ARIA, data, target or event name the attribute classes refuse · a component rendered or validated before it is registered (it has no identifier yet) |
+| `ArgumentError` | A caller passes something not declared, missing, of the wrong type or outside its allowed values, or breaks one of the component's own rules; or a component's template asks for something its definition doesn't have. | a rule the component declared with `this.validates()` that the arguments break · an unknown variant, value, prop, slot or action · a value of the wrong type · a variant key that is not declared · a required slot left empty · a tag that is not allowed · a `data` key the framework writes (`component`, `controller`, `action`, a variant's, or one starting with the identifier) · an attribute, ARIA or data value the attribute classes refuse · a typed slot's options its component refuses · `this.boundMethodToChildComponent()` or `this.stimulus.action()` naming a method the component doesn't have · `this.stimulus.target()` naming a target it doesn't declare · an element from `this.htmlTag()` the attribute classes refuse · `this.t()` in a component that declares no translations |
 
 Validations run everywhere, production included, for now.
 
@@ -352,7 +411,7 @@ Components live under two roots, both declared in the components registry (see "
 
 ## Registration, stories and tests
 
-Components are never listed by hand: adding one is adding its file. The components are a registry, a class extending `BaseRegistry` (`src/lib/registries/`) that declares which files it exports and from which root folders. `scripts/registries.js` declares every registry of the code base and writes an `index.js` for every folder under their roots, at any depth, and every toolchain imports it as ordinary code, since Rspack, Vite and Jest share no way of listing files. The index files are not committed; they are written on `npm install`, before every Jest run, when `extension.config.js` and `.storybook/main.js` load, and, in `npm run dev`, whenever a file or a folder is added or removed.
+Components are never listed by hand: adding one is adding its file. The components are a registry, a class extending `BaseRegistry` (`src/lib/registries/`) that declares which files it exports and from which root folders. `scripts/registries.js` declares every registry of the code base and writes an `index.js` for every folder under their roots, at any depth, and every toolchain imports it as ordinary code, since Rspack, Vite and Jest share no way of listing files. The index files are not committed; they are written on `npm install`, before every Jest run, when `extension.config.js` and `.storybook/main.js` load, and, in `npm run dev`, whenever a file or a folder is added or removed. The same script compiles the components' translation files (see "Translations").
 
 ```js
 class ComponentsRegistry extends BaseRegistry {

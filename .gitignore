@@ -55,3 +55,6 @@ storybook-static
 
 # the recorder's account check (tools/recorder): the fingerprint of the account recordings are made on
 tools/recorder/account.local.json
+
+# translations: each .yml.js is compiled by scripts/registries.js from the .yml next to it
+src/**/*.yml.js

@@ -30,6 +30,7 @@ A browser extension (Chrome and Firefox, Manifest V3) that sends a document link
 ```bash
 npm run dev            # extension (hot reload) + Storybook on :6006 + registries watcher
 npm run build          # Chromium; build:firefox, build:edge
+npm run dev:landing-page  # the website on :5173 (hot reload); build:landing-page writes dist/landing_page
 npm test               # Jest
 npm run test:accessibility  # axe on every story, headless Chromium
 npm run lint           # StandardJS (lint:fix to autofix)

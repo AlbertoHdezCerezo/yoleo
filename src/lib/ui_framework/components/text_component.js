@@ -33,7 +33,9 @@ export class TextComponent extends BaseComponent {
       medium: 'tw:text-sm tw:leading-[22px] tw:data-[font=ui]:leading-5',
       // the interface's 13px, beside its controls: one line height in either font
       mediumSmall: 'tw:text-[13px] tw:leading-5',
-      small: 'tw:text-xs tw:leading-[18px] tw:data-[font=ui]:leading-4'
+      small: 'tw:text-xs tw:leading-[18px] tw:data-[font=ui]:leading-4',
+      // the 11px of a time above a line, such as a timeline entry's: one line height in either font
+      xsmall: 'tw:text-[11px] tw:leading-[14px]'
     }, { default: 'medium' })
     this.variants('weight', { normal: '', medium: 'tw:font-medium', semibold: 'tw:font-semibold' }, { default: 'normal' })
     this.variants('tone', {

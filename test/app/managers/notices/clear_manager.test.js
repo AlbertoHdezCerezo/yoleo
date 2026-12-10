@@ -24,12 +24,12 @@ afterEach(() => BaseModel.usePublisher(null))
 
 describe('ClearManager', () => {
   describe('.call', () => {
-    test('removes every notice, read or not, and gives their ids', async () => {
+    test('removes every notice, read or not, and gives them', async () => {
       const [one, other] = [await storedNotice(), await storedNotice({ read: true })]
 
-      const outcome = await ClearManager.call()
+      const removed = await ClearManager.call()
 
-      expect([...outcome.succeeded].sort()).toEqual([one.id, other.id].sort())
+      expect(removed.map(({ id }) => id).sort()).toEqual([one.id, other.id].sort())
       expect(await storedIds()).toEqual([])
     })
   })

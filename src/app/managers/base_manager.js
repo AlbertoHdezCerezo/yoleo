@@ -3,10 +3,10 @@ import { NotImplementedError } from './errors.js'
 /**
  * The base class of every manager: one thing YoLeo can be asked to do, as a
  * Rails service object. A manager defines one `call`, takes plain arguments
- * and returns models or a small named result (`BatchOutcome`); it throws the
- * models' errors, and keeps its helpers as private instance methods. Views
- * find it as `Managers.<Area>.<Name>` and run it with the static `call`,
- * which builds a fresh instance for each run. See docs/design/managers.md.
+ * and returns models; it throws the models' errors, and keeps its helpers as
+ * private instance methods. Views find it as `Managers.<Area>.<Name>` and
+ * run it with the static `call`, which builds a fresh instance for each run.
+ * See docs/design/managers.md.
  *
  * @example
  * export class MarkReadManager extends BaseManager {

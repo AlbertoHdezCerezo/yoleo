@@ -1,8 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb'
 
-import { DEFAULT_REASON, DeleteManager, NOT_FOUND_REASON } from '../../../../src/app/managers/configurations/delete_manager.js'
+import { DeleteManager } from '../../../../src/app/managers/configurations/delete_manager.js'
 import { DownloadConfiguration } from '../../../../src/app/models/download_configuration.js'
-import { BatchFailure, BatchOutcome } from '../../../../src/lib/managers/index.js'
 import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 
@@ -20,15 +19,14 @@ describe('DeleteManager', () => {
   })
 
   describe('.call', () => {
-    test("deletes two websites' configurations", async () => {
+    test("deletes two websites' configurations, and gives them", async () => {
       const site = await storedSite('arxiv.org')
       const other = await storedSite('example.org')
 
-      const outcome = await DeleteManager.call([site.id, other.id])
+      const deleted = await DeleteManager.call([site.id, other.id])
 
-      expect(outcome).toBeInstanceOf(BatchOutcome)
-      expect(outcome.succeeded).toEqual([site.id, other.id])
-      expect(outcome.failed).toEqual([])
+      deleted.forEach(configuration => expect(configuration).toBeInstanceOf(DownloadConfiguration))
+      expect(deleted.map(({ id }) => id)).toEqual([site.id, other.id])
       expect(await storedIds()).toEqual([])
     })
 
@@ -37,20 +35,19 @@ describe('DeleteManager', () => {
       const site = await storedSite('arxiv.org')
       const other = await storedSite('example.org')
 
-      const outcome = await DeleteManager.call([site.id, byDefault.id, other.id])
+      const deleted = await DeleteManager.call([site.id, byDefault.id, other.id])
 
-      expect(outcome.succeeded).toEqual([site.id, other.id])
-      expect(outcome.failed).toEqual([new BatchFailure({ id: byDefault.id, reason: DEFAULT_REASON })])
+      expect(deleted.map(({ id }) => id)).toEqual([site.id, other.id])
       expect(await storedIds()).toEqual([byDefault.id])
     })
 
-    test('reports an id with no configuration as not found', async () => {
+    test('skips an id with no configuration, and still deletes the others', async () => {
       const site = await storedSite('arxiv.org')
 
-      const outcome = await DeleteManager.call(['unknown-id', site.id])
+      const deleted = await DeleteManager.call(['unknown-id', site.id])
 
-      expect(outcome.succeeded).toEqual([site.id])
-      expect(outcome.failed).toEqual([new BatchFailure({ id: 'unknown-id', reason: NOT_FOUND_REASON })])
+      expect(deleted.map(({ id }) => id)).toEqual([site.id])
+      expect(await storedIds()).toEqual([])
     })
   })
 })

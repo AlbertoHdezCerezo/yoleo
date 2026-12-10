@@ -6,7 +6,6 @@ import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 
 import { DeleteManager } from '../../../../src/app/managers/notices/delete_manager.js'
-import { NOT_FOUND_REASON } from '../../../../src/app/managers/notices/each_notice.js'
 
 /** @returns {Promise<Notice>} a notice, saved */
 async function storedNotice (overrides = {}) {
@@ -28,16 +27,14 @@ describe('DeleteManager', () => {
     test('removes the notices, and only them', async () => {
       const [one, other] = [await storedNotice(), await storedNotice()]
 
-      const outcome = await DeleteManager.call([one.id])
+      const removed = await DeleteManager.call([one.id])
 
-      expect(outcome.succeeded).toEqual([one.id])
+      expect(removed.map(({ id }) => id)).toEqual([one.id])
       expect(await storedIds()).toEqual([other.id])
     })
 
-    test('gives NOT_FOUND for a notice that is gone', async () => {
-      const outcome = await DeleteManager.call(['notice-gone'])
-
-      expect(outcome.failed.map(({ reason }) => reason)).toEqual([NOT_FOUND_REASON])
+    test('skips a notice that is already gone', async () => {
+      expect(await DeleteManager.call(['notice-gone'])).toEqual([])
     })
   })
 })

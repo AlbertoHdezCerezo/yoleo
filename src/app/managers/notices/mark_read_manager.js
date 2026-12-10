@@ -7,14 +7,13 @@ import { eachNotice } from './each_notice.js'
  * docs/design/managers.md#the-notices-managers.
  *
  * @example
- * const outcome = await Managers.Notices.MarkRead.call([id])
- * outcome.succeeded // [id]
+ * const notices = await Managers.Notices.MarkRead.call([id]) // [the Notice, now read]
  */
 export class MarkReadManager extends BaseManager {
   /**
    * @param {string[]} ids
-   * @returns {Promise<import('../../../lib/managers/index.js').BatchOutcome>} the ids marked read, and
-   *   `NOT_FOUND_REASON` for each notice that is gone
+   * @returns {Promise<import('../../models/notice.js').Notice[]>} the notices marked read; a notice that is
+   *   gone is skipped
    */
   async call (ids) {
     return eachNotice(ids, notice => notice.markRead())

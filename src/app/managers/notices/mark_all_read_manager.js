@@ -8,11 +8,10 @@ import { eachNotice } from './each_notice.js'
  * docs/design/managers.md#the-notices-managers.
  *
  * @example
- * const outcome = await Managers.Notices.MarkAllRead.call()
- * outcome.succeeded // the ids of the notices that were unread
+ * const notices = await Managers.Notices.MarkAllRead.call() // the notices that were unread, now read
  */
 export class MarkAllReadManager extends BaseManager {
-  /** @returns {Promise<import('../../../lib/managers/index.js').BatchOutcome>} the ids of the notices it marked read */
+  /** @returns {Promise<Notice[]>} the notices it marked read */
   async call () {
     const unread = await Notice.search({ read: false })
     return eachNotice(unread.map(({ id }) => id), notice => notice.markRead())

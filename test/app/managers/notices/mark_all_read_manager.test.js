@@ -22,20 +22,21 @@ afterEach(() => BaseModel.usePublisher(null))
 
 describe('MarkAllReadManager', () => {
   describe('.call', () => {
-    test('marks every unread notice read, and gives their ids', async () => {
+    test('marks every unread notice read, and gives them', async () => {
       const [one, other] = [await storedNotice(), await storedNotice()]
       await storedNotice({ read: true })
 
-      const outcome = await MarkAllReadManager.call()
+      const notices = await MarkAllReadManager.call()
 
-      expect([...outcome.succeeded].sort()).toEqual([one.id, other.id].sort())
+      expect(notices.map(({ id }) => id).sort()).toEqual([one.id, other.id].sort())
+      notices.forEach(notice => expect(notice.read).toBe(true))
       expect(await Notice.search({ read: false })).toEqual([])
     })
 
     test('gives none when every notice is read', async () => {
       await storedNotice({ read: true })
 
-      expect((await MarkAllReadManager.call()).succeeded).toEqual([])
+      expect(await MarkAllReadManager.call()).toEqual([])
     })
   })
 })

@@ -5,7 +5,6 @@ import { MockApplicationContext } from '../../../../src/app/context/mock/mock_ap
 import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 
-import { NOT_FOUND_REASON } from '../../../../src/app/managers/notices/each_notice.js'
 import { MarkReadManager } from '../../../../src/app/managers/notices/mark_read_manager.js'
 
 /** @returns {Promise<Notice>} a notice, saved */
@@ -28,17 +27,15 @@ describe('MarkReadManager', () => {
     test('marks the notices read, and only them', async () => {
       const [one, other] = [await storedNotice(), await storedNotice()]
 
-      const outcome = await MarkReadManager.call([one.id])
+      const notices = await MarkReadManager.call([one.id])
 
-      expect(outcome.succeeded).toEqual([one.id])
+      expect(notices.map(({ id, read }) => ({ id, read }))).toEqual([{ id: one.id, read: true }])
       expect(await readIds()).toEqual([one.id])
       expect((await Notice.find(other.id)).read).toBe(false)
     })
 
-    test('gives NOT_FOUND for a notice that is gone', async () => {
-      const outcome = await MarkReadManager.call(['notice-gone'])
-
-      expect(outcome.failed.map(({ reason }) => reason)).toEqual([NOT_FOUND_REASON])
+    test('skips a notice that is gone', async () => {
+      expect(await MarkReadManager.call(['notice-gone'])).toEqual([])
     })
   })
 })

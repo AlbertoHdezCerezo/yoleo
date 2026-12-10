@@ -5,7 +5,7 @@ import { MockApplicationContext } from '../../../../src/app/context/mock/mock_ap
 import { BaseModel } from '../../../../src/lib/models/index.js'
 import { Database } from '../../../../src/lib/storage/index.js'
 
-import { NOT_FOUND_REASON, eachNotice } from '../../../../src/app/managers/notices/each_notice.js'
+import { eachNotice } from '../../../../src/app/managers/notices/each_notice.js'
 
 /** @returns {Promise<Notice>} a notice, saved */
 async function storedNotice (overrides = {}) {
@@ -21,24 +21,23 @@ beforeEach(async () => {
 afterEach(() => BaseModel.usePublisher(null))
 
 describe('eachNotice', () => {
-  test('does the work to each notice in turn, and gives their ids', async () => {
+  test('does the work to each notice in turn, and gives the notices', async () => {
     const [one, other] = [await storedNotice(), await storedNotice()]
     const worked = []
 
-    const outcome = await eachNotice([one.id, other.id], async notice => worked.push(notice.id))
+    const notices = await eachNotice([one.id, other.id], async notice => worked.push(notice.id))
 
     expect(worked).toEqual([one.id, other.id])
-    expect(outcome.succeeded).toEqual([one.id, other.id])
-    expect(outcome.failed).toEqual([])
+    notices.forEach(notice => expect(notice).toBeInstanceOf(Notice))
+    expect(notices.map(({ id }) => id)).toEqual([one.id, other.id])
   })
 
-  test('gives NOT_FOUND for a notice that is gone, and goes on with the others', async () => {
+  test('skips a notice that is gone, and goes on with the others', async () => {
     const notice = await storedNotice()
 
-    const outcome = await eachNotice(['notice-gone', notice.id], async () => {})
+    const notices = await eachNotice(['notice-gone', notice.id], async () => {})
 
-    expect(outcome.succeeded).toEqual([notice.id])
-    expect(outcome.failed.map(({ id, reason }) => ({ id, reason }))).toEqual([{ id: 'notice-gone', reason: NOT_FOUND_REASON }])
+    expect(notices.map(({ id }) => id)).toEqual([notice.id])
   })
 
   test('lets any other error through', async () => {

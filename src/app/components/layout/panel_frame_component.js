@@ -28,7 +28,9 @@ import { NavRailComponent } from './nav_rail_component.js'
 export class PanelFrameComponent extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
-    this.classes('tw:h-full tw:flex tw:flex-col tw:bg-page tw:text-ink tw:font-ui')
+    // A Dialog opens centred over the frame (see Dialog); scoped, so each frame anchors only its own.
+    this.classes('tw:h-full tw:flex tw:flex-col tw:bg-page tw:text-ink tw:font-ui ' +
+      'tw:[anchor-name:--yo-dialog-container] tw:[anchor-scope:--yo-dialog-container]')
     // The two surfaces draw the same frame; the browser sets their size, and AppFooter its padding.
     this.variants('surface', { popup: '', sidePanel: '' }, { default: 'popup' })
 

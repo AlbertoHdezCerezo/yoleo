@@ -11,8 +11,15 @@ import { mount } from '../../../support/components.js'
 import { stubDialogMethods } from '../../../support/dialog.js'
 import * as Components from '../../../../src/app/components/index.js'
 
-const BASE = ['tw:open:flex', 'tw:flex-col', 'tw:m-auto', 'tw:p-0', 'tw:max-w-[calc(100vw-32px)]', 'tw:max-h-[calc(100vh-32px)]',
-  'tw:bg-surface', 'tw:text-ink', 'tw:border', 'tw:border-edge', 'tw:shadow-hard', 'tw:backdrop:bg-backdrop']
+// It and its backdrop take the edges of the anchor --yo-dialog-container, a surface's frame, and centre on it.
+const BASE = ['tw:open:flex', 'tw:flex-col', 'tw:m-auto', 'tw:p-0',
+  'tw:[position-anchor:--yo-dialog-container]', 'tw:top-[anchor(top,0)]', 'tw:right-[anchor(right,0)]',
+  'tw:bottom-[anchor(bottom,0)]', 'tw:left-[anchor(left,0)]',
+  'tw:max-w-[calc(anchor-size(width,100vw)_-_32px)]', 'tw:max-h-[calc(anchor-size(height,100vh)_-_32px)]',
+  'tw:bg-surface', 'tw:text-ink', 'tw:border', 'tw:border-edge', 'tw:shadow-hard',
+  'tw:backdrop:[position-anchor:--yo-dialog-container]', 'tw:backdrop:top-[anchor(top,0)]',
+  'tw:backdrop:right-[anchor(right,0)]', 'tw:backdrop:bottom-[anchor(bottom,0)]', 'tw:backdrop:left-[anchor(left,0)]',
+  'tw:backdrop:bg-backdrop']
 const WIDTHS = { small: 'tw:w-[400px]', medium: 'tw:w-[560px]', large: 'tw:w-[800px]' }
 
 const CANCEL = { slots: { default: 'Cancel' } }

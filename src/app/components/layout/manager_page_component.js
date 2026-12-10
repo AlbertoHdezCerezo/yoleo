@@ -41,7 +41,9 @@ import { TopBarComponent } from './top_bar_component.js'
 export class ManagerPageComponent extends BaseComponent {
   static {
     this.defaultTag('div', { allowed: ['div'] })
-    this.classes('tw:h-full tw:flex tw:flex-col tw:bg-page tw:text-ink tw:font-ui')
+    // A Dialog opens centred over the frame (see Dialog); scoped, so each frame anchors only its own.
+    this.classes('tw:h-full tw:flex tw:flex-col tw:bg-page tw:text-ink tw:font-ui ' +
+      'tw:[anchor-name:--yo-dialog-container] tw:[anchor-scope:--yo-dialog-container]')
     // where the content sits; the frame around it looks the same in both
     this.variants('mode', { section: '', setup: '' }, { default: 'section' })
 

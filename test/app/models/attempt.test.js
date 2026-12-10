@@ -46,6 +46,14 @@ async function attemptIn (state) {
   return attempt
 }
 
+/** @returns {Promise<{ download: Download, attempt: Attempt }>} a download reading, its attempt in the fetch stage */
+async function readingDownload () {
+  const { download, attempt } = await startedDownload()
+  await attempt.recordJob(await savedJob({ status: 'running', step: 'running:fetch' }), { now: at('2026-12-08T10:01:00.000Z') })
+  await attempt.recordProgress({ done: 1, total: 4 })
+  return { download, attempt }
+}
+
 describe('Attempt', () => {
   beforeEach(async () => {
     const stores = ['downloads', 'attempts', 'jobs', 'accounts', 'downloadConfigurations', 'logs']
@@ -207,6 +215,83 @@ describe('Attempt', () => {
 
       expect(error).toBeInstanceOf(DownloadStateError)
       expect((await Attempt.find(attempt.id)).state).toBe('interrupted')
+    })
+  })
+
+  describe('#pause', () => {
+    test('pauses it where it is: the step it is in closes as paused, and its progress stays', async () => {
+      const { download, attempt } = await readingDownload()
+
+      expect(await attempt.pause({ now: at('2026-12-08T10:02:00.000Z') })).toBe(true)
+
+      const paused = await Attempt.find(attempt.id)
+      expect(paused).toMatchObject({ state: 'paused', progress: { done: 1, total: 4 }, finishedAt: null })
+      expect(paused.steps).toEqual([expect.objectContaining({ stage: 'fetch', state: 'paused', endedAt: '2026-12-08T10:02:00.000Z', percent: 25 })])
+      expect((await Download.find(download.id)).state).toBe('paused')
+    })
+
+    test('pauses a queued one', async () => {
+      const { attempt } = await startedDownload()
+
+      await attempt.pause()
+
+      expect((await Attempt.find(attempt.id)).state).toBe('paused')
+    })
+
+    test.each(['sending', 'paused', 'onYourRemarkable'])('refuses when %s, and saves nothing (UC9)', async (state) => {
+      const attempt = await attemptIn(state)
+
+      expect(await rejectionOf(attempt.pause())).toBeInstanceOf(DownloadStateError)
+      expect((await Attempt.find(attempt.id)).state).toBe(state)
+    })
+  })
+
+  describe('#cancel', () => {
+    test('cancels it: finished, the step it is in closing as cancelled', async () => {
+      const { download, attempt } = await readingDownload()
+
+      expect(await attempt.cancel({ now: at('2026-12-08T10:02:00.000Z') })).toBe(true)
+
+      const cancelled = await Attempt.find(attempt.id)
+      expect(cancelled).toMatchObject({ state: 'cancelled', finishedAt: '2026-12-08T10:02:00.000Z' })
+      expect(cancelled.steps.at(-1)).toMatchObject({ state: 'cancelled', endedAt: '2026-12-08T10:02:00.000Z' })
+      expect((await Download.find(download.id)).state).toBe('cancelled')
+    })
+
+    test.each(['queued', 'paused'])('cancels one %s', async (state) => {
+      const attempt = await attemptIn(state)
+
+      await attempt.cancel()
+
+      expect((await Attempt.find(attempt.id)).state).toBe('cancelled')
+    })
+
+    test.each(['sending', 'failed', 'onYourRemarkable'])('refuses when %s, and saves nothing (UC11)', async (state) => {
+      const attempt = await attemptIn(state)
+
+      expect(await rejectionOf(attempt.cancel())).toBeInstanceOf(DownloadStateError)
+      expect((await Attempt.find(attempt.id)).state).toBe(state)
+    })
+  })
+
+  describe('#resume', () => {
+    test('queues a paused one again, its steps and progress as they were (UC10)', async () => {
+      const { download, attempt } = await readingDownload()
+      await attempt.pause()
+
+      expect(await attempt.resume()).toBe(true)
+
+      const resumed = await Attempt.find(attempt.id)
+      expect(resumed).toMatchObject({ state: 'queued', progress: { done: 1, total: 4 } })
+      expect(resumed.steps.map(({ state }) => state)).toEqual(['paused'])
+      expect((await Download.find(download.id)).state).toBe('queued')
+    })
+
+    test.each(['reading', 'interrupted', 'cancelled'])('refuses when %s, and saves nothing', async (state) => {
+      const attempt = await attemptIn(state)
+
+      expect(await rejectionOf(attempt.resume())).toBeInstanceOf(DownloadStateError)
+      expect((await Attempt.find(attempt.id)).state).toBe(state)
     })
   })
 

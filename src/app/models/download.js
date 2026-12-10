@@ -132,6 +132,64 @@ export class Download extends BaseModel {
   }
 
   /**
+   * Downloads it again, as a new attempt with the destination and name used
+   * last time (UC18, UC19): one on the reMarkable may be sent again, any
+   * other as `retry` allows.
+   *
+   * @param {object} [options]
+   * @param {() => Date} [options.now] the clock, replaceable in tests
+   * @returns {Promise<Attempt>} the new attempt, saved
+   * @throws {DownloadStateError} as `retry` does, unless its latest attempt is on the reMarkable
+   */
+  async downloadAgain ({ now = systemClock } = {}) {
+    const latest = await this.latestAttempt()
+    if (latest.state !== AttemptState.ON_YOUR_REMARKABLE) return this.retry({ now })
+
+    return this.#beginAttempt(latest.number + 1, now)
+  }
+
+  /**
+   * Pauses its latest attempt, keeping its progress (UC9).
+   *
+   * @param {object} [options]
+   * @param {() => Date} [options.now] the clock, replaceable in tests
+   * @returns {Promise<Attempt>} that attempt, paused and saved
+   * @throws {DownloadStateError} unless it is queued or reading
+   */
+  async pause ({ now = systemClock } = {}) {
+    return this.#moveLatestAttempt(attempt => attempt.pause({ now }))
+  }
+
+  /**
+   * Cancels its latest attempt (UC11); it may be tried again.
+   *
+   * @param {object} [options]
+   * @param {() => Date} [options.now] the clock, replaceable in tests
+   * @returns {Promise<Attempt>} that attempt, cancelled and saved
+   * @throws {DownloadStateError} unless it is queued, reading or paused
+   */
+  async cancel ({ now = systemClock } = {}) {
+    return this.#moveLatestAttempt(attempt => attempt.cancel({ now }))
+  }
+
+  /**
+   * Resumes it (UC10): a paused attempt goes on from its progress; an
+   * interrupted one ended, and as files are never kept, it starts again from
+   * the beginning as a new attempt.
+   *
+   * @param {object} [options]
+   * @param {() => Date} [options.now] the clock, replaceable in tests
+   * @returns {Promise<Attempt>} the attempt that goes on: the latest, queued again, or a new one
+   * @throws {DownloadStateError} unless its latest attempt is paused or interrupted
+   */
+  async resume ({ now = systemClock } = {}) {
+    const latest = await this.latestAttempt()
+    if (latest.state === AttemptState.INTERRUPTED) return this.retry({ now })
+
+    return this.#moveLatestAttempt(attempt => attempt.resume(), latest)
+  }
+
+  /**
    * Removes it from the history, and its attempts with it (`dependent: 'destroy'`): the download first, so
    * one stopped halfway leaves attempts nothing points at, never a download without its attempts.
    *
@@ -189,6 +247,21 @@ export class Download extends BaseModel {
     const attempt = await Attempt.begin({ download: this, number, now })
     this.state = attempt.state
     await this.save()
+    return attempt
+  }
+
+  /**
+   * Moves its latest attempt, which saves its state on the stored download,
+   * and takes that state on this one too.
+   *
+   * @param {(attempt: Attempt) => Promise<boolean>} move
+   * @param {Attempt} [latest] its latest attempt, when already read
+   * @returns {Promise<Attempt>} the attempt, moved
+   */
+  async #moveLatestAttempt (move, latest = null) {
+    const attempt = latest ?? await this.latestAttempt()
+    await move(attempt)
+    this.state = attempt.state
     return attempt
   }
 

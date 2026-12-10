@@ -266,6 +266,98 @@ describe('Download', () => {
     })
   })
 
+  describe('#downloadAgain', () => {
+    test('sends one on the reMarkable again, as attempt 2 with the same name (UC18)', async () => {
+      const download = await downloadEndedIn('onYourRemarkable')
+
+      const attempt = await download.downloadAgain({ now: at('2026-12-08T11:00:00.000Z') })
+
+      expect(await Attempt.find(attempt.id)).toMatchObject({ number: 2, state: 'queued', documentName: NAME, startedAt: '2026-12-08T11:00:00.000Z' })
+      expect(download.state).toBe('queued')
+      expect((await Download.find(download.id)).state).toBe('queued')
+    })
+
+    test('tries any other again as retry does', async () => {
+      const download = await downloadEndedIn('cancelled')
+
+      expect(await download.downloadAgain()).toMatchObject({ number: 2, state: 'queued' })
+    })
+
+    test.each([
+      ['failed for a reason that will not pass', 'failed', { reason: 'TOO_LARGE', retryable: false }],
+      ['is unfinished', 'reading', null]
+    ])('refuses, as retry does, when its latest attempt %s', async (_, state, failure) => {
+      const download = await downloadEndedIn(state, failure)
+
+      expect(await rejectionOf(download.downloadAgain())).toBeInstanceOf(DownloadStateError)
+      expect(await download.attempts()).toHaveLength(1)
+    })
+  })
+
+  describe('#pause', () => {
+    test('pauses its latest attempt, and takes its state', async () => {
+      const download = await Download.start({ link: LINK })
+
+      const attempt = await download.pause()
+
+      expect(attempt.state).toBe('paused')
+      expect(download.state).toBe('paused')
+      expect((await Download.find(download.id)).state).toBe('paused')
+    })
+
+    test('refuses as its attempt does', async () => {
+      const download = await downloadEndedIn('sending')
+
+      expect(await rejectionOf(download.pause())).toBeInstanceOf(DownloadStateError)
+    })
+  })
+
+  describe('#cancel', () => {
+    test('cancels its latest attempt, and takes its state', async () => {
+      const download = await downloadEndedIn('paused')
+
+      const attempt = await download.cancel()
+
+      expect(attempt.state).toBe('cancelled')
+      expect(download.state).toBe('cancelled')
+      expect((await Download.find(download.id)).state).toBe('cancelled')
+    })
+
+    test('refuses as its attempt does', async () => {
+      const download = await downloadEndedIn('onYourRemarkable')
+
+      expect(await rejectionOf(download.cancel())).toBeInstanceOf(DownloadStateError)
+    })
+  })
+
+  describe('#resume', () => {
+    test('queues a paused attempt again', async () => {
+      const download = await downloadEndedIn('paused')
+
+      const attempt = await download.resume()
+
+      expect(attempt).toMatchObject({ number: 1, state: 'queued' })
+      expect(download.state).toBe('queued')
+    })
+
+    test('starts an interrupted one again from the beginning, as a new attempt (UC10)', async () => {
+      const download = await downloadEndedIn('interrupted')
+
+      const attempt = await download.resume()
+
+      expect(attempt).toMatchObject({ number: 2, state: 'queued' })
+      expect((await download.attempts())[0].state).toBe('interrupted')
+      expect((await Download.find(download.id)).state).toBe('queued')
+    })
+
+    test.each(['reading', 'failed'])('refuses when its latest attempt is %s', async (state) => {
+      const download = await downloadEndedIn(state, state === 'failed' ? { reason: 'NETWORK', retryable: true } : null)
+
+      expect(await rejectionOf(download.resume())).toBeInstanceOf(DownloadStateError)
+      expect(await download.attempts()).toHaveLength(1)
+    })
+  })
+
   describe('#destroy', () => {
     test('removes the download and every attempt', async () => {
       const download = await downloadEndedIn('cancelled')

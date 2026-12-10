@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import { Application } from '@hotwired/stimulus'
+import { html } from 'lit-html'
 import { PageDocumentListComponent } from '../../../../src/app/components/new_download/page_document_list_component.js'
 import { DocumentLink } from '../../../../src/lib/link_scraper/document_link.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
@@ -31,6 +32,9 @@ const FORM = {
     submit: { slots: { default: 'Download to reMarkable' } }
   }
 }
+
+// what a view puts in the open row when nothing can be sent: here, the checks alone
+const PANEL = html`<p id="panel-fixture">Couldn’t read the document</p>`
 
 const errorFrom = (render) => {
   try {
@@ -82,6 +86,24 @@ describe('PageDocumentList', () => {
     test('formNeedsAnOpenRow: refuses a form with no open row', () => {
       expect(errorFrom(() => PageDocumentListComponent.render({
         status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS, form: FORM }
+      }))).toBeInstanceOf(ArgumentError)
+    })
+
+    test('formNeedsAnOpenRow: refuses a panel with no open row', () => {
+      expect(errorFrom(() => PageDocumentListComponent.render({
+        status: 'found', values: { title: TITLE }, slots: { documents: DOCUMENTS, panel: PANEL }
+      }))).toBeInstanceOf(ArgumentError)
+    })
+
+    test('formOrPanel: refuses a form and a panel together', () => {
+      expect(errorFrom(() => PageDocumentListComponent.render({
+        status: 'found', values: { title: TITLE }, slots: { documents: [row('Attention Is All You Need', { expanded: true })], form: FORM, panel: PANEL }
+      }))).toBeInstanceOf(ArgumentError)
+    })
+
+    test.each(['sidePanel', 'manager'])('onlyThePopupOpensRowsInPlace: refuses a panel in the %s', surface => {
+      expect(errorFrom(() => PageDocumentListComponent.render({
+        surface, status: 'found', values: { title: TITLE }, slots: { documents: [row('Attention Is All You Need', { expanded: true })], panel: PANEL }
       }))).toBeInstanceOf(ArgumentError)
     })
   })
@@ -177,6 +199,19 @@ describe('PageDocumentList', () => {
         expect(open.dataset.current).toBe('true')
         expect(closed.dataset.prominent).toBe('false')
         expect(open.querySelector('form').dataset.surface).toBe('popup')
+      })
+
+      test('the open row holds the panel instead of a form', async () => {
+        const { element } = await mount(PageDocumentListComponent, {
+          status: 'found',
+          values: { title: TITLE },
+          slots: { documents: [row('Attention Is All You Need', { expanded: true }), row('Supplementary material')], panel: PANEL }
+        })
+        const [open, closed] = rowsOf(element)
+
+        expect(open.querySelector('#panel-fixture')).not.toBeNull()
+        expect(open.querySelector('form')).toBeNull()
+        expect(closed.querySelector('#panel-fixture')).toBeNull()
       })
 
       test('the open row points chevron down, the others right', async () => {

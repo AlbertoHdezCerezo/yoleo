@@ -60,7 +60,7 @@ The `EventFailed`s and `EventRejected`s the client builds itself reply to the ev
 ```js
 // background
 const broadcaster = new EventBroadcaster({ runtime: browser.runtime, logger })
-await broadcaster.publish(new DownloadChanged({ id, status }, { sender: 'background' }))
+await broadcaster.publish(new DownloadChanged({ download, attempt }, { sender: 'background' }))
 
 // page
 const unsubscribe = client.subscribe(DownloadChanged, (event) => { … })   // event: a DownloadChanged
@@ -69,6 +69,8 @@ const unsubscribe = client.subscribe(DownloadChanged, (event) => { … })   // e
 **`EventBroadcaster#publish(event)`** validates the event and sends it to every open page. An invalid event, or one with a `replyTo` (a reply is never broadcast), raises a `MessagingError`: a bug in the publisher. It resolves once the browser has taken the event; with no page open the browser rejects the send, which is normal: it is logged at debug level and `publish` still resolves. Its `sender` is `'background'`: the background hands the broadcaster to `BaseModel.usePublisher`, which publishes the models' events through it ([models.md](models.md#events)).
 
 **`MessageClient#subscribe(Event, handler)`** calls `handler` with each event of `Event`'s the page receives, rebuilt with `fromMessage` and validated, and returns the function that ends the subscription. A view ends its subscriptions, made through its page's application context, when its component disconnects. Messages of other names, replies (`replyTo` set), events that do not validate and messages from outside YoLeo are ignored.
+
+**The Downloads broadcasts** ([#336](https://github.com/AlbertoHdezCerezo/yoleo/issues/336)) carry models. `DownloadChanged { download, attempt }` carries a `Download` and its latest `Attempt` as `toObject()`s, which a page turns back with `fromObject`. The Downloads page managers publish one through the page's context for each download they change ([managers.md](managers.md#the-downloads-managers)), and the worker will for each move it makes ([#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)). A removed download has no state left to carry, so `DownloadsRemoved { ids }` names the ones removed, and every page drops their rows. A story has no worker: `DownloadProgress` (`src/app/context/mock/download_progress.js`) plays one download moving as a `MockScript`, with `context.play(new DownloadProgress({ download, attempt }).script)`.
 
 ## Why `sendMessage`, and no port
 
@@ -112,6 +114,7 @@ src/app/context/
   mock/
     mock_application_context.js      MockApplicationContext
     mock_script.js                   MockScript and MockStep: timed broadcasts
+    download_progress.js             DownloadProgress: one download moving, as a MockScript
     mock_fixtures.js                 MockFixtures and DownloadFixture: the sample models
     mock_vault.js                    MockVault: a story's own seeded vault
 ```

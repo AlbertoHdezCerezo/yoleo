@@ -330,7 +330,7 @@ src/app/models/
 | `AccountAlreadyConnectedError` | `Account.connect()` | An account is already in use ([PA-3](../requirements/functional-requirements.md#pa-3), [PA-6](../requirements/functional-requirements.md#pa-6)). |
 | `AccountStateError` | `#loseAccess`, `#clear`, `#disconnect` | The account's status does not allow the move. |
 | `DefaultDownloadConfigurationError` | `DownloadConfiguration#destroy()` | The default is asked to be destroyed. |
-| `DownloadStateError` | `Download#retry`, `Download#destroy`, `Attempt#record…` | The latest attempt's state does not allow the move. |
+| `DownloadStateError` | `Download#retry`, `#downloadAgain`, `#pause`, `#resume`, `#cancel`, `#destroy`; `Attempt#record…`, `#pause`, `#resume`, `#cancel` | The latest attempt's state does not allow the move. |
 
 ## Account
 
@@ -495,6 +495,10 @@ attempt.logger().info('fetch: started', { stage: 'fetch' }) // a Log, kept as th
 await attempt.logs()                       // its logs, oldest first
 
 await download.retry()                     // a new attempt, if the latest may be tried again (SH-2)
+await download.downloadAgain()             // the same, or a new attempt after one on the reMarkable (UC18)
+await download.pause()                     // its latest attempt paused, while queued or reading (UC9)
+await download.resume()                    // a paused attempt queued again; an interrupted one, a new attempt (UC10)
+await download.cancel()                    // its latest attempt cancelled, while queued, reading or paused (UC11)
 await Download.unfinished()                // downloads whose latest attempt is queued, reading, sending or paused
 await download.destroy()                   // the Downloads list's Remove, once the latest attempt finished
 ```
@@ -519,6 +523,9 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 |---|---|
 | `#attempts()`, `#latestAttempt()` | Its attempts, by number (`hasMany`, [Associations](#associations)); the one with the highest. |
 | `#retry()` | Attempt n + 1 from the beginning, with the configuration and account in use now, `queued` ([SH-2](../requirements/functional-requirements.md#sh-2), [SH-9](../requirements/functional-requirements.md#sh-9)). The attempts before keep their log and failure. A `DownloadStateError` unless the latest attempt is retryable. |
+| `#downloadAgain()` | Download again ([UC18](../requirements/use-cases.md#uc18), [UC19](../requirements/use-cases.md#uc19)): attempt n + 1 after one on the reMarkable, as `#retry` otherwise, and refused as it is. |
+| `#pause()`, `#cancel()` | Its latest attempt's `pause` or `cancel` (below); it takes the attempt's state. Returns the attempt. |
+| `#resume()` | A paused attempt goes on: its `resume` (below). An interrupted one ended, and files are never kept, so it starts again from the beginning: `#retry` ([UC10](../requirements/use-cases.md#uc10)). A `DownloadStateError` otherwise. Returns the attempt that goes on. |
 | `#destroy()` | Removes it, and its attempts with it (`dependent: 'destroy'`). A `DownloadStateError` while the latest attempt is unfinished. |
 | `Download.unfinished()`, `Download.finished()` | By the mirrored `state`. |
 | `Download.sentBefore(link)` | Of the downloads of `link` on the reMarkable (by the mirrored `state`), the latest attempt that finished last, with its `finishedAt` and `folderPath`; `null` when the link never reached it. The preview's `sentBefore` check ([DL-6](../requirements/functional-requirements.md#dl-6); [downloads.md](downloads.md#previewing)). |
@@ -553,6 +560,8 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 | `succeeded` | `onYourRemarkable` |
 
 `interrupted` is never a job's: recovery sets it after the background stopped ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)). An attempt is **finished** once `cancelled`, `interrupted`, `failed` or `onYourRemarkable` (`FINISHED_ATTEMPT_STATES`), and `finishedAt` is set then. It is **retryable** when `cancelled`, `interrupted`, or `failed` with a retryable failure.
+
+**The reader's moves.** `pause()`, `cancel()` and `resume()` change the attempt as the reader asks, from the Downloads list ([managers.md](managers.md#the-downloads-managers)), and write its state on the download. `pause` while `queued` or `reading`: once sending has started it can no longer be paused, and finishes ([UC9](../requirements/use-cases.md#uc9)); the open step closes as `paused`, and the progress stays. `cancel` while `queued`, `reading` or `paused` ([UC11](../requirements/use-cases.md#uc11)): it ends `cancelled`, with `finishedAt`, the open step closing so. `resume` while `paused`: it is `queued` again, for the worker to go on from its progress ([UC10](../requirements/use-cases.md#uc10)). Any other state raises a `DownloadStateError`. The worker is not told yet ([managers.md](managers.md#the-downloads-managers)).
 
 **Recording.** `recordJob(job)`, `recordProgress({ done, total })`, `recordDocument({ documentId, format, sizeBytes })` (any of them; what is not given is kept) each save. A save writes only what changed ([Writing](#writing)), but `steps` is written whole, so two instances recording steps or progress at once would undo each other's: one recorder holds an attempt while it runs. Its log is not an attribute: each log is a record of its own ([Loggable](#loggable)), so writing one never rewrites the attempt.
 

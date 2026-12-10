@@ -41,6 +41,11 @@ const STAGE_STEP = /^(?:running|retrying):(?<stage>.+)$/u
 // The states a step closes in when the job did not get through its stage; one that did keeps its word.
 const STOPPED_STATES = Object.freeze([PAUSED, CANCELLED, FAILED])
 const FULL_PERCENT = 100
+// What the reader may do to an attempt, by its state: once sending has started it can no longer be paused
+// nor cancelled, and finishes (UC9, UC11); only a paused one resumes as itself (UC10).
+const PAUSABLE_STATES = Object.freeze([QUEUED, READING])
+const CANCELLABLE_STATES = Object.freeze([QUEUED, READING, PAUSED])
+const RESUMABLE_STATES = Object.freeze([PAUSED])
 
 /**
  * @param {Job} job
@@ -187,11 +192,54 @@ export class Attempt extends BaseModel {
     const at = now().toISOString()
     this.#recordStage(stageOf(job), at)
     if (this.finished) this.finishedAt = at
-    if (!(await this.save())) return false
+    return this.#saveWithItsDownload()
+  }
 
-    const download = await Download.find(this.downloadId)
-    download.state = this.state
-    return download.save()
+  /**
+   * Pauses it where it is, keeping its progress (UC9): the step it is in
+   * closes as paused. Its download's `state` follows.
+   *
+   * @param {object} [options]
+   * @param {() => Date} [options.now] the clock, replaceable in tests
+   * @returns {Promise<boolean>} whether it was valid and saved
+   * @throws {DownloadStateError} unless it is queued or reading: once sending has started it finishes
+   */
+  async pause ({ now = systemClock } = {}) {
+    this.#validateStateIn(PAUSABLE_STATES, 'be paused')
+    this.state = PAUSED
+    this.#recordStage(null, now().toISOString())
+    return this.#saveWithItsDownload()
+  }
+
+  /**
+   * Cancels it (UC11): it ends as cancelled, the step it is in closing so,
+   * and may be tried again. Its download's `state` follows.
+   *
+   * @param {object} [options]
+   * @param {() => Date} [options.now] the clock, replaceable in tests
+   * @returns {Promise<boolean>} whether it was valid and saved
+   * @throws {DownloadStateError} unless it is queued, reading or paused: once sending has started it finishes
+   */
+  async cancel ({ now = systemClock } = {}) {
+    this.#validateStateIn(CANCELLABLE_STATES, 'be cancelled')
+    const at = now().toISOString()
+    this.state = CANCELLED
+    this.#recordStage(null, at)
+    this.finishedAt = at
+    return this.#saveWithItsDownload()
+  }
+
+  /**
+   * Resumes it from its progress (UC10): it is queued again, for the worker
+   * to go on with. Its download's `state` follows.
+   *
+   * @returns {Promise<boolean>} whether it was valid and saved
+   * @throws {DownloadStateError} unless it is paused
+   */
+  async resume () {
+    this.#validateStateIn(RESUMABLE_STATES, 'be resumed')
+    this.state = QUEUED
+    return this.#saveWithItsDownload()
   }
 
   /**
@@ -273,6 +321,28 @@ export class Attempt extends BaseModel {
   /** @param {AttemptStep} step what the last step becomes */
   #replaceLastStep (step) {
     this.steps = [...this.steps.slice(0, -1), step]
+  }
+
+  /**
+   * Saves it, then gives its download its state, so a search finds it.
+   *
+   * @returns {Promise<boolean>} whether both were valid and saved
+   */
+  async #saveWithItsDownload () {
+    if (!(await this.save())) return false
+
+    const download = await Download.find(this.downloadId)
+    download.state = this.state
+    return download.save()
+  }
+
+  /**
+   * @param {string[]} states the states the move applies to
+   * @param {string} move what it is asked to do, for the message
+   * @throws {DownloadStateError} when it is in none of them
+   */
+  #validateStateIn (states, move) {
+    if (!states.includes(this.state)) throw new DownloadStateError(`Attempt "${this.id}" is ${this.state}: it cannot ${move}`)
   }
 
   /**

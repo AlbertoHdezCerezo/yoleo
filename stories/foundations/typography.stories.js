@@ -21,7 +21,8 @@ const TEXT_SCALE = [
   ['2xl', 'tw:text-2xl'],
   ['3xl', 'tw:text-3xl'],
   ['4xl', 'tw:text-4xl'],
-  ['5xl', 'tw:text-5xl']
+  ['5xl', 'tw:text-5xl'],
+  ['display', 'tw:text-display']
 ]
 
 const WEIGHTS = [
@@ -66,7 +67,7 @@ export const Families = {
 export const TextScale = {
   render: () => showComputedValues(element(page(
     'Text scale',
-    'Nine sizes from 12 to 48 px, each with its own line height. The same for every theme.',
+    'Ten sizes from 12 to 52 px, each with its own line height; display is the website’s landing headline. The same for every theme.',
     section('Scale', `<div class="tw:font-content">${TEXT_SCALE.map(step).join('')}</div>`)
   )))
 }

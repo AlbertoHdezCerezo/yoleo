@@ -236,6 +236,7 @@ A template places components. It writes its own markup only for what no componen
 | an icon | `Icon` (`small`, `medium` or `large`) |
 | a heading, words, a small caps line | `Heading`, `Text`, `Eyebrow` |
 | a count, a tag | `Counter`, `Label` |
+| what happened, in order (notices) | `Timeline`, its days `TimelineGroup` and its entries `TimelineItem` |
 | a download's, document's or notice's state | `ListItemDescription`, with its options from `StateLabel` (`src/lib/ui_framework/components/state_label.js`) |
 | a person | `Avatar` |
 | a name or a description on hover and focus | `Tooltip`, or the `tooltip` slot of Button and IconButton |
@@ -250,7 +251,7 @@ A template places components. It writes its own markup only for what no componen
 
 **A missing look goes into the component.** When the component almost fits but lacks a size, a tone or a variant (a 13px Text, a 36px Avatar), add it there, with its spec and story, in a commit of its own (Icon's `large` size came with NavRail), rather than drawing a copy beside it. The line between the two: the caller's `classes` fit a component to one container (a Button filling the rail's width); a look drawn in more than one place, or named on the boards, is a size or variant of the component. NavRail's and TopBar's 36px Avatar, once an override in both, was such a look: it is now Avatar's `mediumLarge`.
 
-Widgets with a role and keyboard behaviour of their own keep their own element: a tab (UnderlineNavTab, TopBarTab), a menu or tree item, a segmented option, a navigation item (NavRailItem), a form field's trigger (FolderPicker) and a list row's stretched title (ListItem). Even they place components inside: Icon, Counter, Tooltip.
+Widgets with a role and keyboard behaviour of their own keep their own element: a tab (UnderlineNavTab, TopBarTab), a menu or tree item, a segmented option, a navigation item (NavRailItem), a form field's trigger (FolderPicker) and a list row's or a timeline entry's stretched title (ListItem, TimelineItem). Even they place components inside: Icon, Counter, Tooltip.
 
 ## Select mode
 

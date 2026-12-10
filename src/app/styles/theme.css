@@ -21,7 +21,7 @@
   --font-*: initial;
   --text-*: initial;
 
-  /* ---- Text scale, 12 to 48 px ------------------------------- */
+  /* ---- Text scale, 12 to 52 px ------------------------------- */
   --text-xs: 12px;
   --text-xs--line-height: 16px;
   --text-sm: 14px;
@@ -40,6 +40,9 @@
   --text-4xl--line-height: 40px;
   --text-5xl: 48px;
   --text-5xl--line-height: 52px;
+  /* the website's landing headline */
+  --text-display: 52px;
+  --text-display--line-height: 60px;
 
   /* ---- Motion ------------------------------------------------ */
   --animate-yo-indeterminate: yo-indeterminate 1.4s linear infinite;

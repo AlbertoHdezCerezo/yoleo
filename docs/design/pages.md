@@ -122,6 +122,16 @@ When it connects, and when the CloudStatusIndicator is pressed, the layout sets 
 
 The Manager's layout calls `Managers.Profile.Show.call()` when it connects: with no account, it switches to `pairing`, the wizard ([UC1](../requirements/use-cases.md#uc1)). The popup and the side panel keep their sections: each section shows its "Set up YoLeo first" state, and its "Set up YoLeo" is a `switchSection` to `pairing`, which opens the Manager on the wizard.
 
+**The set-up page.** The Manager draws `pairing` on ManagerPage's `setup` mode, not in the sections' frame: the TopBar in its set-up mode (the wordmark, "Set up" and "Help with set-up", reMarkable's support in a new tab), the wizard's card centred on the sunk background, and the footer. Leaving the wizard for another section brings the sections' frame back.
+
+**The wizard** is `Surfaces.Manager.Sections.PairingSection` ([#342](https://github.com/AlbertoHdezCerezo/yoleo/issues/342)), the only section that draws no `Layout.Section`: it draws a SetupWizardCard, whose heading is the page's `<h1>`. Its three steps:
+
+1. **Sign in.** "Sign in at my.remarkable.com, then select Connect". Connect calls `Managers.Account.Connect.call(context)` ([managers.md](managers.md#the-account-managers)); the card is busy while it waits. Each error it throws is a danger banner, and the step stays: `AccessLostError` (nobody signed in), `AccountAlreadyConnectedError` (an account in use, [PA-3](../requirements/functional-requirements.md#pa-3)), `NetworkError` (reMarkable not answering, [F1](../requirements/use-cases.md#f1)), and any other error, which also goes to Stimulus's error handler. An account in use offers Disconnect, `Managers.Account.Unpair.call(context)`; its `NoAccountError` means another page did it already. When the wizard opens, `Managers.Profile.Show.call()` finding an account in use shows that banner straight away.
+2. **Connected:** since when ([PA-2](../requirements/functional-requirements.md#pa-2)). Continue calls `Managers.Configurations.List.call()`.
+3. **Done:** the connection again, where documents go ([CO-1](../requirements/functional-requirements.md#co-1)), left out when the configurations can't be listed, and how to send one. "Start using YoLeo" switches to `new-download`, "Change where documents go" to `configurations`.
+
+The new step's heading takes the focus. The section keeps the account's id, status and `connectedAt` only: the cloud's id for it never reaches the page's DOM ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
 ## The sections' contract
 
 A surface's layout renders the current section's component inside the frame's `main`:
@@ -170,12 +180,11 @@ static get sectionComponents () {
 
 ## In Storybook
 
-`Surfaces/Popup/Layout`, `Surfaces/SidePanel/Layout` and `Surfaces/Manager/Layout` render each layout with no section components. The cloud's check is a page manager that reaches the cloud, which a story doesn't have: each story answers it with the `calls` parameter of `.storybook/application_context.js`, which replaces a page manager's static `call` for as long as the story is shown and puts it back in the story's cleanup, and `Profile.Show` reads the story's vault ([messaging.md](messaging.md#in-storybook)). `Layout/Section`'s stories show a section on each surface.
+`Surfaces/Popup/Layout`, `Surfaces/SidePanel/Layout` and `Surfaces/Manager/Layout` render each layout with the section components it has, the Manager's set-up wizard so far; a section without one shows its empty `Section`. The cloud's check is a page manager that reaches the cloud, which a story doesn't have: each story answers it with the `calls` parameter of `.storybook/application_context.js`, which replaces a page manager's static `call` for as long as the story is shown and puts it back in the story's cleanup, and `Profile.Show` reads the story's vault ([messaging.md](messaging.md#in-storybook)). `Layout/Section`'s stories show a section on each surface.
 
 ## Not yet
 
 - **The content script's host** (`src/content/scripts.js`, `WidgetRoot`, `WidgetRoots`): a pull request of its own, for the link widget ([#335](https://github.com/AlbertoHdezCerezo/yoleo/issues/335)).
 - The sections: each section's ticket adds it to its surface's `sections/` and its line to the layout's `sectionComponents`.
-- **The set-up wizard's frame.** ManagerPage's `setup` mode (the TopBar's set-up mode, with its help link, over the sunk background) is the wizard's: its ticket switches the Manager to it for `pairing`. Until then `pairing` shows in the normal frame.
 - **An address that follows the section** (the Manager's Back and Forward, a link to a section): later, if it's needed.
 - Counts on the rail and the top bar, with the Downloads and Notices sections.

@@ -73,6 +73,12 @@ describe('Callout', () => {
       expect(element.dataset.arrow).toBe('right')
     })
 
+    test('puts the arrow on top, for a callout under its target', async () => {
+      const { element } = await mount(CalloutComponent, { arrow: 'up', slots: SLOTS })
+
+      expect(element.dataset.arrow).toBe('up')
+    })
+
     test('renders a Button as a link to somewhere else', async () => {
       const { element } = await mount(CalloutComponent, {
         slots: { ...SLOTS, action: { tag: 'a', attributes: { href: '#install' }, slots: { default: 'Get YoLeo' } } }
@@ -84,7 +90,7 @@ describe('Callout', () => {
     })
 
     test('refuses an arrow on another side', async () => {
-      await expect(mount(CalloutComponent, { arrow: 'top', slots: SLOTS })).rejects.toThrow(ArgumentError)
+      await expect(mount(CalloutComponent, { arrow: 'down', slots: SLOTS })).rejects.toThrow(ArgumentError)
     })
 
     test('refuses a missing title', async () => {

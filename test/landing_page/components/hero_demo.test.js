@@ -94,10 +94,11 @@ describe('HeroDemo', () => {
       expect(calloutOf(element).querySelector('p').textContent.trim()).toBe('Step 1 of 5')
     })
 
-    test('shows the page with the mark and no card on the first step', async () => {
+    test('shows the page with the mark at rest and no card on the first step', async () => {
       const { element } = await mount()
 
       expect(element.querySelector('#demo-mark').dataset.component).toBe('new-download--link-mark')
+      expect(element.querySelector('#demo-mark').dataset.pointed).toBe('false')
       expect(cardOf(element)).toBeNull()
     })
 
@@ -205,6 +206,32 @@ describe('HeroDemo', () => {
 
       expect(currentStepOf(element)).toBe(2)
       expect(phaseOf(element)).toBe('ready')
+    })
+  })
+
+  describe('#pointAtLink', () => {
+    test('wakes the mark while the pointer is on the marked link', async () => {
+      const { element } = await mount()
+      const mark = element.querySelector('#demo-mark')
+
+      mark.parentElement.dispatchEvent(new Event('pointerenter'))
+      await nextTick()
+
+      expect(element.querySelector('#demo-mark').dataset.pointed).toBe('true')
+    })
+  })
+
+  describe('#leaveLink', () => {
+    test('lets the mark rest again once the pointer leaves the marked link', async () => {
+      const { element } = await mount()
+      const link = element.querySelector('#demo-mark').parentElement
+
+      link.dispatchEvent(new Event('pointerenter'))
+      await nextTick()
+      link.dispatchEvent(new Event('pointerleave'))
+      await nextTick()
+
+      expect(element.querySelector('#demo-mark').dataset.pointed).toBe('false')
     })
   })
 

@@ -33,7 +33,7 @@ const STEPS = [
   {
     label: 'Find a link',
     title: 'YoLeo marks the document',
-    text: 'A small Y appears next to every link to a PDF or EPUB. Nothing else on the page changes.',
+    text: 'A small square appears beside every link to a PDF or EPUB. Point at the link and it grows into YoLeo\'s Y.',
     next: 'Click the mark'
   },
   { label: 'Click the mark', title: 'The card opens where you read', text: 'YoLeo reads the document first: its name, format and size.', next: 'Next' },
@@ -49,13 +49,14 @@ const DOWNLOAD = 3
 
 /**
  * Where each step's callout sits from md, beside what it points at, as
- * complete literal classes for Tailwind's scanner: the card's steps from
+ * complete literal classes for Tailwind's scanner: the first under the
+ * marked link, pointing up at the mark, over the essay's filler; the card's steps from
  * the right until lg, where the window leaves room beside the card; the
  * last one from the right, by the reMarkable. Below md it sits under the
  * browser window.
  */
 const CALLOUT_PLACES = [
-  'tw:md:left-80 tw:md:top-56',
+  'tw:md:left-55 tw:md:top-71',
   'tw:md:right-4 tw:lg:right-auto tw:lg:left-111 tw:md:top-68',
   'tw:md:right-4 tw:lg:right-auto tw:lg:left-111 tw:md:top-115',
   'tw:md:right-4 tw:lg:right-auto tw:lg:left-111 tw:md:top-128',
@@ -66,6 +67,9 @@ const CALLOUT_PLACES = [
  * The rail's other steps, invisible Buttons with a border: in ink once
  * passed, muted ahead. On phones they show only their number.
  */
+/** The side of each step's callout its arrow sits on, facing what it points at. */
+const ARROWS = ['up', 'left', 'left', 'left', 'right']
+
 const PASSED_OR_AHEAD = {
   passed: { 'tw:border-transparent': false, 'tw:border-edge tw:max-md:pr-2': true },
   ahead: { 'tw:border-transparent': false, 'tw:text-ink': false, 'tw:border-line tw:text-ink-muted tw:max-md:pr-2': true }
@@ -218,6 +222,8 @@ export class HeroDemoComponent extends BaseComponent {
     this.value('step', StimulusValueTypes.Number, { default: 0 })
     // the PreviewRecord Downloads.Preview gave; empty until it answers
     this.value('preview', StimulusValueTypes.Object, { default: {} })
+    // whether the pointer is on the marked link, which wakes its mark, as on any web page
+    this.value('pointing', StimulusValueTypes.Boolean, { default: false })
     // whether Download was pressed and the download is starting
     this.value('starting', StimulusValueTypes.Boolean, { default: false })
 
@@ -253,7 +259,7 @@ export class HeroDemoComponent extends BaseComponent {
         </div>
         ${CalloutComponent.render({
           id: `${this.id}-callout`,
-          arrow: last ? 'right' : 'left',
+          arrow: ARROWS[this.step],
           // the next step's words are read out as the reader moves on
           aria: { live: 'polite' },
           classes: `tw:mt-12 tw:md:mt-0 tw:md:absolute tw:z-30 ${CALLOUT_PLACES[this.step]}`,
@@ -316,7 +322,7 @@ export class HeroDemoComponent extends BaseComponent {
           ${this.htmlTag('span', { classes: 'tw:flex tw:gap-1.5', aria: { hidden: true } }).render(html`${square}${square}${square}`)}
           <span class="tw:flex tw:flex-1 tw:min-w-0 tw:items-center tw:gap-2 tw:h-6.5 tw:px-2.5 tw:bg-surface tw:border tw:border-line tw:text-hint">
             ${IconComponent.render({ values: { name: 'globe' } })}
-            ${TextComponent.render({ font: 'ui', size: 'mediumSmall', tone: 'hint', truncate: 'oneLine', slots: { default: 'journal.example.org/reading-list' } })}
+            ${TextComponent.render({ font: 'ui', size: 'mediumSmall', tone: 'hint', truncate: 'oneLine', slots: { default: 'thereadingroom.example/essays/machines-that-read' } })}
           </span>
         </div>
         ${HeroDemoComponent.article.call(this)}
@@ -324,39 +330,55 @@ export class HeroDemoComponent extends BaseComponent {
   }
 
   /**
-   * The web page the reader is on: a reading list with three documents, the
-   * first one marked, and the card under it from the second step.
+   * The web page the reader is on: a small journal with its masthead, an
+   * essay and, from md, a sidebar listing its papers. Everything but the
+   * document links is muted, so the links, the mark and the callout stand
+   * out. The first link carries the mark, and the card opens under it from
+   * the second step.
    *
    * @this {import('../../src/lib/ui_framework/component/render_arguments.js').ComponentRenderArguments}
    * @returns {import('lit-html').TemplateResult}
    */
   static article () {
-    const title = words => TextComponent.render({ size: 'large', classes: 'tw:underline', slots: { default: words } })
-    const size = words => TextComponent.render({ size: 'large', tone: 'hint', slots: { default: `(PDF, ${words})` } })
+    const link = (words, size = 'large') => TextComponent.render({ size, weight: 'semibold', classes: 'tw:underline tw:underline-offset-3', slots: { default: words } })
+    const paragraph = (words, classes = '') => TextComponent.render({ tag: 'p', size: 'large', tone: 'hint', classes, slots: { default: words } })
     const open = this.step >= OPEN_CARD
+    const marked = this.htmlTag('span', {
+      stimulus: [this.stimulus.action('pointerenter', 'pointAtLink'), this.stimulus.action('pointerleave', 'leaveLink')]
+    })
     return html`
-      <div class="tw:relative tw:px-5 tw:pt-6 tw:pb-8 tw:md:px-16 tw:md:pt-10 tw:md:pb-14 tw:md:min-h-170">
-        ${TextComponent.render({ tag: 'p', font: 'ui', size: 'mediumSmall', tone: 'hint', classes: 'tw:m-0 tw:mb-2', slots: { default: 'Reading list · Week 49' } })}
-        ${HeadingComponent.render({ tag: 'h2', size: 'large', classes: 'tw:mb-4', slots: { default: 'Three papers worth printing out' } })}
-        ${TextComponent.render({
-          tag: 'p',
-          size: 'large',
-          classes: 'tw:m-0 tw:mb-4 tw:max-w-140',
-          slots: { default: 'This week we read three papers on how machines learn to read. The first one changed the field; it is short, and it rewards a pen in the margin.' }
-        })}
-        <div class="tw:md:relative">
-          <ul class="tw:m-0 tw:pl-5 tw:leading-8">
-            <li>${title('Attention is all you need')}${LinkMarkComponent.render({
+      <div class="tw:flex tw:items-center tw:justify-between tw:gap-6 tw:px-5 tw:py-3.5 tw:md:px-12 tw:border-b tw:border-line">
+        ${TextComponent.render({ size: 'large', weight: 'semibold', tone: 'hint', classes: 'tw:md:text-xl', slots: { default: 'The Reading Room' } })}
+        <span class="tw:flex tw:gap-6 tw:max-md:hidden" aria-hidden="true">
+          ${['Essays', 'Papers', 'Newsletter', 'About'].map(item => TextComponent.render({ font: 'ui', size: 'mediumSmall', tone: 'hint', slots: { default: item } }))}
+        </span>
+      </div>
+      <div class="tw:flex tw:gap-14 tw:px-5 tw:pt-6 tw:pb-8 tw:md:px-12 tw:md:pt-8 tw:md:pb-14 tw:md:min-h-150">
+        <div class="tw:flex-1 tw:min-w-0">
+          ${TextComponent.render({ tag: 'p', font: 'ui', size: 'small', tone: 'hint', slots: { default: 'Essays › Machine learning' } })}
+          ${HeadingComponent.render({ tag: 'h2', size: 'large', classes: 'tw:mt-2 tw:mb-2 tw:text-ink-muted', slots: { default: 'Machines that learn to read' } })}
+          ${TextComponent.render({ tag: 'p', font: 'ui', size: 'mediumSmall', tone: 'hint', classes: 'tw:mb-5', slots: { default: 'By Lena Ortiz · 8 December 2026 · 6 min read' } })}
+          <div class="tw:md:relative tw:mb-3.5">
+            ${paragraph(html`${marked.render(html`${link('Attention is all you need')}${LinkMarkComponent.render({
               id: `${this.id}-mark`,
-              pointed: true,
+              pointed: this.pointing,
               expanded: open,
               values: { label: 'Send to reMarkable with YoLeo' },
               actions: { open: this.boundMethodToChildComponent('openCard') }
-            })} ${size('2.1 MB')}</li>
-            <li>${title('Pre-training deep bidirectional transformers')} ${size('760 KB')}</li>
-            <li>${title('Scaling laws for neural language models')} ${size('1.4 MB')}</li>
-          </ul>
-          ${open ? HeroDemoComponent.card.call(this) : nothing}
+            })}`)} (PDF, 2.1 MB) threw out recurrence and kept only attention. Most of what changed came from these eleven pages, and they reward a pen in the margin.`)}
+            ${open ? HeroDemoComponent.card.call(this) : nothing}
+          </div>
+          ${paragraph(html`A year later, ${link('pre-training deep bidirectional transformers')} showed what the idea could do when it read in both directions at once.`, 'tw:mb-3.5')}
+          ${paragraph('Then came the question of size…')}
+        </div>
+        <div class="tw:w-60 tw:shrink-0 tw:pl-6 tw:border-l tw:border-line tw:max-md:hidden">
+          ${TextComponent.render({ tag: 'p', font: 'ui', size: 'small', tone: 'hint', classes: 'tw:mb-2.5 tw:uppercase tw:tracking-wider', slots: { default: 'Papers in this essay' } })}
+          ${[['Attention is all you need', '2.1 MB'], ['Pre-training deep bidirectional transformers', '780 KB'], ['Scaling laws for neural language models', '1.4 MB']].map(([title, size]) => html`
+            <p class="tw:m-0 tw:mb-2.5">${link(title, 'medium')}<br>${TextComponent.render({ font: 'ui', size: 'small', tone: 'hint', slots: { default: `PDF · ${size}` } })}</p>`)}
+          <div class="tw:mt-6 tw:p-3.5 tw:border tw:border-line">
+            ${TextComponent.render({ tag: 'p', font: 'ui', size: 'mediumSmall', weight: 'semibold', tone: 'hint', slots: { default: 'The weekly letter' } })}
+            ${TextComponent.render({ tag: 'p', font: 'ui', size: 'mediumSmall', tone: 'hint', slots: { default: 'One essay and three papers, every Sunday.' } })}
+          </div>
         </div>
       </div>`
   }
@@ -371,7 +393,7 @@ export class HeroDemoComponent extends BaseComponent {
   static card () {
     return WidgetCardComponent.render({
       id: `${this.id}-card`,
-      classes: { 'tw:w-[360px] tw:max-w-[calc(100vw-16px)]': false, 'tw:w-full tw:max-w-90 tw:mt-5 tw:md:mt-0 tw:md:absolute tw:md:top-11 tw:md:left-0 tw:z-20': true },
+      classes: { 'tw:w-[360px] tw:max-w-[calc(100vw-16px)]': false, 'tw:w-full tw:max-w-90 tw:mt-5 tw:md:mt-0 tw:md:absolute tw:md:top-8.5 tw:md:left-0 tw:z-20': true },
       values: { label: 'YoLeo', title: 'Send to reMarkable', menuLabel: 'More', closeLabel: 'Close' },
       slots: {
         menu: {
@@ -453,6 +475,16 @@ export class HeroDemoComponent extends BaseComponent {
     if (this.stepValue !== 0) return
     this.#show(OPEN_CARD)
     await this.#readTheDocument()
+  }
+
+  /** The pointer reaches the marked link (or its mark): the mark wakes, as on any web page. */
+  pointAtLink () {
+    this.pointingValue = true
+  }
+
+  /** The pointer leaves the marked link and its mark: the mark rests again. */
+  leaveLink () {
+    this.pointingValue = false
   }
 
   /** The card's Close: back to the page with its mark. */

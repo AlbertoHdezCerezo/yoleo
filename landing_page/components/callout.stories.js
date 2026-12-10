@@ -10,7 +10,7 @@ export default { title: 'Webpage/Callout', parameters: { layout: 'fullscreen' } 
 const MARK = {
   step: 'Step 1 of 5',
   title: 'YoLeo marks the document',
-  default: 'A small Y appears next to every link to a PDF or EPUB. Nothing else on the page changes.',
+  default: 'A small square appears beside every link to a PDF or EPUB. Point at the link and it grows into YoLeo\'s Y.',
   action: { slots: { default: 'Click the mark', trailingVisual: { values: { name: 'arrow-right' } } } }
 }
 const CARD = {
@@ -43,17 +43,20 @@ const target = words => html`
 
 /**
  * The target and its callout as the demo places them: side by side from md, the arrow facing the target 20px
- * down, the target giving way on a narrow panel; on phones, the callout in the flow under it, pointing up.
+ * down, the target giving way on a narrow panel; under it, pointing up, with the `up` arrow and on phones.
  *
  * @param {unknown} callout what Callout.render() returns
- * @param {{ arrow?: 'left' | 'right', words?: string }} [options]
+ * @param {{ arrow?: 'left' | 'right' | 'up', words?: string }} [options]
  * @returns {import('lit-html').TemplateResult}
  */
-const beside = (callout, { arrow = 'left', words = 'A link to a PDF' } = {}) => arrow === 'right'
-  ? html`<div class="tw:flex tw:w-full tw:max-w-80 tw:flex-col tw:gap-4 tw:md:w-full tw:md:max-w-none tw:md:[&>[role=group]]:shrink-0 tw:md:flex-row-reverse tw:md:items-start">
+const beside = (callout, { arrow = 'left', words = 'A link to a PDF' } = {}) => {
+  if (arrow === 'up') return html`<div class="tw:flex tw:w-full tw:max-w-80 tw:flex-col tw:gap-4 tw:[&>:first-child]:flex-none">${target(words)}${callout}</div>`
+  return arrow === 'right'
+    ? html`<div class="tw:flex tw:w-full tw:max-w-80 tw:flex-col tw:gap-4 tw:md:w-full tw:md:max-w-none tw:md:[&>[role=group]]:shrink-0 tw:md:flex-row-reverse tw:md:items-start">
       ${target(words)}${callout}</div>`
-  : html`<div class="tw:flex tw:w-full tw:max-w-80 tw:flex-col tw:gap-4 tw:md:w-full tw:md:max-w-none tw:md:[&>[role=group]]:shrink-0 tw:md:flex-row tw:md:items-start">
+    : html`<div class="tw:flex tw:w-full tw:max-w-80 tw:flex-col tw:gap-4 tw:md:w-full tw:md:max-w-none tw:md:[&>[role=group]]:shrink-0 tw:md:flex-row tw:md:items-start">
       ${target(words)}${callout}</div>`
+}
 
 const PHONES = 'Below 768px it sits under its target, full width, and the arrow points up.'
 
@@ -62,7 +65,10 @@ const arrows = idSuffix => column(
   example('Left · the target is to its left', beside(CalloutComponent.render({ id: `callout-left-${idSuffix}`, slots: CARD }))),
   example('Right · the target is to its right', beside(
     CalloutComponent.render({ id: `callout-right-${idSuffix}`, arrow: 'right', slots: ON_REMARKABLE }),
-    { arrow: 'right', words: 'Your reMarkable' })))
+    { arrow: 'right', words: 'Your reMarkable' })),
+  example('Up · the target is above it', beside(
+    CalloutComponent.render({ id: `callout-up-${idSuffix}`, arrow: 'up', slots: MARK }),
+    { arrow: 'up' })))
 
 export const Overview = {
   render: () => showcase(section({
@@ -80,7 +86,7 @@ export const Playground = playground(CalloutComponent, {
 export const Arrows = {
   render: () => showcase(section({
     title: 'Arrows',
-    description: `The side the arrow sits on, facing the target, 20px from the top. ${PHONES}`
+    description: `The side the arrow sits on, facing the target: on the left or right 20px from the top, or on top 20px from the left. ${PHONES}`
   }, arrows('story')))
 }
 
@@ -102,6 +108,6 @@ export const Dark = {
   globals: { appearance: 'dark' },
   render: () => showcase(section({
     title: 'Dark',
-    description: 'Both arrows on a dark page: paper fill and ink words, from the theme tokens.'
+    description: 'The arrows on a dark page: paper fill and ink words, from the theme tokens.'
   }, arrows('dark')))
 }

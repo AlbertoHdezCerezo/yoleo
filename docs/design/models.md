@@ -319,6 +319,7 @@ src/app/models/
   download_configuration.js  DownloadConfiguration
   job.js                     Job
   notice.js                  Notice, NOTICE_KINDS
+  notice_follow_up.js        NoticeFollowUp, FollowUpAction
   errors.js                  DomainError and each model's errors
 ```
 
@@ -581,6 +582,25 @@ await notices[0].destroy()
 ```
 
 A title or a message may hold a document's name: never logged ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+### NoticeFollowUp
+
+What a notice offers the reader to do next. It is not stored: `NoticeFollowUp.forNotice(notice)` takes a `Notice`, or its `toObject()`, holds it and works out the rest from its kind. Its words and its icon are the view's.
+
+| Kind | `action` | `section` |
+|---|---|---|
+| `onYourRemarkable`, `nearing50Days` | `openDocument` | `documents` |
+| `failed` | `openDownload` | `downloads` |
+| `accessWithdrawn` | `pairAgain` | `pairing` |
+| `downloadsWaiting` | `resume` | none |
+| `connection` | `checkConnection` | none |
+
+A follow-up opens a section, not the download or the document in it, until a notice keeps what it is about.
+
+```js
+const followUp = NoticeFollowUp.forNotice(notice)
+if (followUp.section) this.dispatch('switch-section', { detail: { section: followUp.section } })
+```
 
 ## Not yet
 

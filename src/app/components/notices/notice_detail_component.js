@@ -24,7 +24,9 @@ const TITLE_SIZES = { popup: 'xsmall', sidePanel: 'xsmall', manager: 'small' }
  * caller, translated and formatted, until a Notice model exists. Notices
  * are not selected for a batch, so the pane offers nothing to select. The
  * title is an `h2`, under the area header's `h1`, and the eyebrow sits in
- * an `h3`, so the outline reads h1, h2, h3.
+ * an `h3`, so the outline reads h1, h2, h3. The title has the id
+ * `<id>-title` and `tabindex="-1"`, so a view opening the pane can move
+ * focus to it.
  *
  * @example
  * Notices.NoticeDetail.render({
@@ -101,7 +103,7 @@ export class NoticeDetailComponent extends BaseComponent {
     const { title, kind, time } = detail.slots
     return html`
       <div class="tw:flex tw:flex-col tw:gap-2 tw:min-w-0">
-        ${HeadingComponent.render({ tag: 'h2', size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title.render() } })}
+        ${HeadingComponent.render({ tag: 'h2', id: `${detail.id}-title`, attributes: { tabindex: '-1' }, size: TITLE_SIZES[detail.surface], classes: 'tw:line-clamp-2 tw:wrap-break-word', slots: { default: title.render() } })}
         ${ListItemDescriptionComponent.render({ ...StateLabel.forNotice(detail.kind).descriptionWith({ word: kind.render(), facts: time.render() }), wrap: true })}
       </div>`
   }

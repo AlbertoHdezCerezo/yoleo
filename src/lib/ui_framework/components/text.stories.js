@@ -11,13 +11,15 @@ const SAMPLES = {
     ['large', '16/26', 'YoLeo places the document in /YoLeo on your reMarkable. You can change the folder for this website in its site configuration.'],
     ['medium', '14/22', 'A paper on sequence transduction models based entirely on attention mechanisms, dispensing with recurrence and convolutions.'],
     ['mediumSmall', '13/20', 'Saved as /YoLeo/Quarterly letter, Q3'],
-    ['small', '12/18', 'Vaswani, Shazeer, Parmar et al. · arxiv.org · 23 Nov 2026, 14:32']
+    ['small', '12/18', 'Vaswani, Shazeer, Parmar et al. · arxiv.org · 23 Nov 2026, 14:32'],
+    ['xsmall', '11/14', '09:32']
   ],
   ui: [
     ['large', '16/24', 'Enter the code shown on my.remarkable.com to pair YoLeo.'],
     ['medium', '14/20', 'The website refused the download. Try again, or open the link to check it.'],
     ['mediumSmall', '13/20', 'You can open it on your reMarkable once it syncs.'],
-    ['small', '12/16', 'Folder']
+    ['small', '12/16', 'Folder'],
+    ['xsmall', '11/14', '09:32']
   ]
 }
 const WEIGHTS = ['normal', 'medium', 'semibold']

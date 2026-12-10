@@ -1,11 +1,12 @@
 import { html } from 'lit-html'
 import { playground } from '../../../../.storybook/playground.js'
 import { appearances, column, example, examples, section, showcase } from '../../../../.storybook/showcase.js'
-import { ListComponent } from '../../../lib/ui_framework/components/list_component.js'
+import { TimelineComponent } from '../../../lib/ui_framework/components/timeline_component.js'
 import { SectionHeaderComponent } from '../layout/section_header_component.js'
 import { ListDetailLayoutComponent } from '../layout/list_detail_layout_component.js'
 import { SidePanelPinnedAreaComponent } from '../layout/side_panel_pinned_area_component.js'
 import { NoticeDetailComponent } from './notice_detail_component.js'
+import NoticeEntry from './notice_entry.js'
 
 export default { title: 'Notices/NoticeDetail', parameters: { layout: 'fullscreen' } }
 
@@ -173,7 +174,26 @@ export const Kinds = {
 }
 
 /**
- * The Manager's split around the pane, with the Notices list on its left.
+ * A notice's entry on the timeline beside the pane, drawn as the Notices section draws it.
+ *
+ * @param {string} kind
+ * @param {string} time
+ * @param {object} [state] `current`
+ * @returns {object} TimelineItem options
+ */
+const entryOf = (kind, time, { current = false } = {}) => NoticeEntry.forNotice(kind).itemWith({
+  id: `surfaces-${kind}`,
+  datetime: `2026-12-10T${time}:00Z`,
+  time,
+  title: NOTICES[kind].title,
+  sentence: NOTICES[kind].message,
+  current,
+  follow: { label: 'Open' },
+  menu: { label: 'More actions', groups: [{ slots: { items: [{ variant: 'danger', slots: { default: 'Remove' } }] } }] }
+})
+
+/**
+ * The Manager's split around the pane, with the Notices timeline on its left.
  *
  * @param {unknown} detail what NoticeDetail.render() returns
  * @returns {import('lit-html').TemplateResult}
@@ -183,14 +203,9 @@ const managerSplit = detail => html`
     <div class="tw:flex tw:h-[520px] tw:w-[1120px] tw:flex-col tw:border tw:border-line tw:bg-page">
       ${ListDetailLayoutComponent.render({
         slots: {
-          list: ListComponent.render({
+          list: TimelineComponent.render({
             aria: { label: 'Notices' },
-            slots: {
-              items: [
-                { id: 'surfaces-failed', current: true, slots: { default: NOTICES.failed.title } },
-                { id: 'surfaces-connection', slots: { default: NOTICES.connection.title } }
-              ]
-            }
+            slots: { groups: [{ slots: { heading: 'Today', items: [entryOf('failed', '10:48', { current: true }), entryOf('connection', '10:22')] } }] }
           }),
           detail,
           placeholder: {

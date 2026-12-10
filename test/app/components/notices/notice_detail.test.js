@@ -49,7 +49,7 @@ const buttonsOf = element => [...element.querySelectorAll('[data-component="ui--
 const cardOf = element => element.querySelector('[data-controller="yo-notices--linked-download-card"]')
 const wordsOf = node => node.textContent.replace(/\s+/g, ' ').trim()
 
-// The Notices view with a notice open, as its ticket will have it: it hears Remove.
+// The Notices section with a notice open, as its ticket will have it: it hears Remove.
 const heard = []
 class Notices extends BaseComponent {
   static {
@@ -105,11 +105,11 @@ describe('NoticeDetail', () => {
     })
 
     test.each([
-      ['onYourRemarkable', 'success', 'check'],
-      ['failed', 'danger', 'no-access'],
-      ['downloadsWaiting', 'attention', 'pulse'],
+      ['onYourRemarkable', 'success', 'tablet'],
+      ['failed', 'danger', 'x'],
+      ['downloadsWaiting', 'attention', 'pause'],
       ['connection', 'attention', 'cloud-off'],
-      ['nearing50Days', 'attention', 'alert'],
+      ['nearing50Days', 'attention', 'hourglass'],
       ['accessWithdrawn', 'danger', 'no-access']
     ])('a %s notice has a %s kind line led by the %s icon, as StateLabel says, which wraps', async (kind, tone, name) => {
       const { element } = await mount(NoticeDetailComponent, detail({ values: { kind } }))
@@ -117,6 +117,14 @@ describe('NoticeDetail', () => {
       expect(kindLineOf(element).dataset.wrap).toBe('true')
       expect(kindLineOf(element).dataset.tone).toBe(tone)
       expect(kindLineOf(element).querySelector('svg').getAttribute('data-yo-ui--icon-name-value')).toBe(name)
+    })
+
+    test('gives the title the id <id>-title and tabindex -1, so a view can move focus to it', async () => {
+      const { element } = await mount(NoticeDetailComponent, { ...detail(), id: 'notice-7-detail' })
+      const title = element.querySelector('h2')
+
+      expect(title.id).toBe('notice-7-detail-title')
+      expect(title.getAttribute('tabindex')).toBe('-1')
     })
 
     test('renders the message as a paragraph in the interface font', async () => {

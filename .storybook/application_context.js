@@ -76,8 +76,8 @@ class StoryCalls {
  * }
  *
  * @param {{ parameters: { applicationContext?: ApplicationContextParameters } }} storyContext
- * @returns {Promise<{ applicationContext: MockApplicationContext, vault: MockVault, calls: StoryCalls }>} what the
- *   story finds in `loaded`
+ * @returns {Promise<{ applicationContext: MockApplicationContext, vault: MockVault, fixtures: MockFixtures, calls: StoryCalls }>}
+ *   what the story finds in `loaded`: the fixtures saved, with their ids
  */
 export const loadApplicationContext = async ({ parameters }) => {
   const { sender = DEFAULT_SENDER, seed, setUp, calls } = parameters.applicationContext ?? {}
@@ -89,7 +89,7 @@ export const loadApplicationContext = async ({ parameters }) => {
   const vault = await MockVault.open({ fixtures })
 
   setUp?.(applicationContext)
-  return { applicationContext, vault, calls: StoryCalls.replace(calls?.() ?? new Map()) }
+  return { applicationContext, vault, fixtures, calls: StoryCalls.replace(calls?.() ?? new Map()) }
 }
 
 /**

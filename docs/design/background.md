@@ -4,8 +4,8 @@ The background is YoLeo's long-running side: a service worker in Chrome, a non-p
 
 ```
 src/app/initializers/
-  background.js          the entry point: one call, with the real browser and managers
-  start_background.js    startBackground: logger, database, router, broadcaster, services, Initializer, first pull
+  background.js          the entry point: one call, with the real browser
+  start_background.js    startBackground: logger, database, router, broadcaster, worker, first pull
 src/app/utils/
   remarkable_cloud_connection.js    RemarkableCloudConnection: the one connection to the cloud account
 src/app/models/
@@ -17,10 +17,10 @@ src/app/models/
 The manifest names `app/initializers/background.js` for both browsers: `"chromium:service_worker"` and `"firefox:scripts"` with `"firefox:persistent": false`. Extension.js bundles it into one file, `background/service_worker.js` in the Chrome build and `background/scripts.js` in the Firefox one. The file is one call:
 
 ```js
-startBackground({ browser: extensionApi(), managers: Managers })
+startBackground({ browser: extensionApi() })
 ```
 
-`Managers` is the registry `scripts/registries.js` writes ([managers.md](managers.md#finding-and-starting-the-managers)). `extensionApi()` gives the extension APIs of the browser the build is for: `chrome` in the Chrome build, `browser` in the Firefox one ([browser.md](browser.md)). `startBackground` takes them as an argument, so the specs give a fake browser instead.
+The managers run in the pages ([managers.md](managers.md)): the background starts none. `extensionApi()` gives the extension APIs of the browser the build is for: `chrome` in the Chrome build, `browser` in the Firefox one ([browser.md](browser.md)). `startBackground` takes them as an argument, so the specs give a fake browser instead.
 
 ## What it starts, in order
 
@@ -29,21 +29,20 @@ startBackground({ browser: extensionApi(), managers: Managers })
 1. a `Logger`, on a `MemoryLogStore` for now, as nothing reads the background's logs yet (where they are kept is decided with the logs view). Its context names the background only, `{ context: 'background' }` ([SE-5](../requirements/non-functional-requirements.md#se-5));
 2. the database: `Database.open(…)` starts opening it, and the promise goes to `BaseModel.useDatabase`;
 3. the `EventRouter` and the `EventBroadcaster`, on the browser's `runtime`; the broadcaster also goes to `BaseModel.usePublisher`, so the models' events reach the open pages ([models.md](models.md#events));
-4. the services ([below](#services)): the `RemarkableCloudConnection`, the `TransferHost` and the `BackgroundWorker`. Building them sends nothing: the cloud is connected on first use;
-5. `new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()`, which registers every manager, each given the services, and makes the router listen;
+4. the worker and what its stages share ([below](#the-worker-and-what-it-shares)): the `RemarkableCloudConnection`, the `TransferHost` and the `BackgroundWorker`. Building them sends nothing: the cloud is connected on first use;
+5. `router.listen()`: no manager registers with it any more, so a page's request gets an `EventFailed`, until [#362](https://github.com/AlbertoHdezCerezo/yoleo/issues/362) removes request and reply messaging;
 6. `worker.pull()`, not awaited, which starts the jobs left pending once the database is open; a failure is logged by its name.
 
-The browser stops the background after 30 seconds idle, and wakes it for a message only if its listener was added synchronously, at the top level (code-quality §6). So the router listens before anything is awaited, the opening of the database included, and every trigger gets a reply, an `EventFailed` at worst, never silence ([PE-1](../requirements/non-functional-requirements.md#pe-1)).
+The browser stops the background after 30 seconds idle, and wakes it for a message only if its listener was added synchronously, at the top level (code-quality §6). So the router listens before anything is awaited, the opening of the database included, and every message gets a reply, an `EventFailed` at worst, never silence ([PE-1](../requirements/non-functional-requirements.md#pe-1)).
 
-## Services
+## The worker and what it shares
 
-What the background shares with every manager (`this.services`, [managers.md](managers.md#services)), built once by `startBackground`. Tickets: [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326), [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205).
+The background worker, and the cloud connection and transfer host its stages share, built once by `startBackground`. Until [#378](https://github.com/AlbertoHdezCerezo/yoleo/issues/378) they were also the managers' services; the managers now run in the pages and make what they need themselves (`RemarkableCloudConnection.instantiate()`, `TransferHost.instantiate()`). Tickets: [#326](https://github.com/AlbertoHdezCerezo/yoleo/issues/326), [#205](https://github.com/AlbertoHdezCerezo/yoleo/issues/205).
 
 ```js
 const cloud = new RemarkableCloudConnection({ connect: WebApi.connect, logger })
 const transfers = new TransferHost({ downloader, uploader, connect: () => cloud.checkConnectivity(), logger })
 const worker = new BackgroundWorker({ logger, lanes: [fetching, sending] })   // their stages use transfers
-new Initializer({ managers, router, broadcaster, logger, services: { cloud, transfers, worker } }).start()
 ```
 
 `startBackground` takes `connect` (`WebApi.connect`) and `fetch` (the browser's) as options, so the specs give a `FakeApi` and a fake site instead.
@@ -52,11 +51,11 @@ new Initializer({ managers, router, broadcaster, logger, services: { cloud, tran
 
 YoLeo's connection to the account signed in to reMarkable in this browser, through its cookies (`WebApi.connect`): YoLeo never sees a token. Naming: YoLeo's `Account` model is the *YoLeo account*, and the library's `WebApi.Account` the *reMarkable cloud account*.
 
-Connecting to the cloud account costs requests, so the background keeps one connection and every manager shares it, the transfer host included: a folder the send stage creates is one the folder list knows, as the web API's file system remembers the folders it created ([remarkable-cloud.md](remarkable-cloud.md#file-system)).
+Connecting to the cloud account costs requests, so the background keeps one connection, which the transfer host connects through for every send: a folder the send stage creates is one the next send knows, as the web API's file system remembers the folders it created ([remarkable-cloud.md](remarkable-cloud.md#file-system)).
 
 | Method | What it does |
 |---|---|
-| `connectedRemarkableCloudAccount()` | The browser's signed-in reMarkable cloud account, validated against YoLeo's `Account.connected()` (below): connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. What a manager uses. |
+| `connectedRemarkableCloudAccount()` | The browser's signed-in reMarkable cloud account, validated against YoLeo's `Account.connected()` (below): connected on first use and kept. Two calls at once connect once. A failure is not kept: the next call connects again. What a page manager that reads the cloud uses. |
 | `checkConnectivity()` | That account, checked now with its own `checkConnectivity()` ([remarkable-cloud.md](remarkable-cloud.md#checking-connectivity)), which reads the signed-in user again: a kept account is not trusted after the browser signed in to another account or out. A lost access the check finds is recorded as `connectedRemarkableCloudAccount()` records it (below). It gives the account: the transfer host calls it before every send and sends with it; Cloud.ConnectivityCheck ([managers.md](managers.md#the-cloud-and-folders-managers)) only needs the check. |
 | `RemarkableCloudConnection.instantiate()` | A connection of a page's own, with `WebApi.connect` and its logs in memory, for the managers that run in the page and ask the cloud ([managers.md](managers.md#the-cloud-and-folders-managers)). It is not the background's, so it does not know the folders the background just created. |
 
@@ -70,17 +69,17 @@ Logs name the outcome only (connected, could not connect and the error's name, a
 
 ### `transfers`: the transfer host
 
-The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch` and an `Uploader`, connecting through the `RemarkableCloudConnection` (`connect: () => cloud.checkConnectivity()`), which it asks before every send. So a download only goes to YoLeo's account, as signed in to the browser at that moment: never to another reMarkable account signed in since, whose lost access is recorded on YoLeo's account at once ([PA-5](../requirements/functional-requirements.md#pa-5)), as for a manager. With no YoLeo account connected any more, the send fails for `NO_ACCOUNT`. The host then validates that the account is the job's (#140). It is built once, here, as previewing a link and the download lanes both need it. The worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends; Downloads.Preview ([#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330)) will too.
+The `TransferHost` ([transfer.md](transfer.md#the-transfer-host)), with a `Downloader` on the browser's `fetch` and an `Uploader`, connecting through the `RemarkableCloudConnection` (`connect: () => cloud.checkConnectivity()`), which it asks before every send. So a download only goes to YoLeo's account, as signed in to the browser at that moment: never to another reMarkable account signed in since, whose lost access is recorded on YoLeo's account at once ([PA-5](../requirements/functional-requirements.md#pa-5)), as for a page manager. With no YoLeo account connected any more, the send fails for `NO_ACCOUNT`. The host then validates that the account is the job's (#140). It is built once, here, for the download lanes: the worker's fetch, parse and send stages use it, so a file fetched in the fetch lane is the one the send lane sends. Previewing a link reads the file in the page, through a host of the page's own ([downloads.md](downloads.md#previewing)).
 
 ### `worker`: the BackgroundWorker
 
-The `BackgroundWorker` ([workers.md](workers.md#starting-in-the-background)), with the fetch lane (fetch and parse, `FETCH_CONCURRENCY` at once) and the send lane (`SEND_CONCURRENCY`, one at a time). Its fetch stage asks a `SiteAccess` on `browser.permissions` whether it may fetch from the link's site, so `startBackground` takes the browser's `permissions` as well as its `runtime`. A manager that queues a job saves it pending in its first lane, then calls `this.services.worker.pull()`.
+The `BackgroundWorker` ([workers.md](workers.md#starting-in-the-background)), with the fetch lane (fetch and parse, `FETCH_CONCURRENCY` at once) and the send lane (`SEND_CONCURRENCY`, one at a time). Its fetch stage asks a `SiteAccess` on `browser.permissions` whether it may fetch from the link's site, so `startBackground` takes the browser's `permissions` as well as its `runtime`. For now it pulls at start-up and after each job it runs; how a page that queues a job tells the worker to pull comes with Downloads.Start ([#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)) and [#362](https://github.com/AlbertoHdezCerezo/yoleo/issues/362).
 
 ## A database that is still opening
 
-`Database.open` is asynchronous, and the router must listen before it resolves. `BaseModel.useDatabase` takes a promise of the database as well as the database: every model operation is already asynchronous, so the model store awaits it before touching a store. A trigger that arrives while the database opens waits for it, then runs.
+`Database.open` is asynchronous, and the router must listen before it resolves. `BaseModel.useDatabase` takes a promise of the database as well as the database: every model operation is already asynchronous, so the model store awaits it before touching a store. The worker's first pull, while the database opens, waits for it, then runs.
 
-If the opening fails (a `StorageError`: the browser refused it, or a newer version is on disk), the background logs the error's name, and every model operation rejects with that error. The manager then replies `EventFailed`, as for any unexpected error. Nothing is retried here: the next start of the background opens it again.
+If the opening fails (a `StorageError`: the browser refused it, or a newer version is on disk), the background logs the error's name, and every model operation rejects with that error: the worker's first pull fails, logged by its name. Nothing is retried here: the next start of the background opens it again.
 
 ## The stores
 

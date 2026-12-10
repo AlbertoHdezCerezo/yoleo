@@ -30,11 +30,11 @@ reply.replyTo                      // the sent event's eventId
 
 // background
 const router = new EventRouter({ runtime: browser.runtime, logger })
-router.handle('downloads.start', async (message, { sender }) => replyEvent)   // the initialiser registers the managers (managers.md)
+router.handle('downloads.start', async (message, { sender }) => replyEvent)
 router.listen()   // at the top level of the background script, synchronously
 ```
 
-**`MessageClient#sender`** is the page the client runs in, the sender of the events it sends; a manager's `trigger` builds its event with it ([managers.md](managers.md#triggering-on-a-page)).
+**`MessageClient#sender`** is the page the client runs in, the sender of the events it sends.
 
 **`MessageClient#send(event, replies)`** resolves with the reply event. `replies` lists the classes the reply may be; `EventRejected` and `EventFailed` always may. It never rejects, so a button the UI disabled always comes back ([PE-1](../requirements/non-functional-requirements.md#pe-1)):
 
@@ -103,7 +103,7 @@ Logs name an event by its `toString()` (its name, its ids, its sender) or, befor
 
 ## Application context
 
-A view never builds a `MessageClient`: it gets its page's **application context**, the one way views talk to the background ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Level 4 · application context"). It is for the **background managers**, and for a page manager that tells the other pages what changed (the Account managers): a page manager is called directly and reads the vault ([managers.md](managers.md#managers-that-run-in-the-page)). Ticket: [#281](https://github.com/AlbertoHdezCerezo/yoleo/issues/281).
+A view never builds a `MessageClient`: it gets its page's **application context**, the one way views talk to the background ([technical design](https://claude.ai/artifact/J6mB98y49gd6iWibTa5ouc) › C4 model, consolidated for level 4 › "Level 4 · application context"). It is for a page manager that tells the other pages what changed (the Account managers), and for a view that follows what the background broadcasts: a manager is called directly and reads the vault ([managers.md](managers.md#managers-that-run-in-the-page)). Ticket: [#281](https://github.com/AlbertoHdezCerezo/yoleo/issues/281).
 
 ```
 src/app/context/
@@ -122,7 +122,7 @@ A context is anything with:
 
 | Member | What it does |
 |---|---|
-| `sender` | The page: `'popup'`, `'sidePanel'` or `'manager'`. `BaseManager.trigger` builds its event with it. |
+| `sender` | The page: `'popup'`, `'sidePanel'` or `'manager'`. |
 | `send(event, replies)` | Resolves with the reply, an instance of one of `replies`, `EventRejected` or `EventFailed`, whose `replyTo` is the event's `eventId`. Never rejects ([PE-1](../requirements/non-functional-requirements.md#pe-1)). |
 | `subscribe(EventClass, handler)` | Calls `handler` with each broadcast of that class, from the background or another page; returns the function that ends the subscription. |
 | `publish(event)` | Broadcasts the event to the other open pages, as `EventBroadcaster#publish`: for a page manager whose work changes what they show ([#329](https://github.com/AlbertoHdezCerezo/yoleo/issues/329)). The page itself does not receive it. |
@@ -140,27 +140,23 @@ connect () {
   this.#unsubscribe = DownloadChanged.subscribe(this.#context, (event) => this.#show(event.download))
 }
 disconnect () { this.#unsubscribe() }
-async requestStart () {
-  const reply = await Managers.Downloads.Start.trigger(this.#context, { link: this.linkValue })
-  // one of the events it repliesWith, EventRejected (its validationErrors) or EventFailed ('INTERNAL' or 'NO_REPLY')
-}
 async load () {
   this.configurations = await Managers.Configurations.List.call()   // a page manager: no context
 }
 ```
 
-`BaseEvent.subscribe(context, handler)` is the twin of `BaseManager.trigger`: it returns `context.subscribe(this, handler)`.
+`BaseEvent.subscribe(context, handler)` returns `context.subscribe(this, handler)`.
 
 ### The lookup
 
 **`provideContext(element, context)`** ties a context to an element. **`contextOf(element)`** returns the context of the nearest element, the element itself included, that has one; with none up to the root it raises a `ContextError`, since a page or a story that forgot to provide one is a bug. It is a lookup by element, not a global, so a Storybook docs page that shows several stories at once gives each its own context.
 
-- **The extension:** each page provides its `MessageClient` to its `body` before registering the components (`startPage`, [pages.md](pages.md#the-pages)). A background manager with no `run` yet replies `EventFailed` (`'INTERNAL'`), and the view shows its failure or empty state.
+- **The extension:** each page provides its `MessageClient` to its `body` before registering the components (`startPage`, [pages.md](pages.md#the-pages)). No manager runs in the background any more ([#378](https://github.com/AlbertoHdezCerezo/yoleo/issues/378)): an event sent to it gets an `EventFailed`, until [#362](https://github.com/AlbertoHdezCerezo/yoleo/issues/362) removes request and reply messaging.
 - **Storybook and the specs** use the mock context and a seeded vault, below. No extension page does.
 
 ### The mock context
 
-A **`MockApplicationContext`** answers the background managers' triggers itself, in memory, and broadcasts what it is given. It starts with no answers: each view ticket sets the ones its stories need, with its area's events.
+A **`MockApplicationContext`** answers the events a page sends the background itself, in memory, and broadcasts what it is given. It starts with no answers: each view ticket sets the ones its stories need, with its area's events.
 
 | Member | What it does |
 |---|---|

@@ -175,32 +175,33 @@ Telling the account manager that access was lost, so YoLeo stops using the accou
 
 ## Previewing
 
-Before sending, YoLeo reads the file behind a link and says what will be sent and where ([UC5](../requirements/use-cases.md#uc5), [DL-5](../requirements/functional-requirements.md#dl-5)): its format and size, the name and folder a download of it would have, and the checks the view shows. It is a background manager, since the transfer host is in the background, not a stage: nothing is kept, no job is created, and the worker is not involved. Ticket: [#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330).
+Before sending, YoLeo reads the file behind a link and says what will be sent and where ([UC5](../requirements/use-cases.md#uc5), [DL-5](../requirements/functional-requirements.md#dl-5)): its format and size, the name and folder a download of it would have, and the checks the view shows. It is a manager that runs in the page ([managers.md](managers.md#managers-that-run-in-the-page)), not a stage: nothing is kept, no job is created, and the worker is not involved, so the popup closing mid-preview is harmless. Tickets: [#330](https://github.com/AlbertoHdezCerezo/yoleo/issues/330), [#378](https://github.com/AlbertoHdezCerezo/yoleo/issues/378) (it moved to the page).
 
 ```
-src/app/events/account/no_account.js           NoAccount ('account.noAccount')
-src/app/events/downloads/preview_download.js   PreviewDownload { link } ('downloads.preview')
-src/app/events/downloads/download_previewed.js DownloadPreviewed { preview } ('downloads.previewed')
 src/app/managers/downloads/preview_manager.js  Downloads.Preview
 src/app/downloads/preview.js                   Preview, and its PreviewCheck
 ```
 
 ```js
-const reply = await Managers.Downloads.Preview.trigger(context, { link })
-reply instanceof DownloadPreviewed   // reply.preview, the view's record
-reply.preview.checks                 // [{ kind: 'overSizeLimit', size, limit, site }, { kind: 'sentBefore', sentAt, folderPath }]
-reply instanceof NoAccount           // DL-15: set YoLeo up first
+try {
+  const preview = await Managers.Downloads.Preview.call(link)
+  preview.toObject().checks   // [{ kind: 'overSizeLimit', size, limit, site }, { kind: 'sentBefore', sentAt, folderPath }]
+} catch (error) {
+  // NoAccountError (DL-15): set YoLeo up first
+}
 ```
 
-`PreviewDownload` validates its `link` with a rule of its own, `linkIsAWebAddress` (an absolute `http:` or `https:` address), so a link that is not one gets an `EventRejected` on the page, with nothing sent. The page asks for the site's access at the reader's click, before triggering it ([SE-9](../requirements/non-functional-requirements.md#se-9); [Site access](#site-access)).
+The link is one New download found on the reader's page, a web address. The page asks for the site's access at the reader's click, before calling it ([SE-9](../requirements/non-functional-requirements.md#se-9); [Site access](#site-access)): a page's `fetch` has the same host access as the background's.
 
 ### What `Downloads.Preview` does
 
-1. `Account.connected()`: with none, the `NoAccountError` is rescued as `NoAccount`, and nothing is fetched ([DL-15](../requirements/functional-requirements.md#dl-15)).
-2. `Preview.read(link, { transfers: this.services.transfers })` finds the configuration in use (`DownloadConfiguration.forLink(link)`) and the last time the link reached the reMarkable (`Download.sentBefore(link)`, [models.md](models.md#download)), then reads the file through the [transfer host](transfer.md#the-transfer-host) under an id of its own, `preview-<uuid>`, never an attempt's: `download`, with `maxBytes` the cloud's limit (`FetchStage.maxBytes({ sizeLimit: null })`), so the size is known even over the configuration's; then `parse`; then `release`, whatever `parse` did. A fetch that fails holds nothing, so there is nothing to release.
-3. It replies `DownloadPreviewed { preview: preview.toObject() }`. A preview that finds a blocking check is still a `DownloadPreviewed`: the view decides what to show.
+`Downloads.Preview.call(link, { transfers })`, `transfers` being the page's own transfer host unless a spec gives one: `TransferHost.instantiate()`, a `Downloader` on the page's `fetch`, its logs in memory, and no uploader ([transfer.md](transfer.md#the-transfer-host)), as `RemarkableCloudConnection.instantiate()` gives a page its cloud connection.
 
-The bytes are dropped once read: starting the download fetches the file again. Anything else the host throws (its `TransferError`, a bug) is an `EventFailed` (`INTERNAL`), the file released first.
+1. `Account.connected()`: with none, it throws the `NoAccountError`, and nothing is fetched ([DL-15](../requirements/functional-requirements.md#dl-15)).
+2. `Preview.read(link, { transfers })` finds the configuration in use (`DownloadConfiguration.forLink(link)`) and the last time the link reached the reMarkable (`Download.sentBefore(link)`, [models.md](models.md#download)), then reads the file through the transfer host under an id of its own, `preview-<uuid>`, never an attempt's: `download`, with `maxBytes` the cloud's limit (`FetchStage.maxBytes({ sizeLimit: null })`), so the size is known even over the configuration's; then `parse`; then `release`, whatever `parse` did. A fetch that fails holds nothing, so there is nothing to release.
+3. It returns the `Preview`; the view shows `preview.toObject()`. A preview that finds a blocking check is still a `Preview`: the view decides what to show.
+
+The bytes are dropped once read: starting the download fetches the file again. Anything else the host throws (its `TransferError`, a bug) is thrown, the file released first.
 
 ### The record
 

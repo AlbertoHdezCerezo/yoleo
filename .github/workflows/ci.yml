@@ -53,6 +53,19 @@ jobs:
       - run: npm run build
       - run: npm run build:firefox
 
+  # The website builds.
+  landing-page:
+    if: github.event.label.name == 'run-ci'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:landing-page
+
   security:
     if: github.event.label.name == 'run-ci'
     runs-on: ubuntu-latest
@@ -83,7 +96,7 @@ jobs:
       - run: npm run test:accessibility
 
   clear-run-ci-label:
-    needs: [test, lint, build, security, a11y]
+    needs: [test, lint, build, landing-page, security, a11y]
     if: always() && github.event.label.name == 'run-ci'
     runs-on: ubuntu-latest
     permissions:

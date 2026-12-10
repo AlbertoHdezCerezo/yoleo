@@ -389,8 +389,9 @@ export class FeatureDemoComponent extends BaseComponent {
 
   /**
    * An upcoming feature, web pages turned into documents, played in steps:
-   * a web page with its menus and ads; the ads and menus going, the article
-   * left; the article a document; the document downloading to a reMarkable;
+   * a browser window, its page with menus and ads; the ads and menus going,
+   * the article left; the window narrowing and growing into a portrait
+   * page, a document with a folded corner; the document downloading to a reMarkable;
    * on it. And many more.
    *
    * @param {string} step
@@ -399,33 +400,39 @@ export class FeatureDemoComponent extends BaseComponent {
   static upcoming (step) {
     const at = steps => steps.includes(step)
     const isDocument = at(['document', 'downloading', 'done'])
-    const lines = widths => widths.map(width => html`<span class="tw:block tw:h-1 tw:bg-hint ${width}"></span>`)
-    const chrome = isDocument ? 'tw:h-0 tw:opacity-0 tw:border-b-0' : 'tw:h-4 tw:border-b'
-    const aside = at(['page']) ? 'tw:w-8 tw:opacity-100 tw:ms-2' : 'tw:w-0 tw:opacity-0 tw:ms-0'
+    const lines = widths => widths.map(width => html`<span class="tw:block tw:h-1 tw:shrink-0 tw:bg-hint ${width}"></span>`)
+    // a browser window, landscape, that narrows and grows into a portrait page
+    const shape = isDocument
+      ? 'tw:w-24 tw:h-32 tw:lg:w-28 tw:lg:h-37 tw:border-ink tw:shadow-hard'
+      : 'tw:w-36 tw:h-27 tw:lg:w-48 tw:lg:h-32 tw:border-line'
+    const chrome = isDocument ? 'tw:h-0 tw:opacity-0 tw:border-b-0' : 'tw:h-5 tw:border-b'
+    const aside = at(['page']) ? 'tw:w-10 tw:opacity-100 tw:ms-2.5' : 'tw:w-0 tw:opacity-0 tw:ms-0'
     const page = html`
-      <div class="tw:relative tw:flex tw:w-28 tw:md:w-36 tw:aspect-[3/4] tw:shrink-0 tw:flex-col tw:overflow-hidden tw:bg-surface tw:border ${MORPHS}
-        ${isDocument ? 'tw:border-ink tw:shadow-hard' : 'tw:border-line'}">
-        <div class="tw:flex tw:items-center tw:gap-1 tw:px-1.5 tw:border-line tw:overflow-hidden ${MORPHS} ${chrome}">
-          ${[1, 2, 3].map(() => html`<span class="tw:size-1 tw:border tw:border-hint"></span>`)}
+      <div class="tw:relative tw:flex tw:shrink-0 tw:flex-col tw:overflow-hidden tw:bg-surface tw:border ${MORPHS} ${shape}">
+        <div class="tw:flex tw:shrink-0 tw:items-center tw:gap-1 tw:px-1.5 tw:bg-sunk tw:border-line tw:overflow-hidden ${MORPHS} ${chrome}">
+          ${[1, 2, 3].map(() => html`<span class="tw:size-1 tw:shrink-0 tw:border tw:border-hint"></span>`)}
+          <span class="tw:ms-1.5 tw:h-2 tw:flex-1 tw:bg-surface tw:border tw:border-line"></span>
         </div>
-        <div class="tw:flex tw:flex-1 tw:p-2.5 tw:min-h-0">
+        <div class="tw:flex tw:flex-1 tw:min-h-0 tw:p-2.5">
           <div class="tw:flex tw:flex-1 tw:flex-col tw:gap-1.5 tw:min-w-0">
-            <span class="tw:block tw:h-1.5 tw:w-4/5 tw:bg-ink"></span>
+            <span class="tw:block tw:h-1.5 tw:w-4/5 tw:shrink-0 tw:bg-ink"></span>
             ${lines(['tw:w-full', 'tw:w-11/12', 'tw:w-full'])}
-            <span class="tw:block tw:h-6 tw:bg-line"></span>
+            <span class="tw:block tw:h-6 tw:shrink-0 tw:bg-line"></span>
             ${lines(['tw:w-full', 'tw:w-5/6', 'tw:w-full', 'tw:w-2/3'])}
           </div>
           <div class="tw:flex tw:shrink-0 tw:flex-col tw:gap-1.5 tw:overflow-hidden ${MORPHS} ${aside}">
-            <span class="tw:block tw:h-10 tw:bg-line"></span>
-            <span class="tw:block tw:h-6 tw:bg-line"></span>
+            <span class="tw:block tw:h-12 tw:bg-line"></span>
+            <span class="tw:block tw:h-8 tw:bg-line"></span>
           </div>
         </div>
+        <span class="tw:absolute tw:top-0 tw:end-0 tw:size-3.5 tw:bg-sunk tw:border-s tw:border-b tw:border-ink ${MORPHS}
+          ${isDocument ? 'tw:opacity-100' : 'tw:opacity-0'}"></span>
         ${isDocument
           ? html`<span class="tw:absolute tw:end-1.5 tw:bottom-1.5 ${ENTERS}">${LabelComponent.render({ size: 'small', slots: { default: 'PDF' } })}</span>`
           : nothing}
       </div>`
     const line = html`
-      <div class="tw:relative tw:flex tw:h-5 tw:flex-1 tw:items-center tw:mx-3">
+      <div class="tw:relative tw:flex tw:h-5 tw:min-w-8 tw:flex-1 tw:items-center tw:mx-2 tw:lg:mx-3">
         <span class="${FLOW_ACROSS}"></span>
         ${step === 'downloading'
           ? html`<span class="tw:absolute tw:flex tw:size-5 tw:items-center tw:justify-center tw:bg-sunk tw:[--yo-carried:20px] tw:animate-yo-carry tw:[animation-duration:3.6s]">
@@ -434,7 +441,7 @@ export class FeatureDemoComponent extends BaseComponent {
           : nothing}
       </div>`
     const tablet = html`
-      <div class="tw:flex tw:w-20 tw:md:w-24 tw:aspect-[3/4] tw:shrink-0 tw:flex-col tw:bg-surface tw:border-2 tw:border-ink tw:p-2">
+      <div class="tw:flex tw:w-20 tw:lg:w-24 tw:aspect-[3/4] tw:shrink-0 tw:flex-col tw:bg-surface tw:border-2 tw:border-ink tw:p-2">
         <div class="tw:flex tw:flex-1 tw:flex-col tw:gap-1.5 tw:p-1.5 tw:border tw:border-line ${MORPHS} ${step === 'done' ? 'tw:opacity-100' : 'tw:opacity-0'}">
           <span class="tw:block tw:h-1.5 tw:w-4/5 tw:bg-ink"></span>
           ${lines(['tw:w-full', 'tw:w-11/12', 'tw:w-full', 'tw:w-5/6', 'tw:w-2/3'])}

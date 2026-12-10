@@ -8,8 +8,9 @@ import { mountOnPage, prefersReducedMotion } from '../../support/landing_page.js
 const stepOf = element => Number(element.getAttribute('data-yo-webpage--feature-demo-step-value') ?? 0)
 const folderOf = element => element.querySelector('[aria-haspopup="tree"]').textContent.trim()
 const treeOf = element => element.querySelector('[data-component="ui--folder-picker"][data-presentation="tree"]')
-const sendAgainOf = element => element.querySelector('[data-yo-ui--icon-button-label-value="Send again"]')
-const headingOf = element => element.querySelector('h4').textContent.trim()
+const downloadAgainOf = element => element.querySelector('[data-yo-ui--icon-button-label-value="Download again"]')
+const sectionOf = element => element.querySelector('main h1').textContent.trim()
+const downloadsCountOf = element => element.querySelector('nav [id$="-counter"]')?.textContent.trim() ?? null
 
 beforeEach(() => prefersReducedMotion(false))
 
@@ -46,27 +47,29 @@ describe('FeatureDemo', () => {
       expect(outcome.textContent).toContain('/YoLeo/Papers')
     })
 
-    test('history, gone: the Documents list, a document gone from the tablet with Send again', async () => {
+    test('history, gone: the popup on Documents, a document just downloaded and one gone from the tablet with Download again', async () => {
       const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'history' })
 
-      expect(headingOf(element)).toBe('Documents')
-      expect(element.querySelector('[data-component="ui--list"]').getAttribute('aria-label')).toBe('Documents')
-      expect(element.querySelector('#demo-skimming').contains(sendAgainOf(element))).toBe(true)
+      expect(sectionOf(element)).toBe('Documents')
+      expect(element.querySelector('#demo-attention').textContent).toContain('Sent just now')
+      expect(element.querySelector('#demo-skimming').textContent).toContain('Sent 3 Dec')
+      expect(element.querySelector('#demo-skimming').contains(downloadAgainOf(element))).toBe(true)
     })
 
-    test('history, sending: the Downloads list, sending it', async () => {
+    test('history, downloading: the download counted on the rail', async () => {
       const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'history', values: { step: 1 } })
 
-      expect(headingOf(element)).toBe('Downloads')
-      expect(element.querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('35')
+      expect(sectionOf(element)).toBe('Documents')
+      expect(downloadsCountOf(element)).toBe('1')
     })
 
-    test('history, restored: the document back on the reMarkable, with no Send again', async () => {
-      const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'history', values: { step: 3 } })
+    test('history, restored: the document back on the reMarkable, with no Download again', async () => {
+      const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'history', values: { step: 2 } })
 
-      expect(headingOf(element)).toBe('Documents')
       expect(element.querySelector('#demo-skimming').textContent).toContain('/YoLeo/Essays')
-      expect(sendAgainOf(element)).toBeNull()
+      expect(element.querySelector('#demo-skimming').textContent).toContain('Sent just now')
+      expect(downloadAgainOf(element)).toBeNull()
+      expect(downloadsCountOf(element)).toBeNull()
     })
 
     test('privacy: reMarkable and the website reached, other clouds and trackers crossed out', async () => {
@@ -95,14 +98,14 @@ describe('FeatureDemo', () => {
     test('plays the steps one after the other, each for its time, back to the first after the last', async () => {
       const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'history' })
 
-      await jest.advanceTimersByTimeAsync(2599)
+      await jest.advanceTimersByTimeAsync(3199)
       expect(stepOf(element)).toBe(0)
       await jest.advanceTimersByTimeAsync(1)
       expect(stepOf(element)).toBe(1)
-      expect(headingOf(element)).toBe('Downloads')
-      await jest.advanceTimersByTimeAsync(1000 + 1000 + 3000)
+      expect(downloadsCountOf(element)).toBe('1')
+      await jest.advanceTimersByTimeAsync(1800 + 3400)
       expect(stepOf(element)).toBe(0)
-      expect(headingOf(element)).toBe('Documents')
+      expect(downloadAgainOf(element)).not.toBeNull()
     })
 
     test('with reduced motion, shows the still step and plays nothing', async () => {

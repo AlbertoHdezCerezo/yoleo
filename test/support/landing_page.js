@@ -1,6 +1,7 @@
 import { Application } from '@hotwired/stimulus'
 import { render } from 'lit-html'
 import * as Webpage from '../../landing_page/components/index.js'
+import * as Layout from '../../src/app/components/layout/index.js'
 import * as NewDownload from '../../src/app/components/new_download/index.js'
 import * as Ui from '../../src/lib/ui_framework/components/index.js'
 import { register } from '../../src/lib/ui_framework/registry.js'
@@ -10,7 +11,7 @@ import { FakeResizeObserver } from './resize_observer.js'
 const applications = []
 
 /**
- * Renders a site component as startPage() does, with the Ui, NewDownload and
+ * Renders a site component as startPage() does, with the Ui, Layout, NewDownload and
  * Webpage components registered, and waits until it has connected: the
  * mount in test/support/components.js registers the extension's components,
  * not the site's. Stopped and removed after each test.
@@ -26,7 +27,7 @@ export const mountOnPage = async (Component, args = {}) => {
   document.body.append(container)
   const application = new Application(container)
   applications.push(application)
-  register(application, { Ui, NewDownload, Webpage })
+  register(application, { Ui, Layout, NewDownload, Webpage })
   render(Component.render(args), container)
   await application.start()
   const element = container.firstElementChild

@@ -1,3 +1,4 @@
+import { keyed } from 'lit-html/directives/keyed.js'
 import { BaseComponent, StimulusValueTypes, html, nothing } from '../../src/lib/ui_framework/index.js'
 import { CardComponent } from '../../src/lib/ui_framework/components/card_component.js'
 import { FolderPickerComponent, PickerFolder } from '../../src/lib/ui_framework/components/folder_picker_component.js'
@@ -7,7 +8,8 @@ import { LabelComponent } from '../../src/lib/ui_framework/components/label_comp
 import { ListComponent } from '../../src/lib/ui_framework/components/list_component.js'
 import { TextComponent } from '../../src/lib/ui_framework/components/text_component.js'
 import DocumentRow from '../../src/app/components/documents/document_row.js'
-import DownloadRow from '../../src/app/components/downloads/download_row.js'
+import { PanelFrameComponent } from '../../src/app/components/layout/panel_frame_component.js'
+import { SectionComponent } from '../../src/app/components/layout/section_component.js'
 import { WidgetCardComponent } from '../../src/app/components/new_download/widget_card_component.js'
 
 /**
@@ -34,10 +36,9 @@ const STEPS = {
     { name: 'started', duration: 3000 }
   ],
   history: [
-    { name: 'gone', duration: 2600 },
-    { name: 'sending', duration: 1000 },
-    { name: 'sent', duration: 1000 },
-    { name: 'restored', duration: 3000 }
+    { name: 'gone', duration: 3200 },
+    { name: 'downloading', duration: 1800 },
+    { name: 'restored', duration: 3400 }
   ],
   privacy: [],
   upcoming: []
@@ -47,6 +48,9 @@ const STEPS = {
 const STILL_STEPS = { download: 'chosen', history: 'gone' }
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+/** Fades in what a step draws anew, unless motion is reduced. */
+const ENTERS = 'tw:transition tw:duration-500 tw:ease-out tw:starting:opacity-0 tw:motion-safe:starting:translate-y-1 tw:motion-reduce:transition-none'
 
 // ---- The download demo: the link widget's card, in the extension's words (WidgetCard's stories) ----
 
@@ -86,7 +90,7 @@ const folders = () => [new PickerFolder({
  */
 const PICKER_PANEL = 'tw:absolute tw:start-18 tw:end-4 tw:top-57 tw:bg-surface tw:border tw:border-edge tw:shadow-hard'
 
-// ---- The history demo: the Documents and Downloads lists, in the extension's words (DocumentRow's stories) ----
+// ---- The history demo: the popup on its Documents section, in the extension's words (PanelFrame's and DocumentRow's stories) ----
 
 const ROW_MENU_LABEL = 'More actions'
 const DOCUMENT_MENU = { label: ROW_MENU_LABEL, groups: [{ slots: { items: [{ slots: { default: 'Open the source link' } }] } }] }
@@ -94,8 +98,20 @@ const SKIMMING = 'Against Skimming'
 const SKIMMING_FOLDER = '/YoLeo/Essays'
 const SKIMMING_FACTS = 'PDF · 1.4 MB · 12 pages'
 
-/** How far the download sent again has got, at each of its steps. */
-const PROGRESS = { sending: 35, sent: 85 }
+/** The popup's rail, in its order: each section's name and icon. */
+const RAIL_SECTIONS = [
+  ['newDownload', 'New download', 'plus'],
+  ['downloads', 'Downloads', 'list'],
+  ['documents', 'Documents', 'file'],
+  ['notices', 'Notices', 'bell'],
+  ['configurations', 'Configurations', 'sliders']
+]
+
+/** The popup at its own size (Q1), scaled to 65% on phones and 75% from md up, in a box the scaled size. */
+const POPUP = 'tw:absolute tw:top-0 tw:left-0 tw:w-120 tw:h-150 tw:origin-top-left tw:scale-65 tw:md:scale-75 tw:border tw:border-edge'
+const POPUP_BOX = 'tw:relative tw:shrink-0 tw:w-78 tw:h-97.5 tw:md:w-90 tw:md:h-112.5 tw:shadow-hard'
+
+const FOOTER = { values: { version: '1.0.0' }, slots: { default: 'Not an official reMarkable product' } }
 
 // ---- The privacy and upcoming demos ----
 
@@ -110,8 +126,8 @@ const PANEL_DELAYS = ['tw:[animation-delay:0s]', 'tw:[animation-delay:0.4s]', 't
  * The stage beside the Features list, where the picked feature is shown at
  * work. The first two demos are drawn with the extension's own components
  * and words, played as a loop of steps: the link widget's card opening the
- * folder picker and downloading to /YoLeo/Papers; the Documents list
- * sending a document gone from the tablet again. The other two are drawn
+ * folder picker and downloading to /YoLeo/Papers; the popup's Documents
+ * downloading again a document gone from the tablet. The other two are drawn
  * once and move with CSS: data going to reMarkable and the website only,
  * never to other clouds or trackers; and what is on the way.
  *
@@ -129,8 +145,10 @@ export class FeatureDemoComponent extends BaseComponent {
 
   static {
     this.defaultTag('div', { allowed: ['div'] })
-    this.classes('tw:relative tw:flex tw:items-center tw:justify-center tw:max-md:h-108 tw:md:h-100 tw:max-md:px-2 tw:md:px-4 tw:overflow-hidden ' +
-      'tw:bg-sunk tw:border tw:border-line tw:text-ink tw:font-ui tw:text-sm')
+    this.classes('tw:relative tw:flex tw:items-center tw:justify-center tw:max-md:h-114 tw:md:h-120 tw:max-md:px-2 tw:md:px-4 tw:overflow-hidden ' +
+      'tw:bg-sunk tw:border tw:border-line tw:text-ink tw:font-ui tw:text-sm ' +
+      // a demo fades in when its feature is picked
+      'tw:transition-opacity tw:duration-300 tw:starting:opacity-0 tw:motion-reduce:transition-none')
     this.attribute({ inert: true })
     // the look is the demo's, drawn in the template
     this.variants('demo', { download: '', history: '', privacy: '', upcoming: '' }, { default: 'download' })
@@ -206,7 +224,7 @@ export class FeatureDemoComponent extends BaseComponent {
     })
     const choosing = ['choosing', 'chosen'].includes(step)
     const picker = choosing
-      ? html`<div class="${PICKER_PANEL}">${FolderPickerComponent.render({
+      ? html`<div class="${PICKER_PANEL} ${ENTERS}">${FolderPickerComponent.render({
           id: `${demo.id}-picker`,
           presentation: 'tree',
           // YoLeo open from the start, so choosing Papers changes the selection alone
@@ -216,21 +234,21 @@ export class FeatureDemoComponent extends BaseComponent {
         })}</div>`
       : nothing
     // at the top of the stage, so the open folders fit under the card's field
-    return html`<div class="tw:relative tw:self-start tw:w-full tw:max-w-90 tw:mt-6">${card}${picker}</div>`
+    // the card drawn anew, faded in, when the download has started
+    return html`<div class="tw:relative tw:self-start tw:w-full tw:max-w-90 tw:mt-6">${keyed(phase === 'started', html`<div class="${ENTERS}">${card}</div>`)}${picker}</div>`
   }
 
   /**
-   * The Documents list with a document gone from the tablet and its Send
-   * again; the Downloads list sending it; the Documents list with it back
-   * on the reMarkable.
+   * The popup on its Documents section: a document downloaded just now, on
+   * the reMarkable; another downloaded a week ago and gone from it, with
+   * Download again. Then the download running (the rail's Downloads count),
+   * and the document back on the reMarkable.
    *
    * @param {import('../../src/lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} demo
    * @param {string} step
    * @returns {import('lit-html').TemplateResult}
    */
   static history (demo, step) {
-    const downloading = step in PROGRESS
-    const drawn = label => ({ label, press: demo.boundMethodToChildComponent('ignore') })
     const onTheRemarkable = (key, title, folder, facts, sent) => DocumentRow.forDocument('onYourRemarkable').itemWith({
       id: `${demo.id}-${key}`,
       title,
@@ -239,48 +257,51 @@ export class FeatureDemoComponent extends BaseComponent {
       word: 'On your reMarkable',
       sent,
       selectLabel: `Select ${title}`,
-      // their Rename and Move left in the menu, as in the side panel, so Send again stands out
+      // their Rename and Move left in the menu, so Download again stands out
       inline: false,
       menu: DOCUMENT_MENU
     })
-    const skimming = step === 'gone'
-      ? DocumentRow.forDocument('gone').itemWith({
+    const skimming = step === 'restored'
+      ? onTheRemarkable('skimming', SKIMMING, SKIMMING_FOLDER, SKIMMING_FACTS, 'Sent just now')
+      : DocumentRow.forDocument('gone').itemWith({
         id: `${demo.id}-skimming`,
         title: SKIMMING,
         facts: SKIMMING_FACTS,
         word: 'Gone from your reMarkable',
-        sent: 'Sent 12 Nov',
+        sent: 'Sent 3 Dec',
         explanation: 'Deleted on the tablet or in the cloud.',
         selectLabel: `Select ${SKIMMING}`,
-        actions: { sendAgain: drawn('Send again') },
+        actions: { sendAgain: { label: 'Download again', press: demo.boundMethodToChildComponent('ignore') } },
         menu: DOCUMENT_MENU
       })
-      : onTheRemarkable('skimming', SKIMMING, SKIMMING_FOLDER, SKIMMING_FACTS, 'Sent today')
-    const items = downloading
-      ? [DownloadRow.forDownload('sending').itemWith({
-          id: `${demo.id}-download`,
-          title: SKIMMING,
-          link: 'essays.example.org/against-skimming.pdf',
-          word: 'Sending',
-          facts: `PDF · ${SKIMMING_FOLDER}`,
-          progress: PROGRESS[step],
-          progressText: `${PROGRESS[step]}%`,
-          selectLabel: `Select ${SKIMMING}`,
-          menu: { label: ROW_MENU_LABEL, groups: [{ slots: { items: [{ slots: { default: 'Pause' } }] } }] }
-        })]
-      // two rows: as many as the stage holds
-      : [onTheRemarkable('attention', TITLE, PAPERS.path, 'PDF · 2.2 MB · 15 pages', 'Sent 3 Dec'), skimming]
-    const section = downloading ? 'Downloads' : 'Documents'
-    return CardComponent.render({
-      id: `${demo.id}-list`,
-      padding: 'condensed',
-      values: { headingTag: 'h4' },
-      classes: { 'tw:border-line': false, 'tw:w-full tw:max-w-110 tw:border-edge tw:shadow-hard': true },
+    const items = [onTheRemarkable('attention', TITLE, PAPERS.path, 'PDF · 2.2 MB · 15 pages', 'Sent just now'), skimming]
+    const rail = {
+      values: { label: 'YoLeo', profileLabel: 'Profile and preferences' },
       slots: {
-        heading: section,
-        default: ListComponent.render({ aria: { label: section }, slots: { items } })
+        avatar: { values: { name: '' } },
+        items: RAIL_SECTIONS.map(([key, label, icon]) => ({
+          tag: 'button',
+          current: key === 'documents',
+          values: { label, icon, count: key === 'downloads' && step === 'downloading' ? 1 : 0 }
+        })),
+        cloudStatus: { values: { state: 'connected', label: 'reMarkable cloud: connected' } }
+      }
+    }
+    const section = SectionComponent.render({
+      surface: 'popup',
+      slots: {
+        header: { slots: { title: 'Documents' } },
+        // a fresh list each time a row changes, faded in
+        default: keyed(step === 'restored', html`<div class="${ENTERS}">${ListComponent.render({ aria: { label: 'Documents' }, slots: { items } })}</div>`)
       }
     })
+    // the popup at its 480×600, scaled down to the stage
+    return html`
+      <div class="${POPUP_BOX}">
+        <div class="${POPUP}">
+          ${PanelFrameComponent.render({ id: `${demo.id}-popup`, surface: 'popup', slots: { rail, default: section, footer: FOOTER } })}
+        </div>
+      </div>`
   }
 
   /**

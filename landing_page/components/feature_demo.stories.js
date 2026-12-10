@@ -20,7 +20,7 @@ export const Overview = {
       `inert: the picked feature's sentence says what it shows. ${REDUCED_MOTION}`
   }, appearances(scheme => column(
     example('Download · the link widget opens the folder picker and downloads to /YoLeo/Papers', demo(`overview-download-${scheme}`, 'download')),
-    example('History · the Documents list sends a document gone from the tablet again', demo(`overview-history-${scheme}`, 'history')),
+    example('History · the popup\'s Documents downloads again a document gone from the tablet', demo(`overview-history-${scheme}`, 'history')),
     example('Privacy · data goes to reMarkable and the website only', demo(`overview-privacy-${scheme}`, 'privacy')),
     example('Upcoming · comics, web pages to documents, and more', demo(`overview-upcoming-${scheme}`, 'upcoming'))))))
 }
@@ -43,8 +43,7 @@ export const Steps = {
     example('4 · starting', demo('steps-download-4', 'download', 4)),
     example('5 · started', demo('steps-download-5', 'download', 5)))),
   group('History', column(
-    example('0 · gone from the tablet, with Send again (the still step)', demo('steps-history-0', 'history', 0)),
-    example('1 · sending, in Downloads', demo('steps-history-1', 'history', 1)),
-    example('2 · nearly sent', demo('steps-history-2', 'history', 2)),
-    example('3 · back on the reMarkable', demo('steps-history-3', 'history', 3))))))
+    example('0 · one just downloaded, one gone from the tablet with Download again (the still step)', demo('steps-history-0', 'history', 0)),
+    example('1 · downloading, counted on the rail', demo('steps-history-1', 'history', 1)),
+    example('2 · back on the reMarkable', demo('steps-history-2', 'history', 2))))))
 }

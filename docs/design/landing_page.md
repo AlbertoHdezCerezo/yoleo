@@ -26,6 +26,7 @@ landing_page/
     container.js                 CONTAINER: the width and side gutters every band lines up to
     paths.js                     pathTo(path): a page's address from the site's root
 dist/landing_page/               what npm run build:landing-page writes (not committed)
+.github/workflows/landing_page.yml  builds, checks and publishes the site to GitHub Pages
 ```
 
 ## Commands
@@ -83,3 +84,13 @@ Every part of the site is a component in `landing_page/components/`, namespace `
 - **Nothing loaded from other hosts.** Fonts (Literata, Instrument Sans) are bundled from `@fontsource-variable` (`src/app/styles/fonts.css`), scripts and styles are built into `dist/landing_page`, and no page loads analytics, embeds or anything else from another host. Links to other sites (the stores, GitHub) are links only.
 - **The independence statement on every page** (CP-3): the strip and the footer come with `Webpage.Page`, so a page can't leave them out.
 - To the reader it is always a "download", never an "upload".
+
+## Deploying
+
+The site is hosted on GitHub Pages, at `https://albertohdezcerezo.github.io/yoleo/` until it has a domain of its own. The workflow `.github/workflows/landing_page.yml` publishes it on every push to `main` (and by hand, from the Actions tab):
+
+1. `actions/configure-pages` gives the site's path on its host, `/yoleo`, or nothing on a custom domain.
+2. `npm run build:landing-page -- --base <that path>/` builds the site for it, so `pathTo()` and the built assets start at `/yoleo/`.
+3. `actions/upload-pages-artifact` and `actions/deploy-pages` publish `dist/landing_page`.
+
+Pages must be enabled once in the repository's settings, under Pages, with **GitHub Actions** as the source. A custom domain later is set there too; the workflow then builds for `/` on its own.

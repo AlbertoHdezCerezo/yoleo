@@ -1,7 +1,9 @@
 import { BaseStage } from '../../../lib/pipeline/index.js'
 import { BaseApi } from '../../../lib/remarkable_cloud/base_api/base_api.js'
 import { ANOTHER_ACCOUNT } from '../../../lib/remarkable_cloud/web_api/errors.js'
+import { Attempt } from '../../models/attempt.js'
 import { NoAccountError } from '../../models/errors.js'
+import { AttemptProgress } from '../attempt_progress.js'
 
 /** @typedef {import('../../../lib/transfer/index.js').TransferHost} TransferHost */
 /** @typedef {import('../../../lib/transfer/index.js').HeldFile} HeldFile */
@@ -81,11 +83,13 @@ export class SendStage extends BaseStage {
 
   /**
    * Has the transfer host send the job's file to the connected account,
-   * reporting its progress as it comes. With no account connected, it fails
+   * reporting its progress as it comes, and records the new document on the
+   * attempt the job runs (DL-13). With no account connected, it fails
    * at once, without reaching the cloud, and the download is kept to be
    * tried again after connecting (DL-15).
    *
    * @param {object} context
+   * @param {string} context.attemptId the attempt the job runs
    * @param {string | null} context.accountId the connected account's id; null when none is
    * @param {DocumentFormat} context.format what the parse stage found the file to be
    * @param {string} context.folderPath where the document goes (`'/YoLeo'`); never logged
@@ -97,20 +101,57 @@ export class SendStage extends BaseStage {
    * @throws {StageFailure} for one of the reasons declared above
    * @throws {unknown} anything else the host throws, unchanged: the pipeline makes it `INTERNAL`
    */
-  async run ({ accountId, format, folderPath, name }, { jobId, onProgress }) {
+  async run ({ attemptId, accountId, format, folderPath, name }, { jobId, onProgress }) {
     if (accountId === null) throw this.failure('NO_ACCOUNT')
 
+    const attempt = await Attempt.find(attemptId)
+    const documentId = await this.#upload(jobId, { accountId, format, folderPath, name }, {
+      onProgress,
+      progress: new AttemptProgress({ attempt, stage: 'send' })
+    })
+    await this.#recordDocument(attempt, documentId)
+    return { documentId }
+  }
+
+  /**
+   * @param {Attempt} attempt
+   * @param {string} documentId
+   * @returns {Promise<void>} never rejects
+   */
+  async #recordDocument (attempt, documentId) {
     try {
-      const documentId = await this.#transfers.upload(jobId, {
+      await attempt.recordDocument({ documentId })
+    } catch (error) {
+      // The document is on the reMarkable: the download must not fail for it. The job's output keeps its id.
+      attempt.logger().error(`send: the document could not be recorded (${error.name})`, { stage: 'send' })
+    }
+  }
+
+  /**
+   * @param {string} jobId
+   * @param {{ accountId: string, format: DocumentFormat, folderPath: string, name: string }} document
+   * @param {object} reporting
+   * @param {(progress: StageProgress) => void} reporting.onProgress the pipeline's
+   * @param {AttemptProgress} reporting.progress the attempt's, settled before it returns
+   * @returns {Promise<string>} the new document's id
+   * @throws {StageFailure | unknown} as `run`
+   */
+  async #upload (jobId, { accountId, format, folderPath, name }, { onProgress, progress }) {
+    try {
+      return await this.#transfers.upload(jobId, {
         accountId,
         format,
         folderPath,
         name,
-        onProgress: ({ done, total }) => onProgress({ fraction: done / total, done, total })
+        onProgress: ({ done, total }) => {
+          onProgress({ fraction: done / total, done, total })
+          progress.report({ done, total })
+        }
       })
-      return { documentId }
     } catch (error) {
       throw this.#failureFor(error)
+    } finally {
+      await progress.settled()
     }
   }
 

@@ -1,5 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 
+import { MockApplicationContext } from '../../../src/app/context/mock/mock_application_context.js'
 import { Account } from '../../../src/app/models/account.js'
 import { Attempt } from '../../../src/app/models/attempt.js'
 import { Download } from '../../../src/app/models/download.js'
@@ -7,7 +8,7 @@ import { DownloadStateError } from '../../../src/app/models/errors.js'
 import { Job } from '../../../src/app/models/job.js'
 import { BaseModel } from '../../../src/lib/models/index.js'
 import { JobFailure } from '../../../src/lib/pipeline/job_failure.js'
-import { Database } from '../../../src/lib/storage/index.js'
+import { Database, RecordNotFoundError } from '../../../src/lib/storage/index.js'
 
 const LINK = 'https://example.com/papers/attention.pdf'
 const NAME = 'Attention is all you need'
@@ -47,10 +48,16 @@ async function attemptIn (state) {
 }
 
 describe('Attempt', () => {
+  /** @type {MockApplicationContext} what the attempts' events are published through, as the background's broadcaster */
+  let publisher
+
   beforeEach(async () => {
     const stores = ['downloads', 'attempts', 'jobs', 'accounts', 'downloadConfigurations', 'logs']
     const database = await Database.open({ version: 1, stores, indexedDB: new IDBFactory() })
     BaseModel.useDatabase(database)
+    // Downloads and attempts publish their events as they are saved.
+    publisher = new MockApplicationContext({ sender: 'background' })
+    BaseModel.usePublisher(publisher)
     await Account.connect({ cloudAccountId: 'auth0|reader-fixture' })
   })
 
@@ -83,6 +90,67 @@ describe('Attempt', () => {
 
       expect(await attempt.validate()).toBe(false)
       expect(brokenRules(attempt)).toEqual([{ field: 'state', rule: 'in' }])
+    })
+  })
+
+  describe('.Events', () => {
+    /** @returns {string[][]} each event heard, by name, with its attempt's state */
+    const heard = () => {
+      const events = []
+      Attempt.Events.AttemptCreated.subscribe(publisher, event => events.push(['AttemptCreated', event.attempt.state]))
+      Attempt.Events.AttemptUpdated.subscribe(publisher, event => events.push(['AttemptUpdated', event.attempt.state]))
+      return events
+    }
+
+    test('AttemptCreated carries an attempt once it is saved for the first time', async () => {
+      const events = heard()
+
+      await startedDownload()
+
+      expect(events).toEqual([['AttemptCreated', 'queued']])
+    })
+
+    test('AttemptUpdated carries an attempt each time it is saved again', async () => {
+      const { attempt } = await startedDownload()
+      const events = heard()
+
+      await attempt.recordJob(await savedJob({ status: 'running', input: { attemptId: attempt.id } }))
+
+      expect(events).toEqual([['AttemptUpdated', 'reading']])
+    })
+  })
+
+  describe('.forJob', () => {
+    test('finds the attempt the job runs', async () => {
+      const { attempt } = await startedDownload()
+
+      const found = await Attempt.forJob(await savedJob({ input: { attemptId: attempt.id } }))
+
+      expect(found.id).toBe(attempt.id)
+    })
+
+    test('rejects with RecordNotFoundError when the attempt is gone', async () => {
+      const job = await savedJob({ input: { attemptId: 'attempt-gone' } })
+
+      expect(await rejectionOf(Attempt.forJob(job))).toBeInstanceOf(RecordNotFoundError)
+    })
+  })
+
+  describe('.followJob', () => {
+    test("records the job's change on the attempt it runs", async () => {
+      const { attempt } = await startedDownload()
+
+      await Attempt.followJob(await savedJob({ status: 'running', lane: 'send', input: { attemptId: attempt.id } }))
+
+      expect((await Attempt.find(attempt.id)).state).toBe('sending')
+    })
+
+    test('records nothing on an attempt that has finished', async () => {
+      const attempt = await attemptIn('cancelled')
+
+      await Attempt.followJob(await savedJob({ status: 'running', input: { attemptId: attempt.id } }))
+
+      expect((await Attempt.find(attempt.id)).state).toBe('cancelled')
     })
   })
 

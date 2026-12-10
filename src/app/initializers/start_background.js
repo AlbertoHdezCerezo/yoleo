@@ -1,9 +1,9 @@
-import { AttemptLogStore } from '../downloads/attempt_log_store.js'
-import { DownloadRecorder } from '../downloads/download_recorder.js'
 import { FETCH_CONCURRENCY, FetchStage } from '../downloads/stages/fetch_stage.js'
 import { ParseStage } from '../downloads/stages/parse_stage.js'
 import { SEND_CONCURRENCY, SendStage } from '../downloads/stages/send_stage.js'
 import { JobQueued } from '../events/jobs/job_queued.js'
+import { Attempt } from '../models/attempt.js'
+import { JobType } from '../models/job.js'
 import { RemarkableCloudConnection } from '../utils/remarkable_cloud_connection.js'
 import { BackgroundWorker } from '../workers/background_worker.js'
 import { Lane } from '../workers/lane.js'
@@ -23,8 +23,8 @@ const LOG_CONTEXT = Object.freeze({ context: 'background' })
  * Starts the background: its logger, the database the models use, the event
  * router and broadcaster, which also publishes the models' events, and the
  * background worker with the cloud connection and the transfer host its
- * stages share, and the `DownloadRecorder`, which writes what the worker's
- * download jobs do onto their attempts. All of it runs synchronously, so the
+ * stages share. Each download job's attempt follows the job, and the job's
+ * lines are the attempt's logs. All of it runs synchronously, so the
  * router listens, and the worker hears `JobQueued` from the pages, before
  * anything is awaited: the message that woke the background is not lost
  * (code-quality §6). Then the worker pulls, starting the jobs already
@@ -46,16 +46,14 @@ const LOG_CONTEXT = Object.freeze({ context: 'background' })
  * @param {typeof fetch} [options.fetch] fetches the documents' files; the browser's by default
  */
 export const startBackground = ({ browser, indexedDB = globalThis.indexedDB, connect = WebApi.connect, fetch = globalThis.fetch }) => {
-  const store = new MemoryLogStore()
-  const logger = new Logger({ store, context: LOG_CONTEXT })
+  const logger = new Logger({ store: new MemoryLogStore(), context: LOG_CONTEXT })
   BaseModel.useDatabase(openDatabase({ indexedDB, logger }))
   const router = new EventRouter({ runtime: browser.runtime, logger })
   const broadcaster = new EventBroadcaster({ runtime: browser.runtime, logger })
   BaseModel.usePublisher(broadcaster)
   const cloud = new RemarkableCloudConnection({ connect, logger })
   const transfers = transferHost({ cloud, fetch, logger })
-  const recorder = new DownloadRecorder({ broadcaster, logger })
-  const worker = downloadWorker({ transfers, siteAccess: new SiteAccess({ permissions: browser.permissions }), recorder, store })
+  const worker = downloadWorker({ transfers, siteAccess: new SiteAccess({ permissions: browser.permissions }), logger })
   // Logged here, so a database that cannot open is not an unhandled rejection.
   const pull = () => worker.pull().catch(error => logger.error(`Could not start the pending jobs: ${error.name}`))
   router.listen()
@@ -69,22 +67,24 @@ export const startBackground = ({ browser, indexedDB = globalThis.indexedDB, con
  * The background worker, with the download lanes: fetching and checking the
  * file, several at once, then sending it, one at a time (PE-4). Their stages
  * share the background's transfer host, which holds a file from its fetch
- * to its send (docs/design/workers.md, "Lanes"). The recorder hears every
- * change and progress of a job, and every line it logs, which also goes to
- * the background's log store.
+ * to its send (docs/design/workers.md, "Lanes"). A download job's attempt
+ * follows each change to the job the worker saves, and the job's lines,
+ * the pipeline's among them, are the attempt's logs (DA-2); the stages
+ * record the rest on it themselves. Jobs of other kinds log to the
+ * background's logger.
  *
  * @param {object} options
  * @param {TransferHost} options.transfers
  * @param {SiteAccess} options.siteAccess
- * @param {DownloadRecorder} options.recorder
- * @param {MemoryLogStore} options.store the background's log store
+ * @param {Logger} options.logger the background's
  * @returns {BackgroundWorker}
  */
-function downloadWorker ({ transfers, siteAccess, recorder, store }) {
+function downloadWorker ({ transfers, siteAccess, logger }) {
+  const isADownload = job => job.type === JobType.DOWNLOAD
   return new BackgroundWorker({
-    logger: new Logger({ store: new AttemptLogStore({ store, recorder }), context: LOG_CONTEXT }),
-    onJobChange: job => recorder.recordJob(job),
-    onJobProgress: (job, progress) => recorder.recordProgress(job, progress),
+    logger,
+    jobLogger: async job => isADownload(job) ? (await Attempt.forJob(job)).logger() : null,
+    onJobChange: job => isADownload(job) ? Attempt.followJob(job) : undefined,
     lanes: [
       new Lane({ name: 'fetch', pipeline: new Pipeline({ stages: [FetchStage.using({ transfers, siteAccess }), ParseStage.using({ transfers })] }), concurrency: FETCH_CONCURRENCY, next: 'send' }),
       new Lane({ name: 'send', pipeline: new Pipeline({ stages: [SendStage.using({ transfers })] }), concurrency: SEND_CONCURRENCY })

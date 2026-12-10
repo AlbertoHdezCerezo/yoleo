@@ -1,5 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 
+import { MockApplicationContext } from '../../../src/app/context/mock/mock_application_context.js'
 import { Preview } from '../../../src/app/downloads/preview.js'
 import { Download } from '../../../src/app/models/download.js'
 import { DownloadConfiguration } from '../../../src/app/models/download_configuration.js'
@@ -54,6 +55,8 @@ describe('Preview', () => {
   beforeEach(async () => {
     const stores = ['downloads', 'attempts', 'accounts', 'downloadConfigurations']
     BaseModel.useDatabase(await Database.open({ version: 1, stores, indexedDB: new IDBFactory() }))
+    // Downloads and attempts publish their events as they are saved.
+    BaseModel.usePublisher(new MockApplicationContext({ sender: 'popup' }))
     setOnLine(true)
   })
 

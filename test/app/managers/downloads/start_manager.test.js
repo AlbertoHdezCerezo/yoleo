@@ -1,6 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb'
 
-import { DownloadChanged } from '../../../../src/app/events/downloads/download_changed.js'
 import { JobQueued } from '../../../../src/app/events/jobs/job_queued.js'
 import { StartManager } from '../../../../src/app/managers/downloads/start_manager.js'
 import { Account } from '../../../../src/app/models/account.js'
@@ -29,18 +28,23 @@ describe('StartManager', () => {
     BaseModel.useDatabase(await Database.open({ version: 1, stores: DATABASE_STORES, indexedDB: new IDBFactory() }))
     const browser = new FakeBrowser()
     const logger = new Logger({ store: new MemoryLogStore() })
-    // The popup starts it; the side panel hears the download change, and the background hears the job queued.
+    // The popup starts it, and publishes the models' events, as a page does; the side panel hears the download
+    // and its attempt as they are saved, and the background hears the job queued.
     const popup = new MessageClient({ runtime: browser.page('action/index.html'), sender: 'popup', logger })
+    BaseModel.usePublisher(popup)
     const sidePanel = new MessageClient({ runtime: browser.page('sidebar/index.html'), sender: 'sidePanel', logger })
     const background = new MessageClient({ runtime: browser.background(), sender: 'background', logger })
     heard = { changes: [], queued: [] }
-    sidePanel.subscribe(DownloadChanged, event => heard.changes.push(event))
+    const hear = name => event => heard.changes.push([name, event.sender])
+    Download.Events.DownloadCreated.subscribe(sidePanel, hear('DownloadCreated'))
+    Attempt.Events.AttemptCreated.subscribe(sidePanel, hear('AttemptCreated'))
+    Attempt.Events.AttemptUpdated.subscribe(sidePanel, hear('AttemptUpdated'))
     background.subscribe(JobQueued, event => heard.queued.push(event))
     start = values => StartManager.call(popup, values)
   })
 
   describe('.call', () => {
-    test('saves the download, its attempt and its job, pending in the fetch lane, and returns the download', async () => {
+    test('saves the download, its attempt and its job, pending in the fetch lane, and returns the job', async () => {
       await connectAccount()
 
       const started = await start({ link: LINK, name: 'Report', folderPath: '/Papers' })
@@ -48,10 +52,11 @@ describe('StartManager', () => {
       const [download] = await Download.search()
       const [attempt] = await Attempt.search()
       const [job] = await Job.search()
-      expect(started).toBeInstanceOf(Download)
-      expect(started.id).toBe(download.id)
+      expect(started).toBeInstanceOf(Job)
+      expect(started.id).toBe(job.id)
       expect(download).toMatchObject({ link: LINK, name: 'Report', folderPath: '/Papers', state: 'queued' })
-      expect(attempt).toMatchObject({ downloadId: download.id, number: 1, state: 'queued' })
+      // Its job is set once the worker starts it, in the background.
+      expect(attempt).toMatchObject({ downloadId: download.id, number: 1, state: 'queued', jobId: null })
       expect(job).toMatchObject({
         type: 'download',
         lane: 'fetch',
@@ -60,16 +65,13 @@ describe('StartManager', () => {
       })
     })
 
-    test('tells the background the job is queued, and the other pages the download changed', async () => {
+    test('tells the background the job is queued, and the other pages of the download and its attempt as they are saved', async () => {
       await connectAccount()
 
       await start({ link: LINK })
 
-      const [download] = await Download.search()
-      const [attempt] = await Attempt.search()
       expect(heard.queued).toEqual([expect.any(JobQueued)])
-      expect(heard.changes).toEqual([expect.any(DownloadChanged)])
-      expect(heard.changes[0]).toMatchObject({ sender: 'popup', download: download.toObject(), attempt: attempt.toObject() })
+      expect(heard.changes).toEqual([['DownloadCreated', 'popup'], ['AttemptCreated', 'popup']])
     })
 
     test('gives the job the configuration in use for the link: its folder and limits', async () => {
@@ -115,20 +117,21 @@ describe('StartManager', () => {
 
       const started = await start({ link: LINK, folderForSite: true, folderAsDefault: true })
 
-      expect(started.errors).toEqual([])
+      expect(started).toBeInstanceOf(Job)
       expect(await Job.search()).toHaveLength(1)
       expect(await DownloadConfiguration.sites()).toEqual([])
       expect(await DownloadConfiguration.default()).toMatchObject({ folderPath: '/YoLeo' })
     })
 
-    test('keeps the download failed with NO_ACCOUNT, with no job, when no account is connected (DL-15)', async () => {
+    test('keeps the download failed with NO_ACCOUNT, with no job, and returns it, when no account is connected (DL-15)', async () => {
       const started = await start({ link: LINK })
 
+      expect(started).toBeInstanceOf(Download)
       expect(started).toMatchObject({ state: 'failed' })
       expect(await started.latestAttempt()).toMatchObject({ jobId: null, failure: expect.objectContaining({ reason: 'NO_ACCOUNT' }) })
       expect(await Job.search()).toEqual([])
       expect(heard.queued).toEqual([])
-      expect(heard.changes).toEqual([expect.objectContaining({ download: expect.objectContaining({ state: 'failed' }) })])
+      expect(heard.changes).toEqual([['DownloadCreated', 'popup'], ['AttemptCreated', 'popup']])
     })
 
     test('returns the download with the rule it breaks, saving and telling nothing', async () => {

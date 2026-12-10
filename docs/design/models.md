@@ -489,7 +489,8 @@ const attempt = await download.latestAttempt()
 attempt.state                              // 'queued', or 'failed' with NO_ACCOUNT when none is connected (DL-15)
 attempt.folderPath                         // '/YoLeo', from the configuration for the link
 
-await attempt.recordJob(job)               // 'reading' while the job runs in the fetch lane
+await Attempt.followJob(job)               // its attempt: 'reading' while the job runs in the fetch lane
+await Attempt.forJob(job)                  // the attempt a download job runs, by its input's attemptId
 await attempt.recordProgress({ done: 5242880, total: 10485760 })
 await attempt.recordDocument({ documentId, format: 'pdf', sizeBytes })
 attempt.logger().info('fetch: started', { stage: 'fetch' }) // a Log, kept as the attempt's (Loggable)
@@ -500,7 +501,9 @@ await Download.unfinished()                // downloads whose latest attempt is 
 await download.destroy()                   // the Downloads list's Remove, once the latest attempt finished
 ```
 
-The models neither create nor run jobs: the Downloads managers create the job for an attempt and the worker runs it; the `DownloadRecorder` tells the attempt what the job did ([downloads.md](downloads.md#starting-recording-and-listing)).
+The models neither create nor run jobs: the Downloads managers create the job for an attempt and the worker runs it; in the background, the attempt follows what the job did, through the worker's `onJobChange`, and the stages record the document and its progress ([downloads.md](downloads.md#following-a-download-in-the-background)).
+
+A download publishes `DownloadCreated` and `DownloadUpdated`, an attempt `AttemptCreated` and `AttemptUpdated`, each carrying every attribute, so the open pages follow them wherever they are saved ([Events](#events)). `recordJob` saves the download only when its state changes, so `DownloadUpdated` means a new state.
 
 ### Download
 

@@ -6,7 +6,6 @@ import { Job } from '../models/job.js'
 /** @typedef {import('./running_job.js').RunningJob} RunningJob */
 /** @typedef {import('../../lib/pipeline/index.js').Interruption} Interruption */
 /** @typedef {import('../../lib/pipeline/outcome.js').Outcome} Outcome */
-/** @typedef {import('../../lib/pipeline/job_progress.js').JobProgress} JobProgress */
 
 /**
  * Pulls pending jobs into the free slots of each lane and runs them through
@@ -20,11 +19,16 @@ import { Job } from '../models/job.js'
  * after another, so no job is started twice, or started while it is paused.
  *
  * Every change to a job the worker saves (its status, lane or step) is then
- * told to `onJobChange`, and its stages' progress to `onJobProgress`, so the
- * attempt the job runs can follow it.
+ * told to `onJobChange`, so the attempt the job runs can follow it. A job's
+ * lines go to the logger `jobLogger` gives for it, the attempt's own.
  *
  * @example
- * const worker = new BackgroundWorker({ lanes: [fetching, sending], logger, onJobChange: job => recorder.recordJob(job), onJobProgress: (job, progress) => recorder.recordProgress(job, progress) })
+ * const worker = new BackgroundWorker({
+ *   lanes: [fetching, sending],
+ *   logger,
+ *   jobLogger: async job => (await Attempt.forJob(job)).logger(),
+ *   onJobChange: job => Attempt.followJob(job)
+ * })
  * await worker.pull() // at start-up, and whenever a page queues a job
  * await worker.pause(jobId)
  * await worker.resume(jobId)
@@ -37,28 +41,29 @@ export class BackgroundWorker {
   #logger
   /** @type {(job: Job) => Promise<void> | void} */
   #onJobChange
-  /** @type {(job: Job, progress: JobProgress) => Promise<void> | void} */
-  #onJobProgress
+  /** @type {(job: Job) => Promise<Logger | null> | Logger | null} */
+  #jobLogger
   /** @type {Promise<unknown>} the last turn, which the next one waits for */
   #lastTurn = Promise.resolve()
 
   /**
    * @param {object} options
    * @param {Lane[]} options.lanes every lane jobs go through; each job records which one it is in
-   * @param {Logger} options.logger each job logs to it, with its id and lane in the context
+   * @param {Logger} options.logger the worker's own; a job logs to it, with its id and lane in the context,
+   *   unless `jobLogger` gives one
+   * @param {(job: Job) => Promise<Logger | null> | Logger | null} [options.jobLogger] the logger a job's lines go
+   *   to, the pipeline's among them; null, or nothing given, for the worker's own. When it throws, the job logs
+   *   to the worker's own, which also says why
    * @param {(job: Job) => Promise<void> | void} [options.onJobChange] called with the job, and awaited, after each
    *   change to its status, lane or step is saved; nothing unless given. What it throws is logged, and the job
    *   goes on. It is awaited within the worker's turn, so it must not await the worker's own methods (`pull`,
    *   `pause`, …), which would wait for that turn to end
-   * @param {(job: Job, progress: JobProgress) => Promise<void> | void} [options.onJobProgress] called with the
-   *   running job and its stage's progress, each time the stage reports it; nothing unless given. It is not
-   *   awaited, so a slow listener never holds the stage up; what it throws is logged at warning level
    */
-  constructor ({ lanes, logger, onJobChange = () => {}, onJobProgress = () => {} }) {
+  constructor ({ lanes, logger, jobLogger = () => null, onJobChange = () => {} }) {
     this.#lanes = lanes
     this.#logger = logger
+    this.#jobLogger = jobLogger
     this.#onJobChange = onJobChange
-    this.#onJobProgress = onJobProgress
   }
 
   /**
@@ -101,7 +106,8 @@ export class BackgroundWorker {
       if (job.status !== 'paused') return
 
       await this.#save(job, () => job.resume())
-      this.#loggerFor(job.id, job.lane).info(`${job.lane}: resumed`)
+      const logger = await this.#loggerFor(job)
+      logger.info(`${job.lane}: resumed`)
     })
     await this.pull()
   }
@@ -171,15 +177,14 @@ export class BackgroundWorker {
   async #run (lane, job, running) {
     try {
       const outcome = await lane.pipeline.run({ id: job.id, input: job.input }, {
-        logger: this.#loggerFor(job.id, lane.name),
+        logger: await this.#loggerFor(job),
         signal: running.signal,
         from: job.resumeFrom,
         resuming: job.resumeMidStage,
         onChange: ({ status }) => {
           running.record(status)
           return this.#save(job, () => job.recordStep(status))
-        },
-        onProgress: progress => this.#onJobProgress(job, progress)
+        }
       })
       await this.#inTurn(() => this.#leave(lane, job, outcome, running))
     } finally {
@@ -268,7 +273,8 @@ export class BackgroundWorker {
     try {
       lane.pipeline.validateInterruption(interruption, running.step)
     } catch (error) {
-      this.#loggerFor(jobId, lane.name).info(`${error.stage}: refused to be ${interruption.status}`, { stage: error.stage })
+      const logger = await this.#loggerFor(await Job.find(jobId))
+      logger.info(`${error.stage}: refused to be ${interruption.status}`, { stage: error.stage })
       throw error
     }
     running.interrupt(interruption)
@@ -290,7 +296,8 @@ export class BackgroundWorker {
     if (!stops.includes(was)) return
 
     await this.#save(job, () => cancelling ? job.cancel() : job.pause())
-    this.#loggerFor(job.id, job.lane).info(`${job.lane}: ${interruption.status} while ${was}`)
+    const logger = await this.#loggerFor(job)
+    logger.info(`${job.lane}: ${interruption.status} while ${was}`)
   }
 
   /**
@@ -306,17 +313,25 @@ export class BackgroundWorker {
       await this.#onJobChange(job)
     } catch (error) {
       // The job is saved: a listener that fails must not stop it, nor the other jobs.
-      this.#loggerFor(job.id, job.lane).error(`${job.lane}: the job change could not be heard (${error.name})`)
+      const logger = await this.#loggerFor(job)
+      logger.error(`${job.lane}: the job change could not be heard (${error.name})`)
     }
   }
 
   /**
-   * @param {string} jobId
-   * @param {string} lane the name of the lane it is in
-   * @returns {Logger} the worker's logger, with the job's id and lane in its context
+   * @param {Job} job
+   * @returns {Promise<Logger>} the logger `jobLogger` gives for the job; else the worker's own, with the job's id
+   *   and lane in its context
    */
-  #loggerFor (jobId, lane) {
+  async #loggerFor (job) {
+    const { lane } = job
+    try {
+      const logger = await this.#jobLogger(job)
+      if (logger !== null) return logger
+    } catch (error) {
+      this.#logger.warn(`${lane}: the job's own logger could not be had (${error.name})`, { jobId: job.id, lane })
+    }
     const { store, context } = this.#logger
-    return new Logger({ store, context: { ...context, jobId, lane } })
+    return new Logger({ store, context: { ...context, jobId: job.id, lane } })
   }
 }

@@ -1,5 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 
+import { MockApplicationContext } from '../../../../src/app/context/mock/mock_application_context.js'
 import { ListManager } from '../../../../src/app/managers/downloads/list_manager.js'
 import { Account } from '../../../../src/app/models/account.js'
 import { Download } from '../../../../src/app/models/download.js'
@@ -13,6 +14,8 @@ const startedAt = (hour, name) => Download.start({ link: `https://example.com/${
 describe('ListManager', () => {
   beforeEach(async () => {
     BaseModel.useDatabase(await Database.open({ version: 1, stores: DATABASE_STORES, indexedDB: new IDBFactory() }))
+    // Downloads and attempts publish their events as they are saved.
+    BaseModel.usePublisher(new MockApplicationContext({ sender: 'popup' }))
   })
 
   describe('.call', () => {

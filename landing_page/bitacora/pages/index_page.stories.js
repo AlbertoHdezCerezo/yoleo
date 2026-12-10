@@ -14,7 +14,9 @@ const POSTS = [
     date: '2026-12-08',
     lede: 'Which links get a mark, and why some PDFs don’t.',
     tags: ['how-it-works'],
-    html: '<p>YoLeo looks at every link on the page.</p>'
+    html: '<p>YoLeo looks at every link on the page.</p>',
+    sections: [],
+    readingMinutes: 8
   },
   {
     slug: 'why-yoleo-exists',
@@ -23,8 +25,17 @@ const POSTS = [
     date: '2026-12-01',
     lede: 'Printing papers to read them on a tablet felt backwards.',
     tags: ['story', 'remarkable-cloud'],
-    html: '<p>The reMarkable is the best place I know to read a paper with a pen in hand.</p>'
+    html: '<p>The reMarkable is the best place I know to read a paper with a pen in hand.</p>',
+    sections: [],
+    readingMinutes: 5
   }
+]
+
+// Every tag the posts carry, with how many do.
+const TAGS = [
+  { id: 'story', name: 'Story', count: 1 },
+  { id: 'how-it-works', name: 'How it works', count: 1 },
+  { id: 'remarkable-cloud', name: 'reMarkable cloud', count: 1 }
 ]
 
 const RELEASES = [
@@ -61,6 +72,6 @@ const screen = (content) => html`
 export const Overview = {
   render: () => showcase(section({
     title: 'The Bitácora’s index',
-    description: 'bitacora/: the posts, each leading to its page, then the releases, each in a part of its own (bitacora/#release-1.0.0), newest first. Plain until #396 designs it. Switch light and dark with the toolbar’s Appearance.'
-  }, example('Two posts and two releases', screen(PageComponent.render({ slots: { default: indexPage({ posts: POSTS, releases: RELEASES }) } })))))
+    description: 'bitacora/: what the Bitácora is, then its releases (each with its notes), its posts and its tags with their counts, newest first; a section sidebar leads to each part (a menu at the top on phones). Switch light and dark with the toolbar’s Appearance.'
+  }, example('Two releases, two posts and their tags', screen(PageComponent.render({ slots: { default: indexPage({ posts: POSTS, releases: RELEASES, tags: TAGS }) } })))))
 }

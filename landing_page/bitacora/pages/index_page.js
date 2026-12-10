@@ -1,37 +1,58 @@
 import { html } from 'lit-html'
-import { HeadingComponent } from '../../../src/lib/ui_framework/components/heading_component.js'
 import { TextComponent } from '../../../src/lib/ui_framework/components/text_component.js'
-import { MarkdownContentComponent } from '../../components/markdown_content_component.js'
+import { PostSummaryComponent } from '../../components/post_summary_component.js'
+import { ReleaseSummaryComponent } from '../../components/release_summary_component.js'
 import { startPage } from '../../lib/start_page.js'
-import { bitacoraMain, dateline, markdown, postSummary } from './parts.js'
-
-const release = (release) => html`
-  <section id=${release.id} aria-labelledby="${release.id}-title" class="tw:flex tw:flex-col tw:gap-2">
-    ${HeadingComponent.render({ tag: 'h3', size: 'small', attributes: { id: `${release.id}-title` }, slots: { default: `YoLeo ${release.version}` } })}
-    ${dateline(release.date)}
-    ${TextComponent.render({ tag: 'p', size: 'large', weight: 'semibold', slots: { default: release.title } })}
-    ${MarkdownContentComponent.render({ slots: { default: html`<ul>${release.highlights.map((highlight) => html`<li>${highlight}</li>`)}</ul>` } })}
-    ${release.html ? markdown(release.html) : ''}
-  </section>`
+import { feedLine, pageTitle, partHeading, tagList, withSections } from './parts.js'
 
 /**
- * The Bitácora's index, `bitacora/`: its posts and its releases, newest first.
+ * The Bitácora's index, `bitacora/`: what the Bitácora is, then its releases,
+ * its posts and its tags, each a part the section sidebar leads to. Releases
+ * and posts are newest first; each tag shows how many posts carry it.
  *
  * @param {object} options
  * @param {import('../build/post.js').PostData[]} options.posts
  * @param {import('../build/release.js').ReleaseData[]} options.releases
+ * @param {import('../build/bitacora.js').TagCount[]} options.tags the tags in use, with their counts
  * @returns {import('lit-html').TemplateResult} what the page shows in its main landmark
  */
-export const indexPage = ({ posts, releases }) => bitacoraMain(html`
-  ${HeadingComponent.render({ tag: 'h1', size: 'display', slots: { default: 'The Bitácora' } })}
-  <section aria-labelledby="posts" class="tw:flex tw:flex-col tw:gap-6">
-    ${HeadingComponent.render({ tag: 'h2', size: 'medium', attributes: { id: 'posts' }, slots: { default: 'Posts' } })}
-    ${posts.map((post) => postSummary(post, 'h3'))}
-  </section>
-  <section aria-labelledby="releases" class="tw:flex tw:flex-col tw:gap-6">
-    ${HeadingComponent.render({ tag: 'h2', size: 'medium', attributes: { id: 'releases' }, slots: { default: 'Releases' } })}
-    ${releases.map(release)}
-  </section>`)
+export const indexPage = ({ posts, releases, tags }) => withSections({
+  label: 'Bitácora',
+  sections: [
+    ...(releases.length > 0 ? [{ id: 'releases', title: 'Releases' }] : []),
+    ...(posts.length > 0 ? [{ id: 'posts', title: 'Posts' }] : []),
+    ...(tags.length > 0 ? [{ id: 'tags', title: 'Tags' }] : [])
+  ],
+  content: html`
+    ${pageTitle({ eyebrow: 'Bitácora', title: 'The Bitácora' })}
+    ${TextComponent.render({
+      tag: 'p',
+      font: 'ui',
+      size: 'large',
+      tone: 'muted',
+      classes: 'tw:mt-4 tw:max-w-150',
+      slots: { default: 'The project’s log book: what changes in each release, and notes on how YoLeo is made and why it works the way it does.' }
+    })}
+    ${releases.length > 0
+      ? html`<section aria-labelledby="releases">
+          ${partHeading({ id: 'releases', title: 'Releases' })}
+          ${releases.map((release) => ReleaseSummaryComponent.render({ id: release.id, values: { release, level: 3, showsNotes: true } }))}
+        </section>`
+      : ''}
+    ${posts.length > 0
+      ? html`<section aria-labelledby="posts">
+          ${partHeading({ id: 'posts', title: 'Posts' })}
+          ${posts.map((post) => PostSummaryComponent.render({ values: { post, level: 3 } }))}
+        </section>`
+      : ''}
+    ${tags.length > 0
+      ? html`<section aria-labelledby="tags" class="tw:flex tw:flex-col tw:gap-4">
+          ${partHeading({ id: 'tags', title: 'Tags' })}
+          ${tagList(tags, 'large')}
+        </section>`
+      : ''}
+    ${feedLine()}`
+})
 
 /**
  * Starts the index. Called by the page's entry script, which the `bitacora`

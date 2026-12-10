@@ -20,6 +20,11 @@ landing_page/
     hero_component.js            Webpage.Hero: the landing page's top, the headline, the two buttons and the guided demo
     hero_demo_component.js       Webpage.HeroDemo: the extension's own card sending a document in five steps, fed by a scripted Downloads.Preview
     markdown_content_component.js  Webpage.MarkdownContent: long text rendered from Markdown (Bitácora posts, the legal page), in Literata at a reading width
+    section_nav_component.js     Webpage.SectionNav: a text page's parts, a sticky sidebar (a sticky "On this page" menu on phones)
+    bitacora_component.js        Webpage.Bitacora: the landing page's Bitácora section, the newest releases beside the newest posts
+    post_summary_component.js    Webpage.PostSummary: a post in a list: date, reading time, title, lede, tags
+    release_summary_component.js Webpage.ReleaseSummary: a release in a list: version, date, highlights, its notes on the index
+    tag_link_component.js        Webpage.TagLink: a tag as a link to its page, with an optional count
   bitacora/                      the Bitácora: its Markdown and the build that makes pages of it (see "The Bitácora")
     posts/<slug>.md              a post: title, date, lede and tags in its header
     releases/<version>.md        a release's notes: version, date, title and highlights in its header
@@ -31,6 +36,7 @@ landing_page/
     stores.js                    STORES, the three store links (placeholders until release); INSTALL_ID, the band's id
     container.js                 CONTAINER: the width and side gutters every band lines up to
     paths.js                     pathTo(path): a page's address from the site's root
+    dates.js                     formatDate(date): a date written out, 1 December 2026
 dist/landing_page/               what npm run build:landing-page writes (not committed)
 .github/workflows/landing_page.yml  builds, checks and publishes the site to GitHub Pages
 ```
@@ -99,7 +105,13 @@ Each page is an `index.html` and an entry script, `page.js`, that exist only in 
 
 Each page module exports the page's content (`indexPage`, `postPage`, `tagPage`) beside its start function, which passes that content to `startPage()`. Its story, next to it (Storybook lists `landing_page/bitacora/`, under Webpage › Bitácora), renders the content inside a `Webpage.Page` with data of its own.
 
-Until #396 the pages are plain: the posts' and releases' parts made of `Ui` components (`pages/parts.js`), with no design of their own.
+The design is the canvas's "The Bitácora" and "Bitácora post" ([#396](https://github.com/AlbertoHdezCerezo/yoleo/issues/396)). Every page puts a `Webpage.SectionNav` beside its content (`withSections`, `pages/parts.js`): a sidebar that stays in view, a menu that stays at the top on phones, marking the part being read.
+
+- **The index** has three parts: Releases (each a `Webpage.ReleaseSummary` with its notes), Posts (`Webpage.PostSummary`) and Tags (each a `Webpage.TagLink` with how many posts carry it), and a line that leads to the feed.
+- **A post's page** lists its `##` headings in "On this page". The build gives every heading an id made of its words (`## Two clicks` is `#two-clicks`) and works out the reading time at 200 words a minute (`build/markdown.js`). The page ends with the posts before and after it.
+- **A tag's page** lists its posts, then every tag in use.
+
+**On the landing page.** `Webpage.Bitacora` shows the two newest releases beside the three newest posts. `landing.js` imports them from `virtual:bitacora/latest`, a module the plugin writes from the same Markdown.
 
 ## The layout
 

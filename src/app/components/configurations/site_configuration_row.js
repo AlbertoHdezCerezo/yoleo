@@ -13,6 +13,8 @@ const KIND_ICONS = Object.freeze({ default: 'star', site: 'globe' })
  *
  * @typedef {object} SiteConfigurationRowWords
  * @property {string} defaultName the default configuration's name ("Default")
+ * @property {string} [newSite] the name of a site's configuration not saved yet ("New site"), whatever its Site
+ *   field holds so far
  * @property {{ every: string } & Record<string, string>} formats "PDF and EPUB" for every supported format, then
  *   each format's own words by its key ("PDF only" for `pdf`)
  * @property {string} noLimit the size limit's words when there is none
@@ -27,7 +29,8 @@ const KIND_ICONS = Object.freeze({ default: 'star', site: 'globe' })
  * one place what each kind shows and how a row opens.
  *
  * The row shows the kind's icon, the configuration's name (`words.defaultName`
- * for the default, the site for a site), its folder, then its formats and
+ * for the default, the site for a site, `words.newSite` for a site not
+ * saved yet, Cp04), its folder, then its formats and
  * size limit, with a chevron at the end. Its title is always a button, which
  * runs `open`. In the popup the row opens in place (`opensInPlace`): while
  * `expanded` it holds the ConfigurationEditor in its panel, named by the
@@ -111,7 +114,7 @@ export default class SiteConfigurationRow {
         ...(selectLabel !== undefined && { selectLabel })
       },
       slots: {
-        default: configuration.kind === 'default' ? words.defaultName : configuration.site,
+        default: SiteConfigurationRow.#nameOf(configuration, words),
         leadingVisual: { values: { name: KIND_ICONS[configuration.kind] } },
         descriptions: expanded
           ? []
@@ -124,6 +127,16 @@ export default class SiteConfigurationRow {
       },
       actions: { open, ...(select && { select }) }
     }
+  }
+
+  /**
+   * @param {import('../../models/download_configuration.js').DownloadConfiguration} configuration
+   * @param {SiteConfigurationRowWords} words
+   * @returns {string} the row's title: "Default", the site, or "New site" until it is saved
+   */
+  static #nameOf (configuration, words) {
+    if (configuration.kind === 'default') return words.defaultName
+    return configuration.draft ? words.newSite : configuration.site
   }
 
   /**
@@ -165,9 +178,10 @@ export default class SiteConfigurationRow {
    * Every word the configuration's row shows comes from the view (CU-1). An expanded row draws no formats or size
    * limit, so it needs none: what it holds may be a refused draft, such as one with no format.
    */
-  static #validateWordsAreGiven ({ kind, sizeLimit }, { words, formats, expanded }) {
+  static #validateWordsAreGiven ({ kind, sizeLimit, draft }, { words, formats, expanded }) {
     const needed = [
       ...(kind === 'default' ? [['defaultName', words.defaultName]] : []),
+      ...(kind !== 'default' && draft ? [['newSite', words.newSite]] : []),
       ...(expanded
         ? []
         : [

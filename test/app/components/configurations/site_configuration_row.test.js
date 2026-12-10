@@ -16,6 +16,7 @@ import * as Components from '../../../../src/app/components/index.js'
 
 const WORDS = {
   defaultName: 'Default',
+  newSite: 'New site',
   formats: { every: 'PDF and EPUB', pdf: 'PDF only', epub: 'EPUB only' },
   noLimit: 'No download size limit',
   megabytes: count => `${count} MB`
@@ -31,10 +32,13 @@ const EDITOR_WORDS = {
 
 const FOLDERS = [new PickerFolder({ id: 'root', name: 'My files', path: '/', children: [] })]
 
-const defaultConfiguration = (values = {}) => DownloadConfiguration.fromObject({ kind: 'default', folderPath: '/YoLeo', ...values })
-const siteConfiguration = (values = {}) => DownloadConfiguration.fromObject({
-  kind: 'site', site: 'arxiv.org', folderPath: '/YoLeo/Papers', acceptedFormats: ['pdf'], ...values
+// as the view lists them: stored, so not drafts
+const defaultConfiguration = (values = {}) => DownloadConfiguration.fromRecord({ id: 'default-id', kind: 'default', folderPath: '/YoLeo', ...values })
+const siteConfiguration = (values = {}) => DownloadConfiguration.fromRecord({
+  id: 'arxiv-id', kind: 'site', site: 'arxiv.org', folderPath: '/YoLeo/Papers', acceptedFormats: ['pdf'], ...values
 })
+// a site being added: not saved yet
+const newSiteConfiguration = (values = {}) => DownloadConfiguration.fromObject({ kind: 'site', folderPath: '/YoLeo', ...values })
 
 const editorFor = configuration => ConfigurationEditorComponent.optionsFor(configuration, { words: EDITOR_WORDS, folders: FOLDERS })
 
@@ -137,6 +141,12 @@ describe('SiteConfigurationRow', () => {
 
       expect(row.querySelector('#configuration-1-title').textContent.trim()).toBe('arxiv.org')
       expect(shapesOf(leading)).toBe(icons.globe)
+    })
+
+    test('names a site not saved yet by the new site\'s words, whatever its Site field holds (Cp04)', async () => {
+      const row = await mountRow(newSiteConfiguration({ site: 'arxi' }))
+
+      expect(row.querySelector('#configuration-1-title').textContent.trim()).toBe('New site')
     })
 
     test('draws the folder line with the folder path as a path, then the formats and size limit line', async () => {
@@ -249,6 +259,7 @@ describe('SiteConfigurationRow', () => {
 
     test.each([
       ['defaultName', defaultConfiguration(), { ...WORDS, defaultName: undefined }],
+      ['newSite', newSiteConfiguration(), { ...WORDS, newSite: undefined }],
       ['formats.every', defaultConfiguration(), { ...WORDS, formats: { pdf: 'PDF only', epub: 'EPUB only' } }],
       ['formats.pdf', siteConfiguration(), { ...WORDS, formats: { every: 'PDF and EPUB', epub: 'EPUB only' } }],
       ['noLimit', siteConfiguration(), { ...WORDS, noLimit: undefined }],
@@ -261,8 +272,8 @@ describe('SiteConfigurationRow', () => {
       expect(error.word).toBe(word)
     })
 
-    test('needs no default\'s name nor megabytes for a site with no limit', () => {
-      const { defaultName, megabytes, ...words } = WORDS
+    test('needs no default\'s name, new site\'s name nor megabytes for a saved site with no limit', () => {
+      const { defaultName, newSite, megabytes, ...words } = WORDS
 
       expect(optionsErrorFor(siteConfiguration(), { words })).toBeUndefined()
     })

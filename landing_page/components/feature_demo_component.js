@@ -1,6 +1,5 @@
 import { keyed } from 'lit-html/directives/keyed.js'
 import { BaseComponent, StimulusValueTypes, html, nothing } from '../../src/lib/ui_framework/index.js'
-import { CardComponent } from '../../src/lib/ui_framework/components/card_component.js'
 import { EyebrowComponent } from '../../src/lib/ui_framework/components/eyebrow_component.js'
 import { FolderPickerComponent, PickerFolder } from '../../src/lib/ui_framework/components/folder_picker_component.js'
 import { HeadingComponent } from '../../src/lib/ui_framework/components/heading_component.js'
@@ -22,10 +21,8 @@ import { WidgetCardComponent } from '../../src/app/components/new_download/widge
  */
 
 /**
- * The steps of the demos drawn from the extension's components, played in a loop. The privacy and upcoming demos
- * are drawn once and move with CSS alone.
- *
- * @type {Record<string, DemoStep[]>}
+ * The steps of the demos that play a loop: the two drawn from the extension's components, and the upcoming one.
+ * The privacy demo is drawn once and moves with CSS alone.
  */
 const STEPS = {
   download: [
@@ -42,11 +39,17 @@ const STEPS = {
     { name: 'restored', duration: 3400 }
   ],
   privacy: [],
-  upcoming: []
+  upcoming: [
+    { name: 'page', duration: 2000 },
+    { name: 'reading', duration: 1600 },
+    { name: 'document', duration: 1400 },
+    { name: 'downloading', duration: 1800 },
+    { name: 'done', duration: 2800 }
+  ]
 }
 
 /** With reduced motion, the one step each demo shows still: the one that says the most. */
-const STILL_STEPS = { download: 'chosen', history: 'gone' }
+const STILL_STEPS = { download: 'chosen', history: 'gone', upcoming: 'done' }
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
@@ -116,24 +119,50 @@ const FOOTER = { values: { version: '1.0.0' }, slots: { default: 'Not an officia
 
 // ---- The privacy and upcoming demos ----
 
-/** The dot travelling along the upcoming demo's line, from the page to the document. */
-const DOT = 'tw:absolute tw:-top-0.75 tw:size-2 tw:bg-ink tw:animate-yo-travel tw:motion-reduce:animate-none'
+/**
+ * A line of the privacy demo: dashes flowing from one stop to the next,
+ * across from lg up and down the stage below it; still, with reduced motion.
+ */
+const FLOW = 'tw:max-lg:w-0.5 tw:max-lg:bg-[image:repeating-linear-gradient(180deg,var(--yo-ink)_0_4px,transparent_4px_8px)] ' +
+  'tw:max-lg:animate-yo-flow-down tw:lg:h-0.5 tw:lg:flex-1 tw:lg:bg-[image:repeating-linear-gradient(90deg,var(--yo-ink)_0_4px,transparent_4px_8px)] ' +
+  'tw:lg:animate-yo-flow tw:motion-reduce:animate-none'
 
-/** A document travelling along a line of the privacy demo, from md up; with reduced motion it rests halfway. */
-const TRAVELLER = 'tw:max-md:hidden tw:absolute tw:top-[calc(50%-5px)] tw:w-2 tw:h-2.5 tw:bg-surface tw:border tw:border-ink ' +
-  'tw:animate-yo-travel tw:motion-reduce:animate-none tw:motion-reduce:left-[calc(50%-4px)]'
+/**
+ * What a line of the privacy demo carries, opaque over its dashes: a file there, then its reply back, taking turns so
+ * they never cross; down and up the line below lg. With reduced motion the file rests halfway and the reply is gone.
+ */
+const CARRIED = 'tw:absolute tw:flex tw:size-5 tw:items-center tw:justify-center tw:bg-sunk tw:[--yo-carried:20px] ' +
+  'tw:[animation-fill-mode:backwards] tw:motion-reduce:animate-none tw:max-lg:left-[calc(1.75rem-9px)] tw:lg:top-[calc(50%-10px)]'
+const THERE = 'tw:max-lg:animate-yo-carry-down tw:lg:animate-yo-carry ' +
+  'tw:max-lg:motion-reduce:top-[calc(50%-10px)] tw:lg:motion-reduce:left-[calc(50%-10px)]'
+const BACK = 'tw:max-lg:animate-yo-carry-up tw:lg:animate-yo-carry-back tw:text-hint tw:motion-reduce:hidden'
 
-/** The four panels of a comic, each popping in after the one before. */
-const PANEL_DELAYS = ['tw:[animation-delay:0s]', 'tw:[animation-delay:0.4s]', 'tw:[animation-delay:0.8s]', 'tw:[animation-delay:1.2s]']
+/** How each step of the upcoming demo reads, under its picture. */
+const UPCOMING_CAPTIONS = {
+  page: 'A web page, with its menus and ads',
+  reading: 'YoLeo keeps the article alone',
+  document: 'and makes it a document',
+  downloading: 'Downloading to your reMarkable',
+  done: 'On your reMarkable'
+}
+
+/** The upcoming demo's line, from the page to the tablet: dashes flowing across, still with reduced motion. */
+const FLOW_ACROSS = 'tw:h-0.5 tw:flex-1 tw:bg-[image:repeating-linear-gradient(90deg,var(--yo-ink)_0_4px,transparent_4px_8px)] ' +
+  'tw:animate-yo-flow tw:motion-reduce:animate-none'
+
+/** A change from one step of the upcoming demo to the next, eased, unless motion is reduced. */
+const MORPHS = 'tw:transition-all tw:duration-700 tw:ease-in-out tw:motion-reduce:transition-none'
 
 /**
  * The stage beside the Features list, where the picked feature is shown at
  * work. The first two demos are drawn with the extension's own components
  * and words, played as a loop of steps: the link widget's card opening the
  * folder picker and downloading to /YoLeo/Papers; the popup's Documents
- * downloading again a document gone from the tablet. The other two are drawn
- * once and move with CSS: a document's way from the website, through your
- * browser, to reMarkable, and nowhere else; and what is on the way.
+ * downloading again a document gone from the tablet. The privacy demo is
+ * drawn once and moves with CSS: a document's way from the website, through
+ * your browser, to reMarkable, and nowhere else. The upcoming one plays in
+ * steps too: a web page turned into a document and downloaded to a
+ * reMarkable.
  *
  * It is `inert`, out of the Tab order and hidden from screen readers: the
  * picked feature's sentence already says what it shows, and its buttons are
@@ -170,7 +199,7 @@ export class FeatureDemoComponent extends BaseComponent {
       download: () => FeatureDemoComponent.download(this, step),
       history: () => FeatureDemoComponent.history(this, step),
       privacy: () => FeatureDemoComponent.privacy(),
-      upcoming: () => FeatureDemoComponent.upcoming()
+      upcoming: () => FeatureDemoComponent.upcoming(step)
     }[this.demo]()
   }
 
@@ -311,14 +340,15 @@ export class FeatureDemoComponent extends BaseComponent {
   /**
    * The way a document goes, in a straight line: from the website, through
    * your browser, where YoLeo and your history are, to reMarkable, a
-   * document travelling each line. On phones the line runs down the stage. Under it, where it never goes: no YoLeo
+   * file travelling each line on dashes flowing along it, then its reply
+   * going back: the link asked for, the document received. Below lg, where the stage is narrow, the line runs down it. Under it, where it never goes: no YoLeo
    * server, no trackers, no other clouds.
    *
    * @returns {import('lit-html').TemplateResult}
    */
   static privacy () {
     const stop = (icon, name, where, tile) => html`
-      <div class="tw:flex tw:shrink-0 tw:items-center tw:max-md:w-56 tw:max-md:gap-4 tw:md:w-30 tw:md:flex-col tw:md:gap-3.5 tw:md:text-center">
+      <div class="tw:flex tw:shrink-0 tw:items-center tw:max-lg:w-56 tw:max-lg:gap-4 tw:lg:w-30 tw:lg:flex-col tw:lg:gap-3.5 tw:lg:text-center">
         <div class="tw:flex tw:size-14 tw:shrink-0 tw:items-center tw:justify-center tw:border ${tile}">
           ${IconComponent.render({ size: 'large', values: { name: icon } })}
         </div>
@@ -327,9 +357,11 @@ export class FeatureDemoComponent extends BaseComponent {
           ${TextComponent.render({ font: 'ui', size: 'small', tone: 'hint', slots: { default: where } })}
         </div>
       </div>`
-    const line = delay => html`
-      <div class="tw:relative tw:flex tw:max-md:w-56 tw:max-md:h-8 tw:max-md:ps-7 tw:md:h-14 tw:md:flex-1 tw:md:items-center">
-        <span class="tw:bg-ink tw:max-md:w-px tw:md:h-px tw:md:flex-1"></span><span class="${TRAVELLER} ${delay}"></span>
+    const line = (reply, delay) => html`
+      <div class="tw:relative tw:flex tw:max-lg:w-56 tw:max-lg:h-12 tw:max-lg:ps-7 tw:lg:h-14 tw:lg:flex-1 tw:lg:items-center">
+        <span class="${FLOW}"></span>
+        <span class="${CARRIED} ${THERE} ${delay}">${IconComponent.render({ values: { name: 'file' } })}</span>
+        <span class="${CARRIED} ${BACK} ${delay}">${IconComponent.render({ values: { name: reply } })}</span>
       </div>`
     const never = name => html`
       <span class="tw:flex tw:items-center tw:gap-1.5">
@@ -338,12 +370,12 @@ export class FeatureDemoComponent extends BaseComponent {
       </span>`
     const rule = html`<span class="tw:h-px tw:w-8 tw:bg-line"></span>`
     return html`
-      <div class="tw:flex tw:w-full tw:max-w-125 tw:flex-col tw:items-center tw:max-md:gap-10 tw:md:gap-14">
-        <div class="tw:flex tw:w-full tw:max-md:flex-col tw:max-md:items-center tw:md:items-start">
-          ${stop('globe', 'The website', 'where the link is', 'tw:bg-surface tw:border-line')}
-          ${line('tw:[animation-delay:0s]')}
+      <div class="tw:flex tw:w-full tw:max-w-125 tw:flex-col tw:items-center tw:max-lg:gap-10 tw:lg:gap-14">
+        <div class="tw:flex tw:w-full tw:max-lg:flex-col tw:max-lg:items-center tw:lg:items-start">
+          ${stop('link', 'The website', 'where the link is', 'tw:bg-surface tw:border-line')}
+          ${line('link', 'tw:[animation-delay:0s]')}
           ${stop('browser', 'Your browser', 'YoLeo, your history', 'tw:bg-ink tw:border-ink tw:text-on-ink tw:shadow-hard')}
-          ${line('tw:[animation-delay:1s]')}
+          ${line('check', 'tw:[animation-delay:1.44s]')}
           ${stop('tablet', 'reMarkable', 'your cloud and tablet', 'tw:bg-surface tw:border-line')}
         </div>
         <div class="tw:flex tw:flex-col tw:items-center tw:gap-3">
@@ -356,39 +388,67 @@ export class FeatureDemoComponent extends BaseComponent {
   }
 
   /**
-   * Two upcoming features, each a card with its picture: comics in CBR and
-   * CBZ, whose panels pop in one by one; web pages turned into documents,
-   * a dot travelling from the page to the document. And many more.
+   * An upcoming feature, web pages turned into documents, played in steps:
+   * a web page with its menus and ads; the ads and menus going, the article
+   * left; the article a document; the document downloading to a reMarkable;
+   * on it. And many more.
    *
+   * @param {string} step
    * @returns {import('lit-html').TemplateResult}
    */
-  static upcoming () {
-    const upcoming = (title, picture) => CardComponent.render({
-      classes: { 'tw:border-line': false, 'tw:flex-1 tw:basis-45 tw:gap-2.5 tw:border-edge tw:shadow-hard': true },
-      slots: {
-        default: html`
-          ${LabelComponent.render({ variant: 'emphasis', classes: 'tw:self-start', slots: { default: 'Upcoming' } })}
-          ${picture}
-          ${HeadingComponent.render({ tag: 'h4', size: 'xsmall', slots: { default: title } })}`
-      }
-    })
-    const comic = html`
-      <div class="tw:grid tw:w-23 tw:grid-cols-2 tw:grid-rows-[34px_34px] tw:gap-1">
-        ${PANEL_DELAYS.map(delay => html`<span class="tw:border tw:border-edge tw:bg-sunk tw:animate-yo-pop tw:motion-reduce:animate-none ${delay}"></span>`)}
-      </div>`
+  static upcoming (step) {
+    const at = steps => steps.includes(step)
+    const isDocument = at(['document', 'downloading', 'done'])
+    const lines = widths => widths.map(width => html`<span class="tw:block tw:h-1 tw:bg-hint ${width}"></span>`)
+    const chrome = isDocument ? 'tw:h-0 tw:opacity-0 tw:border-b-0' : 'tw:h-4 tw:border-b'
+    const aside = at(['page']) ? 'tw:w-8 tw:opacity-100 tw:ms-2' : 'tw:w-0 tw:opacity-0 tw:ms-0'
     const page = html`
-      <div class="tw:flex tw:h-18 tw:items-center tw:gap-2">
-        <span class="tw:flex tw:w-13 tw:flex-col tw:gap-1.25 tw:p-2 tw:border tw:border-line">
-          ${['tw:w-full', 'tw:w-[90%]', 'tw:w-[95%]', 'tw:w-[60%]'].map(width => html`<span class="tw:h-0.75 tw:bg-hint ${width}"></span>`)}
-        </span>
-        <span class="tw:relative tw:w-10 tw:h-0.5 tw:bg-ink"><span class="${DOT}"></span></span>
-        ${IconComponent.render({ values: { name: 'file' } })}
+      <div class="tw:relative tw:flex tw:w-28 tw:md:w-36 tw:aspect-[3/4] tw:shrink-0 tw:flex-col tw:overflow-hidden tw:bg-surface tw:border ${MORPHS}
+        ${isDocument ? 'tw:border-ink tw:shadow-hard' : 'tw:border-line'}">
+        <div class="tw:flex tw:items-center tw:gap-1 tw:px-1.5 tw:border-line tw:overflow-hidden ${MORPHS} ${chrome}">
+          ${[1, 2, 3].map(() => html`<span class="tw:size-1 tw:border tw:border-hint"></span>`)}
+        </div>
+        <div class="tw:flex tw:flex-1 tw:p-2.5 tw:min-h-0">
+          <div class="tw:flex tw:flex-1 tw:flex-col tw:gap-1.5 tw:min-w-0">
+            <span class="tw:block tw:h-1.5 tw:w-4/5 tw:bg-ink"></span>
+            ${lines(['tw:w-full', 'tw:w-11/12', 'tw:w-full'])}
+            <span class="tw:block tw:h-6 tw:bg-line"></span>
+            ${lines(['tw:w-full', 'tw:w-5/6', 'tw:w-full', 'tw:w-2/3'])}
+          </div>
+          <div class="tw:flex tw:shrink-0 tw:flex-col tw:gap-1.5 tw:overflow-hidden ${MORPHS} ${aside}">
+            <span class="tw:block tw:h-10 tw:bg-line"></span>
+            <span class="tw:block tw:h-6 tw:bg-line"></span>
+          </div>
+        </div>
+        ${isDocument
+          ? html`<span class="tw:absolute tw:end-1.5 tw:bottom-1.5 ${ENTERS}">${LabelComponent.render({ size: 'small', slots: { default: 'PDF' } })}</span>`
+          : nothing}
+      </div>`
+    const line = html`
+      <div class="tw:relative tw:flex tw:h-5 tw:flex-1 tw:items-center tw:mx-3">
+        <span class="${FLOW_ACROSS}"></span>
+        ${step === 'downloading'
+          ? html`<span class="tw:absolute tw:flex tw:size-5 tw:items-center tw:justify-center tw:bg-sunk tw:[--yo-carried:20px] tw:animate-yo-carry tw:[animation-duration:3.6s]">
+              ${IconComponent.render({ values: { name: 'file' } })}
+            </span>`
+          : nothing}
+      </div>`
+    const tablet = html`
+      <div class="tw:flex tw:w-20 tw:md:w-24 tw:aspect-[3/4] tw:shrink-0 tw:flex-col tw:bg-surface tw:border-2 tw:border-ink tw:p-2">
+        <div class="tw:flex tw:flex-1 tw:flex-col tw:gap-1.5 tw:p-1.5 tw:border tw:border-line ${MORPHS} ${step === 'done' ? 'tw:opacity-100' : 'tw:opacity-0'}">
+          <span class="tw:block tw:h-1.5 tw:w-4/5 tw:bg-ink"></span>
+          ${lines(['tw:w-full', 'tw:w-11/12', 'tw:w-full', 'tw:w-5/6', 'tw:w-2/3'])}
+        </div>
       </div>`
     return html`
-      <div class="tw:flex tw:w-full tw:max-w-130 tw:flex-wrap tw:gap-4">
-        ${upcoming('Comics: CBR and CBZ', comic)}
-        ${upcoming('Web pages to documents', page)}
-        ${TextComponent.render({ tag: 'p', classes: 'tw:basis-full tw:text-center tw:italic', tone: 'muted', slots: { default: '…and many more.' } })}
+      <div class="tw:flex tw:w-full tw:max-w-110 tw:flex-col tw:items-center tw:gap-5">
+        ${LabelComponent.render({ variant: 'emphasis', slots: { default: 'Upcoming' } })}
+        <div class="tw:flex tw:w-full tw:items-center">${page}${line}${tablet}</div>
+        <div class="tw:flex tw:flex-col tw:items-center tw:gap-1 tw:text-center">
+          ${HeadingComponent.render({ tag: 'h4', size: 'xsmall', slots: { default: 'Web pages to documents' } })}
+          ${TextComponent.render({ font: 'ui', size: 'small', tone: step === 'done' ? 'success' : 'hint', slots: { default: UPCOMING_CAPTIONS[step] } })}
+        </div>
+        ${TextComponent.render({ tag: 'p', classes: 'tw:italic', tone: 'muted', slots: { default: '…and many more.' } })}
       </div>`
   }
 

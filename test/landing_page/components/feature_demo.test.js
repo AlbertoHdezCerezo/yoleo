@@ -81,10 +81,19 @@ describe('FeatureDemo', () => {
       expect(element.textContent).toContain('No other clouds')
     })
 
-    test('upcoming: a card for each feature on the way', async () => {
+    test('upcoming, page: web pages to documents, a web page with its menus and ads', async () => {
       const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'upcoming' })
 
-      expect([...element.querySelectorAll('h4')].map(heading => heading.textContent.trim())).toEqual(['Comics: CBR and CBZ', 'Web pages to documents'])
+      expect(element.querySelector('h4').textContent.trim()).toBe('Web pages to documents')
+      expect(element.textContent).toContain('A web page, with its menus and ads')
+      expect(element.textContent).not.toContain('PDF')
+    })
+
+    test('upcoming, downloading: the document, a PDF, on its way to the reMarkable', async () => {
+      const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'upcoming', values: { step: 3 } })
+
+      expect(element.textContent).toContain('PDF')
+      expect(element.textContent).toContain('Downloading to your reMarkable')
     })
   })
 
@@ -116,10 +125,11 @@ describe('FeatureDemo', () => {
       expect(stepOf(element)).toBe(2)
     })
 
-    test('the demos drawn once have no steps to play', async () => {
-      await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'upcoming' })
+    test('the privacy demo has no steps to play', async () => {
+      const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'privacy' })
 
-      expect(jest.getTimerCount()).toBe(0)
+      await jest.advanceTimersByTimeAsync(20000)
+      expect(stepOf(element)).toBe(0)
     })
   })
 
@@ -131,9 +141,9 @@ describe('FeatureDemo', () => {
       const { element } = await mountOnPage(FeatureDemoComponent, { id: 'demo', demo: 'download' })
 
       element.remove()
-      await jest.advanceTimersByTimeAsync(0)
+      await jest.advanceTimersByTimeAsync(20000)
 
-      expect(jest.getTimerCount()).toBe(0)
+      expect(stepOf(element)).toBe(0)
     })
   })
 })

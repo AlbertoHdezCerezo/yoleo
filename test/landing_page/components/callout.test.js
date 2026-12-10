@@ -26,7 +26,7 @@ describe('Callout', () => {
       const { element } = await mount(CalloutComponent, { id: 'callout', slots: SLOTS })
 
       expect(element.localName).toBe('div')
-      expect([...element.classList]).toEqual(expect.arrayContaining(['tw:relative', 'tw:bg-ink', 'tw:text-on-ink', 'tw:md:w-65']))
+      expect([...element.classList]).toEqual(expect.arrayContaining(['tw:relative', 'tw:bg-ink', 'tw:text-on-ink', 'tw:md:w-80']))
       expect(arrowOf(element).getAttribute('aria-hidden')).toBe('true')
       expect(paragraphsOf(element).map(paragraph => paragraph.textContent.trim())).toEqual([STEP, TITLE, TEXT])
       expect(paragraphsOf(element)[0].dataset.controller).toBe('yo-ui--eyebrow')

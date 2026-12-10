@@ -9,7 +9,7 @@ export default {
 // no role claims still shows, under "Other", so nothing the theme
 // defines is hidden.
 const ROLES = [
-  ['Surfaces', ['page', 'surface', 'sunk', 'track']],
+  ['Surfaces', ['page', 'surface', 'sunk', 'track', 'band']],
   ['Text', ['ink', 'ink-muted', 'hint', 'on-ink']],
   ['Borders and shadow', ['line', 'edge', 'shadow']],
   ['States', ['success', 'success-tint', 'success-on', 'attention', 'attention-tint', 'attention-on', 'danger', 'danger-tint', 'danger-on']],

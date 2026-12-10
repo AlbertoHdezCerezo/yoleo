@@ -69,6 +69,9 @@
   --yo-track: light-dark(var(--yo-gray-200), var(--yo-gray-700));
   /* the veil behind a modal dialog, the same in light and dark: the only translucent surface */
   --yo-backdrop: color-mix(in srgb, var(--yo-gray-950) 55%, transparent);
+  /* a dark band across a page (the website's store band), dark in either appearance: its content
+     is drawn in the dark appearance (data-appearance="dark") */
+  --yo-band: light-dark(var(--yo-gray-900), var(--yo-gray-950));
 
   /* ---- Text -------------------------------------------------- */
   --yo-ink: light-dark(var(--yo-gray-900), var(--yo-gray-50));

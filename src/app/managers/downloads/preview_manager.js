@@ -1,40 +1,37 @@
-import { BaseManager } from '../../../lib/managers/index.js'
+import { TransferHost } from '../../../lib/transfer/index.js'
 import { Preview } from '../../downloads/preview.js'
-import { NoAccount } from '../../events/account/no_account.js'
-import { DownloadPreviewed } from '../../events/downloads/download_previewed.js'
-import { PreviewDownload } from '../../events/downloads/preview_download.js'
 import { Account } from '../../models/account.js'
-import { NoAccountError } from '../../models/errors.js'
+import { BaseManager } from '../base_manager.js'
 
 /**
  * Says what a link would send and where, before it is sent (UC5, DL-5): the
  * file's format and size, the name and folder a download of it would have,
- * and the checks the view shows. It reads the file through the transfer
- * host, which runs in the background. With no account connected, the reader
- * sets YoLeo up first (DL-15), and nothing is fetched. The page asks for the
- * site's access at the reader's click, before triggering it (SE-9).
- * See docs/design/downloads.md#previewing.
+ * and the checks the view shows. It runs in the page and is called directly:
+ * it reads the file through a transfer host of the page's own, and keeps
+ * nothing, so the popup closing mid-preview is harmless. With no account
+ * connected, the reader sets YoLeo up first (DL-15), and nothing is fetched.
+ * The page asks for the site's access at the reader's click, before calling
+ * it (SE-9). Links, names and sites are never logged (SE-5). See
+ * docs/design/downloads.md#previewing.
  *
  * @example
- * const reply = await Managers.Downloads.Preview.trigger(context, { link })
- * reply instanceof DownloadPreviewed // reply.preview, a PreviewRecord
- * reply instanceof NoAccount         // set YoLeo up first
+ * try {
+ *   const preview = await Managers.Downloads.Preview.call(link)
+ *   preview.toObject() // { url, site, format, size, name, folderPath, checks, … }
+ * } catch (error) {
+ *   // NoAccountError: set YoLeo up first
+ * }
  */
 export class PreviewManager extends BaseManager {
-  static {
-    this.triggeredBy(PreviewDownload)
-    this.repliesWith(DownloadPreviewed, NoAccount)
-    this.rescues(NoAccountError, NoAccount)
-  }
-
   /**
-   * @param {PreviewDownload} event
-   * @returns {Promise<DownloadPreviewed>}
-   * @throws {NoAccountError} when no account is connected: replied to with a `NoAccount`
+   * @param {string} link a web address
+   * @param {object} [options]
+   * @param {TransferHost} [options.transfers] the page's own host by default (`TransferHost.instantiate()`)
+   * @returns {Promise<Preview>}
+   * @throws {import('../../models/errors.js').NoAccountError} when no account is connected (DL-15)
    */
-  async run ({ link }) {
+  async call (link, { transfers = TransferHost.instantiate() } = {}) {
     await Account.connected()
-    const preview = await Preview.read(link, { transfers: this.services.transfers })
-    return this.reply(DownloadPreviewed, { preview: preview.toObject() })
+    return Preview.read(link, { transfers })
   }
 }

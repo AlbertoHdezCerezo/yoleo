@@ -34,7 +34,7 @@ const PLAIN_HTTP = 'http:'
 const PREVIEW_JOB_PREFIX = 'preview-'
 
 /**
- * @typedef {object} PreviewRecord what `DownloadPreviewed` carries, as the view shows it
+ * @typedef {object} PreviewRecord what `toObject()` gives, as the view shows it
  * @property {string} url the link
  * @property {string} site the link's host
  * @property {string | null} format the format the file's bytes show (`'pdf'`, `'html'`, …); null when it was not read
@@ -108,8 +108,8 @@ export class Preview {
    * drops it. Starting the download fetches it again.
    *
    * @param {string} link a web address
-   * @param {object} services
-   * @param {TransferHost} services.transfers fetches, parses and drops the file
+   * @param {object} options
+   * @param {TransferHost} options.transfers fetches, parses and drops the file
    * @returns {Promise<Preview>}
    * @throws {unknown} anything the transfer host throws besides a fetch's failure: a bug
    */

@@ -6,6 +6,7 @@ import { Job } from '../models/job.js'
 /** @typedef {import('./running_job.js').RunningJob} RunningJob */
 /** @typedef {import('../../lib/pipeline/index.js').Interruption} Interruption */
 /** @typedef {import('../../lib/pipeline/outcome.js').Outcome} Outcome */
+/** @typedef {import('../../lib/pipeline/job_progress.js').JobProgress} JobProgress */
 
 /**
  * Pulls pending jobs into the free slots of each lane and runs them through
@@ -19,11 +20,12 @@ import { Job } from '../models/job.js'
  * after another, so no job is started twice, or started while it is paused.
  *
  * Every change to a job the worker saves (its status, lane or step) is then
- * told to `onJobChange`, so the attempt the job runs can follow it.
+ * told to `onJobChange`, and its stages' progress to `onJobProgress`, so the
+ * attempt the job runs can follow it.
  *
  * @example
- * const worker = new BackgroundWorker({ lanes: [fetching, sending], logger, onJobChange: job => recorder.record(job) })
- * await worker.pull() // at start-up, and whenever a job is added
+ * const worker = new BackgroundWorker({ lanes: [fetching, sending], logger, onJobChange: job => recorder.recordJob(job), onJobProgress: (job, progress) => recorder.recordProgress(job, progress) })
+ * await worker.pull() // at start-up, and whenever a page queues a job
  * await worker.pause(jobId)
  * await worker.resume(jobId)
  * await worker.cancel(jobId)
@@ -35,6 +37,8 @@ export class BackgroundWorker {
   #logger
   /** @type {(job: Job) => Promise<void> | void} */
   #onJobChange
+  /** @type {(job: Job, progress: JobProgress) => Promise<void> | void} */
+  #onJobProgress
   /** @type {Promise<unknown>} the last turn, which the next one waits for */
   #lastTurn = Promise.resolve()
 
@@ -46,15 +50,20 @@ export class BackgroundWorker {
    *   change to its status, lane or step is saved; nothing unless given. What it throws is logged, and the job
    *   goes on. It is awaited within the worker's turn, so it must not await the worker's own methods (`pull`,
    *   `pause`, …), which would wait for that turn to end
+   * @param {(job: Job, progress: JobProgress) => Promise<void> | void} [options.onJobProgress] called with the
+   *   running job and its stage's progress, each time the stage reports it; nothing unless given. It is not
+   *   awaited, so a slow listener never holds the stage up; what it throws is logged at warning level
    */
-  constructor ({ lanes, logger, onJobChange = () => {} }) {
+  constructor ({ lanes, logger, onJobChange = () => {}, onJobProgress = () => {} }) {
     this.#lanes = lanes
     this.#logger = logger
     this.#onJobChange = onJobChange
+    this.#onJobProgress = onJobProgress
   }
 
   /**
-   * Starts the pending jobs whose turn it is, in every lane with a free slot.
+   * Starts the pending jobs whose turn it is, in every lane with a free slot:
+   * at start-up, whenever a page queues a job, and whenever a slot frees.
    *
    * @returns {Promise<void>} resolved once the jobs are started, not finished
    */
@@ -169,7 +178,8 @@ export class BackgroundWorker {
         onChange: ({ status }) => {
           running.record(status)
           return this.#save(job, () => job.recordStep(status))
-        }
+        },
+        onProgress: progress => this.#onJobProgress(job, progress)
       })
       await this.#inTurn(() => this.#leave(lane, job, outcome, running))
     } finally {
@@ -207,7 +217,7 @@ export class BackgroundWorker {
     if (status === 'failed') await this.#save(job, () => job.fail(failure))
     else if (status === 'paused') await this.#save(job, () => job.pause({ input: output, resumeFrom, resumeMidStage }))
     else if (status === 'cancelled') await this.#save(job, () => job.cancel())
-    else if (lane.next === null) await this.#save(job, () => job.succeed())
+    else if (lane.next === null) await this.#save(job, () => job.succeed({ output }))
     else await this.#moveToNextLane(lane, job, output, interruption)
   }
 

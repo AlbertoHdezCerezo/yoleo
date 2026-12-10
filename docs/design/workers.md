@@ -49,22 +49,30 @@ A lane keeps a `RunningJob` for each job running in it (`occupy`, `release`, `ru
 
 ## Starting in the background
 
-`startBackground` ([background.md](background.md#the-worker-and-what-it-shares)) builds the worker with the two lanes above, their stages sharing the background's transfer host, which holds a file from its fetch to its send, and a `SiteAccess` on the browser's `permissions`. Work is queued by saving a job pending in its first lane; how a page that queues one tells the worker to pull comes with Downloads.Start ([#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)) and [#362](https://github.com/AlbertoHdezCerezo/yoleo/issues/362):
+`startBackground` ([background.md](background.md#the-worker-and-what-it-shares)) builds the worker with the two lanes above, their stages sharing the background's transfer host, which holds a file from its fetch to its send, and a `SiteAccess` on the browser's `permissions`. Work is queued by saving a job pending in its first lane, in a page (Downloads.Start, [downloads.md](downloads.md#downloadsstart)). The worker reads its waiting jobs from the vault, not from memory, so a queued job is not lost when the background stops; but the vault tells nobody when a job is saved, so the page then publishes `JobQueued`, and the background pulls on hearing it:
 
 ```js
-await new Job({ type: 'download', lane: 'fetch', input: { link, sizeLimit, … }, queuedAt }).save()
-await worker.pull()
+// the page
+await new Job({ type: JobType.DOWNLOAD, lane: 'fetch', input: { attemptId, link, sizeLimit, … }, queuedAt }).save()
+await context.publish(new JobQueued({}, { sender: context.sender }))
+
+// startBackground
+JobQueued.subscribe(new MessageClient({ runtime, sender: 'background', logger }), () => worker.pull())
 ```
 
-Once the router listens, `startBackground` pulls once, without awaiting, so the jobs left pending start. The pull waits for the database; when it cannot open, the failure is logged by its name. Jobs left `running` by a background that stopped are not taken up yet ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)).
+Its listener is added synchronously, as the router's is, so a `JobQueued` that wakes the background is heard. Once the router listens, `startBackground` pulls once, without awaiting, so the jobs left pending start. The pull waits for the database; when it cannot open, the failure is logged by its name. Jobs left `running` by a background that stopped are not taken up yet ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)).
 
 ## Hearing about a job's changes
 
 ```js
-new BackgroundWorker({ lanes, logger, onJobChange: async job => { … } })
+new BackgroundWorker({ lanes, logger, onJobChange: async job => { … }, onJobProgress: (job, progress) => { … } })
 ```
 
-After each change the worker saves to a job (started, a step recorded, moved to the next lane, succeeded, failed, paused, resumed or cancelled), it calls `onJobChange` with the job and awaits it, so whoever follows the job (the attempt it runs, [#331](https://github.com/AlbertoHdezCerezo/yoleo/issues/331)) sees each status, lane and step in order. It is optional; the background gives none yet. What it throws is logged at error level, with the job's id and lane: the job is already saved, so it goes on. It runs within the worker's turn ([Pulling](#pulling)), holding up the next pull, pause or cancel: keep it short, and never await the worker's own methods from it, which would wait for that same turn.
+After each change the worker saves to a job (started, a step recorded, moved to the next lane, succeeded, failed, paused, resumed or cancelled), it calls `onJobChange` with the job and awaits it, so whoever follows the job (the attempt it runs: the `DownloadRecorder`, [downloads.md](downloads.md#the-downloadrecorder)) sees each status, lane and step in order. It is optional. What it throws is logged at error level, with the job's id and lane: the job is already saved, so it goes on. It runs within the worker's turn ([Pulling](#pulling)), holding up the next pull, pause or cancel: keep it short, and never await the worker's own methods from it, which would wait for that same turn.
+
+`onJobProgress` is called with the running job and its stage's progress (a `JobProgress`, `{ done, total }`), each time the stage reports it ([pipeline.md](pipeline.md)). It is not awaited, so a slow listener never holds the stage up; what it throws is logged at warning level. The recorder throttles what it records of it.
+
+A job that gets through its last lane succeeds with that lane's output as its `output` (`job.succeed({ output })`, [models.md](models.md#job)): for a download, the sent document's `documentId`.
 
 ## Whose turn it is
 

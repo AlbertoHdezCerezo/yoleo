@@ -20,12 +20,14 @@ const MOST_TURNS = 200
  */
 class StageControl {
   #finishers = new Map()
+  #reporters = new Map()
   #running = new Map()
   #mostRunning = new Map()
   #runs = []
 
-  async run (stage, name, { signal, resuming }) {
+  async run (stage, name, { signal, resuming, onProgress }) {
     this.#runs.push({ stage, name, resuming })
+    this.#reporters.set(`${stage} ${name}`, onProgress)
     this.#running.set(stage, [...this.running(stage), name])
     this.#mostRunning.set(stage, Math.max(this.mostRunning(stage), this.running(stage).length))
     try {
@@ -40,6 +42,10 @@ class StageControl {
 
   finish (stage, name, result = {}) {
     this.#finishers.get(`${stage} ${name}`).resolve(result)
+  }
+
+  report (stage, name, progress) {
+    this.#reporters.get(`${stage} ${name}`)(progress)
   }
 
   fail (stage, name) {
@@ -168,6 +174,22 @@ describe('BackgroundWorker', () => {
       expect(changes.map(([, status]) => status)).toEqual(['paused', 'pending', 'cancelled'])
     })
 
+    test("tells onJobProgress of each stage's progress, with the running job", async () => {
+      const heard = []
+      const following = new BackgroundWorker({
+        lanes: [fetching(), sending()],
+        logger: new Logger({ store }),
+        onJobProgress: (job, progress) => { heard.push([job.input.name, job.status, progress.stage, progress.done, progress.total]) }
+      })
+      await queue('a')
+
+      await following.pull()
+      await eventually(() => control.running('fetch').includes('a'))
+      control.report('fetch', 'a', { fraction: 0.5, done: 5, total: 10 })
+
+      expect(heard).toEqual([['a', 'running', 'fetch', 5, 10]])
+    })
+
     test('logs what onJobChange throws at error level, with the job id and lane, and the job goes on', async () => {
       const deaf = new BackgroundWorker({
         lanes: [fetching(), sending()],
@@ -238,7 +260,7 @@ describe('BackgroundWorker', () => {
       expect((await Job.search({ lane: 'send', status: 'pending' }))).toHaveLength(2)
     })
 
-    test('records a job that gets through its last lane as succeeded, and frees its slot', async () => {
+    test('records a job that gets through its last lane as succeeded, with what the lane handed on, and frees its slot', async () => {
       await queue('a')
       await queue('b')
       await worker.pull()
@@ -248,9 +270,10 @@ describe('BackgroundWorker', () => {
       await eventually(() => control.running('send').length === 1)
 
       const [first] = control.running('send')
-      control.finish('send', first)
+      control.finish('send', first, { documentId: 'document-fixture' })
 
       await eventually(async () => (await jobNamed(first)).status === 'succeeded')
+      expect((await jobNamed(first)).output).toMatchObject({ name: first, documentId: 'document-fixture' })
       await eventually(() => control.running('send').length === 1 && control.running('send')[0] !== first)
     })
 

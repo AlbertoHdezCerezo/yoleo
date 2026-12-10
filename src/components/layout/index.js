@@ -1,0 +1,12 @@
+// Written by scripts/registries.js from the files in this folder. Do not edit.
+export { default as AppFooter } from './app_footer_controller.js'
+export { default as AreaHeader } from './area_header_controller.js'
+export { default as CloudStatusIndicator } from './cloud_status_indicator_controller.js'
+export { default as ListDetailLayout } from './list_detail_layout_controller.js'
+export { default as ManagerPage } from './manager_page_controller.js'
+export { default as NavRail } from './nav_rail_controller.js'
+export { default as NavRailItem } from './nav_rail_item_controller.js'
+export { default as PanelFrame } from './panel_frame_controller.js'
+export { default as SidePanelPinnedArea } from './side_panel_pinned_area_controller.js'
+export { default as TopBar } from './top_bar_controller.js'
+export { default as TopBarTab } from './top_bar_tab_controller.js'

@@ -136,12 +136,12 @@ describe('Job', () => {
   })
 
   describe('#succeed', () => {
-    test('saves it as succeeded', async () => {
+    test('saves it as succeeded, with what its last lane handed on', async () => {
       const job = await savedJob({ status: 'running' })
 
-      await job.succeed()
+      await job.succeed({ output: { documentId: 'document-fixture' } })
 
-      expect((await Job.find(job.id)).status).toBe('succeeded')
+      expect(await Job.find(job.id)).toMatchObject({ status: 'succeeded', output: { documentId: 'document-fixture' } })
     })
   })
 

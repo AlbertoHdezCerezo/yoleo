@@ -7,9 +7,10 @@ src/app/initializers/
   popup.html, popup.js                 the popup
   side_panel.html, side_panel.js       the side panel
   manager.html, manager.js             the Manager
-  start_page.js                        startPage({ Layout, sender }): the logger, the database, the publisher, the context, the components, the layout
+  start_page.js                        startPage({ Layout, sender }): the logger, the database, the publisher, the context, the language, the components, the layout
 src/app/components/surfaces/
   base_layout.js                       BaseLayout: what the three layouts share
+  base_layout.yml                      the layouts' words: the sections' names, the cloud's status, the footer's
   popup/layout_component.js            Surfaces.Popup.Layout
   side_panel/layout_component.js       Surfaces.SidePanel.Layout
   manager/layout_component.js          Surfaces.Manager.Layout
@@ -28,7 +29,7 @@ src/lib/browser/manager_tab.js         ManagerTab: opens the Manager at a sectio
 
 Extension.js names each built page's folder after its manifest key, not after its source file, so `sender.js` knows the pages by their built paths (`PAGES`), and `test/manifest.test.js` checks both builds give those. The Manager is the options page: the page for YoLeo's settings, opened in a tab.
 
-Each page's HTML sets `lang="en"`, the title "YoLeo", the body's size and the page's colours (`tw:bg-page tw:text-ink`). Its script imports the fonts and the styles and calls `startPage` with its surface's layout and its sender:
+Each page's HTML sets `lang="en"`, which the layout replaces with the page's language, the title "YoLeo", the body's size and the page's colours (`tw:bg-page tw:text-ink`). Its script imports the fonts and the styles and calls `startPage` with its surface's layout and its sender:
 
 ```js
 // src/app/initializers/side_panel.js (the popup's and the Manager's differ only in these two names)
@@ -40,8 +41,9 @@ startPage({ Layout: Surfaces.SidePanel.Layout, sender: 'sidePanel' })
 1. a `Logger` keeping its logs in memory (`MemoryLogStore`), as the background does until the logs view decides where they go; its context names the page only ([SE-5](../requirements/non-functional-requirements.md#se-5));
 2. the database the page managers read (`BaseModel.useDatabase`), the background's, which the page shares ([managers.md](managers.md#managers-that-run-in-the-page));
 3. the page's `MessageClient`, with the page's sender: the models' publisher (`BaseModel.usePublisher`), since a model that publishes events, such as a notice's `NoticeCreated`, throws without one; and the page's application context, provided to the body ([messaging.md](messaging.md#application-context)) before any component connects;
-4. the components, registered with one Stimulus application;
-5. the surface's layout, rendered into the body with the manifest's version, at the section and item the page's address names (below).
+4. the page's language (`I18n.use`), which every template reads: the first of the browser's languages YoLeo speaks, else English, until the profile keeps one ([PR-1](../requirements/functional-requirements.md#pr-1)); see "Translations" in [components.md](components.md#translations);
+5. the components, registered with one Stimulus application;
+6. the surface's layout, rendered into the body with the manifest's version, at the section and item the page's address names (below).
 
 ## The layouts
 
@@ -62,6 +64,9 @@ Surfaces.Manager.Layout.render({
 | `item` | value | The item open in the section, whose detail it shows (`d12`), empty for none. It matches ListItem's `current`, the row whose detail is open, not select mode's `selected`. |
 | `cloudState` | value | The layout's own: `checking` at first, then what the check finds. |
 | `version` | value | Required: the manifest's, for the footer. |
+| `language` | value | The layout's own: it follows the page's language (`I18n`). A change renders the whole page again, in place, in the new language, and sets the document's `lang`; the Manager writes its tab's title again. |
+
+The layouts' words (the sections' names, the cloud status's labels, the footer's disclaimer) are in `base_layout.yml`, which the three layouts print; the product's name, YoLeo, is not translated.
 
 What each surface says of itself is a static member of its layout:
 
@@ -109,7 +114,7 @@ Only the current section is mounted: switching away disconnects its component, a
 
 ### The cloud's status
 
-When it connects, and when the CloudStatusIndicator is pressed, the layout sets `checking` at once ([PE-1](../requirements/non-functional-requirements.md#pe-1)) and calls `Managers.Cloud.ConnectivityCheck.call()` ([managers.md](managers.md#the-cloud-and-folders-managers)), a page manager: `connected`, `notConnected` or `noAccess`. A `CloudError` it throws (a `ProtocolError`, [SH-8](../requirements/functional-requirements.md#sh-8)) shows `notConnected`; any other error shows `notConnected` too, and goes to Stimulus's error handler. The layout also follows `CloudStatusChanged`, which the Account managers publish from another page. It passes the state, with its words, to the CloudStatusIndicator and to the section, whose banner or note says it ([UC45](../requirements/use-cases.md#uc45)).
+When it connects, and when the CloudStatusIndicator is pressed, the layout sets `checking` at once ([PE-1](../requirements/non-functional-requirements.md#pe-1)) and calls `Managers.Cloud.ConnectivityCheck.call()` ([managers.md](managers.md#the-cloud-and-folders-managers)), a page manager: `connected`, `notConnected` or `noAccess`. A `CloudError` it throws (a `ProtocolError`, [SH-8](../requirements/functional-requirements.md#sh-8)) shows `notConnected`; any other error shows `notConnected` too, and goes to Stimulus's error handler. The layout also follows `CloudStatusChanged`, which the Account managers publish from another page. It passes the state, with its words (`cloud.<state>` in `base_layout.yml`), to the CloudStatusIndicator and to the section, whose banner or note says it ([UC45](../requirements/use-cases.md#uc45)).
 
 | State | The indicator's label |
 |---|---|

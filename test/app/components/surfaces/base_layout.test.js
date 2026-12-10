@@ -13,6 +13,7 @@ import { LayoutComponent as PopupLayout } from '../../../../src/app/components/s
 import { LayoutComponent as SidePanelLayout } from '../../../../src/app/components/surfaces/side_panel/layout_component.js'
 import { LayoutComponent as ManagerLayout } from '../../../../src/app/components/surfaces/manager/layout_component.js'
 import { BaseApi } from '../../../../src/lib/remarkable_cloud/base_api/base_api.js'
+import { DEFAULT_LANGUAGE, I18n } from '../../../../src/lib/i18n/index.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { restorePopoverMethods, stubPopoverMethods } from '../../../support/popover.js'
 import { indicatorOf, mountLayout, settle, stateOf, titleOf, unmountLayouts, VERSION } from './mount_layout.js'
@@ -36,6 +37,7 @@ beforeEach(() => {
 
 afterEach(() => {
   unmountLayouts()
+  I18n.use(DEFAULT_LANGUAGE)
   document.title = ''
   jest.restoreAllMocks()
   restorePopoverMethods()
@@ -119,6 +121,29 @@ describe('BaseLayout', () => {
 
       expect(stateOf(element)).toBe('noAccess')
     })
+
+    test('says the page\'s language in the document', async () => {
+      I18n.use('fr')
+      await mountLayout(PopupLayout)
+
+      expect(document.documentElement.lang).toBe('fr')
+    })
+
+    test.each(SURFACES)('in the %s, follows the page\'s language: the page renders again in place, in the new language', async (surface, Layout) => {
+      const { element, section } = await mountLayout(Layout, { section: 'downloads', item: 'd12', sampleSections: ['downloads'] })
+      const shown = section()
+      expect(titleOf(element)).toBe('Sample')
+
+      I18n.use('de')
+      await settle()
+
+      expect(titleOf(element)).toBe('Beispiel')
+      expect(document.documentElement.lang).toBe('de')
+      // the same section, with what the layout gave it: nothing started over
+      expect(section()).toBe(shown)
+      expect(shown.itemValue).toBe('d12')
+      expect(stateOf(element)).toBe('connected')
+    })
   })
 
   describe('#disconnect', () => {
@@ -130,6 +155,16 @@ describe('BaseLayout', () => {
       context.publish(new CloudStatusChanged({ state: 'noAccess' }, { sender: 'manager' }))
 
       expect(layout.cloudStateValue).toBe('connected')
+    })
+
+    test('stops following the page\'s language', async () => {
+      const { element, layout } = await mountLayout(PopupLayout)
+      element.remove()
+      await settle()
+
+      I18n.use('es')
+
+      expect(layout.languageValue).toBe('en')
     })
   })
 

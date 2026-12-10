@@ -13,8 +13,8 @@ const TITLE_SEPARATOR = ' · '
  * current section inside it. It shows every section, the profile and the
  * set-up wizard too, and opens on the one its address names
  * (`?section=…&item=…`, read once by the page). With no account it opens on
- * the wizard (UC1). The tab's title follows the section, so the tab and
- * screen readers say where the user is.
+ * the wizard (UC1). The tab's title follows the section and the language,
+ * so the tab and screen readers say where the user is.
  * See BaseLayout and docs/design/pages.md.
  *
  * @example
@@ -43,8 +43,22 @@ export class LayoutComponent extends BaseLayout {
 
   /** The section has rendered: the tab's title follows it. */
   sectionValueChanged () {
-    document.title = `${BaseLayout.titleOf(this.sectionValue)}${TITLE_SEPARATOR}${NAVIGATION_LABEL}`
+    this.#writeTitle()
     super.sectionValueChanged()
+  }
+
+  /**
+   * The page has rendered in the language: the tab's title follows it.
+   *
+   * @param {string} language
+   */
+  languageValueChanged (language) {
+    super.languageValueChanged(language)
+    this.#writeTitle()
+  }
+
+  #writeTitle () {
+    document.title = `${BaseLayout.titleOf(this.sectionValue)}${TITLE_SEPARATOR}${NAVIGATION_LABEL}`
   }
 
   async #setUpFirst () {

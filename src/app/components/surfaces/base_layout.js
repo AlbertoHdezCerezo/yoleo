@@ -4,7 +4,9 @@ import { ConnectivityCheckManager } from '../../managers/cloud/connectivity_chec
 import { ManagerTab } from '../../../lib/browser/index.js'
 import { BaseComponent, html, StimulusValueTypes } from '../../../lib/ui_framework/index.js'
 import { BaseApi } from '../../../lib/remarkable_cloud/base_api/base_api.js'
+import { DEFAULT_LANGUAGE, I18n, LANGUAGES } from '../../../lib/i18n/index.js'
 import { SectionComponent } from '../layout/section_component.js'
+import translations from './base_layout.yml.js'
 
 /** The section every page opens on, unless told otherwise. */
 export const NEW_DOWNLOAD = 'new-download'
@@ -12,34 +14,23 @@ export const NEW_DOWNLOAD = 'new-download'
 /** The sections the rail and the top bar lead to, in their order. */
 export const RAIL_SECTIONS = Object.freeze([NEW_DOWNLOAD, 'downloads', 'documents', 'notices', 'configurations'])
 
-/**
- * Each section's name, and the rail's and the top bar's icon for those in
- * them (CU-1: the layouts' words).
- */
-const SECTION_WORDS = Object.freeze({
-  [NEW_DOWNLOAD]: { title: 'New download', icon: 'plus' },
-  downloads: { title: 'Downloads', icon: 'list' },
-  documents: { title: 'Documents', icon: 'file' },
-  notices: { title: 'Notices', icon: 'bell' },
-  configurations: { title: 'Configurations', icon: 'sliders' },
-  profile: { title: 'Profile and preferences' },
-  pairing: { title: 'Set up' }
+/** The rail's and the top bar's icon for each of their sections. Their names are in base_layout.yml. */
+const SECTION_ICONS = Object.freeze({
+  [NEW_DOWNLOAD]: 'plus',
+  downloads: 'list',
+  documents: 'file',
+  notices: 'bell',
+  configurations: 'sliders'
 })
 
 /** The layout's own state of the cloud while it waits for the check, besides the check's states. */
 const CHECKING = 'checking'
 
-/** The cloud status's words in each state: they name its button and show in its tooltip. */
-const CLOUD_LABELS = Object.freeze({
-  checking: 'Checking the reMarkable cloud…',
-  connected: 'reMarkable cloud: connected',
-  notConnected: 'reMarkable cloud: not connected',
-  noAccess: 'reMarkable cloud: no access'
-})
+/** The cloud's states; each one's words are in base_layout.yml. */
+const CLOUD_STATES = Object.freeze([CHECKING, 'connected', 'notConnected', 'noAccess'])
 
-/** The rail's and the top bar's name, the product's own. */
+/** The rail's and the top bar's name, the product's own: never translated. */
 export const NAVIGATION_LABEL = 'YoLeo'
-const DISCLAIMER = 'Not an official reMarkable product'
 
 /**
  * What the popup's, the side panel's and the Manager's layouts share: the
@@ -63,6 +54,11 @@ const DISCLAIMER = 'Not an official reMarkable product'
  * When it connects it checks the cloud (UC45, PE-1: `checking` at once),
  * and follows `CloudStatusChanged`.
  *
+ * Its words are in base_layout.yml, which every surface's layout reads. It
+ * follows the page's language (`I18n`) with its `language` value: a change
+ * renders the whole page again, in place, in the new language (PR-1), and
+ * sets the document's `lang`.
+ *
  * See docs/design/pages.md.
  */
 export class BaseLayout extends BaseComponent {
@@ -73,8 +69,11 @@ export class BaseLayout extends BaseComponent {
 
     this.value('section', StimulusValueTypes.String, { default: NEW_DOWNLOAD })
     this.value('item', StimulusValueTypes.String, { default: '' })
-    this.value('cloudState', StimulusValueTypes.String, { default: CHECKING, in: Object.keys(CLOUD_LABELS) })
+    this.value('cloudState', StimulusValueTypes.String, { default: CHECKING, in: CLOUD_STATES })
     this.value('version', StimulusValueTypes.String, { default: '' })
+    this.value('language', StimulusValueTypes.String, { default: DEFAULT_LANGUAGE, in: LANGUAGES })
+
+    this.translations(translations)
 
     this.validates('versionMustBeGiven', 'sectionMustBeShownHere')
   }
@@ -99,7 +98,7 @@ export class BaseLayout extends BaseComponent {
    * @returns {string} its name, as the rail and its header say it
    */
   static titleOf (section) {
-    return SECTION_WORDS[section].title
+    return BaseLayout.t(`sections.${section}`)
   }
 
   /**
@@ -129,7 +128,7 @@ export class BaseLayout extends BaseComponent {
     return Layout.frame(this, {
       sections: Layout.navigationItemsOf(this),
       section: Layout.currentSectionOf(this),
-      footer: { values: { version: this.version }, slots: { default: DISCLAIMER } }
+      footer: { values: { version: this.version }, slots: { default: this.t('disclaimer') } }
     })
   }
 
@@ -165,7 +164,7 @@ export class BaseLayout extends BaseComponent {
         avatar: { values: { name: '' } },
         [slot]: sections,
         cloudStatus: {
-          values: { state: layout.cloudState, label: CLOUD_LABELS[layout.cloudState] },
+          values: { state: layout.cloudState, label: layout.t(`cloud.${layout.cloudState}`) },
           actions: { check: layout.boundMethodToChildComponent('checkConnection') }
         }
       }
@@ -182,7 +181,7 @@ export class BaseLayout extends BaseComponent {
   static navigationItemsOf (layout) {
     return RAIL_SECTIONS.map(section => ({
       tag: 'button',
-      values: { label: BaseLayout.titleOf(section), icon: SECTION_WORDS[section].icon },
+      values: { label: BaseLayout.titleOf(section), icon: SECTION_ICONS[section] },
       current: section === layout.section,
       // the button's Stimulus param for the layout's action (`params.section`): render() takes no params for a parent's action
       data: { [`${layout.identifier}-section-param`]: section },
@@ -213,17 +212,31 @@ export class BaseLayout extends BaseComponent {
 
   /** @type {() => void} ends the subscription to `CloudStatusChanged` */
   #unsubscribe
+  /** @type {() => void} ends the subscription to the page's language */
+  #unsubscribeFromLanguage
   /** After a switch asked from inside a section, whose control is gone with it, the next section's title takes the focus. */
   #focusTitleAfterRender = false
 
-  /** Checks the cloud and follows its changes. */
+  /** Follows the page's language, checks the cloud and follows its changes. */
   connect () {
+    this.languageValue = I18n.language
+    this.#unsubscribeFromLanguage = I18n.subscribe(language => { this.languageValue = language })
     this.#unsubscribe = CloudStatusChanged.subscribe(contextOf(this.element), (event) => { this.cloudStateValue = event.state })
     this.checkConnection()
   }
 
   disconnect () {
+    this.#unsubscribeFromLanguage()
     this.#unsubscribe()
+  }
+
+  /**
+   * The page has rendered in the language: the document says it, for screen readers.
+   *
+   * @param {string} language
+   */
+  languageValueChanged (language) {
+    this.element.ownerDocument.documentElement.lang = language
   }
 
   /** The cloud status's `check`, and the first check: `checking` at once, then what the cloud says (PE-1). */

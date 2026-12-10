@@ -1,3 +1,6 @@
+import { DocumentLink } from '../../../lib/link_scraper/document_link.js'
+import { DocumentUrl } from '../../../lib/link_scraper/document_url.js'
+import { BaseApi } from '../../../lib/remarkable_cloud/base_api/base_api.js'
 import { Account } from '../../models/account.js'
 import { Attempt } from '../../models/attempt.js'
 import { AttemptState } from '../../models/attempt_states.js'
@@ -265,6 +268,101 @@ const sampleNotices = () => [
   })
 ]
 
+/** The paper on the sample page, and the other links whose preview the fixtures hold, by what they show. */
+export const SampleLinks = Object.freeze({
+  PAPER: 'https://arxiv.org/pdf/1706.03762v7',
+  SUPPLEMENTARY: 'https://arxiv.org/src/1706.03762v7/anc/supplementary.pdf',
+  SLIDES: 'https://arxiv.org/slides/1706.03762v7-talk.pdf',
+  UNREADABLE: 'https://journal.example/articles/missing.pdf',
+  OFFLINE: 'https://journal.example/articles/offline.pdf',
+  WEB_PAGE: 'https://blog.example/2026/reading-list',
+  UNSUPPORTED_FORMAT: 'https://council.example/minutes/october.doc',
+  OVER_SIZE_LIMIT: 'https://books.example/atlas-of-rivers.pdf',
+  OVER_CLOUD_LIMIT: 'https://maps.example/scans/coastline.pdf',
+  SENT_BEFORE: 'https://kitchen.example/winter-recipes.pdf',
+  PLAIN_HTTP: 'http://archive.example/papers/old-survey.pdf',
+  SEVERAL: 'http://books.example/collected-letters.pdf',
+  LONG_TEXTS: 'https://proceedings.example/volumes/2026/twelfth-international-workshop-on-the-history-of-typography-and-the-printed-book-volume-two.pdf'
+})
+
+/** @returns {DocumentLink[]} what the sample page links to, in page order */
+const samplePageLinks = () => [
+  new DocumentLink({ url: SampleLinks.PAPER, format: 'pdf', text: 'Attention Is All You Need' }),
+  new DocumentLink({ url: SampleLinks.SUPPLEMENTARY, format: 'pdf', text: 'Supplementary material' }),
+  new DocumentLink({ url: SampleLinks.SLIDES, format: 'pdf', text: 'Slides from the talk' })
+]
+
+/**
+ * @param {string} url
+ * @param {Partial<import('../../downloads/preview.js').PreviewRecord>} [record] what differs from a ready PDF
+ * @returns {import('../../downloads/preview.js').PreviewRecord} as `DownloadPreviewed` carries it
+ */
+const preview = (url, record = {}) => ({
+  url,
+  site: new DocumentUrl(url).hostname,
+  format: 'pdf',
+  title: null,
+  fileName: null,
+  author: null,
+  size: 2_200_000,
+  pages: null,
+  name: new DocumentUrl(url).documentName,
+  folderPath: DEFAULT_FOLDER_PATH,
+  checks: [],
+  ...record
+})
+
+const SENT_ON = { sentAt: at('09:02'), folderPath: '/Cooking' }
+
+/** @returns {Record<string, import('../../downloads/preview.js').PreviewRecord>} by URL: one ready, one for each check, several, long texts */
+const samplePreviews = () => Object.fromEntries([
+  preview(SampleLinks.PAPER, {
+    title: 'Attention Is All You Need',
+    fileName: '1706.03762v7.pdf',
+    author: 'Vaswani et al.',
+    pages: 15,
+    name: 'Attention Is All You Need'
+  }),
+  preview(SampleLinks.UNREADABLE, { format: null, size: null, checks: [{ kind: 'unreadable', status: 404 }] }),
+  preview(SampleLinks.OFFLINE, { format: null, size: null, checks: [{ kind: 'offline', site: 'journal.example' }] }),
+  preview(SampleLinks.WEB_PAGE, { format: 'html', size: 48_000, checks: [{ kind: 'webPage' }] }),
+  preview(SampleLinks.UNSUPPORTED_FORMAT, { format: 'doc', size: 310_000, checks: [{ kind: 'unsupportedFormat', format: 'doc' }] }),
+  preview(SampleLinks.OVER_SIZE_LIMIT, {
+    size: 48 * MEGABYTE,
+    folderPath: '/Books',
+    checks: [{ kind: 'overSizeLimit', size: 48 * MEGABYTE, limit: 20 * MEGABYTE, site: 'books.example' }]
+  }),
+  preview(SampleLinks.OVER_CLOUD_LIMIT, { size: 140 * MEGABYTE, checks: [{ kind: 'overCloudLimit', size: 140 * MEGABYTE, limit: 100 * MEGABYTE }] }),
+  preview(SampleLinks.SENT_BEFORE, { size: 3_100_000, folderPath: '/Cooking', checks: [{ kind: 'sentBefore', ...SENT_ON }] }),
+  preview(SampleLinks.PLAIN_HTTP, { checks: [{ kind: 'plainHttp' }] }),
+  preview(SampleLinks.SEVERAL, {
+    size: 26 * MEGABYTE,
+    folderPath: '/Books',
+    checks: [
+      { kind: 'overSizeLimit', size: 26 * MEGABYTE, limit: 20 * MEGABYTE, site: 'books.example' },
+      { kind: 'sentBefore', sentAt: at('08:15'), folderPath: '/Books' },
+      { kind: 'plainHttp' }
+    ]
+  }),
+  preview(SampleLinks.LONG_TEXTS, {
+    title: 'Proceedings of the twelfth international workshop on the history of typography and the printed book, volume two: ' +
+      'type specimens, foundries and the trade in letters across northern Europe',
+    pages: 1_284,
+    size: 87_400_000,
+    name: 'Proceedings of the twelfth international workshop on the history of typography and the printed book, volume two',
+    folderPath: '/Reading/Conferences/History of typography/Proceedings'
+  })
+].map(record => [record.url, record]))
+
+/** @returns {BaseApi.Folder[]} My files › Books, Papers, YoLeo › Papers, as the cloud lists them */
+const sampleFolders = () => [
+  new BaseApi.Folder({ id: 'folder-books', name: 'Books', parentId: null }),
+  new BaseApi.Folder({ id: 'folder-papers', name: 'Papers', parentId: null }),
+  new BaseApi.Folder({ id: 'folder-yoleo', name: 'YoLeo', parentId: null }),
+  new BaseApi.Folder({ id: 'folder-yoleo-papers', name: 'Papers', parentId: 'folder-yoleo' }),
+  new BaseApi.Folder({ id: 'folder-cooking', name: 'Cooking', parentId: null })
+]
+
 /**
  * @param {import('../../../lib/models/index.js').BaseModel} model
  * @returns {Promise<void>}
@@ -282,7 +380,9 @@ async function saved (model) {
  * managers return: the reader's downloads with their attempts, the account,
  * the download configurations and the notices. Each is built in memory and saved by
  * `save`, through the models, so a story reads them as the extension does.
- * No fixture holds a token, a cookie or a pairing code (SE-5).
+ * It also holds what is never stored, for a story's answers to give: the
+ * links on the reader's page, the previews of links, and the cloud's
+ * folders. No fixture holds a token, a cookie or a pairing code (SE-5).
  *
  * @example
  * const fixtures = MockFixtures.sample()
@@ -299,9 +399,16 @@ export class MockFixtures {
   /** @type {Notice[]} */
   #notices
 
+  /** @type {DocumentLink[]} */
+  #pageLinks = samplePageLinks()
+  /** @type {Record<string, import('../../downloads/preview.js').PreviewRecord>} */
+  #previews = samplePreviews()
+  /** @type {BaseApi.Folder[]} */
+  #folders = sampleFolders()
+
   /**
    * @returns {MockFixtures} one download in each state, a connected account, the default and two websites'
-   *   configurations, and one notice of each kind
+   *   configurations, one notice of each kind; three documents on the page, a preview for each check, and five folders
    */
   static sample () {
     return new MockFixtures({
@@ -378,6 +485,21 @@ export class MockFixtures {
   /** @param {Notice[]} notices */
   set notices (notices) {
     this.#notices = notices
+  }
+
+  /** @returns {DocumentLink[]} the documents the reader's page links to, in page order; never stored */
+  get pageLinks () {
+    return this.#pageLinks
+  }
+
+  /** @returns {Record<string, import('../../downloads/preview.js').PreviewRecord>} previews by URL; never stored */
+  get previews () {
+    return this.#previews
+  }
+
+  /** @returns {BaseApi.Folder[]} the cloud's folders, each with its parent's id; never stored */
+  get folders () {
+    return this.#folders
   }
 
   /**

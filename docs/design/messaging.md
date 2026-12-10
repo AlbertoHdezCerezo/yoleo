@@ -114,6 +114,7 @@ src/app/context/
     mock_script.js                   MockScript and MockStep: timed broadcasts
     mock_fixtures.js                 MockFixtures and DownloadFixture: the sample models
     mock_vault.js                    MockVault: a story's own seeded vault
+    downloads_answers.js             DownloadsAnswers: Downloads.Preview and Downloads.Start, from the fixtures and the vault
 ```
 
 ### The contract
@@ -188,6 +189,9 @@ Page managers read the models straight from IndexedDB, so each story gets a **va
 | `account` | A connected `Account` (`reader@example.com`). `MockFixtures.accessLostAccount()` is the one whose access was lost ([PA-5](../requirements/functional-requirements.md#pa-5)); `null` gives the "no account" case. |
 | `configurations` | The default `DownloadConfiguration`, then two websites', by name. |
 | `notices` | A `Notice` of each kind, newest first, the first four unread. |
+| `pageLinks` | The `DocumentLink`s on the sample page (three arXiv links), what `Pages.Scan` gives. Never stored ([SE-8](../requirements/non-functional-requirements.md#se-8)). |
+| `previews` | The `DownloadPreviewed` records, by URL (`SampleLinks`): one ready, one for each check, one with several, one with long texts. Never stored. |
+| `folders` | The cloud's `BaseApi.Folder`s, some nested, what `Folders.List` lists through a `FolderTree`. Never stored. |
 
 ### In Storybook
 
@@ -195,9 +199,9 @@ Page managers read the models straight from IndexedDB, so each story gets a **va
 
 - **`loadApplicationContext`**, a loader, runs before each story renders: it builds `MockFixtures.sample()`, lets the story change it, opens the story's vault with it, then builds its `MockApplicationContext`. Both are in the story's `loaded`.
 - **`applicationContext`**, a decorator, wraps the story in an element (`display: contents`, so the layout is unchanged) that the context is provided to.
-- **`cleanUpApplicationContext`**, a `beforeEach`, stops the context's scripts and deletes the vault once the story is gone.
+- **`cleanUpApplicationContext`**, a `beforeEach`, stops the context's scripts, gives the page managers their own `call` back and deletes the vault once the story is gone.
 
-A story changes them through `parameters.applicationContext`: `sender` (`'popup'` unless given), `seed(fixtures)`, to change what is seeded, and `setUp(context)`, to set answers or play a script.
+A story changes them through `parameters.applicationContext`: `sender` (`'popup'` unless given), `seed(fixtures)`, to change what is seeded, `setUp(context)`, to set answers or play a script, and `calls()`, for the page managers that reach what Storybook has not: the browser's tabs (`Pages.Scan`) or the reMarkable cloud (`Folders.List`). `calls` gives a `Map` from the manager to what its `call` does in the story; `StoryCalls` replaces each one's `call` while the story shows, as the specs do with `jest.spyOn`, and puts it back after, unless a story loaded since replaced it again. Page managers that read the vault need none.
 
 ```js
 export const AccessLost = {
@@ -208,10 +212,19 @@ export const AccessLost = {
     }
   }
 }
+
+export const NoneFound = {
+  parameters: {
+    applicationContext: {
+      calls: () => new Map([[Managers.Pages.Scan, async () => []]]),
+      setUp: (context) => new DownloadsAnswers({ context, previews: MockFixtures.sample().previews }).register()
+    }
+  }
+}
 ```
 
 `BaseModel.useDatabase` sets one vault for the whole page, so on a docs page that renders several stories at once, page managers read the vault of the story loaded last. A Controls change loads the story again: a new vault, seeded afresh, so what was done in the story is reset. A vault is deleted when its story is left, not when the preview reloads, so a reload leaves a `yoleo-story-…` database behind in Storybook's origin.
 
 ## Not yet
 
-The events each area sends, and each view's mock answers with them; page scripts' restricted list, with the widget, whose content script will send its events as `'widget'` ([#335](https://github.com/AlbertoHdezCerezo/yoleo/issues/335)): until then the router answers any message that is not from a YoLeo page with `EventFailed` (`'INTERNAL'`).
+The events each area sends, and the mock answers of the sections other than New download (`DownloadsAnswers`); page scripts' restricted list, with the widget, whose content script will send its events as `'widget'` ([#335](https://github.com/AlbertoHdezCerezo/yoleo/issues/335)): until then the router answers any message that is not from a YoLeo page with `EventFailed` (`'INTERNAL'`).

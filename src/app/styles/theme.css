@@ -57,6 +57,22 @@
     0% { opacity: 1; }
     100% { opacity: 0.55; }
   }
+
+  /* the website's feature demos: a dot that travels along a line, a panel that pops in */
+  --animate-yo-travel: yo-travel 2s linear infinite;
+  --animate-yo-pop: yo-pop 6s infinite;
+
+  @keyframes yo-travel {
+    0% { left: 0; opacity: 0; }
+    15%, 85% { opacity: 1; }
+    100% { left: calc(100% - 8px); opacity: 0; }
+  }
+
+  @keyframes yo-pop {
+    0%, 8% { opacity: 0; transform: scale(0.3); }
+    14%, 86% { opacity: 1; transform: none; }
+    94%, 100% { opacity: 0; }
+  }
 }
 
 /* Semantic tokens, resolved at runtime through the theme's custom

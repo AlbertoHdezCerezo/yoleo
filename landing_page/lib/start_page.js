@@ -7,11 +7,12 @@ import * as Webpage from '../components/index.js'
 
 /**
  * Starts a page of the site: registers the Ui components, the extension's
- * NewDownload ones (the hero's demo runs its card) and the site's own
- * (`Webpage`) with Stimulus, and renders a `Webpage.Page` with the page's
- * content into the body. The content is a function, called once the
- * components are registered, since rendering one needs its identifier. Nothing is stored in the browser and nothing is
- * loaded from another host (see docs/design/landing_page.md).
+ * NewDownload ones (the hero's and the features' demos draw its card) and
+ * the site's own (`Webpage`) with Stimulus, and renders a `Webpage.Page`
+ * with the page's content into the body. The content is a function, called
+ * once the components are registered, since rendering one needs its
+ * identifier. Nothing is stored in the browser and nothing is loaded from
+ * another host (see docs/design/landing_page.md).
  *
  * @example
  * // landing_page/landing.js

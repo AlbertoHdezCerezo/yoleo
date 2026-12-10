@@ -6,5 +6,7 @@ export default {
   transform: {},
   testMatch: ['**/test/**/*.test.js'],
   // Writes every registry's index.js (scripts/registries.js) before the tests import them.
-  globalSetup: './test/support/global_setup.js'
+  globalSetup: './test/support/global_setup.js',
+  // Browser globals jsdom lacks, before any module loads.
+  setupFiles: ['./test/support/jsdom_globals.js']
 }

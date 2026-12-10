@@ -1,6 +1,6 @@
 import { BaseDefinition, duplicatesIn, propertyDescriptorOf } from '../../declarations/index.js'
 import * as Attributes from '../attributes/index.js'
-import { AttributeError, describe } from '../errors.js'
+import { ArgumentError, AttributeError, describe } from '../errors.js'
 import { HtmlTag } from '../html/html_tag.js'
 
 const DEFAULT_TAG = 'div'
@@ -20,7 +20,7 @@ export const FRAMEWORK_DATA = ['component', 'controller', 'action']
 // since templates and declaration functions read those by name on the same
 // object.
 const RENDER_ARGUMENTS = ['tag', 'id', 'values', 'props', 'classes', 'attributes', 'aria', 'data', 'slots', 'actions']
-const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimulus', 'boundMethodToChildComponent', 'withId']
+const RENDER_ARGUMENTS_MEMBERS = ['identifier', 'definition', 'htmlTag', 'stimulus', 'boundMethodToChildComponent', 't', 'withId']
 
 /**
  * A value or a variant: a variant is a value limited to its keys.
@@ -76,6 +76,8 @@ export class ComponentDefinition extends BaseDefinition {
   #actions = {}
   /** @type {string[]} the names of the component's static methods that validate its render arguments */
   #validations = []
+  /** @type {import('../../i18n/index.js').Translations | undefined} its sidecar translations, a parent's when it declares none */
+  #translations
 
   /**
    * @param {Function} component the subclass the copy belongs to
@@ -96,6 +98,7 @@ export class ComponentDefinition extends BaseDefinition {
     copy.#slotDeclarations = [...this.#slotDeclarations]
     copy.#actions = { ...this.#actions }
     copy.#validations = [...this.#validations]
+    copy.#translations = this.#translations
     return copy
   }
 
@@ -192,6 +195,11 @@ export class ComponentDefinition extends BaseDefinition {
     this.#validations.push(...names)
   }
 
+  /** @param {import('../../i18n/index.js').Translations} translations replacing a parent's */
+  declareTranslations (translations) {
+    this.#translations = translations
+  }
+
   /** @returns {{ name: string, allowed?: string[] }} the default tag, and the tags a caller may pick */
   get tag () {
     return this.#tag
@@ -253,6 +261,22 @@ export class ComponentDefinition extends BaseDefinition {
    */
   failedValidations (renderArguments) {
     return this.#validations.filter(name => !this.owner[name](renderArguments))
+  }
+
+  /**
+   * The key's text in its translations, in the page's language.
+   *
+   * @param {string} key
+   * @param {Record<string, unknown>} [args]
+   * @returns {string}
+   * @throws {ArgumentError} when the component declares no translations
+   * @throws {import('../../i18n/index.js').I18nError} when they have no text at the key, or it needs an argument not given
+   */
+  translate (key, args) {
+    if (this.#translations === undefined) {
+      throw new ArgumentError({ message: `${this.ownerName}: can't translate "${key}": it declares no translations`, component: this.ownerName, key })
+    }
+    return this.#translations.t(key, args)
   }
 
   /** @returns {Record<string, { type: Function, default: unknown }>} the values and variants, as Stimulus's `static values` */

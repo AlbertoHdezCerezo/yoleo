@@ -4,6 +4,7 @@ import { ComponentDefinition } from '../../../../../src/lib/ui_framework/compone
 import { SlotDeclaration } from '../../../../../src/lib/ui_framework/component/slots/slot_declaration.js'
 import { VariantDefinition } from '../../../../../src/lib/ui_framework/component/variant_definition.js'
 import { DeclarationError } from '../../../../../src/lib/declarations/index.js'
+import { DEFAULT_LANGUAGE, I18n, Translations } from '../../../../../src/lib/i18n/index.js'
 import { StimulusValueTypes } from '../../../../../src/lib/ui_framework/index.js'
 
 // A Stimulus controller with the mixin attached, as BaseComponent attaches it.
@@ -179,6 +180,41 @@ describe('ComponentDefinitionDsl', () => {
     test('declares the component\'s own validations by name, which a subclass inherits', () => {
       expect(Button.definition.failedValidations({})).toEqual([])
       expect(DangerButton.definition.failedValidations({})).toEqual(['linkMustHaveAnHref'])
+    })
+  })
+
+  describe('.translations', () => {
+    class Dialog extends DeclaringController {
+      static { this.translations(new Translations({ en: { close: 'Close' }, de: { close: 'Schließen' } })) }
+    }
+    class ConfirmationDialog extends Dialog {}
+    class NoticeDialog extends Dialog {
+      static { this.translations(new Translations({ en: { close: 'Dismiss' } })) }
+    }
+
+    afterEach(() => {
+      I18n.use(DEFAULT_LANGUAGE)
+    })
+
+    test('declares the sidecar translations the component prints', () => {
+      I18n.use('de')
+
+      expect(Dialog.definition.translate('close')).toBe('Schließen')
+    })
+
+    test('are inherited by a subclass, unless it declares its own', () => {
+      expect(ConfirmationDialog.definition.translate('close')).toBe('Close')
+      expect(NoticeDialog.definition.translate('close')).toBe('Dismiss')
+    })
+  })
+
+  describe('.t', () => {
+    class Dialog extends DeclaringController {
+      static { this.translations(new Translations({ en: { closeNamed: 'Close %{name}' } })) }
+    }
+
+    test('is a text of its translations, where no template runs', () => {
+      expect(Dialog.t('closeNamed', { name: 'Notices' })).toBe('Close Notices')
     })
   })
 })

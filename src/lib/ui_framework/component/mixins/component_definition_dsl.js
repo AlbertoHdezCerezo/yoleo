@@ -185,6 +185,40 @@ export const ComponentDefinitionDsl = definitionDsl(ComponentDefinition, {
   },
 
   /**
+   * Its sidecar translations: the module compiled from the YAML file next to
+   * it, whose texts its template prints with `this.t()`. A subclass reads
+   * its parent's unless it declares its own. See "Translations" in
+   * docs/design/components.md.
+   *
+   * @example
+   * import translations from './base_layout.yml.js'
+   * static { this.translations(translations) }
+   *
+   * @param {import('../../../i18n/index.js').Translations} translations
+   */
+  translations (translations) {
+    this.definition.declareTranslations(translations)
+  },
+
+  /**
+   * A text of its translations, in the page's language, where no template
+   * runs: a static helper, the tab's title. A template calls `this.t()`.
+   *
+   * @example
+   * document.title = BaseLayout.t('sections.downloads')
+   *
+   * @param {string} key dot-separated: `sections.downloads`
+   * @param {Record<string, unknown>} [args] the arguments its text names; `count` picks a plural's text
+   * @returns {string}
+   * @throws {import('../../errors.js').ArgumentError} when the component declares no translations
+   * @throws {import('../../../i18n/index.js').I18nError} when they have no text at the key, or it needs an argument
+   *   not given
+   */
+  t (key, args) {
+    return this.definition.translate(key, args)
+  },
+
+  /**
    * Rules of the component's own about its render arguments, beyond what each
    * declaration says, each a static method of that name. It receives the
    * render arguments (as the functions in `attribute()` do) and returns false

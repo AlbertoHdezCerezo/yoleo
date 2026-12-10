@@ -7,11 +7,13 @@ import { ComponentTemplateTools } from '../../../../../src/lib/ui_framework/comp
 import { ComponentStimulusAttributes } from '../../../../../src/lib/ui_framework/component/stimulus_attributes.js'
 import { ArgumentError } from '../../../../../src/lib/ui_framework/errors.js'
 import { HtmlTag } from '../../../../../src/lib/ui_framework/html/html_tag.js'
+import { DEFAULT_LANGUAGE, I18n, Translations } from '../../../../../src/lib/i18n/index.js'
 
 class Form extends BaseComponent {
   static {
     this.identifier = 'yo-downloads--form'
     this.target('list')
+    this.translations(new Translations({ en: { links: { one: '%{count} link', other: '%{count} links' } }, de: { links: { one: '%{count} Link', other: '%{count} Links' } } }))
   }
 
   start () {}
@@ -62,6 +64,19 @@ describe('ComponentTemplateTools', () => {
 
     test.each(['strat', 'connect', 'constructor', 'identifier'])('refuses %j, which the component does not define', (name) => {
       expect(() => new TemplateScope().boundMethodToChildComponent(name)).toThrow(ArgumentError)
+    })
+  })
+
+  describe('#t', () => {
+    afterEach(() => {
+      I18n.use(DEFAULT_LANGUAGE)
+    })
+
+    test('is a text of the component\'s translations, in the page\'s language', () => {
+      expect(new TemplateScope().t('links', { count: 1 })).toBe('1 link')
+
+      I18n.use('de')
+      expect(new TemplateScope().t('links', { count: 1200 })).toBe('1.200 Links')
     })
   })
 })

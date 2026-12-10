@@ -79,13 +79,14 @@ export class ManagerPageComponent extends BaseComponent {
   }
 
   /**
-   * The sunk background under the TopBar, with the wizard's card centred both ways.
+   * The sunk background under the TopBar, with the wizard's card centred
+   * both ways; a card taller than the window scrolls from its top.
    *
    * @param {import('../../../lib/ui_framework/component/render_arguments.js').ComponentRenderArguments} renderArguments
    * @returns {import('lit-html').TemplateResult}
    */
   static setupMain (renderArguments) {
-    const main = renderArguments.htmlTag('main', { classes: 'tw:flex-1 tw:flex tw:items-center tw:justify-center tw:min-h-0 tw:bg-sunk' })
+    const main = renderArguments.htmlTag('main', { classes: 'tw:flex-1 tw:flex tw:items-center-safe tw:justify-center tw:min-h-0 tw:overflow-y-auto tw:p-6 tw:bg-sunk' })
     return main.render(renderArguments.slots.default.render())
   }
 }

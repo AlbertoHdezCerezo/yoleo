@@ -32,7 +32,7 @@ const SETUP = { mode: 'setup', slots: { topBar: SETUP_BAR, default: CARD, footer
 const PAGE = ['tw:h-full', 'tw:flex', 'tw:flex-col', 'tw:bg-page', 'tw:text-ink', 'tw:font-ui']
 const COLUMN_HOLDER = ['tw:relative', 'tw:flex-1', 'tw:flex', 'tw:justify-center', 'tw:min-h-0']
 const COLUMN = ['tw:w-[1120px]', 'tw:max-w-full', 'tw:flex', 'tw:flex-col']
-const SETUP_MAIN = ['tw:flex-1', 'tw:flex', 'tw:items-center', 'tw:justify-center', 'tw:min-h-0', 'tw:bg-sunk']
+const SETUP_MAIN = ['tw:flex-1', 'tw:flex', 'tw:items-center-safe', 'tw:justify-center', 'tw:min-h-0', 'tw:overflow-y-auto', 'tw:p-6', 'tw:bg-sunk']
 
 const errorFrom = (attempt) => {
   try {

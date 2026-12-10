@@ -5,6 +5,8 @@ import { html } from 'lit-html'
 import { MockScript, MockStep } from '../../../context/mock/mock_script.js'
 import { CloudStatusChanged } from '../../../events/cloud/cloud_status_changed.js'
 import { ConnectivityCheckManager } from '../../../managers/cloud/connectivity_check_manager.js'
+import { ConnectManager } from '../../../managers/account/connect_manager.js'
+import { Account } from '../../../models/account.js'
 import { BaseApi } from '../../../../lib/remarkable_cloud/base_api/base_api.js'
 
 export default {
@@ -45,6 +47,23 @@ const answering = (check, applicationContext = {}) => ({
 })
 
 const CONNECTED = { applicationContext: answering(async () => 'connected') }
+
+/** Made-up: the cloud's id for the account is the user's (SE-5). */
+const CLOUD_ACCOUNT_ID = 'cloud-account-fixture'
+
+/**
+ * `Account.Connect` with the cloud answered by the story: after a while, the account is recorded in the story's
+ * vault, as the manager records it, and the other pages are told the cloud is connected.
+ *
+ * @param {object} context the page's application context
+ * @returns {Promise<Account>} the connected account
+ */
+const connect = async (context) => {
+  await new Promise(resolve => setTimeout(resolve, 1500))
+  const account = await Account.connect({ cloudAccountId: CLOUD_ACCOUNT_ID })
+  await context.publish(new CloudStatusChanged({ state: 'connected' }, { sender: context.sender }))
+  return account
+}
 
 /**
  * @param {unknown} content what a layout's render() returns
@@ -106,7 +125,7 @@ const cloudStories = (layout) => {
 }
 
 /**
- * The Manager's layout, with no section components yet, so each section shows its header with nothing under it.
+ * The Manager's layout. A section with no component yet shows its header with nothing under it.
  *
  * @param {{ current?: string, item?: string }} options
  * @returns {import('lit-html').TemplateResult}
@@ -137,19 +156,25 @@ export const Sections = {
   render: () => showcase(section({
     title: 'Sections',
     description: 'The rail’s five sections as the top bar’s tabs, and the two only the Manager shows: the profile, ' +
-      'behind the avatar, and the set-up wizard, with no tab current.'
+      'behind the avatar, with no tab current, and the set-up wizard, on the set-up page. The story’s vault has an ' +
+      'account, so the wizard says one is in use.'
   }, column(...LayoutComponent.sections.map(current => example(LayoutComponent.titleOf(current), layout({ current }))))))
 }
 
 export const SetUpFirst = {
   name: 'Set-up first',
   parameters: {
-    applicationContext: answering(async () => 'noAccess', { sender: 'manager', seed: (fixtures) => { fixtures.account = null } })
+    applicationContext: {
+      sender: 'manager',
+      seed: (fixtures) => { fixtures.account = null },
+      calls: () => new Map([[ConnectivityCheckManager, async () => 'noAccess'], [ConnectManager, connect]])
+    }
   },
   render: () => showcase(section({
     title: 'Set-up first',
-    description: 'With no account, the Manager opens on the set-up wizard, whatever section it was opened on (UC1). ' +
-      'Its component is not there yet, so it shows its header with nothing under it.'
+    description: 'With no account, the Manager opens on the set-up wizard, whatever section it was opened on (UC1): ' +
+      'the set-up page, with the TopBar in its set-up mode and the card centred. Connect connects after a while, and ' +
+      'the wizard’s end switches to New download or Configurations, where the cloud status shows it connected.'
   }, layout({ current: 'downloads' })))
 }
 

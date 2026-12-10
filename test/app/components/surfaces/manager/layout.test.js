@@ -10,6 +10,7 @@ import { ManagerTab } from '../../../../../src/lib/browser/manager_tab.js'
 import { register } from '../../../../../src/lib/ui_framework/registry.js'
 import { restorePopoverMethods, stubPopoverMethods } from '../../../../support/popover.js'
 import { LayoutComponent } from '../../../../../src/app/components/surfaces/manager/layout_component.js'
+import { PairingSectionComponent } from '../../../../../src/app/components/surfaces/manager/sections/pairing_section_component.js'
 import { mountLayout, settle, titleOf, unmountLayouts } from '../mount_layout.js'
 
 let openManager
@@ -48,6 +49,27 @@ describe('Surfaces.Manager.Layout', () => {
 
       expect(titleOf(element)).toBe('Profile and preferences')
       expect(element.querySelector('nav [aria-current="page"]')).toBeNull()
+    })
+
+    test('draws the wizard on the set-up page: the top bar with only its help, which opens in a new tab', async () => {
+      const { element } = await mountLayout(LayoutComponent, { section: 'pairing' })
+
+      expect(element.querySelector('[data-controller="yo-layout--manager-page"]').dataset.mode).toBe('setup')
+      expect(element.querySelector('[data-controller="yo-layout--top-bar"]').dataset.mode).toBe('setup')
+      expect(element.querySelector('nav [data-controller~="yo-layout--top-bar-tab"]')).toBeNull()
+      expect(element.querySelector('nav a').getAttribute('target')).toBe('_blank')
+    })
+
+    test('draws every other section on the sections\' page', async () => {
+      const { element } = await mountLayout(LayoutComponent, { section: 'profile' })
+
+      expect(element.querySelector('[data-controller="yo-layout--manager-page"]').dataset.mode).toBe('section')
+    })
+  })
+
+  describe('.sectionComponents', () => {
+    test('the wizard is the pairing section', () => {
+      expect(LayoutComponent.sectionComponents.pairing).toBe(PairingSectionComponent)
     })
   })
 

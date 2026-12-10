@@ -65,11 +65,13 @@ class CheckStage extends BaseStage {
 CheckStage.definition.name // 'check'
 ```
 
-## `definitionDsl` and `extend`
+## `definitionDsl`, `extend` and `include`
 
 `definitionDsl(Definition, ...declarationSets)` merges the declaration sets (plain objects of methods) into one mixin and adds the `definition` getter. The getter keeps one definition per class: the first class with the mixin (the base class) starts with `new Definition(Class)`, and each subclass with `parentDefinition.copy(Subclass)`, so a subclass adds to what it inherits without changing its parent. A member defined by two sets raises a `DeclarationError`, so composing sets never silently replaces a declaration.
 
 `extend(target, mixin)` works like Ruby's `extend`: the mixin's members become the class's static members, copied with `Object.defineProperties` so its getters and setters stay getters and setters. A base class extends itself with its DSL in its own `static {}` block. (The name follows Ruby, not JavaScript's `extends`: a class still `extends` its parent and `extend`s itself with a DSL.)
+
+`include(target, mixin)` works like Ruby's `include`: the mixin's members become the class's instance members, on its prototype, kept as getters and setters the same way. Then the mixin's `included(target)`, if it has one, is called with the class, to declare what the mixin needs in the class's definition (an association, a callback); `included` itself is not copied. A class includes a mixin in its `static {}` block: `include(this, Loggable)` gives a model `logger()` and `logStore()`, and declares its `logs` ([models.md › Loggable](models.md#loggable)).
 
 Each library has its own DSL rather than one shared by all, because their declarations differ: a component's `validates` takes static rules that receive the render arguments, a GraphQL `field` is read from the cloud's answers, and a stage declares neither. A declaration a library does not use is not given to it.
 

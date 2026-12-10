@@ -8,6 +8,7 @@
  * import { BaseDefinition, definitionDsl, extend } from '../declarations/index.js'
  */
 export { extend } from './extend.js'
+export { include } from './include.js'
 export { definitionDsl } from './definition_dsl.js'
 export { BaseDefinition } from './base_definition.js'
 export { FieldDeclaration } from './field_declaration.js'

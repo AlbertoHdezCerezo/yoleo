@@ -48,7 +48,7 @@ async function attemptIn (state) {
 
 describe('Attempt', () => {
   beforeEach(async () => {
-    const stores = ['downloads', 'attempts', 'jobs', 'accounts', 'downloadConfigurations']
+    const stores = ['downloads', 'attempts', 'jobs', 'accounts', 'downloadConfigurations', 'logs']
     const database = await Database.open({ version: 1, stores, indexedDB: new IDBFactory() })
     BaseModel.useDatabase(database)
     await Account.connect({ cloudAccountId: 'auth0|reader-fixture' })
@@ -57,10 +57,10 @@ describe('Attempt', () => {
   describe('constructor', () => {
     const validValues = { downloadId: 'download-1', number: 1, folderPath: '/YoLeo', documentName: NAME, configuration: { folderPath: '/YoLeo' }, startedAt: '2026-12-08T10:00:00.000Z' }
 
-    test('starts queued, with no job, progress, failure, document or log', async () => {
+    test('starts queued, with no job, progress, failure or document', async () => {
       const attempt = new Attempt(validValues)
 
-      expect(attempt).toMatchObject({ state: 'queued', jobId: null, progress: null, failure: null, documentId: null, format: null, sizeBytes: null, steps: [], lines: [], finishedAt: null })
+      expect(attempt).toMatchObject({ state: 'queued', jobId: null, progress: null, failure: null, documentId: null, format: null, sizeBytes: null, steps: [], finishedAt: null })
       expect(await attempt.validate()).toBe(true)
     })
 
@@ -263,20 +263,6 @@ describe('Attempt', () => {
       const attempt = await attemptIn('failed')
 
       expect(await rejectionOf(attempt.recordDocument({ format: 'pdf' }))).toBeInstanceOf(DownloadStateError)
-    })
-  })
-
-  describe('#appendLog', () => {
-    test('saves each line after the ones before, finished or not', async () => {
-      const { attempt } = await startedDownload()
-      const started = { at: '2026-12-08T10:00:00.000Z', level: 'info', stage: 'fetch', message: 'started' }
-      const cancelled = { at: '2026-12-08T10:00:05.000Z', level: 'info', stage: 'fetch', message: 'cancelled' }
-
-      await attempt.appendLog(started)
-      await attempt.recordJob(await savedJob({ status: 'cancelled' }))
-      await attempt.appendLog(cancelled)
-
-      expect((await Attempt.find(attempt.id)).lines).toEqual([started, cancelled])
     })
   })
 

@@ -12,7 +12,7 @@ import { TextComponent } from '../../../lib/ui_framework/components/text_compone
 
 /** @typedef {import('../../models/attempt.js').Attempt} Attempt */
 /** @typedef {import('../../models/attempt.js').AttemptStep} AttemptStep */
-/** @typedef {import('../../models/attempt.js').AttemptLine} AttemptLine */
+/** @typedef {import('../../../lib/logging/index.js').Log} Log */
 
 const { QUEUED, READING, SENDING, PAUSED, CANCELLED, INTERRUPTED, FAILED, ON_YOUR_REMARKABLE } = AttemptState
 
@@ -150,15 +150,15 @@ const FULL_PERCENT = 100
  * changes to sending, paused, failed or on your reMarkable (it was sent).
  * Every word comes from the caller, translated and formatted.
  *
- * **From the model.** `DownloadAttempt.optionsFor(attempt, { words })` gives
- * the options for an Attempt (`src/app/models/attempt.js`): one row per step
- * it went through, of the pipeline's three stages, each with the log lines
- * written in it. The view passes the words and the formats, and adds the id
- * and `open`.
+ * **From the model.** `DownloadAttempt.optionsFor(attempt, { logs, words })`
+ * gives the options for an Attempt (`src/app/models/attempt.js`) and its
+ * logs (`attempt.logs()`): one row per step it went through, of the
+ * pipeline's three stages, each with the logs written in it. The view passes
+ * the words and the formats, and adds the id and `open`.
  *
  * @example
  * // from the model
- * DownloadAttempt.render({ ...DownloadAttempt.optionsFor(attempt, { words }), id: `attempt-${attempt.id}` })
+ * DownloadAttempt.render({ ...DownloadAttempt.optionsFor(attempt, { logs: await attempt.logs(), words }), id: `attempt-${attempt.id}` })
  *
  * @example
  * // the same options, passed directly
@@ -210,18 +210,19 @@ export class DownloadAttemptComponent extends BaseComponent {
    * The card's options for an Attempt. The model drives the card: its state,
    * its progress while it goes, the configuration and folder it used, where
    * it stopped or was saved, and one row per step it went through, each with
-   * the log lines written in it, then one row for the stages it did not
-   * reach. A log line's tone follows its level. The view passes the words
+   * the logs written in it, then one row for the stages it did not reach. A
+   * log's tone follows its level, and its stage is its context's `stage`. The view passes the words
    * and the formats; whether the steps show, and the id, stay its own, as
    * they are for DownloadDetail.
    *
    * @param {Attempt} attempt one that started: not queued
    * @param {object} options
+   * @param {Log[]} options.logs its logs, oldest first, from `attempt.logs()`
    * @param {DownloadAttemptWords} options.words
    * @returns {import('../../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} the card's
    *   options, to which the view adds its id and whether it is open
    */
-  static optionsFor (attempt, { words }) {
+  static optionsFor (attempt, { logs, words }) {
     const heading = words.heading(attempt.number)
     const percent = DownloadAttemptComponent.#percentOf(attempt.progress)
     const bar = GOING.includes(attempt.state) && percent !== null
@@ -243,7 +244,7 @@ export class DownloadAttemptComponent extends BaseComponent {
         progress: bar ? { values: { value: percent, label: heading } } : null,
         details: { slots: { items: DownloadAttemptComponent.#detailsFor(attempt, words.details) } },
         summary: words.summary({ state: attempt.state, done, step: reached, steps: STAGES.length }),
-        steps: attempt.steps.map((step, index) => DownloadAttemptComponent.#stepFor(attempt, index, states[index], words)),
+        steps: attempt.steps.map((step, index) => DownloadAttemptComponent.#stepFor({ attempt, logs, index, state: states[index], words })),
         notReached: DownloadAttemptComponent.#notReachedFor(attempt.state, reached, words)
       }
     }
@@ -307,23 +308,25 @@ export class DownloadAttemptComponent extends BaseComponent {
 
   /**
    * One step as ListItem options: the stage's icon and name, its state line,
-   * and in its extra the bar while it has one, over the lines logged in it.
+   * and in its extra the bar while it has one, over the logs written in it.
    *
-   * @param {Attempt} attempt
-   * @param {number} index the step's position
-   * @param {string} state how it reads, as `StateLabel.forStep` draws it
-   * @param {DownloadAttemptWords} words
+   * @param {object} options
+   * @param {Attempt} options.attempt
+   * @param {Log[]} options.logs the attempt's
+   * @param {number} options.index the step's position
+   * @param {string} options.state how it reads, as `StateLabel.forStep` draws it
+   * @param {DownloadAttemptWords} options.words
    * @returns {object} ListItem options
    */
-  static #stepFor (attempt, index, state, words) {
+  static #stepFor ({ attempt, logs, index, state, words }) {
     const step = attempt.steps[index]
     const name = words.stages[step.stage]
     const bar = ['running', PAUSED].includes(state) && step.percent !== null
       ? ProgressBarComponent.render({ size: 'small', paused: state === PAUSED, values: { value: step.percent, label: name } })
       : null
-    const lines = attempt.lines
-      .filter(line => DownloadAttemptComponent.#stepIndexOf(attempt.steps, line) === index)
-      .map(line => ({ tone: LINE_TONES[line.level], values: { datetime: line.at }, slots: { time: words.lineTime(line.at), default: line.message } }))
+    const lines = logs
+      .filter(written => DownloadAttemptComponent.#stepIndexOf(attempt.steps, written) === index)
+      .map(written => ({ tone: LINE_TONES[written.level], values: { datetime: written.at }, slots: { time: words.lineTime(written.at), default: written.content } }))
     const log = lines.length > 0 ? LogComponent.render({ slots: { lines } }) : null
     const word = state === 'running' ? words.states[step.state] : words.stepStates[state]
     return {
@@ -338,18 +341,19 @@ export class DownloadAttemptComponent extends BaseComponent {
   }
 
   /**
-   * The step a log line belongs to: the last one of its stage that started by
-   * the time it was written; else, for a line of no stage or of a stage with
-   * no step yet ("paused before it started"), the last one of any stage that
-   * started by then; else the first. No line of the log is left out (HI-4).
+   * The step a log belongs to: the last one of its stage (its context's
+   * `stage`) that started by the time it was written; else, for a log of no
+   * stage or of a stage with no step yet ("paused before it started"), the
+   * last one of any stage that started by then; else the first. No log is
+   * left out (HI-4).
    *
    * @param {AttemptStep[]} steps
-   * @param {AttemptLine} line
+   * @param {Log} written
    * @returns {number} the step's position; -1 only when there are no steps
    */
-  static #stepIndexOf (steps, line) {
-    const startedBy = step => step.startedAt <= line.at
-    const ofItsStage = steps.findLastIndex(step => step.stage === line.stage && startedBy(step))
+  static #stepIndexOf (steps, written) {
+    const startedBy = step => step.startedAt <= written.at
+    const ofItsStage = steps.findLastIndex(step => step.stage === written.context.stage && startedBy(step))
     if (ofItsStage !== -1) return ofItsStage
 
     return Math.max(steps.findLastIndex(startedBy), steps.length > 0 ? 0 : -1)

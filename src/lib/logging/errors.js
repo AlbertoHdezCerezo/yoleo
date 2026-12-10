@@ -1,11 +1,11 @@
 /**
- * Raised when the logging library is used in a way it does not support: an
- * unknown level, a log without content, a log registered twice, or a store
- * that does not implement what every store must.
+ * Raised when the logging library is used in a way it does not support: a
+ * log without content, a log registered twice, or a store that does not
+ * implement what every store must.
  *
  * @example
  * try {
- *   new Log({ level: 'verbose', content: 'Hello' })
+ *   logger.info('')
  * } catch (error) {
  *   error instanceof LoggingError // true
  * }

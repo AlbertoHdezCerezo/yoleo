@@ -16,6 +16,7 @@ const SHOWN_ATTEMPTS = 4
 
 /** @typedef {import('../../models/download.js').Download} Download */
 /** @typedef {import('../../models/attempt.js').Attempt} Attempt */
+/** @typedef {import('../../../lib/logging/index.js').Log} Log */
 
 /**
  * The words the pane shows for a Download, translated and formatted by the
@@ -50,8 +51,8 @@ const SHOWN_ATTEMPTS = 4
  * an `h2`, under the area header's `h1`; the cards' and the blank slate's
  * headings are `h3`.
  *
- * **From the model.** `DownloadDetail.optionsFor(download, attempts, { id, words })`
- * gives the options for a Download and its Attempts
+ * **From the model.** `DownloadDetail.optionsFor(download, attempts, { logs, id, words })`
+ * gives the options for a Download, its Attempts and their logs
  * (`src/app/models/download.js`, `attempt.js`): the view passes the words
  * and the formats.
  *
@@ -68,7 +69,9 @@ const SHOWN_ATTEMPTS = 4
  *
  * @example
  * // from the model
- * DownloadDetail.render(DownloadDetail.optionsFor(download, await download.attempts(), { id: `download-${download.id}`, words }))
+ * const attempts = await download.attempts()
+ * const logs = new Map(await Promise.all(attempts.map(async attempt => [attempt.id, await attempt.logs()])))
+ * DownloadDetail.render(DownloadDetail.optionsFor(download, attempts, { logs, id: `download-${download.id}`, words }))
  *
  * @example
  * // the same options, passed directly
@@ -132,12 +135,14 @@ export class DownloadDetailComponent extends BaseComponent {
    * @param {Download} download
    * @param {Attempt[]} attempts its attempts, from `download.attempts()`
    * @param {object} options
+   * @param {Map<string, Log[]>} options.logs each attempt's logs, oldest first (`attempt.logs()`), by its id; none
+   *   for an attempt it does not hold
    * @param {string} options.id the pane's id, which its cards' ids start with
    * @param {DownloadDetailWords} options.words
    * @returns {import('../../../lib/ui_framework/component/render_arguments.js').PassedRenderArguments} the pane's
    *   options
    */
-  static optionsFor (download, attempts, { id, words }) {
+  static optionsFor (download, attempts, { logs, id, words }) {
     const newestFirst = attempts.toSorted((one, other) => other.number - one.number)
     const started = newestFirst.filter(attempt => attempt.state !== AttemptState.QUEUED)
     const latest = newestFirst.at(0) ?? null
@@ -172,7 +177,10 @@ export class DownloadDetailComponent extends BaseComponent {
             ].filter(Boolean)
           }
         },
-        attempts: started.map(attempt => ({ ...DownloadAttemptComponent.optionsFor(attempt, { words: words.attempt }), id: `${id}-attempt-${attempt.number}` })),
+        attempts: started.map(attempt => ({
+          ...DownloadAttemptComponent.optionsFor(attempt, { logs: logs.get(attempt.id) ?? [], words: words.attempt }),
+          id: `${id}-attempt-${attempt.number}`
+        })),
         empty: started.length === 0
           ? { slots: { visual: { values: { name: 'clock' } }, heading: words.empty.heading, description: words.empty.description } }
           : null

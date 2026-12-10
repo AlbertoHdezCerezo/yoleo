@@ -1,10 +1,10 @@
 # Models
 
-How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, how it is kept in the vault, and the callbacks and events around its writes. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model), [#168](https://github.com/AlbertoHdezCerezo/yoleo/issues/168) (the DownloadConfiguration model) [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events) and [#325](https://github.com/AlbertoHdezCerezo/yoleo/issues/325) (the Download and Attempt models) and [#379](https://github.com/AlbertoHdezCerezo/yoleo/issues/379) (associations).
+How YoLeo's data models are built: the `BaseModel` base class, the declarations a model uses to say what it holds, how it validates its values, how it is kept in the vault, and the callbacks and events around its writes. Tickets: [#122](https://github.com/AlbertoHdezCerezo/yoleo/issues/122) (attributes and validations), [#144](https://github.com/AlbertoHdezCerezo/yoleo/issues/144) (persistence) [#161](https://github.com/AlbertoHdezCerezo/yoleo/issues/161) (the Account model), [#168](https://github.com/AlbertoHdezCerezo/yoleo/issues/168) (the DownloadConfiguration model) [#214](https://github.com/AlbertoHdezCerezo/yoleo/issues/214) (fields and validations shared with events) and [#325](https://github.com/AlbertoHdezCerezo/yoleo/issues/325) (the Download and Attempt models) [#379](https://github.com/AlbertoHdezCerezo/yoleo/issues/379) (associations) and [#381](https://github.com/AlbertoHdezCerezo/yoleo/issues/381) (logs kept for the models that hold them).
 
 ## Models in YoLeo
 
-The design follows Rails. A **model** holds business data and the rules about it: an Account, the DownloadConfiguration, a Download. Each has a small responsibility, and it acts as a form object: it can hold invalid values, it validates them on request, and it is saved once valid. A **library** under `src/lib/` holds the mechanics that are not business data: talking to the reMarkable cloud, logging, the vault, rendering components. A model uses libraries; a library knows no model.
+The design follows Rails. A **model** holds business data and the rules about it: an Account, the DownloadConfiguration, a Download. Each has a small responsibility, and it acts as a form object: it can hold invalid values, it validates them on request, and it is saved once valid. A **library** under `src/lib/` holds the mechanics that are not business data: talking to the reMarkable cloud, logging, the vault, rendering components. A model uses libraries; a library knows no model of the app. A library may have a model of its own when what it keeps is a record: the logging library's `Log` (see [Loggable](#loggable)).
 
 ```
 src/lib/models/
@@ -491,7 +491,8 @@ attempt.folderPath                         // '/YoLeo', from the configuration f
 await attempt.recordJob(job)               // 'reading' while the job runs in the fetch lane
 await attempt.recordProgress({ done: 5242880, total: 10485760 })
 await attempt.recordDocument({ documentId, format: 'pdf', sizeBytes })
-await attempt.appendLog({ at, level: 'info', stage: 'fetch', message: 'started' })
+attempt.logger().info('fetch: started', { stage: 'fetch' }) // a Log, kept as the attempt's (Loggable)
+await attempt.logs()                       // its logs, oldest first
 
 await download.retry()                     // a new attempt, if the latest may be tried again (SH-2)
 await Download.unfinished()                // downloads whose latest attempt is queued, reading, sending or paused
@@ -538,7 +539,6 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 | `format`, `sizeBytes` | Once the document is read. |
 | `documentId` | The reMarkable document, once sent ([DL-13](../requirements/functional-requirements.md#dl-13)). |
 | `steps` | The stages it went through, in order, with their times ([DA-2](../requirements/functional-requirements.md#da-2)): `{ stage, state, startedAt, endedAt, detail, percent }`, one per stage it entered (`fetch`, `parse`, `send`). `state` is the attempt's word while in it, or `paused`, `cancelled` or `failed` when it closed without getting through; `detail` the failure's reason, or `null`; `percent` how much of it is done. |
-| `lines` | Its log, one log per attempt ([pipeline.md](pipeline.md)): `{ at, level, stage, message }`, the message raw text as the pipeline writes it. |
 | `startedAt`, `finishedAt` | ISO 8601. |
 
 **States.** `ATTEMPT_STATES` (`attempt_states.js`, apart from `Attempt` so `Download` can declare its `state` with them) are the reader's words, the ones `StateLabel.forDownload` draws. `recordJob(job)` is the only place a job becomes a state:
@@ -554,11 +554,41 @@ The models neither create nor run jobs: the Downloads managers create the job fo
 
 `interrupted` is never a job's: recovery sets it after the background stopped ([#206](https://github.com/AlbertoHdezCerezo/yoleo/issues/206)). An attempt is **finished** once `cancelled`, `interrupted`, `failed` or `onYourRemarkable` (`FINISHED_ATTEMPT_STATES`), and `finishedAt` is set then. It is **retryable** when `cancelled`, `interrupted`, or `failed` with a retryable failure.
 
-**Recording.** `recordJob(job)`, `recordProgress({ done, total })`, `recordDocument({ documentId, format, sizeBytes })` (any of them; what is not given is kept) and `appendLog({ at, level, stage, message })` each save. A save writes only what changed ([Writing](#writing)), but `steps` and `lines` are written whole, so two instances recording steps, progress or lines at once would undo each other's: one recorder holds an attempt while it runs.
+**Recording.** `recordJob(job)`, `recordProgress({ done, total })`, `recordDocument({ documentId, format, sizeBytes })` (any of them; what is not given is kept) each save. A save writes only what changed ([Writing](#writing)), but `steps` is written whole, so two instances recording steps or progress at once would undo each other's: one recorder holds an attempt while it runs. Its log is not an attribute: each log is a record of its own ([Loggable](#loggable)), so writing one never rewrites the attempt.
 
-**Steps.** `recordJob` reads the job's `step` while it runs: `running:<stage>` and `retrying:<stage>` are in that stage, anything else in none. When the stage changes, the open step closes (`endedAt`; `paused`, `cancelled` or `failed` as its state when the attempt stopped there, with the failure's reason as `detail`) and a step opens for the new stage. A retry of the same stage stays in its step; a stage entered again after a pause gets a new one. `recordProgress` also sets the open step's `percent`. The Downloads view ([#336](https://github.com/AlbertoHdezCerezo/yoleo/issues/336)) draws `steps` and `lines` as each attempt's story. A record on a finished attempt throws a `DownloadStateError`, except `appendLog`: what happened as it ended is logged after. `recordJob` also writes the state on the download.
+**Steps.** `recordJob` reads the job's `step` while it runs: `running:<stage>` and `retrying:<stage>` are in that stage, anything else in none. When the stage changes, the open step closes (`endedAt`; `paused`, `cancelled` or `failed` as its state when the attempt stopped there, with the failure's reason as `detail`) and a step opens for the new stage. A retry of the same stage stays in its step; a stage entered again after a pause gets a new one. `recordProgress` also sets the open step's `percent`. The Downloads view ([#336](https://github.com/AlbertoHdezCerezo/yoleo/issues/336)) draws `steps` and the attempt's logs as each attempt's story. A record on a finished attempt throws a `DownloadStateError`; a log may still be written: what happened as it ended is logged after. `recordJob` also writes the state on the download.
 
 Links and names are the reader's: never logged nor put in an error message, which names the download or attempt by id and its state ([SE-5](../requirements/non-functional-requirements.md#se-5)).
+
+## Loggable
+
+A model that holds logs includes the `Loggable` mixin (`src/app/models/mixins/loggable.js`), a Rails concern: `Attempt` is the first ([DA-2](../requirements/functional-requirements.md#da-2), [DA-4](../requirements/functional-requirements.md#da-4)). Ticket: [#381](https://github.com/AlbertoHdezCerezo/yoleo/issues/381).
+
+```js
+class Attempt extends BaseModel {
+  static {
+    this.storedIn('attempts')
+    include(this, Loggable)       // declares hasMany('logs', { as: 'loggable', order: 'at', dependent: 'destroy' })
+  }
+
+  loggerContext () { return { attempt: this.number } }
+}
+
+const logger = attempt.logger()                  // a Logger on a DatabaseStore for it, the same one each time
+logger.info('fetch: started', { stage: 'fetch' }) // a Log, saved with loggableType 'attempts' and the attempt's id
+await attempt.logs()                             // [Log, …], oldest first
+await download.destroy()                         // its attempts, and their logs
+```
+
+| Member | |
+|---|---|
+| `logs()` | Its logs, oldest first by `at` (a polymorphic `hasMany`, [Associations](#associations)); removed with it. |
+| `logger()` | A `Logger` on a `DatabaseStore` that keeps logs as this model's, with its `loggerContext()` added to every log. Built once per model instance and kept (in a `WeakMap`), so every call logs through the same store. A `PersistenceError` on a model not saved: with no id, its logs would belong to nothing. |
+| `loggerContext()` | Implemented by the model: what every log it writes carries (`{ attempt: 1 }` for an attempt), never a link, a name or a folder. A model that includes `Loggable` without it raises a `DeclarationError` as it includes it. |
+
+A **log** is the logging library's `Log` (`src/lib/logging/log.js`), a model stored in `logs`: `level`, `content` (the text, as written), `context`, `at` and `registeredAt` (ISO 8601), and its owner, `loggableType` (the owner's store) and `loggableId`, both `null` for none. It knows nothing about jobs or stages: the writer decides what goes in the context (`{ stage: 'fetch' }`). A `Log` is built without a vault; only a `DatabaseStore` saves one ([pipeline.md › Logging](pipeline.md#logging)).
+
+What may be logged stays the writer's rule ([SE-5](../requirements/non-functional-requirements.md#se-5)): a kept log keeps its content and context as written.
 
 ## Notice
 

@@ -1,6 +1,7 @@
 import { Log, LoggingError, LOG_LEVELS } from '../../../src/lib/logging/index.js'
+import { BaseModel } from '../../../src/lib/models/index.js'
 
-const AT = new Date('2026-12-03T10:15:02.120Z')
+const AT = '2026-12-03T10:15:02.120Z'
 const REGISTERED_AT = new Date('2026-12-03T10:15:02.121Z')
 
 const attributes = (overrides = {}) => ({
@@ -11,6 +12,8 @@ const attributes = (overrides = {}) => ({
   ...overrides
 })
 
+const brokenRules = log => log.errors.map(({ field, rule }) => ({ field, rule }))
+
 describe('LOG_LEVELS', () => {
   test('are debug, info, warn and error, frozen', () => {
     expect(LOG_LEVELS).toEqual(['debug', 'info', 'warn', 'error'])
@@ -20,81 +23,84 @@ describe('LOG_LEVELS', () => {
 
 describe('Log', () => {
   describe('constructor', () => {
-    test('holds when it was logged, its level, its content as written and its context', () => {
-      const log = new Log(attributes())
-
-      expect(log.at).toEqual(AT)
-      expect(log.level).toBe('warn')
-      expect(log.content).toBe('Root update conflict: another device wrote first (attempt 1, generation 412)')
-      expect(log.context).toEqual({ area: 'cloud', operationId: 'op_7f2c' })
-      expect(log.registeredAt).toBeNull()
+    test('is a model kept in the logs store', () => {
+      expect(new Log(attributes())).toBeInstanceOf(BaseModel)
+      expect(Log.definition.storeName).toBe('logs')
     })
 
-    test('is logged now unless given a time', () => {
+    test('holds when it was logged, its level, its content as written and its context, with no owner', () => {
+      const log = new Log(attributes())
+
+      expect(log).toMatchObject({
+        at: AT,
+        level: 'warn',
+        content: 'Root update conflict: another device wrote first (attempt 1, generation 412)',
+        context: { area: 'cloud', operationId: 'op_7f2c' },
+        registeredAt: null,
+        loggableType: null,
+        loggableId: null
+      })
+    })
+
+    test('is logged now unless given a time, as ISO 8601', () => {
       const before = Date.now()
-      const log = new Log({ level: 'info', content: 'Hello' })
+      const { at } = new Log({ level: 'info', content: 'Hello' })
       const after = Date.now()
 
-      expect(log.at.getTime()).toBeGreaterThanOrEqual(before)
-      expect(log.at.getTime()).toBeLessThanOrEqual(after)
+      expect(new Date(at).toISOString()).toBe(at)
+      expect(Date.parse(at)).toBeGreaterThanOrEqual(before)
+      expect(Date.parse(at)).toBeLessThanOrEqual(after)
     })
 
     test('has an empty context unless given one', () => {
       expect(new Log({ level: 'info', content: 'Hello' }).context).toEqual({})
     })
 
-    test.each(LOG_LEVELS)('accepts the level %s', (level) => {
-      expect(new Log(attributes({ level })).level).toBe(level)
+    test('is built without a database', () => {
+      BaseModel.useDatabase(null)
+
+      expect(() => new Log(attributes())).not.toThrow()
     })
 
-    test('is frozen, and so is its context', () => {
-      const log = new Log(attributes())
+    test.each(LOG_LEVELS)('accepts the level %s', async (level) => {
+      const log = new Log(attributes({ level }))
 
-      expect(Object.isFrozen(log)).toBe(true)
-      expect(Object.isFrozen(log.context)).toBe(true)
+      expect(await log.validate()).toBe(true)
     })
 
-    test('keeps its own copy of the context and of the time given', () => {
-      const context = { area: 'cloud' }
-      const at = new Date(AT)
-      const log = new Log(attributes({ context, at }))
+    test('refuses an unknown level', async () => {
+      const log = new Log(attributes({ level: 'verbose' }))
 
-      context.area = 'popup'
-      at.setFullYear(2000)
-
-      expect(log.context).toEqual({ area: 'cloud' })
-      expect(log.at).toEqual(AT)
-    })
-
-    test('refuses an unknown level', () => {
-      expect(() => new Log(attributes({ level: 'verbose' }))).toThrow(LoggingError)
+      expect(await log.validate()).toBe(false)
+      expect(brokenRules(log)).toEqual([{ field: 'level', rule: 'in' }])
     })
 
     test.each([
-      ['missing', undefined],
-      ['empty', '']
-    ])('refuses a log without content (%s)', (_, content) => {
-      expect(() => new Log(attributes({ content }))).toThrow(LoggingError)
+      ['content', { content: '' }],
+      ['at', { at: null }]
+    ])('requires its %s', async (field, overrides) => {
+      const log = new Log(attributes(overrides))
+
+      expect(await log.validate()).toBe(false)
+      expect(brokenRules(log)).toEqual([{ field, rule: 'required' }])
     })
   })
 
-  describe('#withRegisteredAt', () => {
-    test('returns a frozen copy registered at the given time and leaves the log untouched', () => {
+  describe('#register', () => {
+    test('stamps when a store registered it, as ISO 8601', () => {
       const log = new Log(attributes())
-      const registered = log.withRegisteredAt(REGISTERED_AT)
 
-      expect(registered).toBeInstanceOf(Log)
-      expect(registered).not.toBe(log)
-      expect(Object.isFrozen(registered)).toBe(true)
-      expect(registered.registeredAt).toEqual(REGISTERED_AT)
-      expect(registered).toMatchObject({ at: AT, level: log.level, content: log.content, context: log.context })
-      expect(log.registeredAt).toBeNull()
+      log.register(REGISTERED_AT)
+
+      expect(log.registeredAt).toBe(REGISTERED_AT.toISOString())
     })
 
-    test('refuses a log already registered', () => {
-      const registered = new Log(attributes()).withRegisteredAt(REGISTERED_AT)
+    test('refuses a log already registered, and keeps the first time', () => {
+      const log = new Log(attributes())
+      log.register(REGISTERED_AT)
 
-      expect(() => registered.withRegisteredAt(new Date())).toThrow(LoggingError)
+      expect(() => log.register(new Date())).toThrow(LoggingError)
+      expect(log.registeredAt).toBe(REGISTERED_AT.toISOString())
     })
   })
 })

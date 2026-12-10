@@ -9,8 +9,9 @@ import { LoggingError } from '../errors.js'
  *
  * Adding a log registers it, once for every store: {@link BaseLogStore#add}
  * stamps the log with the moment it was registered (`registeredAt`) and hands
- * the registered log to {@link BaseLogStore#saveLogInStore}. Each store only
- * says how it saves and lists.
+ * it to {@link BaseLogStore#saveLogInStore}. Each store only says how it
+ * saves and lists: in memory, or in the vault (`DatabaseStore`), which is
+ * why `list()` may return a promise.
  *
  * @example
  * class ArrayLogStore extends BaseLogStore {
@@ -27,17 +28,16 @@ export class BaseLogStore {
   }
 
   /**
-   * Registers one log: stamps registeredAt, saves it, and returns the
-   * registered log.
+   * Registers one log: stamps its registeredAt, saves it, and returns it.
    *
    * @param {Log} log a log not registered yet
-   * @returns {Log} a frozen copy of the log with registeredAt set
+   * @returns {Log} the log, with registeredAt set
    * @throws {LoggingError} when the log was already registered, or the store does not implement saveLogInStore
    */
   add (log) {
-    const registered = log.withRegisteredAt(this.now())
-    this.saveLogInStore(registered)
-    return registered
+    log.register(this.now())
+    this.saveLogInStore(log)
+    return log
   }
 
   /**
@@ -53,7 +53,7 @@ export class BaseLogStore {
   /**
    * Every log kept, oldest first.
    *
-   * @returns {Log[]}
+   * @returns {Log[] | Promise<Log[]>} a promise when the store reads them from the vault
    */
   list () {
     throw notImplemented(this, 'list()')

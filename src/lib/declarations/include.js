@@ -15,6 +15,8 @@ const INCLUDED_HOOK = 'included'
  *     this.storedIn('attempts')
  *     include(this, Loggable) // attempt.logger(), and Loggable.included(Attempt) declares its logs
  *   }
+ *
+ *   loggerContext () { return { attempt: this.number } }
  * }
  *
  * @param {Function} target the class to copy the members onto

@@ -50,7 +50,7 @@ describe('Download', () => {
   let account
 
   beforeEach(async () => {
-    const stores = ['downloads', 'attempts', 'accounts', 'downloadConfigurations']
+    const stores = ['downloads', 'attempts', 'accounts', 'downloadConfigurations', 'logs']
     const database = await Database.open({ version: 1, stores, indexedDB: new IDBFactory() })
     BaseModel.useDatabase(database)
     account = await connectAccount()

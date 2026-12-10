@@ -4,13 +4,14 @@ import { Database } from '../../lib/storage/index.js'
  * The version of YoLeo's database. Adding a store to `DATABASE_STORES`
  * raises it by one: `Database.open` creates the missing stores on upgrade.
  */
-export const DATABASE_VERSION = 3
+export const DATABASE_VERSION = 4
 
 /**
- * Every store an app model declares with `storedIn` (`src/app/models/`). A
- * spec fails when a model's store is missing from the list.
+ * Every store an app model declares with `storedIn` (`src/app/models/`), and
+ * the logging library's `Log`'s. A spec fails when a model's store is missing
+ * from the list.
  */
-export const DATABASE_STORES = Object.freeze(['accounts', 'downloadConfigurations', 'jobs', 'downloads', 'attempts', 'notices'])
+export const DATABASE_STORES = Object.freeze(['accounts', 'downloadConfigurations', 'jobs', 'downloads', 'attempts', 'notices', 'logs'])
 
 /**
  * Opens YoLeo's database, the vault the models read and write, for the

@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs'
 
 import { DATABASE_STORES, openDatabase } from '../../../src/app/models/database_schema.js'
 import { BaseModel } from '../../../src/lib/models/index.js'
-import { Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
+import { Log, Logger, MemoryLogStore } from '../../../src/lib/logging/index.js'
 
 const MODELS = new URL('../../../src/app/models/', import.meta.url)
 
@@ -17,8 +17,8 @@ async function appModels () {
 }
 
 describe('DATABASE_STORES', () => {
-  test('holds the store of every model in src/app/models/', async () => {
-    const stores = (await appModels()).map(model => model.definition.storeName).filter(store => store !== null)
+  test('holds the store of every model in src/app/models/, and the logs\' store', async () => {
+    const stores = [...await appModels(), Log].map(model => model.definition.storeName).filter(store => store !== null)
 
     expect(stores).not.toHaveLength(0)
     stores.forEach(store => expect(DATABASE_STORES).toContain(store))

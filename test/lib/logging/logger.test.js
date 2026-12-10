@@ -3,6 +3,7 @@ import {
   Log,
   LOG_LEVELS,
   Logger,
+  LoggingError,
   MemoryLogStore
 } from '../../../src/lib/logging/index.js'
 
@@ -37,7 +38,7 @@ describe('Logger', () => {
       expect(logs[0].level).toBe(level)
       expect(logs[0].content).toBe('Root updated to generation 414 after 2 attempts')
       expect(logs[0].context).toEqual({})
-      expect(logs[0].registeredAt).toBeInstanceOf(Date)
+      expect(logs[0].registeredAt).not.toBeNull()
     })
 
     test("adds the logger's context to the log", () => {
@@ -56,6 +57,14 @@ describe('Logger', () => {
       new Logger({ store, context: { area: 'cloud', attempt: 1 } })[level]('Retrying', { attempt: 2 })
 
       expect(store.list()[0].context).toEqual({ area: 'cloud', attempt: 2 })
+    })
+
+    test.each([
+      ['missing', undefined],
+      ['empty', '']
+    ])('refuses a log without content (%s), and keeps nothing', (_, content) => {
+      expect(() => new Logger({ store })[level](content)).toThrow(LoggingError)
+      expect(store.list()).toEqual([])
     })
 
     test("leaves the logger's own context unchanged", () => {

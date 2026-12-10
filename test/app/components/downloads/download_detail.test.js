@@ -4,6 +4,7 @@
 import { render } from 'lit-html'
 import { Attempt } from '../../../../src/app/models/attempt.js'
 import { Download } from '../../../../src/app/models/download.js'
+import { Log } from '../../../../src/lib/logging/index.js'
 import { DownloadDetailComponent } from '../../../../src/app/components/downloads/download_detail_component.js'
 import { ArgumentError } from '../../../../src/lib/ui_framework/errors.js'
 import { mount } from '../../../support/components.js'
@@ -262,7 +263,8 @@ describe('DownloadDetail', () => {
     })
     const queued = number => failed(number, { state: 'queued', failure: null, finishedAt: null, steps: [] })
 
-    const mountOf = async (model, attempts) => mount(DownloadDetailComponent, DownloadDetailComponent.optionsFor(model, attempts, { id: 'pane', words: WORDS }))
+    const mountOf = async (model, attempts, logs = new Map()) =>
+      mount(DownloadDetailComponent, DownloadDetailComponent.optionsFor(model, attempts, { logs, id: 'pane', words: WORDS }))
     const detailsOf = element => [...element.querySelectorAll(':scope > dl > div')].map(item => [item.querySelector('dt').textContent.trim(), item.querySelector('dd').textContent.trim()])
 
     test('heads the pane with the download\'s name, state and link', async () => {
@@ -280,6 +282,16 @@ describe('DownloadDetail', () => {
       expect(headingsOf(element)).toEqual(['Attempt 2', 'Attempt 1'])
       expect(cardsOf(element).map(card => card.id)).toEqual(['pane-attempt-2', 'pane-attempt-1'])
       expect(openOf(element)).toEqual(['true', 'false'])
+    })
+
+    test('gives each card its own attempt\'s logs, and none to an attempt with none', async () => {
+      const logs = new Map([['attempt-2', [new Log({ at: 't2', level: 'error', content: 'fetch: failed', context: { stage: 'fetch' } })]]])
+
+      const { element } = await mountOf(download(), [failed(1), failed(2)], logs)
+
+      const [newest, oldest] = allCardsOf(element)
+      expect(newest.querySelector('ol > li').textContent).toContain('fetch: failed')
+      expect(oldest.querySelector('ol > li')).toBeNull()
     })
 
     test('leaves out an attempt still queued, which has not started', async () => {

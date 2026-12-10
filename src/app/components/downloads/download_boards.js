@@ -1,3 +1,4 @@
+import { Log } from '../../../lib/logging/index.js'
 import { Attempt } from '../../models/attempt.js'
 import { AttemptState } from '../../models/attempt_states.js'
 import { Download } from '../../models/download.js'
@@ -6,8 +7,9 @@ import { DownloadAttemptComponent } from './download_attempt_component.js'
 
 /**
  * The design A′ boards ("Every status") for the Downloads stories, as the
- * models hold them: a Download and its Attempts, with the steps and log
- * lines the pipeline records, and the words and formats a view would pass.
+ * models hold them: a Download and its Attempts, with the steps the pipeline
+ * records and each attempt's logs (`BOARD_LOGS`), and the words and formats a
+ * view would pass.
  * DownloadAttempt's stories render one card each; DownloadDetail's put them
  * in a pane.
  */
@@ -52,15 +54,18 @@ const step = (stage, state, startedAt, endedAt, { detail = null, percent = null 
   ({ stage, state, startedAt: at(startedAt), endedAt: endedAt === null ? null : at(endedAt), detail, percent })
 
 /**
- * One log line, as the pipeline writes it.
+ * One log, as the pipeline writes it: its stage in its context.
  *
  * @param {string} time `HH:MM:SS`
  * @param {string} level
  * @param {string | null} stage
- * @param {string} message
- * @returns {object} an AttemptLine
+ * @param {string} content
+ * @returns {Log}
  */
-const line = (time, level, stage, message) => ({ at: at(time), level, stage, message })
+const log = (time, level, stage, content) => new Log({ at: at(time), level, content, context: stage === null ? {} : { stage } })
+
+/** Each board attempt's logs, oldest first, by its id: what `attempt.logs()` reads. */
+export const BOARD_LOGS = new Map()
 
 /**
  * @param {string} stage
@@ -72,17 +77,20 @@ const failure = (stage, reason, { retryable = true, retries = 0, details = {} } 
   ({ stage, reason, retryable, transient: retries > 0, retries, details })
 
 /**
- * An attempt of the letter, or of another download.
+ * An attempt of the letter, or of another download, its logs kept in `BOARD_LOGS`.
  *
- * @param {object} values the Attempt's values that differ from the letter's
+ * @param {object} values the Attempt's values that differ from the letter's, and its `logs`
  * @returns {Attempt}
  */
-const attempt = ({ downloadId = 'letter', number, folderPath = '/YoLeo', documentName = LETTER, configuration = D100, ...values }) =>
-  new Attempt({ id: `${downloadId}-${number}`, downloadId, jobId: `job-${downloadId}-${number}`, accountId: 'account-fixture', number, folderPath, documentName, configuration, ...values })
+const attempt = ({ downloadId = 'letter', number, folderPath = '/YoLeo', documentName = LETTER, configuration = D100, logs = [], ...values }) => {
+  const id = `${downloadId}-${number}`
+  BOARD_LOGS.set(id, logs)
+  return new Attempt({ id, downloadId, jobId: `job-${downloadId}-${number}`, accountId: 'account-fixture', number, folderPath, documentName, configuration, ...values })
+}
 
-const fetchStarted = time => line(time, 'info', 'fetch', 'fetch: started')
-const fetchDone = (time, seconds) => line(time, 'info', 'fetch', `fetch: done in ${seconds} s`)
-const parseLines = (started, done) => [line(started, 'info', 'parse', 'parse: started'), line(done, 'info', 'parse', 'parse: done in 0.8 s')]
+const fetchStarted = time => log(time, 'info', 'fetch', 'fetch: started')
+const fetchDone = (time, seconds) => log(time, 'info', 'fetch', `fetch: done in ${seconds} s`)
+const parseLogs = (started, done) => [log(started, 'info', 'parse', 'parse: started'), log(done, 'info', 'parse', 'parse: done in 0.8 s')]
 
 export const RUNNING_FIRST = attempt({
   number: 1,
@@ -90,7 +98,7 @@ export const RUNNING_FIRST = attempt({
   startedAt: at('11:41:02'),
   progress: { done: 23_700_000, total: LETTER_BYTES },
   steps: [step('fetch', READING, '11:41:02', null, { percent: 37 })],
-  lines: [fetchStarted('11:41:02'), line('11:41:07', 'debug', 'fetch', 'fetch: progress 0.3 (18720000 of 62400000)')]
+  logs: [fetchStarted('11:41:02'), log('11:41:07', 'debug', 'fetch', 'fetch: progress 0.3 (18720000 of 62400000)')]
 })
 
 export const RUNNING_AGAIN = attempt({
@@ -105,10 +113,10 @@ export const RUNNING_AGAIN = attempt({
     step('parse', READING, '11:02:13', '11:02:14'),
     step('send', SENDING, '11:02:15', null, { percent: 64 })
   ],
-  lines: [
-    fetchStarted('11:02:07'), fetchDone('11:02:13', 6.1), ...parseLines('11:02:13', '11:02:14'),
-    line('11:02:15', 'info', 'send', 'send: started'),
-    line('11:02:18', 'debug', 'send', 'send: progress 0.6 (37440000 of 62400000)')
+  logs: [
+    fetchStarted('11:02:07'), fetchDone('11:02:13', 6.1), ...parseLogs('11:02:13', '11:02:14'),
+    log('11:02:15', 'info', 'send', 'send: started'),
+    log('11:02:18', 'debug', 'send', 'send: progress 0.6 (37440000 of 62400000)')
   ]
 })
 
@@ -118,7 +126,7 @@ export const PAUSED_ATTEMPT = attempt({
   startedAt: at('11:41:02'),
   progress: { done: 28_100_000, total: LETTER_BYTES },
   steps: [step('fetch', PAUSED, '11:41:02', '11:41:16', { percent: 45 })],
-  lines: [fetchStarted('11:41:02'), line('11:41:12', 'debug', 'fetch', 'fetch: progress 0.4 (24960000 of 62400000)'), line('11:41:16', 'info', 'fetch', 'fetch: paused')]
+  logs: [fetchStarted('11:41:02'), log('11:41:12', 'debug', 'fetch', 'fetch: progress 0.4 (24960000 of 62400000)'), log('11:41:16', 'info', 'fetch', 'fetch: paused')]
 })
 
 // The background stopped mid-download: recovery marks it interrupted, and its step stays open.
@@ -129,7 +137,7 @@ export const INTERRUPTED_ATTEMPT = attempt({
   finishedAt: at('09:12:22'),
   progress: { done: 31_000_000, total: LETTER_BYTES },
   steps: [step('fetch', READING, '09:12:02', null, { percent: 49 })],
-  lines: [fetchStarted('09:12:02'), line('09:12:15', 'debug', 'fetch', 'fetch: progress 0.4 (24960000 of 62400000)')]
+  logs: [fetchStarted('09:12:02'), log('09:12:15', 'debug', 'fetch', 'fetch: progress 0.4 (24960000 of 62400000)')]
 })
 
 export const CANCELLED_ATTEMPT = attempt({
@@ -139,7 +147,7 @@ export const CANCELLED_ATTEMPT = attempt({
   finishedAt: at('11:41:09'),
   progress: { done: 12_500_000, total: LETTER_BYTES },
   steps: [step('fetch', CANCELLED, '11:41:02', '11:41:09', { percent: 20 })],
-  lines: [fetchStarted('11:41:02'), line('11:41:09', 'info', 'fetch', 'fetch: cancelled')]
+  logs: [fetchStarted('11:41:02'), log('11:41:09', 'info', 'fetch', 'fetch: cancelled')]
 })
 
 export const FAILED_TOO_LARGE = attempt({
@@ -150,9 +158,9 @@ export const FAILED_TOO_LARGE = attempt({
   finishedAt: at('10:48:13'),
   failure: failure('fetch', 'OVER_SIZE_LIMIT', { details: { size: LETTER_BYTES, limit: 50 * MEGABYTE } }),
   steps: [step('fetch', FAILED, '10:48:12', '10:48:13', { detail: 'OVER_SIZE_LIMIT' })],
-  lines: [
+  logs: [
     fetchStarted('10:48:12'),
-    line('10:48:13', 'error', 'fetch', 'fetch: failed, OVER_SIZE_LIMIT (retryable) after 0 retries {"size":62400000,"limit":50000000}')
+    log('10:48:13', 'error', 'fetch', 'fetch: failed, OVER_SIZE_LIMIT (retryable) after 0 retries {"size":62400000,"limit":50000000}')
   ]
 })
 
@@ -164,7 +172,7 @@ export const FAILED_SIGN_IN = attempt({
   finishedAt: at('10:31:04'),
   failure: failure('fetch', 'SIGN_IN_NEEDED', { details: { status: 403 } }),
   steps: [step('fetch', FAILED, '10:31:00', '10:31:04', { detail: 'SIGN_IN_NEEDED' })],
-  lines: [fetchStarted('10:31:00'), line('10:31:04', 'error', 'fetch', 'fetch: failed, SIGN_IN_NEEDED (retryable) after 0 retries {"status":403}')]
+  logs: [fetchStarted('10:31:00'), log('10:31:04', 'error', 'fetch', 'fetch: failed, SIGN_IN_NEEDED (retryable) after 0 retries {"status":403}')]
 })
 
 /**
@@ -184,14 +192,14 @@ export const FAILED_AFTER_RETRIES = attempt({
     step('parse', READING, '11:41:08', '11:41:09'),
     step('send', FAILED, '11:41:09', '11:42:14', { detail: 'CLOUD_UNREACHABLE', percent: 12 })
   ],
-  lines: [
-    fetchStarted('11:41:02'), fetchDone('11:41:08', 6.0), ...parseLines('11:41:08', '11:41:09'),
-    line('11:41:09', 'info', 'send', 'send: started'),
+  logs: [
+    fetchStarted('11:41:02'), fetchDone('11:41:08', 6.0), ...parseLogs('11:41:08', '11:41:09'),
+    log('11:41:09', 'info', 'send', 'send: started'),
     ...[[1, 2, '11:41:12', '11:41:14'], [2, 5, '11:41:27', '11:41:32'], [3, 10, '11:41:57', '11:42:07']].flatMap(([retry, delay, failed, again]) => [
-      line(failed, 'warn', 'send', `send: failed, CLOUD_UNREACHABLE (transient); retry ${retry} of 3 in ${delay} s {}`),
-      line(again, 'info', 'send', `send: started (retry ${retry} of 3)`)
+      log(failed, 'warn', 'send', `send: failed, CLOUD_UNREACHABLE (transient); retry ${retry} of 3 in ${delay} s {}`),
+      log(again, 'info', 'send', `send: started (retry ${retry} of 3)`)
     ]),
-    line('11:42:14', 'error', 'send', 'send: failed, CLOUD_UNREACHABLE (retryable) after 3 retries {}')
+    log('11:42:14', 'error', 'send', 'send: failed, CLOUD_UNREACHABLE (retryable) after 3 retries {}')
   ]
 })
 
@@ -205,7 +213,7 @@ export const FAILED_NO_ACCOUNT = attempt({
   finishedAt: at('08:20:00'),
   failure: failure('send', 'NO_ACCOUNT'),
   steps: [],
-  lines: []
+  logs: []
 })
 
 export const SENT_ATTEMPT = attempt({
@@ -222,11 +230,11 @@ export const SENT_ATTEMPT = attempt({
     step('parse', READING, '11:02:13', '11:02:14'),
     step('send', SENDING, '11:02:15', '11:02:19', { percent: 100 })
   ],
-  lines: [
-    fetchStarted('11:02:07'), fetchDone('11:02:13', 6.2), ...parseLines('11:02:13', '11:02:14'),
-    line('11:02:15', 'info', 'send', 'send: started'),
-    line('11:02:19', 'info', 'send', 'send: done in 4.1 s'),
-    line('11:02:19', 'info', null, 'succeeded in 12.3 s')
+  logs: [
+    fetchStarted('11:02:07'), fetchDone('11:02:13', 6.2), ...parseLogs('11:02:13', '11:02:14'),
+    log('11:02:15', 'info', 'send', 'send: started'),
+    log('11:02:19', 'info', 'send', 'send: done in 4.1 s'),
+    log('11:02:19', 'info', null, 'succeeded in 12.3 s')
   ]
 })
 
@@ -247,9 +255,9 @@ export const siteDown = (number, time) => attempt({
   finishedAt: at(`${time}:31`),
   failure: failure('fetch', 'SITE_UNREACHABLE', { retries: 3 }),
   steps: [step('fetch', FAILED, `${time}:00`, `${time}:31`, { detail: 'SITE_UNREACHABLE' })],
-  lines: [
+  logs: [
     fetchStarted(`${time}:00`),
-    line(`${time}:31`, 'error', 'fetch', 'fetch: failed, SITE_UNREACHABLE (retryable) after 3 retries {}')
+    log(`${time}:31`, 'error', 'fetch', 'fetch: failed, SITE_UNREACHABLE (retryable) after 3 retries {}')
   ]
 })
 
@@ -265,7 +273,7 @@ export const letter = state => new Download({ id: 'letter', link: LETTER_LINK, n
 export const REPORT_DOWNLOAD = new Download({ id: 'report', link: REPORT_LINK, name: REPORT, folderPath: '/YoLeo/Reports', requestedAt: at('08:39:58'), state: FAILED })
 
 /** The letter's first attempt, waiting for its turn. */
-export const QUEUED_ATTEMPT = attempt({ number: 1, state: QUEUED, startedAt: at('11:40:00'), steps: [], lines: [] })
+export const QUEUED_ATTEMPT = attempt({ number: 1, state: QUEUED, startedAt: at('11:40:00'), steps: [] })
 
 // The view's words and formats, in English.
 
@@ -390,13 +398,13 @@ export const DETAIL_WORDS = {
 }
 
 /**
- * A card's options from an Attempt, as a view passes them.
+ * A card's options from an Attempt and its logs, as a view passes them.
  *
  * @param {Attempt} model
  * @param {boolean} [open] whether its steps start shown
  * @returns {object} DownloadAttempt options
  */
 export const attemptOptions = (model, open = true) => {
-  const options = DownloadAttemptComponent.optionsFor(model, { words: ATTEMPT_WORDS })
+  const options = DownloadAttemptComponent.optionsFor(model, { logs: BOARD_LOGS.get(model.id), words: ATTEMPT_WORDS })
   return { ...options, values: { ...options.values, open } }
 }

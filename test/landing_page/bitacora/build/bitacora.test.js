@@ -55,6 +55,15 @@ describe('Bitacora', () => {
     })
   })
 
+  describe('#tagCounts', () => {
+    test('is each tag in use with how many posts carry it', () => {
+      expect(bitacora().tagCounts).toEqual([
+        expect.objectContaining({ id: 'story', name: 'Story', count: 2 }),
+        expect.objectContaining({ id: 'privacy', name: 'Privacy', count: 1 })
+      ])
+    })
+  })
+
   describe('#postsTagged', () => {
     test('is the posts that carry the tag, newest first', () => {
       expect(bitacora().postsTagged('story').map(({ slug }) => slug)).toEqual(['newer', 'older'])
@@ -72,6 +81,13 @@ describe('Bitacora', () => {
         'bitacora/tags/story/',
         'bitacora/tags/privacy/'
       ])
+    })
+
+    test('starts each post\'s page with the posts before and after it', () => {
+      const [, newer, older] = bitacora().pages
+
+      expect(newer.data).toMatchObject({ newer: null, older: expect.objectContaining({ slug: 'older' }) })
+      expect(older.data).toMatchObject({ newer: expect.objectContaining({ slug: 'newer' }), older: null })
     })
   })
 })

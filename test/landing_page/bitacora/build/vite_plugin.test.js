@@ -49,6 +49,14 @@ describe('bitacora', () => {
     expect(plugin().load(`${root}landing.js`)).toBeNull()
   })
 
+  test('resolves and loads the landing page\'s newest posts and releases', () => {
+    const instance = plugin()
+    const id = instance.resolveId('virtual:bitacora/latest')
+
+    expect(instance.load(id)).toContain('export const posts = [{"slug":"why"')
+    expect(instance.load(id)).toContain('export const releases = []')
+  })
+
   test('writes feed.xml with the posts', () => {
     const emitFile = jest.fn()
     plugin().generateBundle.call({ emitFile })

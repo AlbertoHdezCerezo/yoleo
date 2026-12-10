@@ -5,11 +5,19 @@ import { Feed } from './feed.js'
 /** Where the feed is written, from the site's root. */
 const FEED_FILE = 'feed.xml'
 
+/** The module the landing page imports its Bitácora section's posts and releases from. */
+const LATEST_MODULE = 'virtual:bitacora/latest'
+/** How many of each the landing page shows: the newest. */
+const LATEST_POSTS = 3
+const LATEST_RELEASES = 2
+
 /**
  * The Vite plugin that builds the Bitácora from its Markdown: it reads
  * `landing_page/bitacora/posts/` and `releases/`, adds the index, one page
  * per post and one per tag in use to the build's pages, serves their HTML and
- * entry scripts (which are never on disk) and writes `feed.xml`. A file that
+ * entry scripts (which are never on disk) and writes `feed.xml`. The landing
+ * page imports the newest posts and releases from `virtual:bitacora/latest`
+ * (`export const posts`, `export const releases`). A file that
  * breaks the rules (a missing header field, a tag not in TAGS) fails the
  * build; under the dev server it is logged, and the pages keep what they had
  * until the file is fixed.
@@ -43,6 +51,7 @@ export const bitacora = ({ root, siteUrl }) => {
     configResolved: (config) => { base = config.base },
 
     resolveId: (id, importer) => {
+      if (id === LATEST_MODULE) return `\0${LATEST_MODULE}`
       const absolute = id.startsWith('.') && importer ? join(dirname(importer), id) : id
       const page = pageOf(absolute)
       if (!page) return null
@@ -50,6 +59,10 @@ export const bitacora = ({ root, siteUrl }) => {
     },
 
     load: (id) => {
+      if (id === `\0${LATEST_MODULE}`) {
+        return `export const posts = ${JSON.stringify(current.posts.slice(0, LATEST_POSTS))}\n` +
+          `export const releases = ${JSON.stringify(current.releases.slice(0, LATEST_RELEASES))}\n`
+      }
       const page = pageOf(id)
       if (!page) return null
       return id.endsWith('.html') ? page.html(base) : page.script

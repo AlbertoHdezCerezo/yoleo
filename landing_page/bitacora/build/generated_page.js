@@ -47,38 +47,43 @@ export class GeneratedPage {
       description: "YoLeo's log book: what changes in each release, and notes on how YoLeo is made.",
       module: 'index_page.js',
       start: 'startIndexPage',
-      data: { posts: bitacora.posts, releases: bitacora.releases }
+      data: { posts: bitacora.posts, releases: bitacora.releases, tags: bitacora.tagCounts }
     })
   }
 
   /**
    * @param {import('./post.js').Post} post
+   * @param {object} neighbours
+   * @param {import('./post.js').Post | null} neighbours.newer the post after it, if any
+   * @param {import('./post.js').Post | null} neighbours.older the post before it, if any
    * @returns {GeneratedPage} the post's page, at `bitacora/<slug>/`
    */
-  static post (post) {
+  static post (post, { newer, older }) {
     return new GeneratedPage({
       path: post.path,
       title: `${post.title} · The Bitácora · YoLeo`,
       description: post.lede,
       module: 'post_page.js',
       start: 'startPostPage',
-      data: { post }
+      data: { post, newer, older }
     })
   }
 
   /**
    * @param {{ id: string, name: string }} tag
-   * @param {import('./post.js').Post[]} posts the posts that carry it
+   * @param {object} options
+   * @param {import('./post.js').Post[]} options.posts the posts that carry it
+   * @param {import('./bitacora.js').TagCount[]} options.tags every tag in use, with its count
    * @returns {GeneratedPage} the tag's page, at `bitacora/tags/<id>/`
    */
-  static tag (tag, posts) {
+  static tag (tag, { posts, tags }) {
     return new GeneratedPage({
       path: `bitacora/tags/${tag.id}/`,
       title: `${tag.name} · The Bitácora · YoLeo`,
       description: `Bitácora posts tagged ${tag.name}.`,
       module: 'tag_page.js',
       start: 'startTagPage',
-      data: { tag, posts }
+      data: { tag, posts, tags }
     })
   }
 

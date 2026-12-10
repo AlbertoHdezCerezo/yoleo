@@ -1,7 +1,7 @@
-import { marked } from 'marked'
 import { TAGS } from '../tags.js'
 import { UnknownTagError } from './errors.js'
 import { FrontMatter } from './front_matter.js'
+import { Markdown } from './markdown.js'
 
 /**
  * @typedef {object} PostData what a post's pages render, as the build hands it to them
@@ -12,6 +12,8 @@ import { FrontMatter } from './front_matter.js'
  * @property {string} lede
  * @property {string[]} tags the ids of its tags, in TAGS
  * @property {string} html its body, rendered from Markdown
+ * @property {import('./markdown.js').Section[]} sections its body's `##` headings, for its "On this page" menu
+ * @property {number} readingMinutes how long it takes to read
  */
 
 /**
@@ -66,13 +68,23 @@ export class Post {
 
   /** @returns {string} the body rendered from Markdown */
   get html () {
-    return marked.parse(this.body)
+    return new Markdown(this.body).html
+  }
+
+  /** @returns {import('./markdown.js').Section[]} its body's `##` headings, in order */
+  get sections () {
+    return new Markdown(this.body).sections
+  }
+
+  /** @returns {number} the minutes its body takes to read */
+  get readingMinutes () {
+    return new Markdown(this.body).readingMinutes
   }
 
   /** @returns {PostData} */
   toJSON () {
-    const { slug, path, title, date, lede, tags, html } = this
-    return { slug, path, title, date, lede, tags, html }
+    const { slug, path, title, date, lede, tags, html, sections, readingMinutes } = this
+    return { slug, path, title, date, lede, tags, html, sections, readingMinutes }
   }
 
   static #validateTagIsKnown (tag, slug) {

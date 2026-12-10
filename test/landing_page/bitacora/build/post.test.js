@@ -50,7 +50,7 @@ describe('Post', () => {
 
   describe('#html', () => {
     test('is the body rendered from Markdown', () => {
-      expect(Post.parse(text(), { slug: 'why-yoleo-exists' }).html).toBe('<h2>Two clicks</h2>\n<p>Where you <em>found</em> it.</p>\n')
+      expect(Post.parse(text(), { slug: 'why-yoleo-exists' }).html).toBe('<h2 id="two-clicks">Two clicks</h2>\n<p>Where you <em>found</em> it.</p>\n')
     })
   })
 
@@ -58,8 +58,8 @@ describe('Post', () => {
     test('holds what the pages render, the body as HTML', () => {
       const json = JSON.parse(JSON.stringify(Post.parse(text(), { slug: 'why-yoleo-exists' })))
 
-      expect(Object.keys(json).sort()).toEqual(['date', 'html', 'lede', 'path', 'slug', 'tags', 'title'])
-      expect(json.html).toContain('<h2>Two clicks</h2>')
+      expect(Object.keys(json).sort()).toEqual(['date', 'html', 'lede', 'path', 'readingMinutes', 'sections', 'slug', 'tags', 'title'])
+      expect(json.sections).toEqual([{ id: 'two-clicks', title: 'Two clicks' }])
     })
   })
 })

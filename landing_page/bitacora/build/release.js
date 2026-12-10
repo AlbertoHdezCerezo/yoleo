@@ -1,5 +1,5 @@
-import { marked } from 'marked'
 import { FrontMatter } from './front_matter.js'
+import { Markdown } from './markdown.js'
 
 /**
  * @typedef {object} ReleaseData what the Bitácora's index renders of a release
@@ -63,7 +63,7 @@ export class Release {
 
   /** @returns {string} the notes rendered from Markdown */
   get html () {
-    return marked.parse(this.body)
+    return new Markdown(this.body).html
   }
 
   /** @returns {ReleaseData} */

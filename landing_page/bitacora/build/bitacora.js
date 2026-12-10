@@ -8,6 +8,22 @@ import { Release } from './release.js'
 /** Newest first; a date is YYYY-MM-DD, so the text sorts as the date does. */
 const newestFirst = (a, b) => b.date.localeCompare(a.date)
 
+/**
+ * A tag that posts carry, and how many do: the index's and the tag pages'
+ * list of tags.
+ */
+export class TagCount {
+  /**
+   * @param {object} options
+   * @param {string} options.id the tag's id, in TAGS
+   * @param {string} options.name its name, as readers see it
+   * @param {number} options.count how many posts carry it
+   */
+  constructor ({ id, name, count }) {
+    Object.assign(this, { id, name, count })
+  }
+}
+
 const markdownFiles = (folder) => readdirSync(folder).filter((name) => name.endsWith('.md')).sort()
 
 /**
@@ -53,6 +69,11 @@ export class Bitacora {
     return TAGS.filter(({ id }) => this.postsTagged(id).length > 0)
   }
 
+  /** @returns {TagCount[]} each tag in use and how many posts carry it, in TAGS' order */
+  get tagCounts () {
+    return this.tagsInUse.map(({ id, name }) => new TagCount({ id, name, count: this.postsTagged(id).length }))
+  }
+
   /**
    * @param {string} tag a tag's id
    * @returns {Post[]} the posts that carry it, newest first
@@ -65,8 +86,8 @@ export class Bitacora {
   get pages () {
     return [
       GeneratedPage.index(this),
-      ...this.posts.map((post) => GeneratedPage.post(post)),
-      ...this.tagsInUse.map((tag) => GeneratedPage.tag(tag, this.postsTagged(tag.id)))
+      ...this.posts.map((post, index) => GeneratedPage.post(post, { newer: this.posts[index - 1] ?? null, older: this.posts[index + 1] ?? null })),
+      ...this.tagsInUse.map((tag) => GeneratedPage.tag(tag, { posts: this.postsTagged(tag.id), tags: this.tagCounts }))
     ]
   }
 }
